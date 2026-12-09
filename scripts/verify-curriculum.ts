@@ -47,6 +47,11 @@ for (const L of ALL_LEVELS) {
     const alone = new Set(r.lines.filter((l) => l.depth === 0 && l.formula.kind === 'sign').map((l) => (l.formula as { key: string }).key));
     const skipped = L.deciphers.filter((k) => !alone.has(k));
     if (skipped.length) notes.push(`It skips the planned decipher of ${skipped.map((k) => SIGNS[k]!.glyph).join(', ')}: the sign never stands alone on a top-level line.`);
+    // a closed seal cited by more than one rule (valid in forall x; the planned paired-seal UI may not offer it)
+    const seen = new Map<string, number>();
+    for (const l of r.lines) if (l.source.kind === 'rule') for (const [a, b] of l.source.subproofs) seen.set(`${a}-${b}`, (seen.get(`${a}-${b}`) ?? 0) + 1);
+    const reused = [...seen].filter(([, n]) => n > 1).map(([k]) => k.split('-').map((x) => Number(x) + 1).join('–'));
+    if (reused.length) notes.push(`It cites the seal ${reused.join(', ')} in more than one rule: valid in forall x, but the game's seal UI must allow re-using a closed seal.`);
     note = notes.join(' ');
   }
   rows.push({ id: L.id, title: L.title, par: L.par, valid: v.issues.length === 0, issues: formatIssues(v), r, note });
