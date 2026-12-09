@@ -179,7 +179,10 @@ export function layout(n: Node, st: Style): Box {
   const u = st.unit;
   const pad = u * 0.28; // glass wall band
   const sw = Math.max(1.3, u * 0.05);
-  const sealR = u * 0.36;
+  // seals scale with the vessel they label: never below a legible minimum tied to the leaf size,
+  // never so large that they dominate an outer vessel
+  let sealR = u * 0.42;
+  const sealFor = (w: number, h: number) => Math.min(u * 1.1, Math.max(u * 0.42, 0.16 * Math.min(w, h)));
 
   switch (n.t) {
     case 'formula':
@@ -217,6 +220,7 @@ export function layout(n: Node, st: Style): Box {
       const gap = u * 0.22;
       const cw = a.w + gap + b.w;
       const ch = Math.max(a.h, b.h);
+      sealR = sealFor(cw, ch);
       const rx = (cw / 2) * 1.38 + pad;
       const ry = Math.max((ch / 2) * 1.6 + pad, ch / 2 + sealR + pad * 0.6);
       const nw = Math.min(rx * 0.22, u * 0.42);
@@ -251,6 +255,7 @@ export function layout(n: Node, st: Style): Box {
       const a = layout(n.a, st);
       const b = layout(n.b, st);
       const E = bulb(a, b, pad);
+      sealR = sealFor(Math.max(a.w, b.w), Math.max(a.h, b.h));
       const tube = sealR * 2 + u * 0.3;
       const w = 4 * E.rx + tube + 2 * sw;
       const h = 2 * E.ry + 2 * sw;
@@ -288,7 +293,9 @@ export function layout(n: Node, st: Style): Box {
       if (twin) E1 = E2 = bulb(a, b, pad);
       const headH = Math.max(u * 0.5, E1.ry * 0.38);
       const neck = u * 0.3;
-      const flameH = u * 0.42;
+      sealR = sealFor(Math.max(a.w, b.w), Math.max(a.h, b.h));
+      // the flame scales with the flask it heats
+      const flameH = Math.max(u * 0.42, E1.ry * 0.3);
       const gap = Math.max(sealR * 2 + u * 0.5, (E1.rx + E2.rx) * 0.15);
       const archH = twin ? sealR * 2 + u * 0.2 : 0;
       const c1x = sw + E1.rx;
@@ -335,7 +342,7 @@ export function layout(n: Node, st: Style): Box {
             );
             sealAt = [mx, (top + p1[1]) / 2 + sealR * 0.3];
             out += vapour(X(c2x), R.headY + headH * 0.3, Math.min(E2.rx, u * 1.5) * 0.6);
-            out += flame(X(c2x), Y(c2y + E2.ry + flameH), flameH * 0.85);
+            out += flame(X(c2x), Y(c2y + E2.ry + flameH), Math.max(u * 0.42, E2.ry * 0.3) * 0.85);
           } else {
             // receiver: round flask, neck tilted up toward the beak
             const cx = X(c2x);
@@ -371,6 +378,7 @@ export function layout(n: Node, st: Style): Box {
       const a = layout(n.a, st);
       const side = pad + u * 0.08;
       const knob = u * 0.3;
+      sealR = sealFor(a.w, a.h);
       const band = sealR * 2 + pad * 0.6;
       const base = u * 0.22;
       const w = a.w + 2 * side + 2 * sw;
