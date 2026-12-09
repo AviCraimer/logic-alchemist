@@ -106,3 +106,71 @@ describe('playing through the store', () => {
     expect(S().progress.levels['1.1']!.stars).toBe(2);
   });
 });
+
+// ---------------------------------------------------------------- every Stage 1 level, played through the store
+import { LEVELS } from '../src/levels';
+import { RECIPES, type RecipeId } from '../src/core/recipes';
+import type { Line } from '../src/core/proof';
+
+const CARD_FOR: Record<string, RecipeId> = { andI: 'conjunction', andE: 'separation', impE: 'projection', impI: 'hermeticSeal', R: 'pelican' };
+
+function playModelLine(L: (typeof LEVELS)[number], target: Line, i: number) {
+  const src = target.source;
+  if (i < current(S().session!).locked) return; // givens and scaffold are already on the sheet
+  switch (src.kind) {
+    case 'premise':
+      return;
+    case 'book':
+      S().addBookPage(target.formula);
+      return;
+    case 'test':
+      expect(S().runTest()).toBe(true);
+      S().addTestResult(target.formula, src.prop);
+      return;
+    case 'recall': {
+      const ok = recallable(L, S().progress.codex).some((f) => equals(f, target.formula));
+      expect(ok, `recall in ${L.id}`).toBe(true);
+      S().recall(target.formula, src.prop);
+      return;
+    }
+    case 'assume':
+      S().openSealWith(target.formula);
+      return;
+    case 'rule': {
+      const id = CARD_FOR[src.rule]!;
+      expect(L.cards, `${L.id} offers ${id}`).toContain(id);
+      if (id === 'hermeticSeal') {
+        S().closeSealWith('hermeticSeal');
+        return;
+      }
+      const n = lines().length;
+      const orders = src.lines.length === 2 ? [src.lines, [src.lines[1]!, src.lines[0]!]] : [src.lines];
+      for (const ord of orders) {
+        for (const mk of RECIPES[id].make.length > 1 ? [0, 1] : [0]) {
+          S().selectCard(id);
+          ord.forEach((row, k) => {
+            S().pickIngredient(k);
+            S().clickRow(row);
+          });
+          if (RECIPES[id].make.length > 1) S().chooseMake(mk);
+          const ls = lines();
+          if (ls.length === n + 1 && equals(ls[n]!.formula, target.formula)) return;
+          if (ls.length === n + 1) S().undo();
+        }
+      }
+      throw new Error(`could not play line ${i + 1} of ${L.id}`);
+    }
+  }
+}
+
+describe('every Stage 1 level can be won through the UI actions, at par with 3 stars', () => {
+  it('plays Worlds 1–3 in order', () => {
+    for (const L of LEVELS) {
+      S().openLevel(L.id);
+      L.solution.forEach((t, i) => playModelLine(L, t, i));
+      expect(S().session!.won, `${L.id} won`).toBe(true);
+      expect(S().progress.levels[L.id]!.stars, `${L.id} stars`).toBe(3);
+    }
+    expect(S().progress.deciphered).toEqual(expect.arrayContaining(['sun1', 'sun2']));
+  });
+});

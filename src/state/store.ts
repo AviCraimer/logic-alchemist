@@ -255,7 +255,7 @@ export const useStore = create<Store>()(
           if (!s || !s.binding) return;
           // clicking a bound ingredient releases it
           const binding = s.binding.bound[i] ? unbind(s.binding, i) : s.binding;
-          set({ session: { ...s, binding, picked: s.picked === i && !s.binding.bound[i] ? null : i, makeIndex: null, free: {} } });
+          set({ session: { ...s, binding, picked: i, makeIndex: null, free: {}, feedback: null } });
         },
         cancelPick: () => {
           const s = get().session;
