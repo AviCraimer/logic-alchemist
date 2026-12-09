@@ -186,6 +186,8 @@ export interface LevelDef {
   hint: string;
   challenge: string;
   intro: string;
+  /** what the level introduces (curriculum 'New' column), shown until the first move */
+  newText: string;
   materials: string[];
   /** the curriculum's model solution, as core lines */
   solution: Line[];
@@ -248,6 +250,7 @@ function buildLevels(): LevelDef[] {
       hint: L.hint,
       challenge: L.star === '—' ? '' : L.star,
       intro: L.novelty,
+      newText: L.new === '—' ? '' : L.new,
       materials: L.materials,
       solution,
       cards,

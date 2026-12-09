@@ -41,16 +41,15 @@ const append = (s: GameState, line: Line, extra: Partial<GameState> = {}): GameS
   depth: line.depth,
 });
 
-/** Test result added as a line (true fact; allowed at any depth). */
-export function addTest(s: GameState, fact: Formula, family: string, supply: number): MoveResult {
-  if (s.supplyUsed >= supply) return { ok: false, reason: 'No tests left in this level’s supply.' };
-  return {
-    ok: true,
-    state: append(s, { formula: fact, depth: s.depth, source: { kind: 'test', prop: family } }, { supplyUsed: s.supplyUsed + 1 }),
-  };
+/**
+ * Running a test costs one from the supply (whether or not its result becomes a line).
+ * Adding the result as a line is a separate, free step (`addTestLine`).
+ */
+export function addTestLine(s: GameState, fact: Formula, family: string): GameState {
+  return append(s, { formula: fact, depth: s.depth, source: { kind: 'test', prop: family } });
 }
 
-/** A test whose result goes only to the codex ("Keep testing"): costs supply, no line. */
+/** Run a test: costs one from the supply. */
 export function spendTest(s: GameState, supply: number): MoveResult {
   if (s.supplyUsed >= supply) return { ok: false, reason: 'No tests left in this level’s supply.' };
   return { ok: true, state: { ...s, supplyUsed: s.supplyUsed + 1 } };

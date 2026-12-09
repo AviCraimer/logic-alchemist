@@ -1,0 +1,166 @@
+import { useMemo } from 'react';
+import type { Formula } from '../core/formula';
+import { key } from '../core/formula';
+import type { Env, Meta, Pattern } from '../core/recipes';
+import { readFormula } from '../core/world';
+import { speciesSvg, tagSvg } from '../art/materials';
+import { THEME, f1, glyphPath } from '../art/svg';
+import { CARD, type Node, SHEET, type Style, layout, nodeOf, shapeMarkup } from '../art/vessels';
+import { useStore } from '../state/store';
+
+/** inline SVG markup produced by our own generators (never user input) */
+function Svg({ markup, className }: { markup: string; className?: string }) {
+  return <span className={className ?? 'art'} dangerouslySetInnerHTML={{ __html: markup }} />;
+}
+
+export function useDeciphered(): ReadonlySet<string> {
+  const d = useStore((s) => s.progress.deciphered);
+  return useMemo(() => new Set(d), [d]);
+}
+
+/** a node drawn at natural size, optionally scaled down to fit maxW / maxH */
+export function NodeArt({ node, style, label, maxW, maxH, cacheKey }: { node: Node; style: Style; label?: string; maxW?: number; maxH?: number; cacheKey: string }) {
+  const markup = useMemo(() => {
+    const b = layout(node, style);
+    const k = Math.min(1, maxW ? maxW / b.w : 1, maxH ? maxH / b.h : 1);
+    const W = Math.ceil(b.w);
+    const H = Math.ceil(b.h);
+    const a = label ? `role="img" aria-label="${label.replace(/"/g, '&quot;')}"` : 'aria-hidden="true"';
+    return `<svg width="${Math.ceil(W * k)}" height="${Math.ceil(H * k)}" viewBox="0 0 ${W} ${H}" ${a} style="display:block;overflow:visible">${b.draw(0, 0)}</svg>`;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cacheKey, maxW, maxH, label]);
+  return <Svg markup={markup} />;
+}
+
+/** a formula on the dark proof sheet; facts never shrink below the sheet unit unless maxW forces it */
+export function FormulaArt({ f, unit, maxW, maxH, labelled = true }: { f: Formula; unit?: number; maxW?: number; maxH?: number; labelled?: boolean }) {
+  const deciphered = useDeciphered();
+  const style: Style = { ...SHEET, unit: unit ?? SHEET.unit, deciphered };
+  return (
+    <NodeArt
+      node={nodeOf(f)}
+      style={style}
+      label={labelled ? readFormula(f, deciphered) : undefined}
+      maxW={maxW}
+      maxH={maxH}
+      cacheKey={`${key(f)}|${style.unit}|${[...deciphered].join(',')}`}
+    />
+  );
+}
+
+/** a pattern on a parchment card; bound shapes show their fact with a teal ring */
+export function patternNode(p: Pattern, env: Env, ring: string = THEME.TEAL, choose: Meta[] = []): Node {
+  switch (p.kind) {
+    case 'meta': {
+      if (choose.includes(p.m) && !env[p.m]) return { t: 'choose' };
+      const f = env[p.m];
+      return f ? { t: 'mark', child: nodeOf(f), m: p.m, ring } : { t: 'shape', m: p.m };
+    }
+    case 'bot':
+      return { t: 'formula', f: { kind: 'bot' } };
+    case 'not':
+      return { t: 'not', a: patternNode(p.arg, env, ring, choose) };
+    default:
+      return { t: p.kind, a: patternNode(p.left, env, ring, choose), b: patternNode(p.right, env, ring, choose) };
+  }
+}
+
+export function PatternArt({ p, env, maxW, maxH, label, choose }: { p: Pattern; env: Env; maxW?: number; maxH?: number; label?: string; choose?: Meta[] }) {
+  const deciphered = useDeciphered();
+  const style: Style = { ...CARD, deciphered };
+  const envKey = Object.entries(env)
+    .map(([m, f]) => `${m}=${f ? key(f) : ''}`)
+    .join(';');
+  return (
+    <NodeArt
+      node={patternNode(p, env, THEME.TEAL, choose)}
+      style={style}
+      label={label}
+      maxW={maxW}
+      maxH={maxH}
+      cacheKey={`${JSON.stringify(p)}|${envKey}|${(choose ?? []).join(',')}`}
+    />
+  );
+}
+
+export function ShapeIcon({ m, size = 18, ink }: { m: Meta; size?: number; ink?: string }) {
+  return <Svg markup={`<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true" style="display:inline-block;vertical-align:middle">${shapeMarkup(m, 0, 0, size, size, ink)}</svg>`} />;
+}
+
+export function Species({ k, size, label }: { k: string; size: number; label?: string }) {
+  return <Svg markup={speciesSvg(k, size, label)} />;
+}
+
+export function Tag({ family, value, size, label }: { family: string; value: string; size: number; label?: string }) {
+  return <Svg markup={tagSvg(family, value, size, label)} />;
+}
+
+export function Glyph({ kind, size = 20, color = THEME.GOLD, sw = 3.4 }: { kind: string; size?: number; color?: string; sw?: number }) {
+  return (
+    <Svg
+      markup={`<svg width="${size}" height="${size}" viewBox="0 0 40 40" aria-hidden="true" style="display:block"><path d="${glyphPath(kind, 0, 0, 1)}" fill="none" stroke="${color}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"/></svg>`}
+    />
+  );
+}
+
+// ---------------------------------------------------------------- icons (lib.py TOOLS, facts.py INSTR)
+type Poly = [number, number][];
+const circ = (cx: number, cy: number, r: number, n = 16): Poly =>
+  Array.from({ length: n + 1 }, (_, i) => [cx + r * Math.cos((2 * Math.PI * i) / n), cy + r * Math.sin((2 * Math.PI * i) / n)]);
+const TOOLS: Record<string, Poly[]> = {
+  separate: [[[8, 22], [40, 22], [38, 30], [32, 37], [24, 40], [16, 37], [10, 30], [8, 22]], [[17, 43], [31, 43]], [[26, 24], [38, 6]]],
+  fuse: [[[9, 13], [39, 13], [35, 32], [29, 37], [19, 37], [13, 32], [9, 13]], [[9, 13], [5, 9]], [[39, 13], [43, 9]], [[16, 46], [19, 41], [22, 46]], [[26, 46], [29, 41], [32, 46]]],
+  blend: [[[19, 5], [29, 5]], [[21, 5], [21, 18], [9, 38], [11, 43], [37, 43], [39, 38], [27, 18], [27, 5]], [[14, 31], [34, 31]]],
+  cases: [[[24, 5], [24, 21]], [[24, 21], [10, 37]], [[24, 21], [38, 37]], [[5, 42], [15, 42]], [[33, 42], [43, 42]]],
+  catalyse: [[[27, 4], [12, 26], [23, 26], [20, 44], [36, 20], [25, 20], [27, 4]]],
+  assume: [[[12, 41], [12, 22], [15, 13], [24, 9], [33, 13], [36, 22], [36, 41]], [[7, 41], [41, 41]], [[21, 9], [21, 5], [27, 5], [27, 9]]],
+  negate: [circ(24, 24, 15), [[8, 40], [40, 8]]],
+  pelican: [circ(24, 32, 12), [[24, 20], [24, 5]], [[24, 10], [36, 10], [41, 19], [36, 30]], [[24, 10], [12, 10], [7, 19], [12, 30]]],
+};
+export function ToolIcon({ k, size = 26, color = THEME.TXT }: { k: string; size?: number; color?: string }) {
+  const d = (TOOLS[k] ?? []).map((ln) => 'M' + ln.map(([x, y]) => `${f1(x)} ${f1(y)}`).join('L')).join('');
+  return (
+    <Svg
+      markup={`<svg width="${size}" height="${size}" viewBox="0 0 48 48" aria-hidden="true" style="display:block;flex:none"><path d="${d}" fill="none" stroke="${color}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`}
+    />
+  );
+}
+
+const INSTR: Record<string, string> = {
+  colour: 'M22 36L32 16L42 36Z M32 36V41 M25 41H39 M9 42V28 M6 42H12 M9 28C6 24 11 22 9 17C13 21 12 25 9 28',
+  lustre: 'M8 40L27 21 M27 21L33 14Q40 9 38 17L31 24Z M5 43L11 37',
+  element: 'M15 42V17L24 8L33 17V42Z M11 42H37 M20 42V34H28V42 M22 22H26',
+  fineness: 'M7 15H41V35H7Z M13 21H27 M13 27H21 M31 22L35 29',
+  hardness: 'M10 38L32 16 M30 12L38 20L34 24L26 16Z M14 32L18 36 M18 28L22 32 M22 24L26 28',
+  light: 'M9 10H39V41H9Z M24 10V41 M31 25A2 2 0 1 1 31 25.1 M17 25A2 2 0 1 1 17 25.1',
+  recall: 'M10 8H34L38 12V40H10Z M16 18H32 M16 25H32 M16 32H26',
+  book: 'M8 10Q16 6 24 10Q32 6 40 10V40Q32 36 24 40Q16 36 8 40Z M24 10V40',
+};
+export function InstrIcon({ k, size = 26, color = THEME.TXT }: { k: string; size?: number; color?: string }) {
+  return (
+    <Svg
+      markup={`<svg width="${size}" height="${size}" viewBox="0 0 48 48" aria-hidden="true" style="display:block;flex:none"><path d="${INSTR[k] ?? ''}" fill="none" stroke="${color}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`}
+    />
+  );
+}
+
+export function Star({ on = true, size = 20 }: { on?: boolean; size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        d="M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17l-6.1 3.4 1.5-6.8L2.2 9l6.9-.7z"
+        fill={on ? THEME.GOLD : 'none'}
+        stroke={on ? THEME.GOLD : '#5E536B'}
+        strokeWidth={1.5}
+      />
+    </svg>
+  );
+}
+
+export function Lock({ size = 16, color = THEME.MUTED }: { size?: number; color?: string }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M6 11h12v9H6zM9 11V8a3 3 0 016 0v3" fill="none" stroke={color} strokeWidth={2} strokeLinejoin="round" />
+    </svg>
+  );
+}

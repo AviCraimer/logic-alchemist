@@ -1,0 +1,186 @@
+import { useMemo } from 'react';
+import { key } from '../core/formula';
+import { RULE_LABEL } from '../core/proof';
+import { type Ingredient, META_NAME, type Meta, RECIPES, type RecipeId, envOf, freeMetas, isComplete, metasOf } from '../core/recipes';
+import { readFormula } from '../core/world';
+import { THEME, blob, f1 } from '../art/svg';
+import { CARD, layout } from '../art/vessels';
+import { current, useStore } from '../state/store';
+import { PatternArt, ShapeIcon, ToolIcon, patternNode, useDeciphered } from './Art';
+
+const SHAPE_CH: Record<Meta, string> = { tri: '△', sq: '□', pent: '⬠', rho: '◊' };
+
+export function RecipeCard({ id, compact = false }: { id: RecipeId; compact?: boolean }) {
+  const r = RECIPES[id];
+  const session = useStore((s) => s.session);
+  const pick = useStore((s) => s.pickIngredient);
+  const chooseMake = useStore((s) => s.chooseMake);
+  const setPanel = useStore((s) => s.setPanel);
+  const cardsUsed = useStore((s) => s.progress.cardsUsed);
+  const deciphered = useDeciphered();
+  if (!session) return null;
+  const st = current(session);
+  const active = session.card === id ? session.binding : null;
+  const envRes = active ? envOf(st.lines, active) : null;
+  const env = envRes && envRes.ok ? envRes.env : {};
+  const complete = active ? isComplete(active) : false;
+  const fb = session.feedback?.kind === 'mismatch' && session.card === id ? session.feedback : null;
+  const isNew = !cardsUsed.includes(id);
+  const freeAll = new Set<Meta>();
+  r.make.forEach((_, i) => freeMetas(r, i).forEach((m) => freeAll.add(m)));
+
+  const slotState = (i: number) => {
+    if (fb && fb.ingredient === i) {
+      if (fb.why.kind === 'clash') return 'clash';
+      if (fb.why.kind === 'outOfReach') return 'sealed';
+      return 'bad';
+    }
+    if (active?.bound[i]) return 'bound';
+    if (session.card === id && session.picked === i) return 'active';
+    return 'idle';
+  };
+
+  const ingredientLabel = (ing: Ingredient, i: number) => {
+    const t = active?.bound[i];
+    if (t) return `Ingredient ${i + 1}, bound to ${t.kind === 'line' ? `row ${t.index + 1}` : `the seal ${t.start + 1}–${t.end + 1}`}. Press to release.`;
+    const shapes = [...metasOf(ing.kind === 'line' ? ing.pattern : ing.assume)].map((m) => META_NAME[m]).join(' and ');
+    return `Ingredient ${i + 1}${ing.kind === 'seal' ? ': a sealed flask' : `: ${shapes}`}. Press, then click the row you think fits.`;
+  };
+
+  return (
+    <article className={`card ${compact ? 'compact' : ''} ${isNew ? 'new' : ''}`} aria-label={`Recipe card: ${r.name}, ${RULE_LABEL[r.rule]}`}>
+      {isNew && <span className="ribbon">NEW</span>}
+      <header>
+        <ToolIcon k={r.tool} size={24} color={THEME.INKC} />
+        <span className="name">{r.name}</span>
+        <span className="tag">{RULE_LABEL[r.rule]}</span>
+      </header>
+      <div className="have">
+        <span className="lbl">HAVE</span>
+        <div className="items">
+          {r.have.map((ing, i) => (
+            <span key={i} className="item">
+              {i > 0 && <span className="plus">+</span>}
+              <button
+                type="button"
+                className={`slot ${slotState(i)}`}
+                aria-pressed={session.card === id && session.picked === i}
+                aria-label={ingredientLabel(ing, i)}
+                onClick={() => pick(i)}
+                disabled={session.card !== id || session.won}
+              >
+                {ing.kind === 'line' ? (
+                  <PatternArt p={ing.pattern} env={env} maxW={compact ? 150 : 190} maxH={110} />
+                ) : (
+                  <SealedFlask ing={ing} env={env} />
+                )}
+                {active?.bound[i] && (
+                  <span className="chip">
+                    {active.bound[i]!.kind === 'line'
+                      ? `row ${(active.bound[i] as { index: number }).index + 1}`
+                      : `${(active.bound[i] as { start: number }).start + 1}–${(active.bound[i] as { end: number }).end + 1}`}
+                  </span>
+                )}
+                {slotState(i) === 'active' && <span className="slotnote">PICKED</span>}
+              </button>
+            </span>
+          ))}
+        </div>
+      </div>
+      <div className="bar" aria-hidden="true">
+        <span />
+        <svg width="16" height="12" viewBox="0 0 16 12">
+          <path d="M1 1L8 10L15 1" fill="none" stroke={THEME.INKC} strokeWidth="2" />
+        </svg>
+      </div>
+      <div className="make">
+        <span className="lbl">MAKE</span>
+        <div className="items">
+          {id === 'dissolution' ? (
+            <PatternArt p={r.make[0]!} env={{ ...env, ...session.free }} maxW={200} maxH={110} choose={['sq']} />
+          ) : (
+            r.make.map((p, i) => {
+              const choosing = complete && r.make.length > 1 && session.makeIndex === null && session.card === id;
+              return (
+                <span key={i} className="item">
+                  {i > 0 && <span className="orword">or</span>}
+                  {choosing ? (
+                    <button type="button" className="slot choose-me" onClick={() => chooseMake(i)} aria-label={`Keep ${p.kind === 'meta' && env[p.m] ? readFormula(env[p.m]!, deciphered) : 'this side'}`}>
+                      <PatternArt p={p} env={env} maxW={150} maxH={100} />
+                    </button>
+                  ) : (
+                    <span className={`slot ${complete ? 'preview' : 'idle'}`}>
+                      <PatternArt p={p} env={env} maxW={150} maxH={100} choose={[...freeAll]} />
+                    </span>
+                  )}
+                </span>
+              );
+            })
+          )}
+          {r.make.length > 1 && id === 'separation' && <span className="redink">you choose which</span>}
+        </div>
+      </div>
+      {!compact && <p className="explain">{r.explain}</p>}
+      {!compact && r.note && <p className="redink">{r.note}</p>}
+      {id === 'hermeticSeal' && session.card === id && !session.won && (
+        <button type="button" className="btn small ink" onClick={() => setPanel('seal')}>
+          Open a new seal…
+        </button>
+      )}
+      {session.card === id && !complete && session.picked !== null && (
+        <p className="cardhint" aria-live="polite">
+          Now click the row you think fits <ShapeIcon m={firstMeta(r.have[session.picked]!)} size={14} ink={THEME.INKC} />
+          {r.have[session.picked]!.kind === 'seal' ? ' (any row inside the seal)' : ''}.
+        </p>
+      )}
+      {session.card === id && complete && r.make.length > 1 && session.makeIndex === null && id !== 'dissolution' && (
+        <p className="cardhint" aria-live="polite">
+          Every ingredient is bound. Click the {r.make.map((p) => (p.kind === 'meta' ? SHAPE_CH[p.m] : '')).join(' or ')} you want to keep.
+        </p>
+      )}
+      {session.card === id && complete && id === 'dissolution' && session.makeIndex === null && (
+        <div className="cardhint">
+          Your choice goes on which side?{' '}
+          <button type="button" className="btn small ink" onClick={() => chooseMake(1)}>
+            left
+          </button>{' '}
+          <button type="button" className="btn small ink" onClick={() => chooseMake(0)}>
+            right
+          </button>
+        </div>
+      )}
+    </article>
+  );
+}
+
+function firstMeta(ing: Ingredient): Meta {
+  const s = metasOf(ing.kind === 'line' ? ing.pattern : ing.assume);
+  return [...s][0] ?? 'tri';
+}
+
+/** a hermetically sealed flask: assume (top) … reach (bottom), after recipes.py sealed() */
+function SealedFlask({ ing, env }: { ing: Extract<Ingredient, { kind: 'seal' }>; env: Record<string, unknown> }) {
+  const deciphered = useDeciphered();
+  const markup = useMemo(() => {
+    const style = { ...CARD, unit: 26, deciphered };
+    const A = layout(patternNode(ing.assume, env as never), style);
+    const B = layout(patternNode(ing.reach, env as never), style);
+    const inner = Math.max(A.w, B.w, 40);
+    const w = inner + 26;
+    const h = A.h + B.h + 74;
+    const neck = w * 0.22;
+    const body = `M${f1(w / 2 - neck)} ${f1(14)}V${f1(24)}Q${f1(4)} ${f1(30)} ${f1(4)} ${f1(46)}V${f1(h - 14)}Q${f1(4)} ${f1(h - 3)} ${f1(18)} ${f1(h - 3)}H${f1(w - 18)}Q${f1(w - 4)} ${f1(h - 3)} ${f1(w - 4)} ${f1(h - 14)}V${f1(46)}Q${f1(w - 4)} ${f1(30)} ${f1(w / 2 + neck)} ${f1(24)}V${f1(14)}Z`;
+    const wax = blob(w / 2, 10, neck * 1.5, 8, 41, 9, 0.12);
+    const dots = [0, 1].map((i) => `<circle cx="${f1(w / 2)}" cy="${f1(42 + A.h + 8 + i * 7)}" r="2" fill="${THEME.INKM}"/>`).join('');
+    const svg =
+      `<path d="${body}" fill="#FFFFFF" fill-opacity=".25" stroke="${THEME.INK_GLASS}" stroke-width="2"/><path d="${wax}" fill="${THEME.WAX}" stroke="${THEME.WAXD}" stroke-width="1.2"/>` +
+      A.draw((w - A.w) / 2, 36) +
+      dots +
+      B.draw((w - B.w) / 2, h - 12 - B.h);
+    const labels = `<text x="${f1(w + 4)}" y="${f1(36 + A.h / 2 + 4)}" font-family="Kalam, cursive" font-size="12" fill="${THEME.INKM}">assume</text><text x="${f1(w + 4)}" y="${f1(h - 12 - B.h / 2 + 4)}" font-family="Kalam, cursive" font-size="12" fill="${THEME.INKM}">reach</text>`;
+    const W = w + 52;
+    const k = Math.min(1, 170 / W, 170 / h);
+    return `<svg width="${Math.ceil(W * k)}" height="${Math.ceil(h * k)}" viewBox="0 0 ${Math.ceil(W)} ${Math.ceil(h)}" role="img" aria-label="A sealed flask: assume, then reach" style="display:block;overflow:visible">${svg}${labels}</svg>`;
+  }, [JSON.stringify(ing), Object.entries(env).map(([m, f]) => `${m}=${f ? key(f as never) : ''}`).join(';'), [...deciphered].join(',')]);
+  return <span className="art" dangerouslySetInnerHTML={{ __html: markup }} />;
+}

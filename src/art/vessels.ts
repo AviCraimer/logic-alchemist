@@ -1,0 +1,414 @@
+/**
+ * Glassware for formulas, laid out BOTTOM-UP: every leaf (fact, sign, shape)
+ * has a fixed size, and every vessel is sized around its contents plus a
+ * padding band (the "glass wall") where seals and highlights live, so they
+ * never overlap the contents. Nothing is squeezed: deeper nesting makes a
+ * bigger vessel, never a smaller fact. Drawing paths and styling follow the
+ * design generators (geo.py, recipes.py); the layout logic is new.
+ *
+ *   ∧ round flask · ∨ dumbbell · → alembic · ↔ twin alembic · ¬ smoked bell jar
+ */
+import type { Formula } from '../core/formula';
+import { SIGNS, factParts } from '../core/world';
+import type { Meta } from '../core/recipes';
+import { alch, deadHead, fact, relation } from './materials';
+import { type Pt, THEME, blob, circle, f1, glyphPath, pts } from './svg';
+
+// ---------------------------------------------------------------- drawable tree
+export type Node =
+  | { t: 'formula'; f: Formula }
+  | { t: 'shape'; m: Meta }
+  | { t: 'choose' }
+  | { t: 'mark'; child: Node; m: Meta; ring: string }
+  | { t: 'and' | 'or' | 'imp' | 'iff'; a: Node; b: Node }
+  | { t: 'not'; a: Node };
+
+export interface Style {
+  /** glass outline colour (light on the dark sheet, ink on parchment cards) */
+  glass: string;
+  /** fact height in px: the innermost size, never reduced by nesting */
+  unit: number;
+  /** signs the player has deciphered render as their fact */
+  deciphered: ReadonlySet<string>;
+}
+
+export const SHEET: Style = { glass: THEME.GLASS, unit: 34, deciphered: new Set() };
+export const CARD: Style = { glass: THEME.INK_GLASS, unit: 30, deciphered: new Set() };
+
+/** formula → node (connectives become vessels) */
+export function nodeOf(f: Formula): Node {
+  switch (f.kind) {
+    case 'not':
+      return { t: 'not', a: nodeOf(f.arg) };
+    case 'and':
+    case 'or':
+    case 'imp':
+    case 'iff':
+      return { t: f.kind, a: nodeOf(f.left), b: nodeOf(f.right) };
+    default:
+      return { t: 'formula', f };
+  }
+}
+
+export interface Box {
+  w: number;
+  h: number;
+  draw: (x: number, y: number) => string;
+}
+
+// ---------------------------------------------------------------- leaves
+const SHAPE_PTS = (kind: Meta, cx: number, cy: number, s: number): Pt[] => {
+  if (kind === 'tri') {
+    const h = s * 0.866;
+    return [[cx, cy - h * 0.62], [cx + s / 2, cy + h * 0.38], [cx - s / 2, cy + h * 0.38]];
+  }
+  if (kind === 'sq') {
+    const a = s * 0.4;
+    return [[cx - a, cy - a], [cx + a, cy - a], [cx + a, cy + a], [cx - a, cy + a]];
+  }
+  if (kind === 'pent') {
+    const r = s * 0.5;
+    return Array.from({ length: 5 }, (_, k) => [
+      cx + r * Math.cos(-Math.PI / 2 + (k * 2 * Math.PI) / 5),
+      cy + r * Math.sin(-Math.PI / 2 + (k * 2 * Math.PI) / 5) + s * 0.04,
+    ]);
+  }
+  const hh = s * 0.52;
+  const ww = hh / ((1 + Math.sqrt(5)) / 2);
+  return [[cx, cy - hh], [cx + ww, cy], [cx, cy + hh], [cx - ww, cy]];
+};
+
+/** a flat ink-stamp shape: stands for any statement */
+export function shapeMarkup(kind: Meta, x: number, y: number, w: number, h: number, ink: string = THEME.INKC): string {
+  const s = Math.min(w, h) * 0.86;
+  const cx = x + w / 2;
+  const cy = y + h / 2;
+  const p = SHAPE_PTS(kind, cx, cy, s);
+  const inner = p.map(([px, py]) => [cx + (px - cx) * 0.72, cy + (py - cy) * 0.72] as const);
+  return (
+    `<polygon points="${pts(p)}" fill="${ink}" stroke="${ink}" stroke-width="${f1(Math.max(0.8, s * 0.03))}" stroke-linejoin="round"/>` +
+    `<polygon points="${pts(inner)}" fill="none" stroke="${THEME.PARCH}" stroke-width="${f1(Math.max(0.7, s * 0.03))}" stroke-linejoin="round" opacity=".55"/>`
+  );
+}
+
+function leaf(n: Node, st: Style): Box {
+  const u = st.unit;
+  if (n.t === 'shape') return { w: u, h: u, draw: (x, y) => shapeMarkup(n.m, x, y, u, u) };
+  if (n.t === 'choose')
+    return {
+      w: u,
+      h: u * 1.15,
+      draw: (x, y) => {
+        const p = SHAPE_PTS('rho', x + u / 2, y + u * 0.48, u * 0.82);
+        return (
+          `<polygon points="${pts(p)}" fill="#F2C46D" fill-opacity=".12" stroke="#B8861F" stroke-width="${f1(Math.max(1.4, u * 0.05))}" stroke-dasharray="${f1(u * 0.08)} ${f1(u * 0.06)}" stroke-linejoin="round"/>` +
+          `<text x="${f1(x + u / 2)}" y="${f1(y + u * 1.12)}" text-anchor="middle" font-family="Kalam, cursive" font-size="${f1(Math.max(9, u * 0.3))}" fill="#8A2E22">choose</text>`
+        );
+      },
+    };
+  if (n.t !== 'formula') throw new Error('not a leaf');
+  const f = n.f;
+  if (f.kind === 'bot') return { w: u, h: u, draw: (x, y) => deadHead(x, y, u, u) };
+  if (f.kind === 'sign') {
+    const s = SIGNS[f.key]!;
+    if (st.deciphered.has(f.key)) {
+      const [mat, value] = s.means.split('.') as [string, string];
+      const fam = value === 'sun' || value === 'moon' || value === 'stars' ? 'ruling' : value === 'water' || value === 'fire' ? 'element' : 'principle';
+      return { w: u * 1.2, h: u, draw: (x, y) => fact(mat, fam, value, x, y, u * 1.2, u) };
+    }
+    return { w: u * 1.05, h: u * 1.05, draw: (x, y) => alch(s.alch, s.numeral, x, y, u * 1.05, u * 1.05) };
+  }
+  if (f.kind === 'atom' && f.pred === 'scratches')
+    return { w: u * 2, h: u, draw: (x, y) => relation(f.args[0]!, f.args[1]!, x, y, u * 2, u) };
+  const p = factParts(f);
+  if (!p) return { w: u, h: u, draw: () => '' };
+  return { w: u * 1.2, h: u, draw: (x, y) => fact(p.material, p.family, p.value, x, y, u * 1.2, u) };
+}
+
+// ---------------------------------------------------------------- vessel helpers
+const glass = (d: string, st: Style, sw: number) =>
+  `<path d="${d}" fill="${st.glass}" fill-opacity=".09" stroke="${st.glass}" stroke-opacity=".85" stroke-width="${f1(sw)}" stroke-linejoin="round"/>`;
+
+function seal(kind: string, cx: number, cy: number, r: number): string {
+  const d = blob(cx, cy, r, r * 0.96, Math.round(r * 7) + 3, 11, 0.07);
+  const s = (r * 1.15) / 40;
+  return (
+    `<path d="${d}" fill="${THEME.WAX}" stroke="${THEME.WAXD}" stroke-width="${f1(Math.max(1, r * 0.08))}"/>` +
+    circle(cx, cy, r * 0.78, 'none', ` stroke="${THEME.WAXD}" stroke-width="${f1(Math.max(0.8, r * 0.05))}" opacity=".7"`) +
+    `<path d="${glyphPath(kind, cx - 20 * s, cy - 20 * s, s)}" fill="none" stroke="${THEME.WAXINK}" stroke-width="${f1(Math.max(1.6, r * 0.2))}" stroke-linecap="round" stroke-linejoin="round"/>`
+  );
+}
+
+/** highlight arc on the glass wall band (outside the contents) */
+const wallGlint = (cx: number, cy: number, rx: number, ry: number, a0: number, a1: number, sw: number) => {
+  const p0: Pt = [cx + rx * Math.cos((a0 * Math.PI) / 180), cy - ry * Math.sin((a0 * Math.PI) / 180)];
+  const p1: Pt = [cx + rx * Math.cos((a1 * Math.PI) / 180), cy - ry * Math.sin((a1 * Math.PI) / 180)];
+  return `<path d="M${f1(p0[0])} ${f1(p0[1])}A${f1(rx)} ${f1(ry)} 0 0 1 ${f1(p1[0])} ${f1(p1[1])}" fill="none" stroke="#FFFFFF" stroke-width="${f1(sw)}" stroke-linecap="round" opacity=".45"/>`;
+};
+
+function flame(cx: number, by: number, hh: number): string {
+  const w = hh * 0.55;
+  return (
+    `<path d="M${f1(cx)} ${f1(by - hh)}C${f1(cx + w)} ${f1(by - hh * 0.45)} ${f1(cx + w * 0.7)} ${f1(by)} ${f1(cx)} ${f1(by)}C${f1(cx - w * 0.7)} ${f1(by)} ${f1(cx - w)} ${f1(by - hh * 0.45)} ${f1(cx)} ${f1(by - hh)}Z" fill="#FF8A2C"/>` +
+    `<path d="M${f1(cx)} ${f1(by - hh * 0.55)}C${f1(cx + w * 0.4)} ${f1(by - hh * 0.25)} ${f1(cx + w * 0.3)} ${f1(by)} ${f1(cx)} ${f1(by)}C${f1(cx - w * 0.3)} ${f1(by)} ${f1(cx - w * 0.4)} ${f1(by - hh * 0.25)} ${f1(cx)} ${f1(by - hh * 0.55)}Z" fill="#FFE27A"/>` +
+    `<path d="M${f1(cx - w * 1.6)} ${f1(by + hh * 0.08)}H${f1(cx + w * 1.6)}" stroke="#6B5A4A" stroke-width="${f1(Math.max(1.2, hh * 0.12))}" stroke-linecap="round"/>`
+  );
+}
+
+const vapour = (cx: number, cy: number, r: number) =>
+  [-0.18, 0.05, 0.28]
+    .map(
+      (dx) =>
+        `<path d="M${f1(cx + r * dx)} ${f1(cy + r * 0.15)}q${f1(r * 0.08)} ${f1(-r * 0.12)} 0 ${f1(-r * 0.24)}t0 ${f1(-r * 0.24)}" fill="none" stroke="#FFFFFF" stroke-width="${f1(Math.max(1, r * 0.05))}" stroke-linecap="round" opacity=".55"/>`,
+    )
+    .join('');
+
+interface Ell {
+  rx: number;
+  ry: number;
+}
+/** an elliptical bulb that encloses both boxes (corners inside), plus the wall band */
+const bulb = (a: Box, b: Box, pad: number): Ell => {
+  const w = Math.max(a.w, b.w);
+  const h = Math.max(a.h, b.h);
+  return { rx: (w / 2) * 1.35 + pad, ry: (h / 2) * 1.5 + pad };
+};
+
+// ---------------------------------------------------------------- layout
+export function layout(n: Node, st: Style): Box {
+  const u = st.unit;
+  const pad = u * 0.28; // glass wall band
+  const sw = Math.max(1.3, u * 0.05);
+  const sealR = u * 0.36;
+
+  switch (n.t) {
+    case 'formula':
+    case 'shape':
+    case 'choose':
+      return leaf(n, st);
+
+    case 'mark': {
+      const c = layout(n.child, st);
+      const p = Math.max(3, u * 0.12);
+      const br = Math.max(8, u * 0.26);
+      const w = c.w + 2 * p + br * 0.6;
+      const h = c.h + 2 * p + br * 0.6;
+      return {
+        w,
+        h,
+        draw: (x, y) => {
+          const ox = x + br * 0.6;
+          const oy = y + br * 0.6;
+          const rx = Math.min(c.w, c.h) * 0.18;
+          let out = c.draw(ox + p, oy + p);
+          out += `<rect x="${f1(ox)}" y="${f1(oy)}" width="${f1(c.w + 2 * p)}" height="${f1(c.h + 2 * p)}" rx="${f1(rx)}" fill="none" stroke="${n.ring}" stroke-width="${f1(Math.max(2.5, u * 0.14))}" opacity=".3"/>`;
+          out += `<rect x="${f1(ox)}" y="${f1(oy)}" width="${f1(c.w + 2 * p)}" height="${f1(c.h + 2 * p)}" rx="${f1(rx)}" fill="none" stroke="${n.ring}" stroke-width="${f1(Math.max(1.4, u * 0.05))}"/>`;
+          out += circle(ox, oy, br, n.ring, ` stroke="${THEME.INKC}" stroke-width="1"`);
+          out += shapeMarkup(n.m, ox - br * 0.8, oy - br * 0.8, br * 1.6, br * 1.6);
+          return out;
+        },
+      };
+    }
+
+    case 'and': {
+      // round-bottomed flask: contents side by side in the bulb, seal on the shoulder
+      const a = layout(n.a, st);
+      const b = layout(n.b, st);
+      const gap = u * 0.22;
+      const cw = a.w + gap + b.w;
+      const ch = Math.max(a.h, b.h);
+      const rx = (cw / 2) * 1.38 + pad;
+      const ry = Math.max((ch / 2) * 1.6 + pad, ch / 2 + sealR + pad * 0.6);
+      const nw = Math.min(rx * 0.22, u * 0.42);
+      const neckH = u * 0.42;
+      const w = 2 * rx + 2 * sw;
+      const h = neckH + 2 * ry + sw;
+      return {
+        w,
+        h,
+        draw: (x, y) => {
+          const cx = x + w / 2;
+          const cy = y + neckH + ry;
+          const ytop = y + sw;
+          const yj = cy - ry * Math.sqrt(Math.max(0, 1 - (nw / rx) ** 2));
+          const d =
+            `M${f1(cx - nw * 1.4)} ${f1(ytop)}H${f1(cx + nw * 1.4)}V${f1(ytop + u * 0.1)}H${f1(cx + nw)}V${f1(yj)}` +
+            `A${f1(rx)} ${f1(ry)} 0 1 1 ${f1(cx - nw)} ${f1(yj)}V${f1(ytop + u * 0.1)}H${f1(cx - nw * 1.4)}Z`;
+          let out = glass(d, st, sw);
+          const x0 = cx - cw / 2;
+          const cyc = cy;
+          out += a.draw(x0, cyc - ch / 2 + (ch - a.h));
+          out += b.draw(x0 + a.w + gap, cyc - ch / 2 + (ch - b.h));
+          out += wallGlint(cx, cy, rx * 0.93, ry * 0.93, 162, 128, Math.max(1, u * 0.07));
+          out += seal('and', cx, yj, sealR);
+          return out;
+        },
+      };
+    }
+
+    case 'or': {
+      // dumbbell: two equal bulbs joined by a tube, seal in the middle
+      const a = layout(n.a, st);
+      const b = layout(n.b, st);
+      const E = bulb(a, b, pad);
+      const tube = sealR * 2 + u * 0.3;
+      const w = 4 * E.rx + tube + 2 * sw;
+      const h = 2 * E.ry + 2 * sw;
+      return {
+        w,
+        h,
+        draw: (x, y) => {
+          const cy = y + h / 2;
+          const c1 = x + sw + E.rx;
+          const c2 = c1 + 2 * E.rx + tube;
+          const t = Math.min(E.ry * 0.1, u * 0.12);
+          const dx = E.rx * Math.sqrt(1 - (t / E.ry) ** 2);
+          const d =
+            `M${f1(c1 + dx)} ${f1(cy - t)}H${f1(c2 - dx)}A${f1(E.rx)} ${f1(E.ry)} 0 1 1 ${f1(c2 - dx)} ${f1(cy + t)}` +
+            `H${f1(c1 + dx)}A${f1(E.rx)} ${f1(E.ry)} 0 1 1 ${f1(c1 + dx)} ${f1(cy - t)}Z`;
+          let out = glass(d, st, sw);
+          out += a.draw(c1 - a.w / 2, cy - a.h / 2) + b.draw(c2 - b.w / 2, cy - b.h / 2);
+          out += wallGlint(c1, cy, E.rx - pad * 0.45, E.ry - pad * 0.45, 165, 110, Math.max(1, u * 0.06));
+          out += wallGlint(c2, cy, E.rx - pad * 0.45, E.ry - pad * 0.45, 165, 110, Math.max(1, u * 0.06));
+          out += seal('or', (c1 + c2) / 2, cy, sealR);
+          return out;
+        },
+      };
+    }
+
+    case 'imp':
+    case 'iff': {
+      // alembic: heated cucurbit (left) → head → beak → receiver (right).
+      // twin alembic: both flasks heated, joined by an arch with the seal at its top.
+      const a = layout(n.a, st);
+      const b = layout(n.b, st);
+      const twin = n.t === 'iff';
+      let E1 = bulb(a, a, pad);
+      let E2 = bulb(b, b, pad);
+      if (twin) E1 = E2 = bulb(a, b, pad);
+      const headH = Math.max(u * 0.5, E1.ry * 0.38);
+      const neck = u * 0.3;
+      const flameH = u * 0.42;
+      const gap = Math.max(sealR * 2 + u * 0.5, (E1.rx + E2.rx) * 0.15);
+      const archH = twin ? sealR * 2 + u * 0.2 : 0;
+      const c1x = sw + E1.rx;
+      const c1y = archH + headH + neck + E1.ry;
+      const c2x = c1x + E1.rx + gap + E2.rx;
+      const bottom = c1y + E1.ry;
+      const c2y = twin ? c1y : bottom - E2.ry;
+      const rec2Top = twin ? c2y - E2.ry - neck - headH : c2y - E2.ry - E2.ry * 0.6;
+      const shift = Math.max(0, -Math.min(0, rec2Top));
+      const w = c2x + E2.rx + sw;
+      const h = shift + Math.max(bottom + flameH + sw, c2y + E2.ry + (twin ? flameH : 0) + sw);
+      return {
+        w,
+        h,
+        draw: (x, y) => {
+          const X = (v: number) => x + v;
+          const Y = (v: number) => y + shift + v;
+          const sws = sw * 0.8;
+          let out = '';
+          const flask = (cx: number, cy: number, e: Ell) => {
+            const nw = Math.min(e.rx * 0.26, u * 0.38);
+            const yj = cy - e.ry * Math.sqrt(1 - (nw / e.rx) ** 2);
+            const neckTop = cy - e.ry - neck;
+            const body = `M${f1(cx + nw)} ${f1(neckTop)}V${f1(yj)}A${f1(e.rx)} ${f1(e.ry)} 0 1 1 ${f1(cx - nw)} ${f1(yj)}V${f1(neckTop)}Z`;
+            const hw = Math.max(nw * 2.2, Math.min(e.rx * 0.55, u * 1.6));
+            const head = `M${f1(cx - hw)} ${f1(neckTop + 1)}Q${f1(cx - hw * 1.1)} ${f1(neckTop - headH)} ${f1(cx)} ${f1(neckTop - headH)}Q${f1(cx + hw * 1.1)} ${f1(neckTop - headH)} ${f1(cx + hw)} ${f1(neckTop + 1)}Z`;
+            return { markup: glass(body, st, sw) + glass(head, st, sw), headY: neckTop - headH * 0.55, hw };
+          };
+          const L = flask(X(c1x), Y(c1y), E1);
+          out += L.markup;
+          let sealAt: Pt;
+          if (twin) {
+            const R = flask(X(c2x), Y(c2y), E2);
+            out += R.markup;
+            const p1: Pt = [X(c1x) + L.hw * 0.7, L.headY];
+            const p2: Pt = [X(c2x) - R.hw * 0.7, R.headY];
+            const top = Y(0) + sealR * 0.2;
+            const bt = Math.max(2, u * 0.08);
+            const mx = (p1[0] + p2[0]) / 2;
+            out += glass(
+              `M${f1(p1[0])} ${f1(p1[1] - bt)}Q${f1(mx)} ${f1(top - bt)} ${f1(p2[0])} ${f1(p2[1] - bt)}L${f1(p2[0])} ${f1(p2[1] + bt)}Q${f1(mx)} ${f1(top + bt * 2)} ${f1(p1[0])} ${f1(p1[1] + bt)}Z`,
+              st,
+              sws,
+            );
+            sealAt = [mx, (top + p1[1]) / 2 + sealR * 0.3];
+            out += vapour(X(c2x), R.headY + headH * 0.3, Math.min(E2.rx, u * 1.5) * 0.6);
+            out += flame(X(c2x), Y(c2y + E2.ry + flameH), flameH * 0.85);
+          } else {
+            // receiver: round flask, neck tilted up toward the beak
+            const cx = X(c2x);
+            const cy = Y(c2y);
+            const nw = Math.min(E2.rx * 0.24, u * 0.34);
+            const yj = cy - E2.ry * Math.sqrt(1 - (nw / E2.rx) ** 2);
+            const mouthY = cy - E2.ry - Math.max(E2.ry * 0.5, u * 0.5);
+            const rec = `M${f1(cx + nw)} ${f1(mouthY)}V${f1(yj)}A${f1(E2.rx)} ${f1(E2.ry)} 0 1 1 ${f1(cx - nw)} ${f1(yj)}V${f1(mouthY)}Z`;
+            const tilt = 0;
+            void tilt;
+            out += glass(rec, st, sw);
+            const mx = cx - nw * 0.3;
+            const my = mouthY + u * 0.12;
+            const bs: Pt = [X(c1x) + L.hw * 0.8, L.headY];
+            const bt = Math.max(2, u * 0.08);
+            out += glass(`M${f1(bs[0])} ${f1(bs[1] - bt)}L${f1(mx)} ${f1(my - bt)}L${f1(mx)} ${f1(my + bt)}L${f1(bs[0])} ${f1(bs[1] + bt)}Z`, st, sws);
+            sealAt = [(bs[0] + mx) / 2, (bs[1] + my) / 2 - sealR * 0.15];
+          }
+          out += a.draw(X(c1x) - a.w / 2, Y(c1y) - a.h / 2);
+          out += b.draw(X(c2x) - b.w / 2, Y(c2y) - b.h / 2);
+          out += vapour(X(c1x), L.headY + headH * 0.3, Math.min(E1.rx, u * 1.5) * 0.6);
+          out += wallGlint(X(c1x), Y(c1y), E1.rx - pad * 0.45, E1.ry - pad * 0.45, 170, 120, Math.max(1, u * 0.06));
+          out += wallGlint(X(c2x), Y(c2y), E2.rx - pad * 0.45, E2.ry - pad * 0.45, 170, 120, Math.max(1, u * 0.06));
+          out += flame(X(c1x), Y(bottom + flameH), flameH * 0.85);
+          out += seal(twin ? 'iff' : 'imp', sealAt[0], sealAt[1], sealR);
+          return out;
+        },
+      };
+    }
+
+    case 'not': {
+      // smoked bell jar over the contents; seal in the top band, never over the contents
+      const a = layout(n.a, st);
+      const side = pad + u * 0.08;
+      const knob = u * 0.3;
+      const band = sealR * 2 + pad * 0.6;
+      const base = u * 0.22;
+      const w = a.w + 2 * side + 2 * sw;
+      const h = knob + band + a.h + pad * 0.6 + base;
+      return {
+        w,
+        h,
+        draw: (x, y) => {
+          const jx0 = x + sw;
+          const jx1 = x + w - sw;
+          const jtop = y + knob;
+          const jbot = y + h - base;
+          const sh = jtop + Math.min(band * 0.8, (jx1 - jx0) * 0.3);
+          const d = `M${f1(jx0)} ${f1(jbot)}V${f1(sh)}Q${f1(jx0)} ${f1(jtop)} ${f1(x + w / 2)} ${f1(jtop)}Q${f1(jx1)} ${f1(jtop)} ${f1(jx1)} ${f1(sh)}V${f1(jbot)}Z`;
+          // smoke behind the contents: nested jars darken the background only
+          let out = `<path d="${d}" fill="#07060C" fill-opacity=".38"/>`;
+          out += a.draw(x + (w - a.w) / 2, jbot - pad * 0.6 - a.h);
+          out += `<path d="${d}" fill="none" stroke="${st.glass === THEME.GLASS ? '#8C7FA8' : st.glass}" stroke-width="${f1(sw * 1.3)}" stroke-linejoin="round"/>`;
+          out += `<path d="M${f1(jx0 + side * 0.4)} ${f1(jbot - pad)}V${f1(sh + pad * 0.3)}" stroke="#FFFFFF" stroke-width="${f1(Math.max(1, u * 0.05))}" opacity=".25" stroke-linecap="round"/>`;
+          out += `<rect x="${f1(x + w / 2 - knob * 0.5)}" y="${f1(y + sw)}" width="${f1(knob)}" height="${f1(knob)}" rx="${f1(knob * 0.3)}" fill="#3A3346" stroke="#8C7FA8" stroke-width="${f1(sw)}"/>`;
+          out += `<rect x="${f1(x)}" y="${f1(jbot)}" width="${f1(w)}" height="${f1(base)}" rx="${f1(base * 0.3)}" fill="#4A3A2A" stroke="#2A1F17" stroke-width="${f1(sw * 0.7)}"/>`;
+          out += seal('not', jx0 + side + sealR, jtop + band * 0.55, sealR);
+          return out;
+        },
+      };
+    }
+  }
+}
+
+/** standalone inline SVG markup for a node */
+export function svgFor(n: Node, st: Style, label = ''): { markup: string; w: number; h: number } {
+  const b = layout(n, st);
+  const a = label ? `role="img" aria-label="${label.replace(/"/g, '&quot;')}"` : 'aria-hidden="true"';
+  const W = Math.ceil(b.w);
+  const H = Math.ceil(b.h);
+  return {
+    markup: `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" ${a} style="display:block;overflow:visible">${b.draw(0, 0)}</svg>`,
+    w: W,
+    h: H,
+  };
+}

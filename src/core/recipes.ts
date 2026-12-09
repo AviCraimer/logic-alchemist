@@ -61,7 +61,7 @@ export interface Recipe {
   readonly rule: RuleId;
   /** period name, after Ripley's gates where one fits */
   readonly name: string;
-  /** set when the designer has not named this card yet */
+  /** name proposed by the curriculum, not yet confirmed on the boards */
   readonly provisional?: boolean;
   readonly tool: ToolIcon;
   readonly have: readonly Ingredient[];
@@ -158,16 +158,17 @@ export const RECIPES: Record<RecipeId, Recipe> = {
   pelican: {
     id: 'pelican',
     rule: 'R',
-    name: 'The Pelican',
+    name: 'Pelican',
     tool: 'pelican',
     have: [line(T)],
     make: [T],
-    explain: 'Repeat a line you can reach. Needed to close a seal on its own assumption.',
+    explain: 'Repeat a line you can reach: above you, or outside the flask you are in.',
+    note: 'Never from inside a closed seal.',
   },
   annihilation: {
     id: 'annihilation',
     rule: 'notE',
-    name: 'Annihilation',
+    name: 'Putrefaction',
     provisional: true,
     tool: 'negate',
     have: [line(T), line(pNot(T))],
@@ -177,7 +178,7 @@ export const RECIPES: Record<RecipeId, Recipe> = {
   ashes: {
     id: 'ashes',
     rule: 'X',
-    name: 'From the Ashes',
+    name: 'Multiplication',
     provisional: true,
     tool: 'negate',
     have: [line(pBot)],
@@ -188,7 +189,7 @@ export const RECIPES: Record<RecipeId, Recipe> = {
   bondForge: {
     id: 'bondForge',
     rule: 'iffI',
-    name: 'Forge Bond',
+    name: 'Sublimation',
     provisional: true,
     tool: 'fuse',
     have: [seal(T, Q), seal(Q, T)],
@@ -198,7 +199,7 @@ export const RECIPES: Record<RecipeId, Recipe> = {
   bondCrossL: {
     id: 'bondCrossL',
     rule: 'iffE',
-    name: 'Cross the Bond',
+    name: 'Cibation',
     provisional: true,
     tool: 'catalyse',
     have: [line(pIff(T, Q)), line(T)],
@@ -208,7 +209,7 @@ export const RECIPES: Record<RecipeId, Recipe> = {
   bondCrossR: {
     id: 'bondCrossR',
     rule: 'iffE',
-    name: 'Cross the Bond (back)',
+    name: 'Cibation (back)',
     provisional: true,
     tool: 'catalyse',
     have: [line(pIff(T, Q)), line(Q)],
@@ -218,7 +219,7 @@ export const RECIPES: Record<RecipeId, Recipe> = {
   philosophersStone: {
     id: 'philosophersStone',
     rule: 'IP',
-    name: "Philosopher's Stone",
+    name: 'Revivification',
     provisional: true,
     tool: 'negate',
     have: [seal(pNot(T), pBot)],

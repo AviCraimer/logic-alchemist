@@ -1,0 +1,395 @@
+/**
+ * UI state (Zustand). The logic lives in src/core; this store only keeps:
+ *  - persisted progress (stars, codex facts, deciphered signs, cards seen),
+ *  - the current level session: a history of core GameStates for undo/redo,
+ *    the recipe card being bound, hints used, and transient feedback.
+ */
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+import { type Formula, equals, key } from '../core/formula';
+import {
+  type GameState,
+  addBook,
+  addRecall,
+  addTestLine,
+  applyRecipe,
+  decipheredBy,
+  factsLearned,
+  initialState,
+  isSolved,
+  openSeal,
+  spendTest,
+  stars,
+} from '../core/game';
+import {
+  type Binding,
+  type Env,
+  type Meta,
+  type Mismatch,
+  RECIPES,
+  type RecipeId,
+  bind,
+  emptyBinding,
+  envOf,
+  freeMetas,
+  isComplete,
+  unbind,
+} from '../core/recipes';
+import { parse } from '../core/parse';
+import { type LevelDef, levelById } from '../levels';
+
+// ---------------------------------------------------------------- persisted progress
+export interface LevelProgress {
+  stars: number;
+  bestLines: number;
+}
+export interface Progress {
+  v: 1;
+  levels: Record<string, LevelProgress>;
+  /** facts (ASCII keys) the player has found: tested or deduced at the top level */
+  codex: string[];
+  deciphered: string[];
+  cardsUsed: RecipeId[];
+}
+const emptyProgress = (): Progress => ({ v: 1, levels: {}, codex: [], deciphered: [], cardsUsed: [] });
+
+// ---------------------------------------------------------------- session
+export type Feedback =
+  | { kind: 'mismatch'; why: Mismatch; ingredient: number; row: number; at: number }
+  | { kind: 'archivist'; text: string; at: number }
+  | { kind: 'decipher'; sign: string; at: number }
+  | { kind: 'note'; text: string; at: number };
+
+export type Panel = null | 'test' | 'recall' | 'book' | 'seal' | 'hint' | 'choose';
+
+export interface Session {
+  levelId: string;
+  history: GameState[];
+  index: number;
+  hintTier: 0 | 1 | 2 | 3;
+  card: RecipeId | null;
+  binding: Binding | null;
+  picked: number | null;
+  /** extra step after binding: which result (Separation) and free shapes (Dissolution) */
+  makeIndex: number | null;
+  free: Env;
+  mismatchesByCard: Partial<Record<RecipeId, number>>;
+  archivistSeen: string[];
+  feedback: Feedback | null;
+  panel: Panel;
+  won: boolean;
+}
+
+interface Store {
+  progress: Progress;
+  session: Session | null;
+  screen: 'select' | 'play';
+
+  openLevel: (id: string) => void;
+  toLevelSelect: () => void;
+  restart: () => void;
+  undo: () => void;
+  redo: () => void;
+  setPanel: (p: Panel) => void;
+  takeHint: () => void;
+
+  selectCard: (id: RecipeId | null) => void;
+  pickIngredient: (i: number) => void;
+  clickRow: (row: number) => void;
+  chooseMake: (i: number) => void;
+  chooseFree: (m: Meta, f: Formula) => void;
+  cancelPick: () => void;
+
+  runTest: () => boolean;
+  addTestResult: (fact: Formula, family: string) => void;
+  recordFact: (fact: Formula) => void;
+  recall: (fact: Formula, family: string) => void;
+  addBookPage: (f: Formula) => void;
+  openSealWith: (f: Formula) => void;
+  closeSealWith: (id: RecipeId) => void;
+  dismissFeedback: () => void;
+  resetProgress: () => void;
+}
+
+export const current = (s: Session) => s.history[s.index]!;
+
+function newSession(L: LevelDef): Session {
+  return {
+    levelId: L.id,
+    history: [initialState({ givens: L.givens, scaffoldAssume: L.scaffoldAssume })],
+    index: 0,
+    hintTier: 0,
+    card: null,
+    binding: null,
+    picked: null,
+    makeIndex: null,
+    free: {},
+    mismatchesByCard: {},
+    archivistSeen: [],
+    feedback: null,
+    panel: null,
+    won: false,
+  };
+}
+
+const now = () => Date.now();
+
+export const useStore = create<Store>()(
+  persist(
+    (set, get) => {
+      /** push a new game state, then work out decipher / codex / win */
+      const push = (next: GameState, extra: Partial<Session> = {}) => {
+        const s = get().session!;
+        const L = levelById(s.levelId)!;
+        const history = [...s.history.slice(0, s.index + 1), next];
+        const progress = { ...get().progress };
+        let feedback: Feedback | null = extra.feedback ?? null;
+        // decipher: a sign alone on a top-level line
+        for (const sign of decipheredBy(next)) {
+          if (!progress.deciphered.includes(sign)) {
+            progress.deciphered = [...progress.deciphered, sign];
+            feedback = { kind: 'decipher', sign, at: now() };
+          }
+        }
+        // codex: top-level facts
+        const codex = new Set(progress.codex);
+        for (const f of factsLearned(next)) codex.add(key(f));
+        progress.codex = [...codex];
+        const won = isSolved(next, L.goal);
+        if (won) {
+          const st = stars(true, next.lines.length, L.par, s.hintTier > 0);
+          const prev = progress.levels[L.id];
+          progress.levels = {
+            ...progress.levels,
+            [L.id]: { stars: Math.max(prev?.stars ?? 0, st), bestLines: Math.min(prev?.bestLines ?? Infinity, next.lines.length) },
+          };
+        }
+        set({
+          progress,
+          session: {
+            ...s,
+            ...extra,
+            history,
+            index: history.length - 1,
+            binding: s.card ? emptyBinding(s.card) : null,
+            picked: null,
+            makeIndex: null,
+            free: {},
+            feedback,
+            won,
+          },
+        });
+      };
+
+      const tryFire = () => {
+        const s = get().session!;
+        if (!s.binding || !s.card || !isComplete(s.binding)) return;
+        const recipe = RECIPES[s.card];
+        // extra steps: which result, and free choices
+        if (recipe.make.length > 1 && s.makeIndex === null) {
+          set({ session: { ...s, panel: s.card === 'dissolution' ? null : s.panel } });
+          return;
+        }
+        const mk = s.makeIndex ?? 0;
+        const fm = freeMetas(recipe, mk);
+        if (fm.some((m) => !s.free[m])) {
+          set({ session: { ...s, panel: 'choose' } });
+          return;
+        }
+        const r = applyRecipe(current(s), s.binding, { makeIndex: mk, free: s.free });
+        if (!r.ok) {
+          set({ session: { ...s, feedback: { kind: 'note', text: r.reason, at: now() } } });
+          return;
+        }
+        const used = get().progress.cardsUsed;
+        if (!used.includes(s.card)) set({ progress: { ...get().progress, cardsUsed: [...used, s.card] } });
+        push(r.state, { panel: null });
+      };
+
+      return {
+        progress: emptyProgress(),
+        session: null,
+        screen: 'select',
+
+        openLevel: (id) => {
+          const L = levelById(id);
+          if (!L) return;
+          set({ session: newSession(L), screen: 'play' });
+        },
+        toLevelSelect: () => set({ screen: 'select' }),
+        restart: () => {
+          const s = get().session;
+          if (!s) return;
+          const fresh = newSession(levelById(s.levelId)!);
+          set({ session: { ...fresh, hintTier: s.hintTier } });
+        },
+        undo: () => {
+          const s = get().session;
+          if (!s || s.index === 0) return;
+          set({ session: { ...s, index: s.index - 1, binding: s.card ? emptyBinding(s.card) : null, picked: null, makeIndex: null, free: {}, won: false, feedback: null } });
+        },
+        redo: () => {
+          const s = get().session;
+          if (!s || s.index >= s.history.length - 1) return;
+          const L = levelById(s.levelId)!;
+          const next = s.history[s.index + 1]!;
+          set({ session: { ...s, index: s.index + 1, binding: s.card ? emptyBinding(s.card) : null, picked: null, won: isSolved(next, L.goal) } });
+        },
+        setPanel: (panel) => {
+          const s = get().session;
+          if (s) set({ session: { ...s, panel } });
+        },
+        takeHint: () => {
+          const s = get().session;
+          if (!s || s.hintTier >= 3) return;
+          set({ session: { ...s, hintTier: (s.hintTier + 1) as 1 | 2 | 3, panel: 'hint' } });
+        },
+
+        selectCard: (id) => {
+          const s = get().session;
+          if (!s) return;
+          set({ session: { ...s, card: id, binding: id ? emptyBinding(id) : null, picked: id && RECIPES[id].have.length === 1 ? 0 : null, makeIndex: null, free: {}, feedback: null } });
+        },
+        pickIngredient: (i) => {
+          const s = get().session;
+          if (!s || !s.binding) return;
+          // clicking a bound ingredient releases it
+          const binding = s.binding.bound[i] ? unbind(s.binding, i) : s.binding;
+          set({ session: { ...s, binding, picked: s.picked === i && !s.binding.bound[i] ? null : i, makeIndex: null, free: {} } });
+        },
+        cancelPick: () => {
+          const s = get().session;
+          if (s) set({ session: { ...s, picked: null } });
+        },
+        clickRow: (row) => {
+          const s = get().session;
+          if (!s || !s.binding || s.picked === null || !s.card || s.won) return;
+          const st = current(s);
+          const r = bind(st.lines, st.depth, s.binding, s.picked, row);
+          if (!r.ok) {
+            const count = (s.mismatchesByCard[s.card] ?? 0) + 1;
+            let feedback: Feedback = { kind: 'mismatch', why: r.why, ingredient: s.picked, row, at: now() };
+            const seen = [...s.archivistSeen];
+            // one-off Archivist explanations (curriculum A4)
+            const env = envOf(st.lines, s.binding);
+            const consequent = env.ok ? env.env.sq : undefined;
+            if (s.card === 'projection' && s.picked === 1 && consequent && equals(st.lines[row]!.formula, consequent) && !seen.includes('ac')) {
+              seen.push('ac');
+              feedback = {
+                kind: 'archivist',
+                text: 'Recipes only run forwards. Having what an alembic makes does not give you what goes into it: that would be affirming the consequent. Fool’s gold is yellow too.',
+                at: now(),
+              };
+            } else if (r.why.kind === 'outOfReach' && !seen.includes('scope')) {
+              seen.push('scope');
+              feedback = { kind: 'archivist', text: 'That line was made inside a seal that is now closed. A fact made inside a sealed flask stays inside it.', at: now() };
+            }
+            set({ session: { ...s, feedback, mismatchesByCard: { ...s.mismatchesByCard, [s.card]: count }, archivistSeen: seen } });
+            return;
+          }
+          // next unbound ingredient is picked automatically
+          const nextFree = r.binding.bound.findIndex((t) => t === null);
+          set({ session: { ...s, binding: r.binding, picked: nextFree === -1 ? null : nextFree, feedback: null } });
+          tryFire();
+        },
+        chooseMake: (i) => {
+          const s = get().session;
+          if (!s) return;
+          set({ session: { ...s, makeIndex: i } });
+          tryFire();
+        },
+        chooseFree: (m, f) => {
+          const s = get().session;
+          if (!s) return;
+          set({ session: { ...s, free: { ...s.free, [m]: f }, panel: null } });
+          tryFire();
+        },
+
+        runTest: () => {
+          const s = get().session;
+          if (!s) return false;
+          const L = levelById(s.levelId)!;
+          const r = spendTest(current(s), L.supply);
+          if (!r.ok) {
+            set({ session: { ...s, feedback: { kind: 'note', text: r.reason, at: now() } } });
+            return false;
+          }
+          const history = [...s.history.slice(0, s.index + 1), r.state];
+          set({ session: { ...s, history, index: history.length - 1 } });
+          return true;
+        },
+        addTestResult: (fact, family) => {
+          const s = get().session;
+          if (!s) return;
+          get().recordFact(fact);
+          push(addTestLine(current(s), fact, family), { panel: null });
+        },
+        recordFact: (fact) => {
+          const p = get().progress;
+          const k = key(fact);
+          if (!p.codex.includes(k)) set({ progress: { ...p, codex: [...p.codex, k] } });
+        },
+        recall: (fact, family) => {
+          const s = get().session;
+          if (!s) return;
+          push(addRecall(current(s), fact, family), { panel: null });
+        },
+        addBookPage: (f) => {
+          const s = get().session;
+          if (!s) return;
+          const r = addBook(current(s), f, 'old book');
+          if (!r.ok) {
+            set({ session: { ...s, feedback: { kind: 'note', text: r.reason, at: now() } } });
+            return;
+          }
+          push(r.state, { panel: null });
+        },
+        openSealWith: (f) => {
+          const s = get().session;
+          if (!s) return;
+          push(openSeal(current(s), f), { panel: null });
+        },
+        closeSealWith: (id) => {
+          const s = get().session;
+          if (!s) return;
+          const st = current(s);
+          const start = st.lines.length - 1 - [...st.lines].reverse().findIndex((l) => l.source.kind === 'assume' && l.depth === st.depth);
+          const b = bind(st.lines, st.depth, emptyBinding(id), 0, start);
+          if (!b.ok) {
+            set({ session: { ...s, feedback: { kind: 'mismatch', why: b.why, ingredient: 0, row: start, at: now() } } });
+            return;
+          }
+          const r = applyRecipe(st, b.binding, { makeIndex: 0, free: {} });
+          if (!r.ok) return;
+          const used = get().progress.cardsUsed;
+          if (!used.includes(id)) set({ progress: { ...get().progress, cardsUsed: [...used, id] } });
+          push(r.state, { panel: null });
+        },
+        dismissFeedback: () => {
+          const s = get().session;
+          if (s) set({ session: { ...s, feedback: null } });
+        },
+        resetProgress: () => set({ progress: emptyProgress(), session: null, screen: 'select' }),
+      };
+    },
+    {
+      name: 'logic-alchemist',
+      version: 1,
+      partialize: (s) => ({ progress: s.progress }),
+    },
+  ),
+);
+
+/** the facts a player can Recall in a level: the campaign's knowledge at the start, plus their own codex */
+export function recallable(L: LevelDef, codex: readonly string[]): Formula[] {
+  const out: Formula[] = [...L.knownAtStart];
+  for (const k of codex) {
+    try {
+      const f = parse(k);
+      if (!out.some((g) => equals(g, f))) out.push(f);
+    } catch {
+      /* ignore stale entries */
+    }
+  }
+  return out;
+}
