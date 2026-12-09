@@ -86,7 +86,8 @@ export function Play() {
       </header>
 
       <div className="body">
-        <nav className="rail" aria-label="Bench moves and recipe cards">
+        <div className="railcol">
+        <nav className="rail moves" aria-label="Bench moves">
           <span className="railhead">Bench</span>
           <button type="button" className="railbtn" onClick={() => s.setPanel('test')} disabled={L.tests.length === 0 || session.won}>
             <InstrIcon k={L.tests[0] ?? 'colour'} size={26} color="#F2C46D" />
@@ -105,6 +106,8 @@ export function Play() {
               <span className="mono muted">{L.book.length} page{L.book.length > 1 ? 's' : ''}</span>
             </button>
           )}
+        </nav>
+        <nav className="rail recipes" aria-label="Recipe box">
           <span className="railhead">Recipe box</span>
           {L.cards.length === 0 && <span className="muted small pad">No recipes yet. Run a test!</span>}
           {L.cards.map((id) => {
@@ -127,6 +130,7 @@ export function Play() {
             );
           })}
         </nav>
+        </div>
 
         <main className="main">
           <div className="goal" aria-label={`Goal: ${readFormula(L.goal, deciphered)}`}>
@@ -163,6 +167,7 @@ export function Play() {
               ))}
             </div>
           </section>
+          <div className="cardslot">
           {session.card ? (
             <RecipeCard id={session.card} compact={width < 1100} />
           ) : (
@@ -176,6 +181,7 @@ export function Play() {
           {session.card && (
             <p className="muted small pad">Press Escape to put down a picked ingredient. Ctrl+Z undoes the last line.</p>
           )}
+          </div>
         </aside>
       </div>
 

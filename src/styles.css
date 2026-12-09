@@ -59,7 +59,9 @@ button:disabled { cursor: default; }
 .linecount { font-family: var(--mono); font-size: 14px; color: var(--muted); margin-right: 6px; white-space: nowrap; }
 .body { flex: 1; min-height: 0; display: grid; grid-template-columns: 240px minmax(0, 1fr) 380px; }
 
-.rail { border-right: 1px solid var(--line); padding: 12px 10px; display: flex; flex-direction: column; gap: 3px; overflow-y: auto; }
+.railcol { border-right: 1px solid var(--line); overflow-y: auto; display: flex; flex-direction: column; }
+.rail { padding: 12px 10px; display: flex; flex-direction: column; gap: 3px; }
+.rail.recipes { padding-top: 0; }
 .railhead { font-family: var(--sg); font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); padding: 10px 10px 4px; }
 .railbtn { position: relative; min-height: 48px; border-radius: 12px; border: 1px solid transparent; background: transparent; display: flex; align-items: center; gap: 10px; padding: 0 10px; text-align: left; }
 .railbtn:hover:not(:disabled) { background: var(--panel); }
@@ -118,6 +120,7 @@ button:disabled { cursor: default; }
 
 /* side panel */
 .side { border-left: 1px solid var(--line); padding: 16px 18px 120px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+.cardslot { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
 .benchhead { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
 .benchhead h2 { font-size: 13px; font-weight: 600; color: var(--muted); font-family: Inter, sans-serif; }
 .benchgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 8px; }
@@ -205,7 +208,15 @@ button:disabled { cursor: default; }
 /* tablets and phones: rail on top, card below the sheet */
 @media (max-width: 1099px) {
   .body { display: flex; flex-direction: column; overflow-y: auto; }
-  .rail { flex-direction: row; flex-wrap: wrap; border-right: none; border-bottom: 1px solid var(--line); padding: 8px; }
+  .railcol { display: contents; }
+  .rail { flex-direction: row; flex-wrap: wrap; border-bottom: 1px solid var(--line); padding: 8px; }
+  .rail.moves { order: 0; }
+  .main { order: 1; }
+  .rail.recipes { order: 2; border-top: 1px solid var(--line); padding: 8px; }
+  .side { display: contents; }
+  .cardslot { order: 3; padding: 10px 10px 14px; display: flex; flex-direction: column; gap: 8px; }
+  .bench { order: 4; border-top: 1px solid var(--line); padding: 14px 10px 300px; }
+  .rail.recipes .railhead { display: block; width: 100%; padding: 4px 6px 2px; }
   .railhead { display: none; }
   .railbtn { min-height: 42px; }
   .main { overflow: visible; padding-bottom: 12px; }
@@ -222,7 +233,6 @@ button:disabled { cursor: default; }
   .linecount { font-size: 12.5px; margin-right: 0; }
   .topbar .btn { height: 34px; padding: 0 10px; font-size: 13px; border-radius: 10px; }
   .main { padding: 12px 10px; }
-  .side { padding: 14px 10px 300px; }
   .goal { flex-wrap: wrap; gap: 8px 12px; padding: 8px 12px; }
   .row .formula { padding-left: 8px; }
   .rowbtn { gap: 8px; padding: 6px 10px; }
