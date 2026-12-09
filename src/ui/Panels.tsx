@@ -3,7 +3,8 @@ import { type Formula, atomsOf, equals, key, subformulas } from '../core/formula
 import { strategyHint } from '../core/game';
 import { RECIPES, freeMetas } from '../core/recipes';
 import { FAMILY_NAME, type Family, INSTRUMENT, MATERIAL_NAME, type MaterialKey, SIGNS, atomFromKey, factParts, genericTest, readFormula } from '../core/world';
-import { levelById, LEVELS } from '../levels';
+import { FORGERIES, levelById, LEVELS } from '../levels';
+import { checkProof, justificationText } from '../core/proof';
 import { current, recallable, useStore } from '../state/store';
 import { FormulaArt, InstrIcon, Species, Star, Tag, useDeciphered } from './Art';
 
@@ -180,16 +181,18 @@ export function BookDialog() {
   const st = current(session);
   return (
     <Modal title={L.world === 3 ? 'Liber de Igne Secreto is open' : 'An old book is open'} onClose={() => setPanel(null)} wide>
-      <p className="muted">Book premises are optional: a page counts as a line only if you add it. Pages go outside every seal.</p>
+      <p className="muted">Each page you add becomes a line on your sheet. Pages always go on the outermost sheet: if a seal is open, the page lands just above it.</p>
       <ul className="factlist book">
         {L.book.map((f) => {
           const added = st.lines.some((l) => l.source.kind === 'book' && equals(l.formula, f));
           return (
             <li key={key(f)}>
-              <FormulaArt f={f} unit={28} maxW={360} />
+              <span className="wide">
+                <FormulaArt f={f} />
+              </span>
               <span className="grow">{readFormula(f, deciphered)}</span>
-              <button type="button" className="btn small" disabled={added || st.depth > 0} onClick={() => addPage(f)}>
-                {added ? 'on the sheet' : 'Add as premise'}
+              <button type="button" className="btn small" disabled={added} onClick={() => addPage(f)}>
+                {added ? 'on the sheet' : 'Add the premise'}
               </button>
             </li>
           );
@@ -266,7 +269,9 @@ function FormulaList({ title, items, onPick, action }: { title: string; items: F
       <ul className="factlist">
         {items.map((f) => (
           <li key={key(f)}>
-            <FormulaArt f={f} unit={26} maxW={300} maxH={140} />
+            <span className="wide">
+              <FormulaArt f={f} />
+            </span>
             <span className="grow">{readFormula(f, deciphered)}</span>
             <button type="button" className="btn small" onClick={() => onPick(f)}>
               {action}
@@ -340,7 +345,6 @@ export function WinOverlay() {
         <span className="muted">
           {lines} {lines === 1 ? 'line' : 'lines'} · par {L.par}
           {lines > L.par ? ' · can you do it in fewer?' : session.hintTier > 0 ? ' · at par, with a hint' : ' · at par, no hints'}
-          {L.challenge ? ` · Challenge: ${L.challenge}` : ''}
           {progress.levels[L.id] && progress.levels[L.id]!.stars > got ? ` · best: ${progress.levels[L.id]!.stars}★` : ''}
         </span>
       </div>
@@ -411,3 +415,76 @@ export function Toast() {
 }
 
 const atomFromMeans = (m: string) => atomFromKey(m);
+
+// ---------------------------------------------------------------- the Forger's proof (board B4), shown before 3.7
+export function ForgeryScreen() {
+  const session = useStore((s) => s.session)!;
+  const setForgery = useStore((s) => s.setForgery);
+  const deciphered = useDeciphered();
+  const lines = FORGERIES[session.levelId]!;
+  const bad = checkProof(lines).map((d) => d.line);
+  const [tapped, setTapped] = useState<number | null>(null);
+  const spotted = session.forgery === 'spotted';
+  const tap = (i: number) => {
+    setTapped(i);
+    if (bad.includes(i)) setForgery('spotted');
+  };
+  const sealStart = lines.findIndex((l) => l.source.kind === 'assume');
+  const leak = bad[0] ?? -1;
+  const leakFrom = lines[leak]?.source.kind === 'rule' ? (lines[leak]!.source as { lines: readonly number[] }).lines[0]! : -1;
+  return (
+    <div className="scrim">
+      <div className="modal wide forgery" role="dialog" aria-modal="true" aria-label="The Forger's decipherment">
+        <div className="modalhead">
+          <h2>
+            <ForgerMask /> The Forger’s “decipherment”
+          </h2>
+          <span className="small gold">Tap the line that cheats</span>
+        </div>
+        <p className="muted small">The Forger claims to have read the sign. One line breaks the rules of the seal.</p>
+        <div className="sheet">
+          {lines.map((l, i) => {
+            const inSeal = l.depth > 0;
+            const cls = ['row', inSeal ? 'forgedseal' : '', tapped === i ? (bad.includes(i) ? 'caught' : 'fog') : ''].join(' ');
+            return (
+              <div key={`${i}-${tapped === i ? tapped : ''}`} className={cls} style={{ marginLeft: inSeal ? 28 : 0 }}>
+                <button type="button" className="rowbtn" onClick={() => tap(i)} disabled={spotted} aria-label={`Line ${i + 1}: ${readFormula(l.formula, deciphered)}, ${justificationText(lines, i)}`}>
+                  <span className="num">{i + 1}</span>
+                  <span className="formula">
+                    <FormulaArt f={l.formula} labelled={false} />
+                  </span>
+                  <span className="say">{i === sealStart ? 'sealed' : readFormula(l.formula, deciphered)}</span>
+                  <span className="just">
+                    <span className="rule">{justificationText(lines, i)}</span>
+                  </span>
+                </button>
+              </div>
+            );
+          })}
+        </div>
+        <p className="forgerynote" aria-live="polite">
+          {spotted
+            ? `Caught! Line ${leak + 1} copies line ${leakFrom + 1} out of a seal that is already closed. A fact made inside a sealed flask stays inside it.`
+            : tapped !== null
+              ? `Line ${tapped + 1} follows the rules. Look for a line that uses something it cannot reach.`
+              : ' '}
+        </p>
+        <div className="btnrow">
+          <button type="button" className="btn primary" disabled={!spotted} onClick={() => setForgery('done')}>
+            Now decipher it honestly
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ForgerMask() {
+  return (
+    <svg width="34" height="34" viewBox="0 0 44 44" aria-hidden="true" style={{ display: 'inline-block', verticalAlign: 'middle' }}>
+      <path d="M4 16Q22 6 40 16Q40 30 30 34Q22 30 14 34Q4 30 4 16Z" fill="#2A2238" stroke="#B9A0FF" strokeWidth="2" />
+      <ellipse cx="15" cy="20" rx="4" ry="2.6" fill="#B9A0FF" />
+      <ellipse cx="29" cy="20" rx="4" ry="2.6" fill="#B9A0FF" />
+    </svg>
+  );
+}

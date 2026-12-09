@@ -61,7 +61,7 @@ button:disabled { cursor: default; }
 
 .railcol { border-right: 1px solid var(--line); overflow-y: auto; display: flex; flex-direction: column; }
 .rail { padding: 12px 10px; display: flex; flex-direction: column; gap: 3px; }
-.rail.recipes { padding-top: 0; }
+.body > .rail { border-right: 1px solid var(--line); overflow-y: auto; }
 .railhead { font-family: var(--sg); font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); padding: 10px 10px 4px; }
 .railbtn { position: relative; min-height: 48px; border-radius: 12px; border: 1px solid transparent; background: transparent; display: flex; align-items: center; gap: 10px; padding: 0 10px; text-align: left; }
 .railbtn:hover:not(:disabled) { background: var(--panel); }
@@ -205,48 +205,78 @@ button:disabled { cursor: default; }
 .levelbtn .lstars { display: flex; align-items: center; gap: 2px; }
 .selectfoot { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-top: 1px solid var(--line); padding-top: 14px; }
 
-/* tablets and phones: rail on top, card below the sheet */
+/* ---------- top bar: bench moves next to Restart ---------- */
+.btn.iconic .ico { display: none; font-size: 18px; line-height: 1; }
+.movesep { width: 1px; height: 28px; background: var(--line); }
+.btn.move { gap: 6px; border-color: #4b4060; }
+.btn.move .count { font-family: var(--mono); font-size: 12px; color: var(--gold); }
+
+/* ---------- goal as the last row ---------- */
+.row.goalrow { border: 1.5px dashed #5e536b; background: #1a1622; }
+.row.goalrow .goallbl { width: auto; min-width: 24px; font-family: var(--sg); font-weight: 700; color: var(--gold); }
+.row.goalrow.reached { border-style: solid; border-color: var(--gold); }
+.row.goalrow .rowbtn { cursor: default; }
+
+/* formulas are never shrunk: a wide one scrolls inside its own row */
+.row .formula { flex: 0 1 auto; min-width: 0; overflow-x: auto; overflow-y: hidden; }
+.row .formula svg, .wide svg { max-width: none; }
+.wide { min-width: 0; max-width: 100%; overflow-x: auto; flex: 0 1 auto; }
+
+/* ---------- recipe card: close button, active and inferred slots ---------- */
+.card .cardclose { width: 30px; height: 30px; border-radius: 8px; border: 1px solid rgba(42, 31, 23, .3); background: transparent; color: var(--ink); font-size: 20px; line-height: 1; display: flex; align-items: center; justify-content: center; }
+.slot.active { animation: nudge 1.8s ease-in-out infinite; }
+.slot.inferred > .art { opacity: .5; }
+@keyframes nudge { 0%, 70%, 100% { transform: translateY(-4px) rotate(0); } 76% { transform: translateY(-4px) rotate(-4deg); } 84% { transform: translateY(-4px) rotate(4deg); } 92% { transform: translateY(-4px) rotate(-2deg); } }
+
+/* ---------- forgery screen ---------- */
+.forgery h2 { display: flex; align-items: center; gap: 8px; font-family: var(--fell); font-weight: 400; font-size: 22px; }
+.forgery .gold { color: var(--gold); }
+.row.forgedseal { border-color: #dce8f5; opacity: .85; }
+.row.caught { border-color: var(--coral); box-shadow: 0 0 0 4px rgba(224, 122, 95, .3); }
+.forgerynote { min-height: 2.6em; font-size: 14px; }
+
+/* ---------- tablets and phones: one column, recipe box docked at the bottom, card as a bottom sheet ---------- */
 @media (max-width: 1099px) {
-  .body { display: flex; flex-direction: column; overflow-y: auto; }
-  .railcol { display: contents; }
-  .rail { flex-direction: row; flex-wrap: wrap; border-bottom: 1px solid var(--line); padding: 8px; }
-  .rail.moves { order: 0; }
-  .main { order: 1; }
-  .rail.recipes { order: 2; border-top: 1px solid var(--line); padding: 8px; }
-  .side { display: contents; }
-  .cardslot { order: 3; padding: 10px 10px 14px; display: flex; flex-direction: column; gap: 8px; }
-  .bench { order: 4; border-top: 1px solid var(--line); padding: 14px 10px 300px; }
-  .rail.recipes .railhead { display: block; width: 100%; padding: 4px 6px 2px; }
-  .railhead { display: none; }
-  .railbtn { min-height: 42px; }
-  .main { overflow: visible; padding-bottom: 12px; }
-  .side { border-left: none; border-top: 1px solid var(--line); overflow: visible; }
+  .body { display: flex; flex-direction: column; overflow-y: auto; padding-bottom: calc(var(--bar-h, 0px) + var(--sheet-h, 0px) + 12px); scroll-padding-bottom: calc(var(--bar-h, 0px) + var(--sheet-h, 0px) + 12px); }
   .body > * { flex: none; }
+  .main { overflow: visible; padding-bottom: 12px; }
+  .side { border-left: none; border-top: 1px solid var(--line); overflow: visible; padding: 14px 10px; }
   .crumb { display: none; }
   .row .say { display: none; }
+  .recipebar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 15; flex-direction: row; flex-wrap: nowrap; overflow-x: auto; gap: 4px; padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); background: #1a1520; border-top: 1px solid var(--line); box-shadow: 0 -8px 24px rgba(0, 0, 0, .4); }
+  .recipebar .railhead { display: none; }
+  .recipebar .railbtn { flex: none; min-height: 44px; border: 1px solid var(--line); }
+  .cardsheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 18; max-height: 62vh; overflow-y: auto; padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); animation: sheetup .32s cubic-bezier(.2, .8, .2, 1); transform-origin: 50% 100%; }
+  .cardsheet .card { box-shadow: 0 -14px 34px rgba(0, 0, 0, .55); }
+  @keyframes sheetup { from { transform: translateX(var(--from-x, 0)) translateY(70%) scale(.3); opacity: .3; } to { transform: none; opacity: 1; } }
+  .winbar { bottom: calc(var(--bar-h, 0px) + 8px); }
 }
-/* phones: compact top bar, nothing wider than the screen, room to scroll past the win bar */
+/* phones: everything in one compact top-bar row */
 @media (max-width: 640px) {
-  .topbar { height: auto; min-height: 52px; flex-wrap: wrap; gap: 6px 8px; padding: 6px 10px; }
+  .topbar { height: auto; min-height: 50px; flex-wrap: nowrap; gap: 5px; padding: 6px 6px; }
   .brand { flex: none; }
   .brand > span:not(.art) { display: none; }
-  .linecount { font-size: 12.5px; margin-right: 0; }
-  .topbar .btn { height: 34px; padding: 0 10px; font-size: 13px; border-radius: 10px; }
-  .main { padding: 12px 10px; }
-  .goal { flex-wrap: wrap; gap: 8px 12px; padding: 8px 12px; }
+  .linecount, .btn.redo, .movesep { display: none; }
+  .spacer { min-width: 0; }
+  .topbar .btn { height: 36px; padding: 0 8px; font-size: 13px; border-radius: 10px; flex: none; }
+  .btn.iconic { width: 36px; padding: 0; justify-content: center; }
+  .btn.iconic .lbl { display: none; }
+  .btn.iconic .ico { display: inline; }
+  .btn.move { padding: 0 7px; gap: 4px; }
+  .main { padding: 12px 8px; }
   .row .formula { padding-left: 8px; }
-  .rowbtn { gap: 8px; padding: 6px 10px; }
-  .main svg { max-width: 100%; height: auto; }
-  .seal { margin-left: 10px; }
-  .winbar { bottom: 8px; width: calc(100% - 16px); padding: 10px 12px; gap: 8px; }
+  .rowbtn { gap: 8px; padding: 6px 8px; }
+  .seal { margin-left: 10px; padding-left: 8px; padding-right: 8px; }
+  .winbar { width: calc(100% - 16px); padding: 10px 12px; gap: 8px; }
   .winstars svg { width: 22px; height: 22px; }
   .wintitle { font-size: 15px; display: block; }
   .winbar .grow { flex-basis: 60%; }
   .winbar .btn { height: 34px; font-size: 13px; padding: 0 10px; }
-  .toast { left: 10px; right: 10px; top: auto; bottom: 12px; max-width: none; }
+  .toast { left: 10px; right: 10px; top: auto; bottom: calc(var(--bar-h, 0px) + var(--sheet-h, 0px) + 12px); max-width: none; }
   .discovery .big { font-size: 24px; }
   .scrim { padding: 10px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: .01ms !important; transition: none !important; }
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition: none !important; }
+  .slot.active { animation: none; }
 }

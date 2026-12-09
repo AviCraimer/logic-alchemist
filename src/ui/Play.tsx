@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { RULE_LABEL } from '../core/proof';
 import { RECIPES, type RecipeId } from '../core/recipes';
-import { MATERIAL_NAME, type MaterialKey, factParts, readFormula } from '../core/world';
+import { MATERIAL_NAME, type MaterialKey, factParts } from '../core/world';
 import { LEVELS, WORLD_TITLE, levelById } from '../levels';
 import { current, recallable, useStore } from '../state/store';
-import { FormulaArt, InstrIcon, Species, Star, ToolIcon, useDeciphered } from './Art';
-import { BookDialog, ChoosePicker, HintPanel, RecallDialog, SealPicker, TestDialog, Toast, WinOverlay } from './Panels';
+import { FormulaArt, InstrIcon, Species, Star, ToolIcon } from './Art';
+import { BookDialog, ChoosePicker, ForgeryScreen, HintPanel, RecallDialog, SealPicker, TestDialog, Toast, WinOverlay } from './Panels';
 import { ProofSheet } from './ProofSheet';
 import { RecipeCard } from './RecipeCard';
 
@@ -24,9 +24,15 @@ export function Play() {
   const s = useStore();
   const L = levelById(session.levelId)!;
   const st = current(session);
-  const deciphered = useDeciphered();
   const width = useWidth();
+  const narrow = width < 1100;
   const [benchMat, setBenchMat] = useState<MaterialKey | undefined>(undefined);
+  const [fromX, setFromX] = useState(0);
+  const [sheetH, setSheetH] = useState(0);
+  const [barH, setBarH] = useState(0);
+  const sheetRef = useRef<HTMLDivElement>(null);
+  const barRef = useRef<HTMLElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
   const mismatches = session.card ? (session.mismatchesByCard[session.card] ?? 0) : 0;
   const pointerCard: RecipeId | null =
     session.hintTier >= 2
@@ -54,11 +60,30 @@ export function Play() {
     return () => window.removeEventListener('keydown', on);
   }, [s, session.panel]);
 
-  const sheetW = width >= 1100 ? width - 240 - 380 - 60 : width - 40;
+  // narrow screens: the open card is a bottom sheet; pad the proof by its height so it never hides a line
+  useLayoutEffect(() => {
+    const measure = () => {
+      setSheetH(narrow && sheetRef.current ? sheetRef.current.getBoundingClientRect().height : 0);
+      setBarH(narrow && barRef.current ? barRef.current.getBoundingClientRect().height : 0);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    if (sheetRef.current) ro.observe(sheetRef.current);
+    if (barRef.current) ro.observe(barRef.current);
+    return () => ro.disconnect();
+  }, [narrow, session.card]);
+  useEffect(() => {
+    // keep the latest lines (and the goal row under them) visible above the card
+    const el = bodyRef.current?.querySelector('.row.newest') ?? bodyRef.current?.querySelector('.goalrow');
+    el?.scrollIntoView({ block: 'nearest' });
+  }, [sheetH, st.lines.length]);
+
+  const sheetW = width >= 1100 ? width - 240 - 380 - 60 : width - 20;
   const left = L.supply - st.supplyUsed;
+  const card = session.card ? <RecipeCard id={session.card} compact={narrow} onClose={() => s.selectCard(null)} /> : null;
 
   return (
-    <div className="play">
+    <div className="play" style={{ ['--sheet-h' as string]: `${sheetH}px`, ['--bar-h' as string]: `${barH}px` }}>
       <header className="topbar">
         <button type="button" className="brand" onClick={s.toLevelSelect} aria-label="Back to the level list">
           <Species k="cit" size={30} />
@@ -71,43 +96,51 @@ export function Play() {
         <span className="linecount" aria-live="polite">
           {st.lines.length} {st.lines.length === 1 ? 'line' : 'lines'} · par {L.par}
         </span>
-        <button type="button" className={`btn ${mismatches >= 3 && session.hintTier === 0 ? 'pulse' : ''}`} onClick={() => (session.hintTier === 0 ? s.takeHint() : s.setPanel('hint'))}>
-          Hint{session.hintTier > 0 ? ` (${session.hintTier}/3)` : ''}
+        <button
+          type="button"
+          className={`btn iconic ${mismatches >= 3 && session.hintTier === 0 ? 'pulse' : ''}`}
+          onClick={() => (session.hintTier === 0 ? s.takeHint() : s.setPanel('hint'))}
+          aria-label={`Hint${session.hintTier > 0 ? `, ${session.hintTier} of 3 used` : ''}`}
+        >
+          <span className="ico" aria-hidden="true">?</span>
+          <span className="lbl">Hint{session.hintTier > 0 ? ` (${session.hintTier}/3)` : ''}</span>
         </button>
-        <button type="button" className="btn" onClick={s.undo} disabled={session.index === 0} aria-keyshortcuts="Control+Z">
-          Undo
+        <button type="button" className="btn iconic" onClick={s.undo} disabled={session.index === 0} aria-keyshortcuts="Control+Z" aria-label="Undo">
+          <span className="ico" aria-hidden="true">↶</span>
+          <span className="lbl">Undo</span>
         </button>
-        <button type="button" className="btn" onClick={s.redo} disabled={session.index >= session.history.length - 1}>
-          Redo
+        <button type="button" className="btn iconic redo" onClick={s.redo} disabled={session.index >= session.history.length - 1} aria-label="Redo">
+          <span className="ico" aria-hidden="true">↷</span>
+          <span className="lbl">Redo</span>
         </button>
-        <button type="button" className="btn" onClick={s.restart}>
-          Restart
+        <button type="button" className="btn iconic" onClick={s.restart} aria-label="Restart">
+          <span className="ico" aria-hidden="true">⟲</span>
+          <span className="lbl">Restart</span>
         </button>
+        <span className="movesep" aria-hidden="true" />
+        {L.tests.length > 0 && (
+          <button type="button" className="btn move" onClick={() => s.setPanel('test')} disabled={session.won} aria-label={`Run test, ${left} left`}>
+            <InstrIcon k={L.tests[0]!} size={22} color="#F2C46D" />
+            <span>Test</span>
+            <span className="count">{left}</span>
+          </button>
+        )}
+        {L.id !== '1.1' && (
+          <button type="button" className="btn move" onClick={() => s.setPanel('recall')} disabled={session.won}>
+            <RecallIcon size={22} />
+            <span>Recall</span>
+          </button>
+        )}
+        {L.book.length > 0 && (
+          <button type="button" className="btn move" onClick={() => s.setPanel('book')} disabled={session.won} aria-label="Old book">
+            <InstrIcon k="book" size={22} color="#E2C27A" />
+            <span>Book</span>
+          </button>
+        )}
       </header>
 
-      <div className="body">
-        <div className="railcol">
-        <nav className="rail moves" aria-label="Bench moves">
-          <span className="railhead">Bench</span>
-          <button type="button" className="railbtn" onClick={() => s.setPanel('test')} disabled={L.tests.length === 0 || session.won}>
-            <InstrIcon k={L.tests[0] ?? 'colour'} size={26} color="#F2C46D" />
-            <span className="grow">Run test</span>
-            <span className="mono muted">{L.tests.length ? `${left} left` : 'none'}</span>
-          </button>
-          <button type="button" className="railbtn" onClick={() => s.setPanel('recall')} disabled={session.won || L.id === '1.1'}>
-            <InstrIcon k="recall" size={26} />
-            <span className="grow">Recall</span>
-            <span className="mono muted">known fact</span>
-          </button>
-          {L.book.length > 0 && (
-            <button type="button" className="railbtn" onClick={() => s.setPanel('book')} disabled={session.won}>
-              <InstrIcon k="book" size={26} color="#E2C27A" />
-              <span className="grow">Old book</span>
-              <span className="mono muted">{L.book.length} page{L.book.length > 1 ? 's' : ''}</span>
-            </button>
-          )}
-        </nav>
-        <nav className="rail recipes" aria-label="Recipe box">
+      <div className="body" ref={bodyRef}>
+        <nav className={`rail recipes ${narrow ? 'recipebar' : ''}`} aria-label="Recipe box" ref={barRef}>
           <span className="railhead">Recipe box</span>
           {L.cards.length === 0 && <span className="muted small pad">No recipes yet. Run a test!</span>}
           {L.cards.map((id) => {
@@ -119,7 +152,11 @@ export function Play() {
                 type="button"
                 className={`railbtn card-${id} ${on ? 'on' : ''} ${pointerCard === id ? 'pointed' : ''}`}
                 aria-pressed={on}
-                onClick={() => s.selectCard(on ? null : id)}
+                onClick={(e) => {
+                  const b = e.currentTarget.getBoundingClientRect();
+                  setFromX(b.left + b.width / 2 - window.innerWidth / 2);
+                  s.selectCard(on ? null : id);
+                }}
                 disabled={session.won}
               >
                 <ToolIcon k={r.tool} size={26} color={on ? '#F2C46D' : '#F3EEF8'} />
@@ -130,19 +167,26 @@ export function Play() {
             );
           })}
         </nav>
-        </div>
 
         <main className="main">
-          <div className="goal" aria-label={`Goal: ${readFormula(L.goal, deciphered)}`}>
-            <span className="goallbl">Goal</span>
-            <FormulaArt f={L.goal} maxW={Math.max(200, sheetW - 300)} labelled={false} />
-            <span className="say">{readFormula(L.goal, deciphered)}</span>
-          </div>
           {L.newText && st.lines.length <= st.locked && <p className="intro">{L.newText}</p>}
           <ProofSheet rowMaxW={sheetW} />
         </main>
 
         <aside className="side" aria-label="Bench and recipe card">
+          {!narrow && (
+            <div className="cardslot">
+              {card ?? (
+                <div className="cardplaceholder">
+                  <p>
+                    <b>Pick a recipe card</b> from the recipe box. Its first ingredient is picked for you: click the row you think fits it. Nothing is highlighted in
+                    advance: a wrong row just won’t seat.
+                  </p>
+                </div>
+              )}
+              {card && <p className="muted small pad">Press Escape to put down a picked ingredient. Ctrl+Z undoes the last line.</p>}
+            </div>
+          )}
           <section className="bench">
             <div className="benchhead">
               <h2>On the bench</h2>
@@ -167,26 +211,17 @@ export function Play() {
               ))}
             </div>
           </section>
-          <div className="cardslot">
-          {session.card ? (
-            <RecipeCard id={session.card} compact={width < 1100} />
-          ) : (
-            <div className="cardplaceholder">
-              <p>
-                <b>Pick a recipe card</b> from the recipe box. Then click an ingredient on the card, and the row you think fits it. Nothing is highlighted in advance: a
-                wrong row just won’t seat.
-              </p>
-            </div>
-          )}
-          {session.card && (
-            <p className="muted small pad">Press Escape to put down a picked ingredient. Ctrl+Z undoes the last line.</p>
-          )}
-          </div>
         </aside>
       </div>
 
+      {narrow && card && (
+        <div className="cardsheet" ref={sheetRef} style={{ ['--from-x' as string]: `${fromX}px` }} key={session.card}>
+          {card}
+        </div>
+      )}
       {session.won && <WinOverlay />}
       <Toast />
+      {session.forgery === 'pending' || session.forgery === 'spotted' ? <ForgeryScreen /> : null}
       {session.panel === 'test' && <TestDialog initial={benchMat} />}
       {session.panel === 'recall' && <RecallDialog initial={benchMat} />}
       {session.panel === 'book' && <BookDialog />}
@@ -194,6 +229,18 @@ export function Play() {
       {session.panel === 'choose' && <ChoosePicker />}
       {session.panel === 'hint' && <HintPanel />}
     </div>
+  );
+}
+
+/** Recall: a quill over an open ledger (period style, 48 grid) */
+export function RecallIcon({ size = 26, color = '#F3EEF8' }: { size?: number; color?: string }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden="true" style={{ display: 'block', flex: 'none' }}>
+      <path d="M5 31Q14 27 24 31Q34 27 43 31V43Q34 39 24 43Q14 39 5 43Z M24 31V43" fill="none" stroke={color} strokeWidth="2.4" strokeLinejoin="round" />
+      <path d="M9 35.5Q14 33.5 19 35.5M29 35.5Q34 33.5 39 35.5M29 39Q34 37 39 39" fill="none" stroke={color} strokeWidth="1.6" strokeLinecap="round" opacity=".7" />
+      <path d="M17 28C21 18 30 9 42 4C38 14 29 23 19 27Z" fill="#F2C46D" fillOpacity=".25" stroke="#F2C46D" strokeWidth="2.2" strokeLinejoin="round" />
+      <path d="M17 28L42 4M14 33L17 28" fill="none" stroke="#F2C46D" strokeWidth="2" strokeLinecap="round" />
+    </svg>
   );
 }
 

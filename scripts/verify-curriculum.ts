@@ -91,7 +91,7 @@ Par values and level data are unchanged. The project lead decides what to do wit
 - World: given and book premises are true in the hidden world table; Turba claims are false; test results are true; every top-level line that does not depend on a claim is true; the goal is true.
 - Sources: Recall and Bundle only use facts the campaign knows by then; givens and claims are the first lines, exactly as listed; book lines are pages of the level's book, outside every seal.
 
-**Par minimality** (\`src/verify/search.ts\`): an iterative-deepening search on the total line count, counted exactly as par counts (every line on the sheet, givens included). It uses the game's move set: Test (generic; value tests from World 5), Recall, Bundle, book pages (top level only), the level's recipe cards, Pelican (R), opening a seal, and ending a seal. It searches every total from the fixed lines + 1 up to par − 1.
+**Par minimality** (\`src/verify/search.ts\`): an iterative-deepening search on the total line count, counted exactly as par counts (every line on the sheet, givens included). It uses the game's move set: Test (generic; value tests from World 5), Recall, Bundle and book pages, the level's recipe cards, Pelican (R), opening a seal, and ending a seal. Test, Recall, Bundle and book lines always go on the outermost sheet: made inside a seal, they are inserted above the outermost open seal, as the game does. It searches every total from the fixed lines + 1 up to par − 1.
 - **OPTIMAL**: every total up to par − 1 was searched exhaustively and nothing was found.
 - **SHORTER FOUND**: a proof with fewer lines exists. It is listed below and was re-checked by the game's checker.
 - **INCONCLUSIVE**: the budget ran out. "No proof with ≤ k lines" is still a proven lower bound.
@@ -131,7 +131,7 @@ The search is exhaustive over a **restricted space**. "OPTIMAL" means that no sh
    - with d seals open, at least d more lines are needed;
    - every line except the givens, a seal's assumption, a seal's last line and the final goal must eventually be cited, and a new line cites at most two lines;
    - a goal-directed lower bound applies;
-   - canonical form: Test, Recall, Bundle and book lines go first, in a fixed order, unless they end a seal (any other placement can be hoisted without changing the line count), and a Pelican line always ends a seal.
+   - canonical form: Test, Recall, Bundle and book lines (always on the outermost sheet) go first, in a fixed order, because moving them earlier never changes the line count or breaks a citation; and a Pelican line always ends a seal.
 
    The CI tests cross-check these: for every level with par ≤ 8, the search with all pruning off gives the same answer, and searching up to par finds a proof of at most par lines.
 7. **Claims.** A shorter proof may use a Turba claim. The game allows that, but such lines are dashed, and the report flags it when the goal depends on a claim.

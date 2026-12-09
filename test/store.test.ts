@@ -110,7 +110,7 @@ describe('playing through the store', () => {
 // ---------------------------------------------------------------- every Stage 1 level, played through the store
 import { LEVELS } from '../src/levels';
 import { RECIPES, type RecipeId } from '../src/core/recipes';
-import type { Line } from '../src/core/proof';
+import { type Line, checkProof } from '../src/core/proof';
 
 const CARD_FOR: Record<string, RecipeId> = { andI: 'conjunction', andE: 'separation', impE: 'projection', impI: 'hermeticSeal', R: 'pelican' };
 
@@ -172,5 +172,43 @@ describe('every Stage 1 level can be won through the UI actions, at par with 3 s
       expect(S().progress.levels[L.id]!.stars, `${L.id} stars`).toBe(3);
     }
     expect(S().progress.deciphered).toEqual(expect.arrayContaining(['sun1', 'sun2']));
+  });
+});
+
+// ---------------------------------------------------------------- bench facts go to the outermost sheet
+describe('Test, Recall and book lines made inside a seal land above the outermost open seal', () => {
+  it('3.8 Pelican: recalling inside the seal no longer closes it in 3 lines (the play-test exploit)', () => {
+    S().openLevel('3.8');
+    S().openSealWith(parseC('pyr.lustrous'));
+    const L = levelById('3.8')!;
+    const fact = recallable(L, S().progress.codex).find((f) => equals(f, parseC('cit.sun')))!;
+    S().recall(fact, 'ruling');
+    // the recalled fact went to line 1, outside the seal; the seal still has only its assumption
+    expect(lines().map((l) => l.depth)).toEqual([0, 1]);
+    expect(equals(lines()[0]!.formula, parseC('cit.sun'))).toBe(true);
+    S().closeSealWith('hermeticSeal');
+    expect(S().session!.won).toBe(false);
+    expect(S().session!.feedback).toMatchObject({ kind: 'mismatch', why: { kind: 'sealTooShort' } });
+    // the lesson: Pelican brings it inside, then the seal closes (par 4)
+    S().selectCard('pelican');
+    S().clickRow(0);
+    S().closeSealWith('hermeticSeal');
+    expect(S().session!.won).toBe(true);
+    expect(lines()).toHaveLength(4);
+    expect(checkProof(lines())).toEqual([]);
+  });
+
+  it('a book page added inside a seal is inserted above it and every citation is renumbered', () => {
+    const L = levelById('3.3')!;
+    S().openLevel('3.3');
+    S().openSealWith(parseC('gol.lustrous & gol.fire'));
+    S().selectCard('separation');
+    S().clickRow(0);
+    S().chooseMake(1); // line 2: gol.fire, cites line 1 (the assumption)
+    S().addBookPage(L.book[0]!);
+    expect(lines().map((l) => l.depth)).toEqual([0, 1, 1]);
+    expect(lines()[2]!.source).toMatchObject({ kind: 'rule', lines: [1] });
+    expect(checkProof(lines())).toEqual([]);
+    expect(current(S().session!).lastAdded).toBe(0);
   });
 });

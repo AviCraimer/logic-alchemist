@@ -133,3 +133,17 @@ Known gaps in Stage 1: the binding overlay animation (A5), the Forger pre-screen
 - `test/core.test.ts`: parser round-trips and key injectivity (fast-check); checker cases (scope leaks, sibling seals); binding-engine mismatches; and a soundness property where random play through the card engine always passes the independent checker and only derives classically entailed top-level lines.
 - `test/levels.test.ts`: for every curriculum level, the model solution checks, par equals its line count, premises and tests agree with the hidden world, Recall only uses known facts, and every rule line can be made with the recipe cards.
 - `test/store.test.ts`: plays levels through the store actions the UI uses.
+
+## Backlog: decisions from the play-tests (later stages)
+
+Decided by the project lead; not yet built unless marked done.
+
+- **Done:** Test, Recall and book lines made inside a seal go on the outermost sheet, inserted just above the outermost open seal, with citations renumbered. This closes the 3.8 shortcut, where a fact recalled inside the seal let it close without Pelican. The par search uses the same placement.
+- **Done:** the Forgery screen (B4) opens 3.7. Challenges are hidden in the win bar until they are tracked.
+- Add the colour **black**. The world table will change: the curriculum designer is updating the data. Re-export `curriculum.json` and re-run `npm run verify:curriculum` when it lands.
+- **n-ary ∧** after the Bundle unlock, with Separation (∧E) picking any conjunct. The core then needs an n-ary `and` node, or a flattening convention in the card engine and the checker.
+- Codex counts facts **out of 8** (Principle counts).
+- **11 more Marginalia pages**, so that every deduce-only fact has a source.
+- **Remixes count toward Gilded** on the finish ladder.
+- **Secret signs only for deduce-only facts**. Two signs change, at 4.6 and 6.5. This is a data change from the curriculum designer, followed by a re-export and re-verify.
+- **Canadian spelling throughout:** colour, -ize, practice (noun) / practise (verb). The UI strings were checked when this was decided; keep to it in new text.

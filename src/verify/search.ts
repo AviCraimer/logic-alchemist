@@ -5,8 +5,9 @@
  *
  * Moves: Test (generic: the true positive value; value tests from World 5: the
  * true A or ¬A), Recall (facts the campaign knows at the start of the level),
- * Bundle (∧ of known facts about one material, nested left), book pages (top
- * level only), the rules on the level's recipe cards, Pelican (R), opening a
+ * Bundle (∧ of known facts about one material, nested left) and book pages, all
+ * of which go on the outermost sheet (made inside a seal, they are inserted above
+ * the outermost open seal), the rules on the level's recipe cards, Pelican (R), opening a
  * seal (an assumption line), and ending a seal (free; forall x lets any later
  * rule cite a closed seal).
  *
@@ -400,13 +401,15 @@ export function searchShortest(L: LevelDef, unlocks: Unlocks, budgetMs: number, 
       if (R.has('IP') && p.b === S.bot && S.bot >= 0 && N[p.a]!.kind === 'not') push(N[p.a]!.a, rule('IP', [], [[p.start, p.end]]));
       if (R.has('iffI')) for (const q of pairs) if (q.a === p.b && q.b === p.a) push(U.find('iff', p.a, p.b), rule('iffI', [], [[p.start, p.end], [q.start, q.end]]));
     }
-    // premise-like moves (canonical form): in the root prefix in increasing order, or as the last line of a seal
+    // premise-like moves always land on the outermost sheet (a Test, Recall or book page made inside a seal is
+    // inserted above the outermost open seal), so they can only be cited from there. Canonical form: they all
+    // come first, in increasing order (moving them earlier never changes the line count or breaks a citation).
     const inPrefix = !P || (depth() === 0 && lines.length === fixedCount + prefixIds.length);
     const lastPrefix = P && prefixIds.length ? prefixIds[prefixIds.length - 1]! : -1;
-    if (depth() > 0 || (inPrefix && true)) {
-      for (const m of S.premiseMoves) if ((!m.test || supplyUsed < S.supply) && (depth() > 0 || m.id > lastPrefix)) push(m.id, m.source);
+    if (inPrefix && depth() === 0) {
+      for (const m of S.premiseMoves) if ((!m.test || supplyUsed < S.supply) && m.id > lastPrefix) push(m.id, m.source);
+      for (const b of S.bookMoves) if (b > lastPrefix) push(b, { kind: 'book', book: 'old book' });
     }
-    if (inPrefix && depth() === 0) for (const b of S.bookMoves) if (b > lastPrefix) push(b, { kind: 'book', book: 'old book' });
     // Pelican: move an accessible formula to the last line of the current seal
     if (depth() > 0 && R.has('R')) {
       for (const [x, xi] of acc) if ((x !== top().last || top().n === 1) && !out.some((m) => m[0] === x && m[2])) out.push([x, rule('R', [xi]), true]);
@@ -429,7 +432,7 @@ export function searchShortest(L: LevelDef, unlocks: Unlocks, budgetMs: number, 
     if (seen !== undefined && seen >= budget) return false;
 
     // 1. line moves
-    // after a premise-like line or a Pelican line inside a seal, the seal must close next (canonical form)
+    // after a Pelican line inside a seal, the seal must close next (canonical form)
     const mustClose = P && d > 0 && isPremiseLike(lines[top().lastIdx]!.source, top().lastIdx === top().idxs[0]);
     for (const [id, src, isR] of mustClose ? [] : moves) {
       if (budget === 1 && !(d === 0 && id === S.goal)) continue;

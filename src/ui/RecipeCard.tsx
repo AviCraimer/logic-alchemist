@@ -10,7 +10,7 @@ import { PatternArt, ShapeIcon, ToolIcon, patternNode, useDeciphered } from './A
 
 const SHAPE_CH: Record<Meta, string> = { tri: '△', sq: '□', pent: '⬠', rho: '◊' };
 
-export function RecipeCard({ id, compact = false }: { id: RecipeId; compact?: boolean }) {
+export function RecipeCard({ id, compact = false, onClose }: { id: RecipeId; compact?: boolean; onClose?: () => void }) {
   const r = RECIPES[id];
   const session = useStore((s) => s.session);
   const pick = useStore((s) => s.pickIngredient);
@@ -36,8 +36,12 @@ export function RecipeCard({ id, compact = false }: { id: RecipeId; compact?: bo
       return 'bad';
     }
     if (active?.bound[i]) return 'bound';
-    if (session.card === id && session.picked === i) return 'active';
-    return 'idle';
+    const ing = r.have[i]!;
+    const metas = ing.kind === 'line' ? metasOf(ing.pattern) : metasOf(ing.reach, metasOf(ing.assume));
+    // the shapes are already known from other bindings, but the row still has to be picked
+    const inferred = active !== null && metas.size > 0 && [...metas].every((m) => env[m] !== undefined);
+    if (session.card === id && session.picked === i) return inferred ? 'active inferred' : 'active';
+    return inferred ? 'inferred' : 'idle';
   };
 
   const ingredientLabel = (ing: Ingredient, i: number) => {
@@ -54,6 +58,11 @@ export function RecipeCard({ id, compact = false }: { id: RecipeId; compact?: bo
         <ToolIcon k={r.tool} size={24} color={THEME.INKC} />
         <span className="name">{r.name}</span>
         <span className="tag">{RULE_LABEL[r.rule]}</span>
+        {onClose && (
+          <button type="button" className="cardclose" onClick={onClose} aria-label={`Close the ${r.name} card`}>
+            ×
+          </button>
+        )}
       </header>
       <div className="have">
         <span className="lbl">HAVE</span>
@@ -65,6 +74,7 @@ export function RecipeCard({ id, compact = false }: { id: RecipeId; compact?: bo
                 type="button"
                 className={`slot ${slotState(i)}`}
                 aria-pressed={session.card === id && session.picked === i}
+                data-slot={i}
                 aria-label={ingredientLabel(ing, i)}
                 onClick={() => pick(i)}
                 disabled={session.card !== id || session.won}
@@ -81,7 +91,6 @@ export function RecipeCard({ id, compact = false }: { id: RecipeId; compact?: bo
                       : `${(active.bound[i] as { start: number }).start + 1}–${(active.bound[i] as { end: number }).end + 1}`}
                   </span>
                 )}
-                {slotState(i) === 'active' && <span className="slotnote">PICKED</span>}
               </button>
             </span>
           ))}

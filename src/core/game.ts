@@ -4,7 +4,7 @@
  * a history of these states for undo/redo.
  */
 import { type Formula, equals } from './formula';
-import { type Line, type Proof, checkProof, structure } from './proof';
+import { type Line, type Proof, type Source, checkProof, structure } from './proof';
 import { type Binding, type Choice, fire } from './recipes';
 
 export interface GameState {
@@ -15,6 +15,8 @@ export interface GameState {
   readonly supplyUsed: number;
   /** lines that cannot be undone (givens, scaffolded seal) */
   readonly locked: number;
+  /** index of the line added last (not always the last line: facts go above open seals) */
+  readonly lastAdded?: number;
 }
 
 export interface LevelSetup {
@@ -39,14 +41,34 @@ const append = (s: GameState, line: Line, extra: Partial<GameState> = {}): GameS
   ...extra,
   lines: [...s.lines, line],
   depth: line.depth,
+  lastAdded: s.lines.length,
 });
+
+/** shift every citation of a line at or after `at` by one (a line was inserted at `at`) */
+function shiftSource(src: Source, at: number): Source {
+  if (src.kind !== 'rule') return src;
+  const f = (k: number) => (k >= at ? k + 1 : k);
+  return { ...src, lines: src.lines.map(f), subproofs: src.subproofs.map(([a, b]) => [f(a), f(b)] as const) };
+}
+
+/**
+ * A fact from the bench (Test, Recall, book page) always goes on the outermost
+ * sheet. With no seal open it is appended; inside a seal it is inserted just above
+ * the outermost open seal, so it stays usable everywhere. Citations are renumbered.
+ */
+export function placeFact(s: GameState, formula: Formula, source: Source): GameState {
+  if (s.depth === 0) return append(s, { formula, depth: 0, source });
+  const at = structure(s.lines).openAtEnd[0]!;
+  const lines = [...s.lines.slice(0, at), { formula, depth: 0, source }, ...s.lines.slice(at).map((l) => ({ ...l, source: shiftSource(l.source, at) }))];
+  return { ...s, lines, locked: at < s.locked ? s.locked + 1 : s.locked, lastAdded: at };
+}
 
 /**
  * Running a test costs one from the supply (whether or not its result becomes a line).
  * Adding the result as a line is a separate, free step (`addTestLine`).
  */
 export function addTestLine(s: GameState, fact: Formula, family: string): GameState {
-  return append(s, { formula: fact, depth: s.depth, source: { kind: 'test', prop: family } });
+  return placeFact(s, fact, { kind: 'test', prop: family });
 }
 
 /** Run a test: costs one from the supply. */
@@ -56,15 +78,14 @@ export function spendTest(s: GameState, supply: number): MoveResult {
 }
 
 export function addRecall(s: GameState, fact: Formula, family: string): GameState {
-  return append(s, { formula: fact, depth: s.depth, source: { kind: 'recall', prop: family } });
+  return placeFact(s, fact, { kind: 'recall', prop: family });
 }
 
-/** A book premise: top level only. */
+/** A book premise: always on the outermost sheet (above any open seal). */
 export function addBook(s: GameState, f: Formula, book: string): MoveResult {
-  if (s.depth !== 0) return { ok: false, reason: 'Book pages can only be added outside every seal.' };
   if (s.lines.some((l) => l.source.kind === 'book' && equals(l.formula, f)))
     return { ok: false, reason: 'That page is already on the sheet.' };
-  return { ok: true, state: append(s, { formula: f, depth: 0, source: { kind: 'book', book } }) };
+  return { ok: true, state: placeFact(s, f, { kind: 'book', book }) };
 }
 
 /** Open a Hermetic Seal: an assumption line one level deeper. */

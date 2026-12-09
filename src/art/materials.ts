@@ -263,7 +263,7 @@ export function species(k: string, x: number, y: number, w: number, h: number): 
   const s = Math.min(w, h) / 100;
   const ox = x + (w - 100 * s) / 2;
   const oy = y + (h - 100 * s) / 2;
-  return `<g transform="translate(${f1(ox)} ${f1(oy)}) scale(${s.toFixed(3)})">${sp.draw(sp.col)}</g>`;
+  return `<g data-leaf="stone" transform="translate(${f1(ox)} ${f1(oy)}) scale(${s.toFixed(3)})">${sp.draw(sp.col)}</g>`;
 }
 
 export function speciesSvg(k: string, size: number, label = ''): string {
@@ -447,7 +447,7 @@ export function fact(mat: string, family: string, value: string, x: number, y: n
 
 /** a relation: two stones tied by one cord (7.9 preview) */
 export function relation(a: string, b: string, x: number, y: number, w: number, h: number): string {
-  const g = h * 0.8;
+  const g = h * 0.84;
   let out = species(a, x, y + h - g, g, g) + species(b, x + w - g, y + h - g, g, g);
   out += `<path d="M${f1(x + g * 0.6)} ${f1(y + h * 0.35)}Q${f1(x + w / 2)} ${f1(y)} ${f1(x + w - g * 0.6)} ${f1(y + h * 0.35)}" fill="none" stroke="#D9CBA8" stroke-width="${f1(Math.max(1, h * 0.03))}"/>`;
   return out;
@@ -474,13 +474,13 @@ export function alch(glyph: string, numeral: string, x: number, y: number, w: nu
   const r = Math.min(w, h) * 0.44;
   const cx = x + w / 2;
   const cy = y + h / 2;
-  let out = `<path d="${blob(cx, cy, r, r * 0.96, 91, 12, 0.05)}" fill="${VELLUM}" stroke="#8A6A3A" stroke-width="${f1(Math.max(1, r * 0.06))}"/>`;
+  let out = `<g data-leaf="sign" data-size="${f1(r * 2)}"><path d="${blob(cx, cy, r, r * 0.96, 91, 12, 0.05)}" fill="${VELLUM}" stroke="#8A6A3A" stroke-width="${f1(Math.max(1, r * 0.06))}"/>`;
   out += `<path d="${blob(cx, cy, r * 0.82, r * 0.8, 92, 12, 0.05)}" fill="none" stroke="#B89A62" stroke-width="${f1(Math.max(0.8, r * 0.03))}"/>`;
   const k = (r * 1.24) / 40;
   out += `<g transform="translate(${f1(cx - r * 0.62)} ${f1(cy - r * 0.62)}) scale(${k.toFixed(3)})"><path d="${ALCH[glyph] ?? ''}" fill="none" stroke="${OLDINK}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>`;
   if (numeral)
     out += `<text x="${f1(cx + r * 0.72)}" y="${f1(cy + r * 0.95)}" text-anchor="middle" font-family="Georgia, serif" font-weight="700" font-size="${f1(r * 0.62)}" fill="${THEME.GOLD}" stroke="${THEME.BG}" stroke-width="${f1(r * 0.12)}" paint-order="stroke">${numeral}</text>`;
-  return out;
+  return out + '</g>';
 }
 
 /** ⊥: the caput mortuum (dead head), drawn as the alchemical sign 🝎 in a dark roundel */

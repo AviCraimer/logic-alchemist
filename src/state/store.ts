@@ -36,7 +36,7 @@ import {
   unbind,
 } from '../core/recipes';
 import { parse } from '../core/parse';
-import { type LevelDef, levelById } from '../levels';
+import { FORGERIES, type LevelDef, levelById } from '../levels';
 
 // ---------------------------------------------------------------- persisted progress
 export interface LevelProgress {
@@ -78,6 +78,8 @@ export interface Session {
   feedback: Feedback | null;
   panel: Panel;
   won: boolean;
+  /** 3.7: the Forger's proof is shown first; 'spotted' once the player finds the cheating line */
+  forgery: 'pending' | 'spotted' | 'done' | null;
 }
 
 interface Store {
@@ -109,6 +111,7 @@ interface Store {
   closeSealWith: (id: RecipeId) => void;
   dismissFeedback: () => void;
   resetProgress: () => void;
+  setForgery: (f: Session['forgery']) => void;
 }
 
 export const current = (s: Session) => s.history[s.index]!;
@@ -129,6 +132,7 @@ function newSession(L: LevelDef): Session {
     feedback: null,
     panel: null,
     won: false,
+    forgery: FORGERIES[L.id] ? 'pending' : null,
   };
 }
 
@@ -221,7 +225,7 @@ export const useStore = create<Store>()(
           const s = get().session;
           if (!s) return;
           const fresh = newSession(levelById(s.levelId)!);
-          set({ session: { ...fresh, hintTier: s.hintTier } });
+          set({ session: { ...fresh, hintTier: s.hintTier, forgery: s.forgery } });
         },
         undo: () => {
           const s = get().session;
@@ -248,7 +252,7 @@ export const useStore = create<Store>()(
         selectCard: (id) => {
           const s = get().session;
           if (!s) return;
-          set({ session: { ...s, card: id, binding: id ? emptyBinding(id) : null, picked: id && RECIPES[id].have.length === 1 ? 0 : null, makeIndex: null, free: {}, feedback: null } });
+          set({ session: { ...s, card: id, binding: id ? emptyBinding(id) : null, picked: id ? 0 : null, makeIndex: null, free: {}, feedback: null } });
         },
         pickIngredient: (i) => {
           const s = get().session;
@@ -370,6 +374,10 @@ export const useStore = create<Store>()(
           if (s) set({ session: { ...s, feedback: null } });
         },
         resetProgress: () => set({ progress: emptyProgress(), session: null, screen: 'select' }),
+        setForgery: (forgery) => {
+          const s = get().session;
+          if (s) set({ session: { ...s, forgery } });
+        },
       };
     },
     {

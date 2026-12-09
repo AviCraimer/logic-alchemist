@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useRef } from 'react';
+import type { ReactNode } from 'react';
 import { type Line, RULE_LABEL, justificationText, structure, subproofEnd } from '../core/proof';
 import { RECIPES, type RecipeId } from '../core/recipes';
 import { nextModelLine, openSeals } from '../core/game';
@@ -28,7 +28,7 @@ function sourceName(l: Line): string {
   }
 }
 
-export function ProofSheet({ rowMaxW }: { rowMaxW: number }) {
+export function ProofSheet(_props: { rowMaxW?: number }) {
   const session = useStore((s) => s.session)!;
   const L = levelById(session.levelId)!;
   const st = current(session);
@@ -36,10 +36,6 @@ export function ProofSheet({ rowMaxW }: { rowMaxW: number }) {
   const structureInfo = structure(lines);
   const open = new Set(openSeals(st));
   const innermost = st.depth > 0 ? structureInfo.openAtEnd[st.depth - 1] : undefined;
-  const endRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    endRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-  }, [lines.length]);
 
   const renderRange = (from: number, to: number, depth: number): ReactNode[] => {
     const out: ReactNode[] = [];
@@ -55,7 +51,7 @@ export function ProofSheet({ rowMaxW }: { rowMaxW: number }) {
         );
         i = end + 1;
       } else {
-        out.push(<Row key={i} index={i} line={l} closed={!isAccessible(i)} maxW={rowMaxW - depth * 36} />);
+        out.push(<Row key={i} index={i} line={l} closed={!isAccessible(i)} />);
         i++;
       }
     }
@@ -74,12 +70,12 @@ export function ProofSheet({ rowMaxW }: { rowMaxW: number }) {
       {ghost?.kind === 'diverged' && !session.won && (
         <p className="ghostnote">Your sheet has left the model route at line {ghost.at + 1}. Undo back to line {ghost.at} to see the next model line.</p>
       )}
-      <div ref={endRef} />
+      <GoalRow />
     </div>
   );
 }
 
-function Row({ index, line, closed, maxW }: { index: number; line: Line; closed: boolean; maxW: number }) {
+function Row({ index, line, closed }: { index: number; line: Line; closed: boolean }) {
   const session = useStore((s) => s.session)!;
   const clickRow = useStore((s) => s.clickRow);
   const deciphered = useDeciphered();
@@ -87,7 +83,8 @@ function Row({ index, line, closed, maxW }: { index: number; line: Line; closed:
   const fb = session.feedback?.kind === 'mismatch' && session.feedback.row === index ? session.feedback : null;
   const boundAs = session.binding?.bound.findIndex((t) => t && ((t.kind === 'line' && t.index === index) || (t.kind === 'seal' && t.start <= index && index <= t.end)));
   const picking = session.picked !== null && !!session.card && !session.won;
-  const isNewest = index === lines.length - 1;
+  const st = current(session);
+  const isNewest = index === (st.lastAdded ?? lines.length - 1);
   const reading = readFormula(line.formula, deciphered);
   const just = justificationText(lines, index);
   const cls = [
@@ -114,7 +111,7 @@ function Row({ index, line, closed, maxW }: { index: number; line: Line; closed:
       >
         <span className="num">{index + 1}</span>
         <span className="formula">
-          <FormulaArt f={line.formula} maxW={Math.max(160, maxW - 330)} labelled={false} />
+          <FormulaArt f={line.formula} labelled={false} />
         </span>
         <span className="say">{reading}</span>
         <span className="just">
@@ -196,10 +193,36 @@ function GhostRow({ line, n }: { line: Line; n: number }) {
     <div className="row ghost" role="note" aria-label={`Hint: next line ${n} would be ${readFormula(line.formula, deciphered)}, by ${what}`} style={{ marginLeft: line.depth * 36 }}>
       <span className="num">{n}</span>
       <span className="formula faint">
-        <FormulaArt f={line.formula} maxW={420} labelled={false} />
+        <FormulaArt f={line.formula} labelled={false} />
       </span>
       <span className="say">next line, in outline</span>
       <span className="pill">{what}</span>
+    </div>
+  );
+}
+
+/** The goal, as the last row of the sheet: new lines appear above it. */
+function GoalRow() {
+  const session = useStore((s) => s.session)!;
+  const deciphered = useDeciphered();
+  const L = levelById(session.levelId)!;
+  const n = current(session).lines.length;
+  const reading = readFormula(L.goal, deciphered);
+  return (
+    <div className={`row goalrow ${session.won ? 'reached' : ''}`} role="listitem" aria-label={`Goal: ${reading}. ${n} ${n === 1 ? 'line' : 'lines'} so far, par ${L.par}.`}>
+      <div className="rowbtn">
+        <span className="num goallbl">Goal</span>
+        <span className="formula">
+          <FormulaArt f={L.goal} labelled={false} />
+        </span>
+        <span className="say">{reading}</span>
+        <span className="just">
+          <span className="rule">{session.won ? 'reached ✓' : `par ${L.par}`}</span>
+          <span className="rname">
+            {n} {n === 1 ? 'line' : 'lines'}
+          </span>
+        </span>
+      </div>
     </div>
   );
 }

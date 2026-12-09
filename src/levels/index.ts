@@ -310,3 +310,18 @@ export const WORLD_TITLE: Record<number, string> = {
 };
 
 export { atomKey };
+
+/**
+ * Forgery screens (design board B4): a rival's "proof" shown before the level.
+ * The player taps the line that cheats; the game's checker knows which one it is.
+ * 3.7: the Forger "deciphers" ☉Ⅱ by carrying a line out of a closed seal
+ * (curriculum Appendix A).
+ */
+export const FORGERIES: Record<string, Line[]> = {
+  '3.7': [
+    { d: 0, f: 'pyr.lustrous > @sun2', rule: 'BOOK', cites: [] },
+    { d: 1, f: 'pyr.lustrous', rule: 'AS', cites: [] },
+    { d: 1, f: '@sun2', rule: '>E', cites: [1, 2] },
+    { d: 0, f: '@sun2', rule: 'R', cites: [3] },
+  ].map(rowToLine),
+};
