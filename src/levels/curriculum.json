@@ -1,0 +1,5681 @@
+[
+ {
+  "id": "1.1",
+  "world": 1,
+  "title": "First Light",
+  "role": "I",
+  "goal": "cit.yellow",
+  "par": 1,
+  "tests": [
+   "colour"
+  ],
+  "supply": 1,
+  "new": "Bench, materials, Run test (Prism & candle), the proof sheet",
+  "novelty": "First discovery fanfare; the fact goes to the codex",
+  "star": "—",
+  "hint": "Put the citrine under the prism.",
+  "given": [],
+  "book": [],
+  "claims": [],
+  "unlockBefore": [
+   "colour"
+  ],
+  "unlockAfter": [],
+  "deciphers": [],
+  "materials": [
+   "cit"
+  ],
+  "proof": [
+   {
+    "d": 0,
+    "f": "cit.yellow",
+    "rule": "TEST",
+    "cites": []
+   }
+  ]
+ },
+ {
+  "id": "1.2",
+  "world": 1,
+  "title": "Two Stones",
+  "role": "I",
+  "goal": "sap.blue & rub.red",
+  "par": 3,
+  "tests": [
+   "colour"
+  ],
+  "supply": 2,
+  "new": "Recipe box: the Conjunction card (∧I). Pick the card, click each ingredient (△, □), then click the row you think fits",
+  "novelty": "First pattern match: click order decides left and right. A wrong row plays the mismatch animation and costs nothing",
+  "star": "No hints",
+  "hint": "Open the Conjunction card. △ and □ can be any two facts.",
+  "given": [],
+  "book": [],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [],
+  "materials": [
+   "rub",
+   "sap"
+  ],
+  "proof": [
+   {
+    "d": 0,
+    "f": "sap.blue",
+    "rule": "TEST",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "rub.red",
+    "rule": "TEST",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "sap.blue & rub.red",
+    "rule": "&I",
+    "cites": [
+     1,
+     2
+    ]
+   }
+  ]
+ },
+ {
+  "id": "1.3",
+  "world": 1,
+  "title": "Separation",
+  "role": "I",
+  "goal": "pyr.lustrous",
+  "par": 2,
+  "tests": [
+   "colour"
+  ],
+  "supply": 1,
+  "new": "Separation card (∧E); given premises",
+  "novelty": "The ingredient △ ∧ □ matches one whole compound row; then pick which shape to keep. Lustre has no test yet, so the flask is the only source",
+  "star": "Leave the prism unused",
+  "hint": "The fact you need is already inside line 1.",
+  "given": [
+   "pyr.lustrous & pyr.yellow"
+  ],
+  "book": [],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [],
+  "materials": [
+   "pyr"
+  ],
+  "proof": [
+   {
+    "d": 0,
+    "f": "pyr.lustrous & pyr.yellow",
+    "rule": "GIVEN",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "pyr.lustrous",
+    "rule": "&E",
+    "cites": [
+     1
+    ]
+   }
+  ]
+ },
+ {
+  "id": "1.4",
+  "world": 1,
+  "title": "Mirror",
+  "role": "P",
+  "goal": "eme.lustrous & eme.green",
+  "par": 4,
+  "tests": [
+   "colour"
+  ],
+  "supply": 1,
+  "new": "—",
+  "novelty": "Shapes re-bind on every use: the same card fits different rows. Two equal routes: separate twice, or test the colour again",
+  "star": "Find both par routes",
+  "hint": "Take it apart, then seal it the other way round.",
+  "given": [
+   "eme.green & eme.lustrous"
+  ],
+  "book": [],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [],
+  "materials": [
+   "eme"
+  ],
+  "proof": [
+   {
+    "d": 0,
+    "f": "eme.green & eme.lustrous",
+    "rule": "GIVEN",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "eme.lustrous",
+    "rule": "&E",
+    "cites": [
+     1
+    ]
+   },
+   {
+    "d": 0,
+    "f": "eme.green",
+    "rule": "TEST",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "eme.lustrous & eme.green",
+    "rule": "&I",
+    "cites": [
+     2,
+     3
+    ]
+   }
+  ]
+ },
+ {
+  "id": "1.5",
+  "world": 1,
+  "title": "Memory",
+  "role": "I",
+  "goal": "cit.yellow & pyr.lustrous",
+  "par": 3,
+  "tests": [],
+  "supply": 0,
+  "new": "Recall: facts carry over between levels",
+  "novelty": "No tests at all, yet the goal is reachable from what you already know",
+  "star": "—",
+  "hint": "Click a stone to see what you already found out about it.",
+  "given": [],
+  "book": [],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [],
+  "materials": [
+   "cit",
+   "pyr"
+  ],
+  "proof": [
+   {
+    "d": 0,
+    "f": "cit.yellow",
+    "rule": "RECALL",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "pyr.lustrous",
+    "rule": "RECALL",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "cit.yellow & pyr.lustrous",
+    "rule": "&I",
+    "cites": [
+     1,
+     2
+    ]
+   }
+  ]
+ },
+ {
+  "id": "1.6",
+  "world": 1,
+  "title": "Two Roads",
+  "role": "T",
+  "goal": "rub.lustrous & rub.fire",
+  "par": 5,
+  "tests": [
+   "colour"
+  ],
+  "supply": 1,
+  "new": "—",
+  "novelty": "Two rows fit the △ ∧ □ ingredient. Both are legal; one costs a line less (red herring, shortest path)",
+  "star": "Par (5 lines)",
+  "hint": "One premise has both ingredients right at the surface.",
+  "given": [
+   "(rub.red & rub.lustrous) & rub.fire",
+   "rub.fire & rub.lustrous"
+  ],
+  "book": [],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [],
+  "materials": [
+   "rub"
+  ],
+  "proof": [
+   {
+    "d": 0,
+    "f": "(rub.red & rub.lustrous) & rub.fire",
+    "rule": "GIVEN",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "rub.fire & rub.lustrous",
+    "rule": "GIVEN",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "rub.fire",
+    "rule": "&E",
+    "cites": [
+     2
+    ]
+   },
+   {
+    "d": 0,
+    "f": "rub.lustrous",
+    "rule": "&E",
+    "cites": [
+     2
+    ]
+   },
+   {
+    "d": 0,
+    "f": "rub.lustrous & rub.fire",
+    "rule": "&I",
+    "cites": [
+     4,
+     3
+    ]
+   }
+  ]
+ },
+ {
+  "id": "1.7",
+  "world": 1,
+  "title": "Regroup",
+  "role": "B",
+  "goal": "(pyr.yellow & pyr.lustrous) & (pyr.fire & sap.blue)",
+  "par": 9,
+  "tests": [],
+  "supply": 0,
+  "new": "—",
+  "novelty": "A shape can stand for a whole flask: △ = (Pyrite is lustrous ∧ Pyrite is fire-aligned). One ingredient comes only from memory",
+  "star": "No hints",
+  "hint": "Empty every flask first, then build the new ones.",
+  "given": [
+   "pyr.yellow & (pyr.lustrous & pyr.fire)"
+  ],
+  "book": [],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [
+   "element"
+  ],
+  "deciphers": [],
+  "materials": [
+   "pyr",
+   "sap"
+  ],
+  "proof": [
+   {
+    "d": 0,
+    "f": "pyr.yellow & (pyr.lustrous & pyr.fire)",
+    "rule": "GIVEN",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "pyr.yellow",
+    "rule": "&E",
+    "cites": [
+     1
+    ]
+   },
+   {
+    "d": 0,
+    "f": "pyr.lustrous & pyr.fire",
+    "rule": "&E",
+    "cites": [
+     1
+    ]
+   },
+   {
+    "d": 0,
+    "f": "pyr.lustrous",
+    "rule": "&E",
+    "cites": [
+     3
+    ]
+   },
+   {
+    "d": 0,
+    "f": "pyr.fire",
+    "rule": "&E",
+    "cites": [
+     3
+    ]
+   },
+   {
+    "d": 0,
+    "f": "pyr.yellow & pyr.lustrous",
+    "rule": "&I",
+    "cites": [
+     2,
+     4
+    ]
+   },
+   {
+    "d": 0,
+    "f": "sap.blue",
+    "rule": "RECALL",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "pyr.fire & sap.blue",
+    "rule": "&I",
+    "cites": [
+     5,
+     7
+    ]
+   },
+   {
+    "d": 0,
+    "f": "(pyr.yellow & pyr.lustrous) & (pyr.fire & sap.blue)",
+    "rule": "&I",
+    "cites": [
+     6,
+     8
+    ]
+   }
+  ]
+ },
+ {
+  "id": "2.1",
+  "world": 2,
+  "title": "Projection",
+  "role": "I",
+  "goal": "cit.fine",
+  "par": 3,
+  "tests": [
+   "colour",
+   "element"
+  ],
+  "supply": 1,
+  "new": "Projection (→E): the alembic; the Athanor test",
+  "novelty": "A test feeds a recipe: fineness has no test yet",
+  "star": "—",
+  "hint": "The alembic needs its left flask filled. Which test fills it?",
+  "given": [
+   "cit.fire > cit.fine"
+  ],
+  "book": [],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [],
+  "materials": [
+   "cit"
+  ],
+  "proof": [
+   {
+    "d": 0,
+    "f": "cit.fire > cit.fine",
+    "rule": "GIVEN",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "cit.fire",
+    "rule": "TEST",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "cit.fine",
+    "rule": ">E",
+    "cites": [
+     1,
+     2
+    ]
+   }
+  ]
+ },
+ {
+  "id": "2.2",
+  "world": 2,
+  "title": "Ingredients First",
+  "role": "P",
+  "goal": "sap.hard",
+  "par": 4,
+  "tests": [
+   "colour"
+  ],
+  "supply": 1,
+  "new": "—",
+  "novelty": "The recipe's input is locked in a flask",
+  "star": "No hints",
+  "hint": "The recipe wants \"water-aligned\". Where is it hiding?",
+  "given": [
+   "sap.blue & sap.water",
+   "sap.water > sap.hard"
+  ],
+  "book": [],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [],
+  "materials": [
+   "sap"
+  ],
+  "proof": [
+   {
+    "d": 0,
+    "f": "sap.blue & sap.water",
+    "rule": "GIVEN",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "sap.water > sap.hard",
+    "rule": "GIVEN",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "sap.water",
+    "rule": "&E",
+    "cites": [
+     1
+    ]
+   },
+   {
+    "d": 0,
+    "f": "sap.hard",
+    "rule": ">E",
+    "cites": [
+     2,
+     3
+    ]
+   }
+  ]
+ },
+ {
+  "id": "2.3",
+  "world": 2,
+  "title": "Compound Ingredients",
+  "role": "P",
+  "goal": "ame.middling",
+  "par": 5,
+  "tests": [
+   "colour",
+   "element"
+  ],
+  "supply": 2,
+  "new": "—",
+  "novelty": "△ on the Projection card binds to a whole flask: test twice, seal, then project",
+  "star": "—",
+  "hint": "Build the alembic's left flask exactly.",
+  "given": [
+   "(ame.violet & ame.fire) > ame.middling"
+  ],
+  "book": [],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [],
+  "materials": [
+   "ame"
+  ],
+  "proof": [
+   {
+    "d": 0,
+    "f": "(ame.violet & ame.fire) > ame.middling",
+    "rule": "GIVEN",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "ame.violet",
+    "rule": "TEST",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "ame.fire",
+    "rule": "TEST",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "ame.violet & ame.fire",
+    "rule": "&I",
+    "cites": [
+     2,
+     3
+    ]
+   },
+   {
+    "d": 0,
+    "f": "ame.middling",
+    "rule": ">E",
+    "cites": [
+     1,
+     4
+    ]
+   }
+  ]
+ },
+ {
+  "id": "2.4",
+  "world": 2,
+  "title": "Fool's Gold",
+  "role": "T",
+  "goal": "pyr.base",
+  "par": 6,
+  "tests": [
+   "colour"
+  ],
+  "supply": 1,
+  "new": "Plan backwards from the goal",
+  "novelty": "Feeding \"Pyrite is yellow\" to recipe 1's right side would \"prove\" pyrite fine-grade, which is false: fool's gold. After that mismatch the Archivist explains affirming the consequent, without showing which row does fit",
+  "star": "No mismatches",
+  "hint": "Recipes only run forwards. Which recipe makes the goal?",
+  "given": [
+   "pyr.fine > pyr.yellow",
+   "pyr.yellow > pyr.file",
+   "pyr.file > pyr.base"
+  ],
+  "book": [],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [],
+  "materials": [
+   "pyr"
+  ],
+  "proof": [
+   {
+    "d": 0,
+    "f": "pyr.fine > pyr.yellow",
+    "rule": "GIVEN",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "pyr.yellow > pyr.file",
+    "rule": "GIVEN",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "pyr.file > pyr.base",
+    "rule": "GIVEN",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "pyr.yellow",
+    "rule": "RECALL",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "pyr.file",
+    "rule": ">E",
+    "cites": [
+     2,
+     4
+    ]
+   },
+   {
+    "d": 0,
+    "f": "pyr.base",
+    "rule": ">E",
+    "cites": [
+     3,
+     5
+    ]
+   }
+  ]
+ },
+ {
+  "id": "2.5",
+  "world": 2,
+  "title": "Recipe That Makes Recipes",
+  "role": "T",
+  "goal": "sap.fine",
+  "par": 5,
+  "tests": [
+   "colour",
+   "element"
+  ],
+  "supply": 2,
+  "new": "Nested alembic",
+  "novelty": "A recipe whose output is another recipe; both inputs come from memory, so tests are wasted",
+  "star": "Use no tests",
+  "hint": "Project once, then use what comes out.",
+  "given": [
+   "sap.water > (sap.blue > sap.fine)"
+  ],
+  "book": [],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [],
+  "materials": [
+   "sap"
+  ],
+  "proof": [
+   {
+    "d": 0,
+    "f": "sap.water > (sap.blue > sap.fine)",
+    "rule": "GIVEN",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "sap.water",
+    "rule": "RECALL",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "sap.blue > sap.fine",
+    "rule": ">E",
+    "cites": [
+     1,
+     2
+    ]
+   },
+   {
+    "d": 0,
+    "f": "sap.blue",
+    "rule": "RECALL",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "sap.fine",
+    "rule": ">E",
+    "cites": [
+     3,
+     4
+    ]
+   }
+  ]
+ },
+ {
+  "id": "2.6",
+  "world": 2,
+  "title": "Transmutation Engine",
+  "role": "B",
+  "goal": "sel.nail & sel.middling",
+  "par": 10,
+  "tests": [],
+  "supply": 0,
+  "new": "—",
+  "novelty": "Every rule so far; one result is needed twice",
+  "star": "No hints",
+  "hint": "You need \"yields to the nail\" before the last recipe can run.",
+  "given": [
+   "sel.white & sel.water",
+   "sel.white > (sel.water > sel.nail)",
+   "(sel.water & sel.nail) > sel.middling"
+  ],
+  "book": [],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [
+   "lustre"
+  ],
+  "deciphers": [],
+  "materials": [
+   "sel"
+  ],
+  "proof": [
+   {
+    "d": 0,
+    "f": "sel.white & sel.water",
+    "rule": "GIVEN",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "sel.white > (sel.water > sel.nail)",
+    "rule": "GIVEN",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "(sel.water & sel.nail) > sel.middling",
+    "rule": "GIVEN",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "sel.white",
+    "rule": "&E",
+    "cites": [
+     1
+    ]
+   },
+   {
+    "d": 0,
+    "f": "sel.water",
+    "rule": "&E",
+    "cites": [
+     1
+    ]
+   },
+   {
+    "d": 0,
+    "f": "sel.water > sel.nail",
+    "rule": ">E",
+    "cites": [
+     2,
+     4
+    ]
+   },
+   {
+    "d": 0,
+    "f": "sel.nail",
+    "rule": ">E",
+    "cites": [
+     6,
+     5
+    ]
+   },
+   {
+    "d": 0,
+    "f": "sel.water & sel.nail",
+    "rule": "&I",
+    "cites": [
+     5,
+     7
+    ]
+   },
+   {
+    "d": 0,
+    "f": "sel.middling",
+    "rule": ">E",
+    "cites": [
+     3,
+     8
+    ]
+   },
+   {
+    "d": 0,
+    "f": "sel.nail & sel.middling",
+    "rule": "&I",
+    "cites": [
+     7,
+     9
+    ]
+   }
+  ]
+ },
+ {
+  "id": "3.1",
+  "world": 3,
+  "title": "The Library Opens",
+  "role": "I",
+  "goal": "rub.fine",
+  "par": 3,
+  "tests": [
+   "colour",
+   "element",
+   "lustre"
+  ],
+  "supply": 1,
+  "new": "Old books: add a book premise (optional); Agate burnisher available",
+  "novelty": "The premise is not on the sheet until you choose to add it from the open book",
+  "star": "Use no tests",
+  "hint": "Open Liber de Igne Secreto and add its recipe.",
+  "given": [],
+  "book": [
+   "rub.fire > rub.fine"
+  ],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [],
+  "materials": [
+   "rub"
+  ],
+  "proof": [
+   {
+    "d": 0,
+    "f": "rub.fire > rub.fine",
+    "rule": "BOOK",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "rub.fire",
+    "rule": "RECALL",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "rub.fine",
+    "rule": ">E",
+    "cites": [
+     1,
+     2
+    ]
+   }
+  ]
+ },
+ {
+  "id": "3.2",
+  "world": 3,
+  "title": "Hermetic Seal",
+  "role": "I",
+  "goal": "(cit.yellow & cit.lustrous) > cit.lustrous",
+  "par": 3,
+  "tests": [],
+  "supply": 0,
+  "new": "Hermetic Seal (→I) and assumption flasks; opening a seal is an extra step on the card (scaffolded here)",
+  "novelty": "First flask, already open; first theorem (no premises, no tests)",
+  "star": "—",
+  "hint": "Inside the sealed flask, pretend the stone is yellow and lustrous.",
+  "given": [],
+  "book": [],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [],
+  "materials": [
+   "cit"
+  ],
+  "proof": [
+   {
+    "d": 1,
+    "f": "(cit.yellow & cit.lustrous)",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "cit.lustrous",
+    "rule": "&E",
+    "cites": [
+     1
+    ]
+   },
+   {
+    "d": 0,
+    "f": "(cit.yellow & cit.lustrous) > cit.lustrous",
+    "rule": ">I",
+    "cites": [
+     [
+      1,
+      2
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "id": "3.3",
+  "world": 3,
+  "title": "Outside In",
+  "role": "I",
+  "goal": "(gol.lustrous & gol.fire) > gol.fine",
+  "par": 5,
+  "tests": [],
+  "supply": 0,
+  "new": "The player opens the flask (first Gold)",
+  "novelty": "Lines outside the flask can be used inside it",
+  "star": "—",
+  "hint": "To make \"if A then B\", seal A in a flask.",
+  "given": [],
+  "book": [
+   "gol.fire > gol.fine"
+  ],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [],
+  "materials": [
+   "gol"
+  ],
+  "proof": [
+   {
+    "d": 0,
+    "f": "gol.fire > gol.fine",
+    "rule": "BOOK",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "(gol.lustrous & gol.fire)",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "gol.fire",
+    "rule": "&E",
+    "cites": [
+     2
+    ]
+   },
+   {
+    "d": 1,
+    "f": "gol.fine",
+    "rule": ">E",
+    "cites": [
+     1,
+     3
+    ]
+   },
+   {
+    "d": 0,
+    "f": "(gol.lustrous & gol.fire) > gol.fine",
+    "rule": ">I",
+    "cites": [
+     [
+      2,
+      4
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "id": "3.4",
+  "world": 3,
+  "title": "Reagents",
+  "role": "P",
+  "goal": "eme.green & eme.fine",
+  "par": 5,
+  "tests": [
+   "colour",
+   "element",
+   "lustre"
+  ],
+  "supply": 1,
+  "new": "The Level-screen board's example, with Emerald in place of Citrine (Citrine's fineness is already known by now)",
+  "novelty": "Spaced review of →E with Recall; the open book offers a useless premise",
+  "star": "Use no tests",
+  "hint": "Both ingredients are already in your codex.",
+  "given": [
+   "ame.fire > eme.fine"
+  ],
+  "book": [
+   "cit.fire > cit.fine"
+  ],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [],
+  "materials": [
+   "ame",
+   "eme"
+  ],
+  "proof": [
+   {
+    "d": 0,
+    "f": "ame.fire > eme.fine",
+    "rule": "GIVEN",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "eme.green",
+    "rule": "RECALL",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "ame.fire",
+    "rule": "RECALL",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "eme.fine",
+    "rule": ">E",
+    "cites": [
+     1,
+     3
+    ]
+   },
+   {
+    "d": 0,
+    "f": "eme.green & eme.fine",
+    "rule": "&I",
+    "cites": [
+     2,
+     4
+    ]
+   }
+  ]
+ },
+ {
+  "id": "3.5",
+  "world": 3,
+  "title": "The Chain",
+  "role": "P",
+  "goal": "cit.file > @sun1",
+  "par": 6,
+  "tests": [],
+  "supply": 0,
+  "new": "Hypothetical syllogism; first alchemical symbol seen (☉Ⅰ)",
+  "novelty": "A ☉ appears, but only inside a flask, so it stays a mystery",
+  "star": "No hints",
+  "hint": "Seal \"yields to the file\" in a flask and follow the recipes.",
+  "given": [],
+  "book": [
+   "cit.file > cit.lustrous",
+   "cit.lustrous > @sun1"
+  ],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [],
+  "materials": [
+   "cit"
+  ],
+  "proof": [
+   {
+    "d": 0,
+    "f": "cit.file > cit.lustrous",
+    "rule": "BOOK",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "cit.lustrous > @sun1",
+    "rule": "BOOK",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "cit.file",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "cit.lustrous",
+    "rule": ">E",
+    "cites": [
+     1,
+     3
+    ]
+   },
+   {
+    "d": 1,
+    "f": "@sun1",
+    "rule": ">E",
+    "cites": [
+     2,
+     4
+    ]
+   },
+   {
+    "d": 0,
+    "f": "cit.file > @sun1",
+    "rule": ">I",
+    "cites": [
+     [
+      3,
+      5
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "id": "3.6",
+  "world": 3,
+  "title": "Deciphered!",
+  "role": "T",
+  "goal": "@sun1",
+  "par": 3,
+  "tests": [
+   "element"
+  ],
+  "supply": 1,
+  "new": "Deciphering: derive a symbol alone on its own line",
+  "novelty": "☉Ⅰ = Citrine is ruled by the Sun. Notebook 1/16; Touchstone unlocked",
+  "star": "Use no tests",
+  "hint": "Get ☉ on a line by itself, outside every flask.",
+  "given": [],
+  "book": [
+   "cit.fire > @sun1"
+  ],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [
+   "fineness"
+  ],
+  "deciphers": [
+   "@sun1"
+  ],
+  "materials": [
+   "cit"
+  ],
+  "proof": [
+   {
+    "d": 0,
+    "f": "cit.fire > @sun1",
+    "rule": "BOOK",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "cit.fire",
+    "rule": "RECALL",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "@sun1",
+    "rule": ">E",
+    "cites": [
+     1,
+     2
+    ]
+   }
+  ]
+ },
+ {
+  "id": "3.7",
+  "world": 3,
+  "title": "The Forgery",
+  "role": "T",
+  "goal": "@sun2",
+  "par": 3,
+  "tests": [
+   "lustre"
+  ],
+  "supply": 1,
+  "new": "Scope rule: lines cannot leave a closed seal; Agate burnisher test",
+  "novelty": "First click the illegal line in the Forger's \"decipherment\" (Appendix A), then decipher ☉Ⅱ honestly: Pyrite is ruled by the Sun",
+  "star": "Explain the forgery in one sentence",
+  "hint": "A fact made inside a sealed flask stays inside it.",
+  "given": [],
+  "book": [
+   "pyr.lustrous > @sun2"
+  ],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [
+   "@sun2"
+  ],
+  "materials": [
+   "pyr"
+  ],
+  "proof": [
+   {
+    "d": 0,
+    "f": "pyr.lustrous > @sun2",
+    "rule": "BOOK",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "pyr.lustrous",
+    "rule": "TEST",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "@sun2",
+    "rule": ">E",
+    "cites": [
+     1,
+     2
+    ]
+   }
+  ]
+ },
+ {
+  "id": "3.8",
+  "world": 3,
+  "title": "Pelican",
+  "role": "T",
+  "goal": "pyr.lustrous > cit.sun",
+  "par": 4,
+  "tests": [],
+  "supply": 0,
+  "new": "Pelican (R): repeat a line inside a flask",
+  "novelty": "The hypothesis is never used. Is that cheating? Discussion card on the material conditional",
+  "star": "Justify it with a truth table",
+  "hint": "Seal \"Pyrite is lustrous\". Do you even need it?",
+  "given": [],
+  "book": [],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [],
+  "materials": [
+   "cit",
+   "pyr"
+  ],
+  "proof": [
+   {
+    "d": 0,
+    "f": "cit.sun",
+    "rule": "RECALL",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "pyr.lustrous",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "cit.sun",
+    "rule": "R",
+    "cites": [
+     1
+    ]
+   },
+   {
+    "d": 0,
+    "f": "pyr.lustrous > cit.sun",
+    "rule": ">I",
+    "cites": [
+     [
+      2,
+      3
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "id": "3.9",
+  "world": 3,
+  "title": "Flask in a Flask",
+  "role": "I",
+  "goal": "sil.white > (sap.blue > sil.white)",
+  "par": 5,
+  "tests": [],
+  "supply": 0,
+  "new": "Nested flasks",
+  "novelty": "First Silver; two alembics, two seals, one inside the other",
+  "star": "—",
+  "hint": "The outer flask holds the inner one.",
+  "given": [],
+  "book": [],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [],
+  "materials": [
+   "sap",
+   "sil"
+  ],
+  "proof": [
+   {
+    "d": 1,
+    "f": "sil.white",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 2,
+    "f": "sap.blue",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 2,
+    "f": "sil.white",
+    "rule": "R",
+    "cites": [
+     1
+    ]
+   },
+   {
+    "d": 1,
+    "f": "sap.blue > sil.white",
+    "rule": ">I",
+    "cites": [
+     [
+      2,
+      3
+     ]
+    ]
+   },
+   {
+    "d": 0,
+    "f": "sil.white > (sap.blue > sil.white)",
+    "rule": ">I",
+    "cites": [
+     [
+      1,
+      4
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "id": "3.10",
+  "world": 3,
+  "title": "Exportation",
+  "role": "P",
+  "goal": "gol.yellow > (gol.lustrous > gol.fine)",
+  "par": 7,
+  "tests": [],
+  "supply": 0,
+  "new": "—",
+  "novelty": "\"Currying\" a recipe",
+  "star": "No hints",
+  "hint": "Seal yellow, then lustrous inside it.",
+  "given": [],
+  "book": [
+   "(gol.yellow & gol.lustrous) > gol.fine"
+  ],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [],
+  "materials": [
+   "gol"
+  ],
+  "proof": [
+   {
+    "d": 0,
+    "f": "(gol.yellow & gol.lustrous) > gol.fine",
+    "rule": "BOOK",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "gol.yellow",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 2,
+    "f": "gol.lustrous",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 2,
+    "f": "gol.yellow & gol.lustrous",
+    "rule": "&I",
+    "cites": [
+     2,
+     3
+    ]
+   },
+   {
+    "d": 2,
+    "f": "gol.fine",
+    "rule": ">E",
+    "cites": [
+     1,
+     4
+    ]
+   },
+   {
+    "d": 1,
+    "f": "gol.lustrous > gol.fine",
+    "rule": ">I",
+    "cites": [
+     [
+      3,
+      5
+     ]
+    ]
+   },
+   {
+    "d": 0,
+    "f": "gol.yellow > (gol.lustrous > gol.fine)",
+    "rule": ">I",
+    "cites": [
+     [
+      2,
+      6
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "id": "3.11",
+  "world": 3,
+  "title": "Frege's Engine",
+  "role": "B",
+  "goal": "(rub.fire > rub.red) > (rub.fire > rub.hard)",
+  "par": 8,
+  "tests": [],
+  "supply": 0,
+  "new": "—",
+  "novelty": "The first sealed hypothesis is itself a recipe",
+  "star": "No hints",
+  "hint": "Your first sealed flask holds an alembic.",
+  "given": [],
+  "book": [
+   "rub.fire > (rub.red > rub.hard)"
+  ],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [
+   "hardness"
+  ],
+  "deciphers": [],
+  "materials": [
+   "rub"
+  ],
+  "proof": [
+   {
+    "d": 0,
+    "f": "rub.fire > (rub.red > rub.hard)",
+    "rule": "BOOK",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "rub.fire > rub.red",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 2,
+    "f": "rub.fire",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 2,
+    "f": "rub.red",
+    "rule": ">E",
+    "cites": [
+     2,
+     3
+    ]
+   },
+   {
+    "d": 2,
+    "f": "rub.red > rub.hard",
+    "rule": ">E",
+    "cites": [
+     1,
+     3
+    ]
+   },
+   {
+    "d": 2,
+    "f": "rub.hard",
+    "rule": ">E",
+    "cites": [
+     5,
+     4
+    ]
+   },
+   {
+    "d": 1,
+    "f": "rub.fire > rub.hard",
+    "rule": ">I",
+    "cites": [
+     [
+      3,
+      6
+     ]
+    ]
+   },
+   {
+    "d": 0,
+    "f": "(rub.fire > rub.red) > (rub.fire > rub.hard)",
+    "rule": ">I",
+    "cites": [
+     [
+      2,
+      7
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "id": "4.1",
+  "world": 4,
+  "title": "Dissolution",
+  "role": "I",
+  "goal": "pyr.base + pyr.fine",
+  "par": 2,
+  "tests": [
+   "fineness"
+  ],
+  "supply": 1,
+  "new": "Dissolution (∨I): the dumbbell, the first card with a free choice (pick the other side); Touchstone test",
+  "novelty": "The touchstone confirms what 2.4 deduced: fool's gold is base-grade (codex: DEDUCED becomes TESTED). One true side is enough",
+  "star": "Find the no-test route (Recall)",
+  "hint": "A dumbbell needs only one side to hold.",
+  "given": [],
+  "book": [],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [],
+  "materials": [
+   "pyr"
+  ],
+  "proof": [
+   {
+    "d": 0,
+    "f": "pyr.base",
+    "rule": "TEST",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "pyr.base + pyr.fine",
+    "rule": "+I",
+    "cites": [
+     1
+    ]
+   }
+  ]
+ },
+ {
+  "id": "4.2",
+  "world": 4,
+  "title": "The Jeweller's File",
+  "role": "T",
+  "goal": "eme.hard + eme.blue",
+  "par": 2,
+  "tests": [
+   "hardness"
+  ],
+  "supply": 1,
+  "new": "Jeweller's file test",
+  "novelty": "The other side (\"Emerald is blue\") is false, and that is fine",
+  "star": "—",
+  "hint": "Test what you can; the other side is never checked.",
+  "given": [],
+  "book": [],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [],
+  "materials": [
+   "eme"
+  ],
+  "proof": [
+   {
+    "d": 0,
+    "f": "eme.hard",
+    "rule": "TEST",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "eme.hard + eme.blue",
+    "rule": "+I",
+    "cites": [
+     1
+    ]
+   }
+  ]
+ },
+ {
+  "id": "4.3",
+  "world": 4,
+  "title": "Twin Retorts",
+  "role": "I",
+  "goal": "@sun3",
+  "par": 8,
+  "tests": [],
+  "supply": 0,
+  "new": "Twin Retorts (∨E), scaffolded",
+  "novelty": "Decipher ☉Ⅲ (Salamander stone is ruled by the Sun) without knowing what 🜂 means",
+  "star": "—",
+  "hint": "You don't know which side holds, so plan for both.",
+  "given": [],
+  "book": [
+   "@fire1 + sal.glows",
+   "@fire1 > @sun3",
+   "sal.glows > @sun3"
+  ],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [
+   "@sun3"
+  ],
+  "materials": [
+   "sal"
+  ],
+  "proof": [
+   {
+    "d": 0,
+    "f": "@fire1 + sal.glows",
+    "rule": "BOOK",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "@fire1 > @sun3",
+    "rule": "BOOK",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "sal.glows > @sun3",
+    "rule": "BOOK",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "@fire1",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "@sun3",
+    "rule": ">E",
+    "cites": [
+     2,
+     4
+    ]
+   },
+   {
+    "d": 1,
+    "f": "sal.glows",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "@sun3",
+    "rule": ">E",
+    "cites": [
+     3,
+     6
+    ]
+   },
+   {
+    "d": 0,
+    "f": "@sun3",
+    "rule": "+E",
+    "cites": [
+     1,
+     [
+      4,
+      5
+     ],
+     [
+      6,
+      7
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "id": "4.4",
+  "world": 4,
+  "title": "Common Ground",
+  "role": "P",
+  "goal": "gol.yellow",
+  "par": 6,
+  "tests": [
+   "element",
+   "fineness"
+  ],
+  "supply": 1,
+  "new": "—",
+  "novelty": "The prism is not on this bench; both sides agree on one fact",
+  "star": "Use no tests",
+  "hint": "What do both sides have in common?",
+  "given": [],
+  "book": [
+   "(gol.yellow & gol.fire) + (gol.yellow & gol.nail)"
+  ],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [],
+  "materials": [
+   "gol"
+  ],
+  "proof": [
+   {
+    "d": 0,
+    "f": "(gol.yellow & gol.fire) + (gol.yellow & gol.nail)",
+    "rule": "BOOK",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "gol.yellow & gol.fire",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "gol.yellow",
+    "rule": "&E",
+    "cites": [
+     2
+    ]
+   },
+   {
+    "d": 1,
+    "f": "gol.yellow & gol.nail",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "gol.yellow",
+    "rule": "&E",
+    "cites": [
+     4
+    ]
+   },
+   {
+    "d": 0,
+    "f": "gol.yellow",
+    "rule": "+E",
+    "cites": [
+     1,
+     [
+      2,
+      3
+     ],
+     [
+      4,
+      5
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "id": "4.5",
+  "world": 4,
+  "title": "Constructive Dilemma",
+  "role": "T",
+  "goal": "@star2 + eme.base",
+  "par": 10,
+  "tests": [],
+  "supply": 0,
+  "new": "—",
+  "novelty": "The retorts end in different things until you dissolve both; ✶Ⅱ seen but not deciphered",
+  "star": "No hints",
+  "hint": "Each retort must end in the whole dumbbell.",
+  "given": [],
+  "book": [
+   "eme.earth + eme.water",
+   "eme.earth > @star2",
+   "eme.water > eme.base"
+  ],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [
+   "bundle"
+  ],
+  "deciphers": [],
+  "materials": [
+   "eme"
+  ],
+  "proof": [
+   {
+    "d": 0,
+    "f": "eme.earth + eme.water",
+    "rule": "BOOK",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "eme.earth > @star2",
+    "rule": "BOOK",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "eme.water > eme.base",
+    "rule": "BOOK",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "eme.earth",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "@star2",
+    "rule": ">E",
+    "cites": [
+     2,
+     4
+    ]
+   },
+   {
+    "d": 1,
+    "f": "@star2 + eme.base",
+    "rule": "+I",
+    "cites": [
+     5
+    ]
+   },
+   {
+    "d": 1,
+    "f": "eme.water",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "eme.base",
+    "rule": ">E",
+    "cites": [
+     3,
+     7
+    ]
+   },
+   {
+    "d": 1,
+    "f": "@star2 + eme.base",
+    "rule": "+I",
+    "cites": [
+     8
+    ]
+   },
+   {
+    "d": 0,
+    "f": "@star2 + eme.base",
+    "rule": "+E",
+    "cites": [
+     1,
+     [
+      4,
+      6
+     ],
+     [
+      7,
+      9
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "id": "4.6",
+  "world": 4,
+  "title": "The Bundle",
+  "role": "I",
+  "goal": "@water1",
+  "par": 3,
+  "tests": [],
+  "supply": 0,
+  "new": "Bundle: tick several known facts about one stone, add them as one ∧ line",
+  "novelty": "Decipher 🜄 = Rock crystal is water-aligned (a stone not on the bench)",
+  "star": "Par 3 (needs the Bundle)",
+  "hint": "Open Citrine's known facts and tick two.",
+  "given": [],
+  "book": [
+   "(cit.yellow & cit.sun) > @water1"
+  ],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [
+   "@water1"
+  ],
+  "materials": [
+   "cit",
+   "roc"
+  ],
+  "proof": [
+   {
+    "d": 0,
+    "f": "(cit.yellow & cit.sun) > @water1",
+    "rule": "BOOK",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "cit.yellow & cit.sun",
+    "rule": "BUNDLE",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "@water1",
+    "rule": ">E",
+    "cites": [
+     1,
+     2
+    ]
+   }
+  ]
+ },
+ {
+  "id": "4.7",
+  "world": 4,
+  "title": "Distribution",
+  "role": "P",
+  "goal": "(gol.lustrous & gol.fire) + (gol.lustrous & gol.water)",
+  "par": 10,
+  "tests": [],
+  "supply": 0,
+  "new": "Distributive law",
+  "novelty": "Take out the shared fact before splitting",
+  "star": "Par",
+  "hint": "Separate \"lustrous\" first: both retorts need it.",
+  "given": [],
+  "book": [
+   "gol.lustrous & (gol.fire + gol.water)"
+  ],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [],
+  "materials": [
+   "gol"
+  ],
+  "proof": [
+   {
+    "d": 0,
+    "f": "gol.lustrous & (gol.fire + gol.water)",
+    "rule": "BOOK",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "gol.lustrous",
+    "rule": "&E",
+    "cites": [
+     1
+    ]
+   },
+   {
+    "d": 0,
+    "f": "gol.fire + gol.water",
+    "rule": "&E",
+    "cites": [
+     1
+    ]
+   },
+   {
+    "d": 1,
+    "f": "gol.fire",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "gol.lustrous & gol.fire",
+    "rule": "&I",
+    "cites": [
+     2,
+     4
+    ]
+   },
+   {
+    "d": 1,
+    "f": "(gol.lustrous & gol.fire) + (gol.lustrous & gol.water)",
+    "rule": "+I",
+    "cites": [
+     5
+    ]
+   },
+   {
+    "d": 1,
+    "f": "gol.water",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "gol.lustrous & gol.water",
+    "rule": "&I",
+    "cites": [
+     2,
+     7
+    ]
+   },
+   {
+    "d": 1,
+    "f": "(gol.lustrous & gol.fire) + (gol.lustrous & gol.water)",
+    "rule": "+I",
+    "cites": [
+     8
+    ]
+   },
+   {
+    "d": 0,
+    "f": "(gol.lustrous & gol.fire) + (gol.lustrous & gol.water)",
+    "rule": "+E",
+    "cites": [
+     3,
+     [
+      4,
+      6
+     ],
+     [
+      7,
+      9
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "id": "4.8",
+  "world": 4,
+  "title": "The Nested Dumbbell",
+  "role": "B",
+  "goal": "@fire1 + (@sulphur1 + sal.glows)",
+  "par": 12,
+  "tests": [],
+  "supply": 0,
+  "new": "—",
+  "novelty": "Twin retorts inside a retort; 🜍 seen (cannot be deciphered until World 8)",
+  "star": "Par",
+  "hint": "One retort needs twin retorts of its own.",
+  "given": [],
+  "book": [
+   "(@fire1 + @sulphur1) + sal.glows"
+  ],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [],
+  "materials": [
+   "pyr",
+   "sal"
+  ],
+  "proof": [
+   {
+    "d": 0,
+    "f": "(@fire1 + @sulphur1) + sal.glows",
+    "rule": "BOOK",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "@fire1 + @sulphur1",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 2,
+    "f": "@fire1",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 2,
+    "f": "@fire1 + (@sulphur1 + sal.glows)",
+    "rule": "+I",
+    "cites": [
+     3
+    ]
+   },
+   {
+    "d": 2,
+    "f": "@sulphur1",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 2,
+    "f": "@sulphur1 + sal.glows",
+    "rule": "+I",
+    "cites": [
+     5
+    ]
+   },
+   {
+    "d": 2,
+    "f": "@fire1 + (@sulphur1 + sal.glows)",
+    "rule": "+I",
+    "cites": [
+     6
+    ]
+   },
+   {
+    "d": 1,
+    "f": "@fire1 + (@sulphur1 + sal.glows)",
+    "rule": "+E",
+    "cites": [
+     2,
+     [
+      3,
+      4
+     ],
+     [
+      5,
+      7
+     ]
+    ]
+   },
+   {
+    "d": 1,
+    "f": "sal.glows",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "@sulphur1 + sal.glows",
+    "rule": "+I",
+    "cites": [
+     9
+    ]
+   },
+   {
+    "d": 1,
+    "f": "@fire1 + (@sulphur1 + sal.glows)",
+    "rule": "+I",
+    "cites": [
+     10
+    ]
+   },
+   {
+    "d": 0,
+    "f": "@fire1 + (@sulphur1 + sal.glows)",
+    "rule": "+E",
+    "cites": [
+     1,
+     [
+      2,
+      8
+     ],
+     [
+      9,
+      11
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "id": "5.1",
+  "world": 5,
+  "title": "A \"No\" Is a Discovery",
+  "role": "I",
+  "goal": "~ame.blue",
+  "par": 1,
+  "tests": [
+   "colour"
+  ],
+  "supply": 1,
+  "new": "Value tools (tinted glass) and the smoked bell jar (¬)",
+  "novelty": "A negative result gets the same fanfare as a positive one",
+  "star": "—",
+  "hint": "Hold up the blue glass.",
+  "given": [],
+  "book": [],
+  "claims": [],
+  "unlockBefore": [
+   "value"
+  ],
+  "unlockAfter": [],
+  "deciphers": [],
+  "materials": [
+   "ame"
+  ],
+  "proof": [
+   {
+    "d": 0,
+    "f": "~ame.blue",
+    "rule": "VTEST",
+    "cites": []
+   }
+  ]
+ },
+ {
+  "id": "5.2",
+  "world": 5,
+  "title": "Putrefaction",
+  "role": "I",
+  "goal": "#",
+  "par": 3,
+  "tests": [
+   "colour"
+  ],
+  "supply": 1,
+  "new": "Putrefaction (¬E) and the Caput Mortuum (⊥); claims from the Turba",
+  "novelty": "The masked Forger speaks. A claim is drawn dashed and never enters the codex",
+  "star": "Use no tests",
+  "hint": "A fact and its bell jar cannot share a bench.",
+  "given": [],
+  "book": [],
+  "claims": [
+   "ame.blue"
+  ],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [],
+  "materials": [
+   "ame"
+  ],
+  "proof": [
+   {
+    "d": 0,
+    "f": "ame.blue",
+    "rule": "CLAIM",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "~ame.blue",
+    "rule": "RECALL",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "#",
+    "rule": "~E",
+    "cites": [
+     1,
+     2
+    ]
+   }
+  ]
+ },
+ {
+  "id": "5.3",
+  "world": 5,
+  "title": "Multiplication",
+  "role": "I",
+  "goal": "ame.blue > ame.sun",
+  "par": 5,
+  "tests": [],
+  "supply": 0,
+  "new": "Multiplication (X): from the dead head, anything",
+  "novelty": "A true recipe with a false input. Discussion card: why may anything follow from ⊥?",
+  "star": "—",
+  "hint": "Seal the impossible, let it rot, then multiply.",
+  "given": [],
+  "book": [],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [],
+  "materials": [
+   "ame"
+  ],
+  "proof": [
+   {
+    "d": 0,
+    "f": "~ame.blue",
+    "rule": "RECALL",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "ame.blue",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "#",
+    "rule": "~E",
+    "cites": [
+     2,
+     1
+    ]
+   },
+   {
+    "d": 1,
+    "f": "ame.sun",
+    "rule": "X",
+    "cites": [
+     3
+    ]
+   },
+   {
+    "d": 0,
+    "f": "ame.blue > ame.sun",
+    "rule": ">I",
+    "cites": [
+     [
+      2,
+      4
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "id": "5.4",
+  "world": 5,
+  "title": "Session III",
+  "role": "T",
+  "goal": "@star1",
+  "par": 11,
+  "tests": [],
+  "supply": 0,
+  "new": "Debate premises: three Sages and a masked Forger",
+  "novelty": "Decipher ✶Ⅰ = Sapphire is ruled by the fixed stars; one retort rots and multiplies (disjunctive syllogism)",
+  "star": "Never cite the Forger",
+  "hint": "Show \"Citrine is cold\" is impossible, then settle the dumbbell.",
+  "given": [
+   "@star1 + cit.cold",
+   "cit.fire > ~cit.cold",
+   "cit.fire"
+  ],
+  "book": [],
+  "claims": [
+   "sap.moon"
+  ],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [
+   "@star1"
+  ],
+  "materials": [
+   "cit",
+   "sap"
+  ],
+  "proof": [
+   {
+    "d": 0,
+    "f": "@star1 + cit.cold",
+    "rule": "GIVEN",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "cit.fire > ~cit.cold",
+    "rule": "GIVEN",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "cit.fire",
+    "rule": "GIVEN",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "sap.moon",
+    "rule": "CLAIM",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "~cit.cold",
+    "rule": ">E",
+    "cites": [
+     2,
+     3
+    ]
+   },
+   {
+    "d": 1,
+    "f": "@star1",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "@star1",
+    "rule": "R",
+    "cites": [
+     6
+    ]
+   },
+   {
+    "d": 1,
+    "f": "cit.cold",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "#",
+    "rule": "~E",
+    "cites": [
+     8,
+     5
+    ]
+   },
+   {
+    "d": 1,
+    "f": "@star1",
+    "rule": "X",
+    "cites": [
+     9
+    ]
+   },
+   {
+    "d": 0,
+    "f": "@star1",
+    "rule": "+E",
+    "cites": [
+     1,
+     [
+      6,
+      7
+     ],
+     [
+      8,
+      10
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "id": "5.5",
+  "world": 5,
+  "title": "Unmask the Forger",
+  "role": "I",
+  "goal": "~sap.moon",
+  "par": 7,
+  "tests": [],
+  "supply": 0,
+  "new": "Caput Mortuum (¬I), scaffolded: seal a claim, watch it rot",
+  "novelty": "The Forger's claim goes into a Hermetic Seal; ⊥ unmasks it",
+  "star": "—",
+  "hint": "Seal the Forger's claim and show it leaves only the dead head.",
+  "given": [
+   "~(sap.stars & sap.moon)"
+  ],
+  "book": [],
+  "claims": [
+   "sap.moon"
+  ],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [],
+  "materials": [
+   "sap"
+  ],
+  "proof": [
+   {
+    "d": 0,
+    "f": "~(sap.stars & sap.moon)",
+    "rule": "GIVEN",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "sap.moon",
+    "rule": "CLAIM",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "sap.stars",
+    "rule": "RECALL",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "sap.moon",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "sap.stars & sap.moon",
+    "rule": "&I",
+    "cites": [
+     3,
+     4
+    ]
+   },
+   {
+    "d": 1,
+    "f": "#",
+    "rule": "~E",
+    "cites": [
+     5,
+     1
+    ]
+   },
+   {
+    "d": 0,
+    "f": "~sap.moon",
+    "rule": "~I",
+    "cites": [
+     [
+      4,
+      6
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "id": "5.6",
+  "world": 5,
+  "title": "Descension",
+  "role": "P",
+  "goal": "~pyr.moon",
+  "par": 6,
+  "tests": [
+   "colour"
+  ],
+  "supply": 1,
+  "new": "Modus tollens; unlocks MT (Descension) in the Grimoire",
+  "novelty": "A value test refutes a ruling light that no instrument can measure",
+  "star": "—",
+  "hint": "Which tinted glass can break this recipe?",
+  "given": [],
+  "book": [
+   "pyr.moon > pyr.white"
+  ],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [],
+  "materials": [
+   "pyr"
+  ],
+  "proof": [
+   {
+    "d": 0,
+    "f": "pyr.moon > pyr.white",
+    "rule": "BOOK",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "~pyr.white",
+    "rule": "VTEST",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "pyr.moon",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "pyr.white",
+    "rule": ">E",
+    "cites": [
+     1,
+     3
+    ]
+   },
+   {
+    "d": 1,
+    "f": "#",
+    "rule": "~E",
+    "cites": [
+     4,
+     2
+    ]
+   },
+   {
+    "d": 0,
+    "f": "~pyr.moon",
+    "rule": "~I",
+    "cites": [
+     [
+      3,
+      5
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "id": "5.7",
+  "world": 5,
+  "title": "Double Jar",
+  "role": "T",
+  "goal": "~~cit.sun",
+  "par": 4,
+  "tests": [],
+  "supply": 0,
+  "new": "Two nested bell jars",
+  "novelty": "Afterwards the Sealed Door appears: ¬¬A ⊢ A is locked \"beyond your art for now\"",
+  "star": "—",
+  "hint": "To build ¬¬A, seal ¬A.",
+  "given": [],
+  "book": [],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [],
+  "materials": [
+   "cit"
+  ],
+  "proof": [
+   {
+    "d": 0,
+    "f": "cit.sun",
+    "rule": "RECALL",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "~cit.sun",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "#",
+    "rule": "~E",
+    "cites": [
+     1,
+     2
+    ]
+   },
+   {
+    "d": 0,
+    "f": "~~cit.sun",
+    "rule": "~I",
+    "cites": [
+     [
+      2,
+      3
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "id": "5.8",
+  "world": 5,
+  "title": "Mirror of the Jar",
+  "role": "P",
+  "goal": "~eme.blue > ~eme.water",
+  "par": 7,
+  "tests": [],
+  "supply": 0,
+  "new": "Contraposition",
+  "novelty": "¬I nested in →I",
+  "star": "Grimoire run in 4 lines (MT)",
+  "hint": "Outer seal: not blue. Inner seal: water-aligned.",
+  "given": [],
+  "book": [
+   "eme.water > eme.blue"
+  ],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [],
+  "materials": [
+   "eme"
+  ],
+  "proof": [
+   {
+    "d": 0,
+    "f": "eme.water > eme.blue",
+    "rule": "BOOK",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "~eme.blue",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 2,
+    "f": "eme.water",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 2,
+    "f": "eme.blue",
+    "rule": ">E",
+    "cites": [
+     1,
+     3
+    ]
+   },
+   {
+    "d": 2,
+    "f": "#",
+    "rule": "~E",
+    "cites": [
+     4,
+     2
+    ]
+   },
+   {
+    "d": 1,
+    "f": "~eme.water",
+    "rule": "~I",
+    "cites": [
+     [
+      3,
+      5
+     ]
+    ]
+   },
+   {
+    "d": 0,
+    "f": "~eme.blue > ~eme.water",
+    "rule": ">I",
+    "cites": [
+     [
+      2,
+      6
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "id": "5.9",
+  "world": 5,
+  "title": "De Morgan's Gate",
+  "role": "P",
+  "goal": "~sel.lustrous & ~sel.glows",
+  "par": 10,
+  "tests": [],
+  "supply": 0,
+  "new": "De Morgan (1st form)",
+  "novelty": "Two refutations, then seal both jars in one flask",
+  "star": "Par",
+  "hint": "Refute each side separately.",
+  "given": [
+   "~(sel.lustrous + sel.glows)"
+  ],
+  "book": [],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [],
+  "materials": [
+   "sel"
+  ],
+  "proof": [
+   {
+    "d": 0,
+    "f": "~(sel.lustrous + sel.glows)",
+    "rule": "GIVEN",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "sel.lustrous",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "sel.lustrous + sel.glows",
+    "rule": "+I",
+    "cites": [
+     2
+    ]
+   },
+   {
+    "d": 1,
+    "f": "#",
+    "rule": "~E",
+    "cites": [
+     3,
+     1
+    ]
+   },
+   {
+    "d": 0,
+    "f": "~sel.lustrous",
+    "rule": "~I",
+    "cites": [
+     [
+      2,
+      4
+     ]
+    ]
+   },
+   {
+    "d": 1,
+    "f": "sel.glows",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "sel.lustrous + sel.glows",
+    "rule": "+I",
+    "cites": [
+     6
+    ]
+   },
+   {
+    "d": 1,
+    "f": "#",
+    "rule": "~E",
+    "cites": [
+     7,
+     1
+    ]
+   },
+   {
+    "d": 0,
+    "f": "~sel.glows",
+    "rule": "~I",
+    "cites": [
+     [
+      6,
+      8
+     ]
+    ]
+   },
+   {
+    "d": 0,
+    "f": "~sel.lustrous & ~sel.glows",
+    "rule": "&I",
+    "cites": [
+     5,
+     9
+    ]
+   }
+  ]
+ },
+ {
+  "id": "5.10",
+  "world": 5,
+  "title": "De Morgan's Shield",
+  "role": "B",
+  "goal": "~(sel.sun & sel.stars)",
+  "par": 10,
+  "tests": [],
+  "supply": 0,
+  "new": "De Morgan (2nd form)",
+  "novelty": "Twin retorts inside a Caput Mortuum seal; both retorts rot",
+  "star": "No hints",
+  "hint": "Inside the seal, settle the dumbbell of jars.",
+  "given": [
+   "~sel.sun + ~sel.stars"
+  ],
+  "book": [],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [
+   "light"
+  ],
+  "deciphers": [],
+  "materials": [
+   "sel"
+  ],
+  "proof": [
+   {
+    "d": 0,
+    "f": "~sel.sun + ~sel.stars",
+    "rule": "GIVEN",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "sel.sun & sel.stars",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 2,
+    "f": "~sel.sun",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 2,
+    "f": "sel.sun",
+    "rule": "&E",
+    "cites": [
+     2
+    ]
+   },
+   {
+    "d": 2,
+    "f": "#",
+    "rule": "~E",
+    "cites": [
+     4,
+     3
+    ]
+   },
+   {
+    "d": 2,
+    "f": "~sel.stars",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 2,
+    "f": "sel.stars",
+    "rule": "&E",
+    "cites": [
+     2
+    ]
+   },
+   {
+    "d": 2,
+    "f": "#",
+    "rule": "~E",
+    "cites": [
+     7,
+     6
+    ]
+   },
+   {
+    "d": 1,
+    "f": "#",
+    "rule": "+E",
+    "cites": [
+     1,
+     [
+      3,
+      5
+     ],
+     [
+      6,
+      8
+     ]
+    ]
+   },
+   {
+    "d": 0,
+    "f": "~(sel.sun & sel.stars)",
+    "rule": "~I",
+    "cites": [
+     [
+      2,
+      9
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "id": "6.1",
+  "world": 6,
+  "title": "The Emerald Tablet",
+  "role": "I",
+  "goal": "roc.cold & roc.wet",
+  "par": 3,
+  "tests": [],
+  "supply": 0,
+  "new": "Twin alembic (↔E); the four Qualities (deduce only)",
+  "novelty": "\"That which is below is like that which is above\": a recipe that runs both ways",
+  "star": "—",
+  "hint": "A twin alembic distils in either direction.",
+  "given": [],
+  "book": [
+   "roc.water <> (roc.cold & roc.wet)"
+  ],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [],
+  "materials": [
+   "roc"
+  ],
+  "proof": [
+   {
+    "d": 0,
+    "f": "roc.water <> (roc.cold & roc.wet)",
+    "rule": "BOOK",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "roc.water",
+    "rule": "RECALL",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "roc.cold & roc.wet",
+    "rule": "<>E",
+    "cites": [
+     1,
+     2
+    ]
+   }
+  ]
+ },
+ {
+  "id": "6.2",
+  "world": 6,
+  "title": "Mirror of the Moon",
+  "role": "T",
+  "goal": "@moon1",
+  "par": 3,
+  "tests": [
+   "colour"
+  ],
+  "supply": 1,
+  "new": "—",
+  "novelty": "Decipher ☽Ⅰ = Selenite is ruled by the Moon, running the bond backwards",
+  "star": "Use no tests",
+  "hint": "Feed the right-hand side in.",
+  "given": [],
+  "book": [
+   "@moon1 <> sel.white"
+  ],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [
+   "@moon1"
+  ],
+  "materials": [
+   "sel"
+  ],
+  "proof": [
+   {
+    "d": 0,
+    "f": "@moon1 <> sel.white",
+    "rule": "BOOK",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "sel.white",
+    "rule": "RECALL",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "@moon1",
+    "rule": "<>E",
+    "cites": [
+     1,
+     2
+    ]
+   }
+  ]
+ },
+ {
+  "id": "6.3",
+  "world": 6,
+  "title": "Forge a Bond",
+  "role": "I",
+  "goal": "bol.earth <> bol.cold",
+  "par": 7,
+  "tests": [],
+  "supply": 0,
+  "new": "Twin alembic (↔I): two seals running opposite ways",
+  "novelty": "Two recipes become one bond",
+  "star": "—",
+  "hint": "A bond is two sealed flasks, one each way.",
+  "given": [
+   "bol.earth > bol.cold",
+   "bol.cold > bol.earth"
+  ],
+  "book": [],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [],
+  "materials": [
+   "bol"
+  ],
+  "proof": [
+   {
+    "d": 0,
+    "f": "bol.earth > bol.cold",
+    "rule": "GIVEN",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "bol.cold > bol.earth",
+    "rule": "GIVEN",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "bol.earth",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "bol.cold",
+    "rule": ">E",
+    "cites": [
+     1,
+     3
+    ]
+   },
+   {
+    "d": 1,
+    "f": "bol.cold",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "bol.earth",
+    "rule": ">E",
+    "cites": [
+     2,
+     5
+    ]
+   },
+   {
+    "d": 0,
+    "f": "bol.earth <> bol.cold",
+    "rule": "<>I",
+    "cites": [
+     [
+      3,
+      4
+     ],
+     [
+      5,
+      6
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "id": "6.4",
+  "world": 6,
+  "title": "The Dark Chamber",
+  "role": "T",
+  "goal": "@sun4",
+  "par": 3,
+  "tests": [
+   "light"
+  ],
+  "supply": 1,
+  "new": "Dark chamber test (Inner Light)",
+  "novelty": "Decipher ☉Ⅳ = Bologna stone is ruled by the Sun (the lapis solaris)",
+  "star": "—",
+  "hint": "Sun the stone, then shut the chamber.",
+  "given": [],
+  "book": [
+   "bol.glows <> @sun4"
+  ],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [
+   "@sun4"
+  ],
+  "materials": [
+   "bol"
+  ],
+  "proof": [
+   {
+    "d": 0,
+    "f": "bol.glows <> @sun4",
+    "rule": "BOOK",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "bol.glows",
+    "rule": "TEST",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "@sun4",
+    "rule": "<>E",
+    "cites": [
+     1,
+     2
+    ]
+   }
+  ]
+ },
+ {
+  "id": "6.5",
+  "world": 6,
+  "title": "The Salamander Speaks",
+  "role": "P",
+  "goal": "@fire1",
+  "par": 5,
+  "tests": [
+   "light",
+   "colour",
+   "element"
+  ],
+  "supply": 2,
+  "new": "—",
+  "novelty": "Decipher 🜂 = Salamander stone is fire-aligned. The Athanor could have told you, but a test never deciphers a sign",
+  "star": "Afterwards, confirm 🜂 with the Athanor (codex shows TESTED + DEDUCED)",
+  "hint": "Two tests, one flask, one bond.",
+  "given": [],
+  "book": [
+   "(sal.glows & sal.red) <> @fire1"
+  ],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [
+   "@fire1"
+  ],
+  "materials": [
+   "sal"
+  ],
+  "proof": [
+   {
+    "d": 0,
+    "f": "(sal.glows & sal.red) <> @fire1",
+    "rule": "BOOK",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "sal.glows",
+    "rule": "TEST",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "sal.red",
+    "rule": "TEST",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "sal.glows & sal.red",
+    "rule": "&I",
+    "cites": [
+     2,
+     3
+    ]
+   },
+   {
+    "d": 0,
+    "f": "@fire1",
+    "rule": "<>E",
+    "cites": [
+     1,
+     4
+    ]
+   }
+  ]
+ },
+ {
+  "id": "6.6",
+  "world": 6,
+  "title": "The Second Moon",
+  "role": "T",
+  "goal": "@moon2",
+  "par": 3,
+  "tests": [],
+  "supply": 0,
+  "new": "—",
+  "novelty": "A deciphered sign deciphers another: ☽Ⅱ = Rock crystal is ruled by the Moon",
+  "star": "—",
+  "hint": "Your Notebook already knows one side.",
+  "given": [],
+  "book": [
+   "sel.moon <> @moon2"
+  ],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [
+   "@moon2"
+  ],
+  "materials": [
+   "roc",
+   "sel"
+  ],
+  "proof": [
+   {
+    "d": 0,
+    "f": "sel.moon <> @moon2",
+    "rule": "BOOK",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "sel.moon",
+    "rule": "RECALL",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "@moon2",
+    "rule": "<>E",
+    "cites": [
+     1,
+     2
+    ]
+   }
+  ]
+ },
+ {
+  "id": "6.7",
+  "world": 6,
+  "title": "Negation Bond",
+  "role": "P",
+  "goal": "~gol.water <> ~gol.cold",
+  "par": 12,
+  "tests": [],
+  "supply": 0,
+  "new": "—",
+  "novelty": "A Caput Mortuum seal inside each half of a bond",
+  "star": "Par",
+  "hint": "Each half is a refutation.",
+  "given": [],
+  "book": [
+   "gol.water <> gol.cold"
+  ],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [],
+  "materials": [
+   "gol"
+  ],
+  "proof": [
+   {
+    "d": 0,
+    "f": "gol.water <> gol.cold",
+    "rule": "BOOK",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "~gol.water",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 2,
+    "f": "gol.cold",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 2,
+    "f": "gol.water",
+    "rule": "<>E",
+    "cites": [
+     1,
+     3
+    ]
+   },
+   {
+    "d": 2,
+    "f": "#",
+    "rule": "~E",
+    "cites": [
+     4,
+     2
+    ]
+   },
+   {
+    "d": 1,
+    "f": "~gol.cold",
+    "rule": "~I",
+    "cites": [
+     [
+      3,
+      5
+     ]
+    ]
+   },
+   {
+    "d": 1,
+    "f": "~gol.cold",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 2,
+    "f": "gol.water",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 2,
+    "f": "gol.cold",
+    "rule": "<>E",
+    "cites": [
+     1,
+     8
+    ]
+   },
+   {
+    "d": 2,
+    "f": "#",
+    "rule": "~E",
+    "cites": [
+     9,
+     7
+    ]
+   },
+   {
+    "d": 1,
+    "f": "~gol.water",
+    "rule": "~I",
+    "cites": [
+     [
+      8,
+      10
+     ]
+    ]
+   },
+   {
+    "d": 0,
+    "f": "~gol.water <> ~gol.cold",
+    "rule": "<>I",
+    "cites": [
+     [
+      2,
+      6
+     ],
+     [
+      7,
+      11
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "id": "6.8",
+  "world": 6,
+  "title": "The Liar's Crystal",
+  "role": "B",
+  "goal": "~(bol.lustrous <> ~bol.lustrous)",
+  "par": 8,
+  "tests": [],
+  "supply": 0,
+  "new": "—",
+  "novelty": "The Forger sells a stone that \"gleams exactly when it does not\". Proved impossible without classical rules",
+  "star": "No hints",
+  "hint": "Seal the bond. Show the jar first, then use it.",
+  "given": [],
+  "book": [],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [],
+  "materials": [
+   "bol"
+  ],
+  "proof": [
+   {
+    "d": 1,
+    "f": "bol.lustrous <> ~bol.lustrous",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 2,
+    "f": "bol.lustrous",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 2,
+    "f": "~bol.lustrous",
+    "rule": "<>E",
+    "cites": [
+     1,
+     2
+    ]
+   },
+   {
+    "d": 2,
+    "f": "#",
+    "rule": "~E",
+    "cites": [
+     2,
+     3
+    ]
+   },
+   {
+    "d": 1,
+    "f": "~bol.lustrous",
+    "rule": "~I",
+    "cites": [
+     [
+      2,
+      4
+     ]
+    ]
+   },
+   {
+    "d": 1,
+    "f": "bol.lustrous",
+    "rule": "<>E",
+    "cites": [
+     1,
+     5
+    ]
+   },
+   {
+    "d": 1,
+    "f": "#",
+    "rule": "~E",
+    "cites": [
+     6,
+     5
+    ]
+   },
+   {
+    "d": 0,
+    "f": "~(bol.lustrous <> ~bol.lustrous)",
+    "rule": "~I",
+    "cites": [
+     [
+      1,
+      7
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "id": "7.1",
+  "world": 7,
+  "title": "Importation",
+  "role": "P",
+  "goal": "(rub.fire & rub.red) > @star3",
+  "par": 7,
+  "tests": [],
+  "supply": 0,
+  "new": "Emblem premises (motto, picture, verse)",
+  "novelty": "Converse of Exportation (3.10); ✶Ⅲ seen",
+  "star": "No hints",
+  "hint": "Separate the sealed flask, then project twice.",
+  "given": [],
+  "book": [
+   "rub.fire > (rub.red > @star3)"
+  ],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [],
+  "materials": [
+   "rub"
+  ],
+  "proof": [
+   {
+    "d": 0,
+    "f": "rub.fire > (rub.red > @star3)",
+    "rule": "BOOK",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "rub.fire & rub.red",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "rub.fire",
+    "rule": "&E",
+    "cites": [
+     2
+    ]
+   },
+   {
+    "d": 1,
+    "f": "rub.red",
+    "rule": "&E",
+    "cites": [
+     2
+    ]
+   },
+   {
+    "d": 1,
+    "f": "rub.red > @star3",
+    "rule": ">E",
+    "cites": [
+     1,
+     3
+    ]
+   },
+   {
+    "d": 1,
+    "f": "@star3",
+    "rule": ">E",
+    "cites": [
+     5,
+     4
+    ]
+   },
+   {
+    "d": 0,
+    "f": "(rub.fire & rub.red) > @star3",
+    "rule": ">I",
+    "cites": [
+     [
+      2,
+      6
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "id": "7.2",
+  "world": 7,
+  "title": "The Ruby Emblem",
+  "role": "T",
+  "goal": "@star3",
+  "par": 3,
+  "tests": [],
+  "supply": 0,
+  "new": "—",
+  "novelty": "Decipher ✶Ⅲ = Ruby is ruled by the fixed stars, using last level's result as a book page",
+  "star": "Par 3",
+  "hint": "Ruby's codex page has both ingredients.",
+  "given": [],
+  "book": [
+   "(rub.fire & rub.red) > @star3"
+  ],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [
+   "@star3"
+  ],
+  "materials": [
+   "rub"
+  ],
+  "proof": [
+   {
+    "d": 0,
+    "f": "(rub.fire & rub.red) > @star3",
+    "rule": "BOOK",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "rub.fire & rub.red",
+    "rule": "BUNDLE",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "@star3",
+    "rule": ">E",
+    "cites": [
+     1,
+     2
+    ]
+   }
+  ]
+ },
+ {
+  "id": "7.3",
+  "world": 7,
+  "title": "Three Doors",
+  "role": "T",
+  "goal": "~@star2 > ~eme.green",
+  "par": 7,
+  "tests": [],
+  "supply": 0,
+  "new": "Choose the valid goal",
+  "novelty": "Doors: ✶Ⅱ → green, ¬green → ¬✶Ⅱ, ¬✶Ⅱ → ¬green. A wrong door shows a counter-example (imagined stones)",
+  "star": "Grimoire run in 4 lines (MT)",
+  "hint": "Only one door follows from the page.",
+  "given": [],
+  "book": [
+   "eme.green > @star2"
+  ],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [],
+  "materials": [
+   "eme"
+  ],
+  "proof": [
+   {
+    "d": 0,
+    "f": "eme.green > @star2",
+    "rule": "BOOK",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "~@star2",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 2,
+    "f": "eme.green",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 2,
+    "f": "@star2",
+    "rule": ">E",
+    "cites": [
+     1,
+     3
+    ]
+   },
+   {
+    "d": 2,
+    "f": "#",
+    "rule": "~E",
+    "cites": [
+     4,
+     2
+    ]
+   },
+   {
+    "d": 1,
+    "f": "~eme.green",
+    "rule": "~I",
+    "cites": [
+     [
+      3,
+      5
+     ]
+    ]
+   },
+   {
+    "d": 0,
+    "f": "~@star2 > ~eme.green",
+    "rule": ">I",
+    "cites": [
+     [
+      2,
+      6
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "id": "7.4",
+  "world": 7,
+  "title": "The Green Lion",
+  "role": "P",
+  "goal": "@star2",
+  "par": 8,
+  "tests": [
+   "colour"
+  ],
+  "supply": 1,
+  "new": "—",
+  "novelty": "Decipher ✶Ⅱ = Emerald is ruled by the fixed stars; a value test kills one side of the dumbbell",
+  "star": "Grimoire run in 3 lines (DS)",
+  "hint": "Which glass shows that one side is false?",
+  "given": [],
+  "book": [
+   "eme.blue + @star2"
+  ],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [
+   "@star2"
+  ],
+  "materials": [
+   "eme"
+  ],
+  "proof": [
+   {
+    "d": 0,
+    "f": "eme.blue + @star2",
+    "rule": "BOOK",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "~eme.blue",
+    "rule": "VTEST",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "eme.blue",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "#",
+    "rule": "~E",
+    "cites": [
+     3,
+     2
+    ]
+   },
+   {
+    "d": 1,
+    "f": "@star2",
+    "rule": "X",
+    "cites": [
+     4
+    ]
+   },
+   {
+    "d": 1,
+    "f": "@star2",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "@star2",
+    "rule": "R",
+    "cites": [
+     6
+    ]
+   },
+   {
+    "d": 0,
+    "f": "@star2",
+    "rule": "+E",
+    "cites": [
+     1,
+     [
+      3,
+      5
+     ],
+     [
+      6,
+      7
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "id": "7.5",
+  "world": 7,
+  "title": "Reverse Factoring",
+  "role": "T",
+  "goal": "@moon3 + (sil.white & sil.lustrous)",
+  "par": 13,
+  "tests": [],
+  "supply": 0,
+  "new": "☽Ⅲ seen",
+  "novelty": "Hardest intuitionistic split: only one retort needs a second split",
+  "star": "Par",
+  "hint": "Split on the first dumbbell. In the white retort, split again.",
+  "given": [],
+  "book": [
+   "(@moon3 + sil.white) & (@moon3 + sil.lustrous)"
+  ],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [],
+  "materials": [
+   "sil"
+  ],
+  "proof": [
+   {
+    "d": 0,
+    "f": "(@moon3 + sil.white) & (@moon3 + sil.lustrous)",
+    "rule": "BOOK",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "@moon3 + sil.white",
+    "rule": "&E",
+    "cites": [
+     1
+    ]
+   },
+   {
+    "d": 0,
+    "f": "@moon3 + sil.lustrous",
+    "rule": "&E",
+    "cites": [
+     1
+    ]
+   },
+   {
+    "d": 1,
+    "f": "@moon3",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "@moon3 + (sil.white & sil.lustrous)",
+    "rule": "+I",
+    "cites": [
+     4
+    ]
+   },
+   {
+    "d": 1,
+    "f": "sil.white",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 2,
+    "f": "@moon3",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 2,
+    "f": "@moon3 + (sil.white & sil.lustrous)",
+    "rule": "+I",
+    "cites": [
+     7
+    ]
+   },
+   {
+    "d": 2,
+    "f": "sil.lustrous",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 2,
+    "f": "sil.white & sil.lustrous",
+    "rule": "&I",
+    "cites": [
+     6,
+     9
+    ]
+   },
+   {
+    "d": 2,
+    "f": "@moon3 + (sil.white & sil.lustrous)",
+    "rule": "+I",
+    "cites": [
+     10
+    ]
+   },
+   {
+    "d": 1,
+    "f": "@moon3 + (sil.white & sil.lustrous)",
+    "rule": "+E",
+    "cites": [
+     3,
+     [
+      7,
+      8
+     ],
+     [
+      9,
+      11
+     ]
+    ]
+   },
+   {
+    "d": 0,
+    "f": "@moon3 + (sil.white & sil.lustrous)",
+    "rule": "+E",
+    "cites": [
+     2,
+     [
+      4,
+      5
+     ],
+     [
+      6,
+      12
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "id": "7.6",
+  "world": 7,
+  "title": "Grimoire Sprint",
+  "role": "T",
+  "goal": "~eme.water",
+  "par": 8,
+  "tests": [
+   "colour"
+  ],
+  "supply": 1,
+  "new": "Derived rules as shortcuts",
+  "novelty": "First level built around the Grimoire",
+  "star": "Grimoire run in 5 lines (MT twice)",
+  "hint": "Descend twice, or refute directly.",
+  "given": [],
+  "book": [
+   "eme.water > eme.wet",
+   "eme.wet > eme.blue"
+  ],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [],
+  "materials": [
+   "eme"
+  ],
+  "proof": [
+   {
+    "d": 0,
+    "f": "eme.water > eme.wet",
+    "rule": "BOOK",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "eme.wet > eme.blue",
+    "rule": "BOOK",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "~eme.blue",
+    "rule": "RECALL",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "eme.water",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "eme.wet",
+    "rule": ">E",
+    "cites": [
+     1,
+     4
+    ]
+   },
+   {
+    "d": 1,
+    "f": "eme.blue",
+    "rule": ">E",
+    "cites": [
+     2,
+     5
+    ]
+   },
+   {
+    "d": 1,
+    "f": "#",
+    "rule": "~E",
+    "cites": [
+     6,
+     3
+    ]
+   },
+   {
+    "d": 0,
+    "f": "~eme.water",
+    "rule": "~I",
+    "cites": [
+     [
+      4,
+      7
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "id": "7.7",
+  "world": 7,
+  "title": "De Morgan's Wall",
+  "role": "P",
+  "goal": "~(sap.red + sap.green)",
+  "par": 9,
+  "tests": [
+   "colour"
+  ],
+  "supply": 2,
+  "new": "De Morgan (3rd form)",
+  "novelty": "Two value tests replace the premise entirely",
+  "star": "Par",
+  "hint": "Two glasses, then show both retorts rot.",
+  "given": [],
+  "book": [],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [],
+  "materials": [
+   "sap"
+  ],
+  "proof": [
+   {
+    "d": 0,
+    "f": "~sap.red",
+    "rule": "VTEST",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "~sap.green",
+    "rule": "VTEST",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "sap.red + sap.green",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 2,
+    "f": "sap.red",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 2,
+    "f": "#",
+    "rule": "~E",
+    "cites": [
+     4,
+     1
+    ]
+   },
+   {
+    "d": 2,
+    "f": "sap.green",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 2,
+    "f": "#",
+    "rule": "~E",
+    "cites": [
+     6,
+     2
+    ]
+   },
+   {
+    "d": 1,
+    "f": "#",
+    "rule": "+E",
+    "cites": [
+     3,
+     [
+      4,
+      5
+     ],
+     [
+      6,
+      7
+     ]
+    ]
+   },
+   {
+    "d": 0,
+    "f": "~(sap.red + sap.green)",
+    "rule": "~I",
+    "cites": [
+     [
+      3,
+      8
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "id": "7.8",
+  "world": 7,
+  "title": "Material Shadow",
+  "role": "T",
+  "goal": "pyr.fine > @sulphur1",
+  "par": 9,
+  "tests": [],
+  "supply": 0,
+  "new": "—",
+  "novelty": "A second Sealed Door appears: the converse (P → Q ⊢ ¬P ∨ Q)",
+  "star": "Explain why the converse is stuck",
+  "hint": "In the jar retort, the sealed fact is already there: let it rot.",
+  "given": [],
+  "book": [
+   "~pyr.fine + @sulphur1"
+  ],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [],
+  "materials": [
+   "pyr"
+  ],
+  "proof": [
+   {
+    "d": 0,
+    "f": "~pyr.fine + @sulphur1",
+    "rule": "BOOK",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "pyr.fine",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 2,
+    "f": "~pyr.fine",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 2,
+    "f": "#",
+    "rule": "~E",
+    "cites": [
+     2,
+     3
+    ]
+   },
+   {
+    "d": 2,
+    "f": "@sulphur1",
+    "rule": "X",
+    "cites": [
+     4
+    ]
+   },
+   {
+    "d": 2,
+    "f": "@sulphur1",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 2,
+    "f": "@sulphur1",
+    "rule": "R",
+    "cites": [
+     6
+    ]
+   },
+   {
+    "d": 1,
+    "f": "@sulphur1",
+    "rule": "+E",
+    "cites": [
+     1,
+     [
+      3,
+      5
+     ],
+     [
+      6,
+      7
+     ]
+    ]
+   },
+   {
+    "d": 0,
+    "f": "pyr.fine > @sulphur1",
+    "rule": ">I",
+    "cites": [
+     [
+      2,
+      8
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "id": "7.9",
+  "world": 7,
+  "title": "The Scratch Test",
+  "role": "T",
+  "goal": "rel.sap.scr.sel",
+  "par": 5,
+  "tests": [],
+  "supply": 0,
+  "new": "Relations preview: one cord tied to two stones",
+  "novelty": "First two-stone fact; a transitivity chain (still propositional)",
+  "star": "—",
+  "hint": "Put both scratches in one flask, then project.",
+  "given": [
+   "rel.sap.scr.cit",
+   "rel.cit.scr.sel",
+   "(rel.sap.scr.cit & rel.cit.scr.sel) > rel.sap.scr.sel"
+  ],
+  "book": [],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [],
+  "materials": [
+   "cit",
+   "sap"
+  ],
+  "proof": [
+   {
+    "d": 0,
+    "f": "rel.sap.scr.cit",
+    "rule": "GIVEN",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "rel.cit.scr.sel",
+    "rule": "GIVEN",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "(rel.sap.scr.cit & rel.cit.scr.sel) > rel.sap.scr.sel",
+    "rule": "GIVEN",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "rel.sap.scr.cit & rel.cit.scr.sel",
+    "rule": "&I",
+    "cites": [
+     1,
+     2
+    ]
+   },
+   {
+    "d": 0,
+    "f": "rel.sap.scr.sel",
+    "rule": ">E",
+    "cites": [
+     3,
+     4
+    ]
+   }
+  ]
+ },
+ {
+  "id": "7.10",
+  "world": 7,
+  "title": "The Unbreakable Middle",
+  "role": "T",
+  "goal": "~~(@mercury1 + ~@mercury1)",
+  "par": 8,
+  "tests": [],
+  "supply": 0,
+  "new": "Classical teaser",
+  "novelty": "Even of an unread sign ☿: \"either ☿ or not ☿\" cannot be refuted, but cannot yet be proved",
+  "star": "Par",
+  "hint": "Seal the refusal. Refute ☿ first.",
+  "given": [],
+  "book": [],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [],
+  "materials": [
+   "mer"
+  ],
+  "proof": [
+   {
+    "d": 1,
+    "f": "~(@mercury1 + ~@mercury1)",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 2,
+    "f": "@mercury1",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 2,
+    "f": "@mercury1 + ~@mercury1",
+    "rule": "+I",
+    "cites": [
+     2
+    ]
+   },
+   {
+    "d": 2,
+    "f": "#",
+    "rule": "~E",
+    "cites": [
+     3,
+     1
+    ]
+   },
+   {
+    "d": 1,
+    "f": "~@mercury1",
+    "rule": "~I",
+    "cites": [
+     [
+      2,
+      4
+     ]
+    ]
+   },
+   {
+    "d": 1,
+    "f": "@mercury1 + ~@mercury1",
+    "rule": "+I",
+    "cites": [
+     5
+    ]
+   },
+   {
+    "d": 1,
+    "f": "#",
+    "rule": "~E",
+    "cites": [
+     6,
+     1
+    ]
+   },
+   {
+    "d": 0,
+    "f": "~~(@mercury1 + ~@mercury1)",
+    "rule": "~I",
+    "cites": [
+     [
+      1,
+      7
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "id": "7.11",
+  "world": 7,
+  "title": "The Great Work",
+  "role": "B",
+  "goal": "((gol.glows > gol.sun) & (sil.glows > gol.sun)) <> ((gol.glows + sil.glows) > gol.sun)",
+  "par": 21,
+  "tests": [],
+  "supply": 0,
+  "new": "—",
+  "novelty": "21 lines, seals 3 deep: a showpiece (wide layout)",
+  "star": "No hints",
+  "hint": "Two big seals; each builds alembics.",
+  "given": [],
+  "book": [],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [],
+  "materials": [
+   "gol",
+   "sil"
+  ],
+  "proof": [
+   {
+    "d": 1,
+    "f": "(gol.glows > gol.sun) & (sil.glows > gol.sun)",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "gol.glows > gol.sun",
+    "rule": "&E",
+    "cites": [
+     1
+    ]
+   },
+   {
+    "d": 1,
+    "f": "sil.glows > gol.sun",
+    "rule": "&E",
+    "cites": [
+     1
+    ]
+   },
+   {
+    "d": 2,
+    "f": "gol.glows + sil.glows",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 3,
+    "f": "gol.glows",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 3,
+    "f": "gol.sun",
+    "rule": ">E",
+    "cites": [
+     2,
+     5
+    ]
+   },
+   {
+    "d": 3,
+    "f": "sil.glows",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 3,
+    "f": "gol.sun",
+    "rule": ">E",
+    "cites": [
+     3,
+     7
+    ]
+   },
+   {
+    "d": 2,
+    "f": "gol.sun",
+    "rule": "+E",
+    "cites": [
+     4,
+     [
+      5,
+      6
+     ],
+     [
+      7,
+      8
+     ]
+    ]
+   },
+   {
+    "d": 1,
+    "f": "(gol.glows + sil.glows) > gol.sun",
+    "rule": ">I",
+    "cites": [
+     [
+      4,
+      9
+     ]
+    ]
+   },
+   {
+    "d": 1,
+    "f": "(gol.glows + sil.glows) > gol.sun",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 2,
+    "f": "gol.glows",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 2,
+    "f": "gol.glows + sil.glows",
+    "rule": "+I",
+    "cites": [
+     12
+    ]
+   },
+   {
+    "d": 2,
+    "f": "gol.sun",
+    "rule": ">E",
+    "cites": [
+     11,
+     13
+    ]
+   },
+   {
+    "d": 1,
+    "f": "gol.glows > gol.sun",
+    "rule": ">I",
+    "cites": [
+     [
+      12,
+      14
+     ]
+    ]
+   },
+   {
+    "d": 2,
+    "f": "sil.glows",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 2,
+    "f": "gol.glows + sil.glows",
+    "rule": "+I",
+    "cites": [
+     16
+    ]
+   },
+   {
+    "d": 2,
+    "f": "gol.sun",
+    "rule": ">E",
+    "cites": [
+     11,
+     17
+    ]
+   },
+   {
+    "d": 1,
+    "f": "sil.glows > gol.sun",
+    "rule": ">I",
+    "cites": [
+     [
+      16,
+      18
+     ]
+    ]
+   },
+   {
+    "d": 1,
+    "f": "(gol.glows > gol.sun) & (sil.glows > gol.sun)",
+    "rule": "&I",
+    "cites": [
+     15,
+     19
+    ]
+   },
+   {
+    "d": 0,
+    "f": "((gol.glows > gol.sun) & (sil.glows > gol.sun)) <> ((gol.glows + sil.glows) > gol.sun)",
+    "rule": "<>I",
+    "cites": [
+     [
+      1,
+      10
+     ],
+     [
+      11,
+      20
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "id": "8.1",
+  "world": 8,
+  "title": "The Philosopher's Stone",
+  "role": "I",
+  "goal": "@salt1",
+  "par": 4,
+  "tests": [],
+  "supply": 0,
+  "new": "Revivification (IP): classical logic; unlocks DNE",
+  "novelty": "The Sealed Door opens. Decipher 🜔 = Sapphire's principle is salt",
+  "star": "—",
+  "hint": "Seal the opposite of the goal.",
+  "given": [],
+  "book": [
+   "~~@salt1"
+  ],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [
+   "@salt1"
+  ],
+  "materials": [
+   "sap"
+  ],
+  "proof": [
+   {
+    "d": 0,
+    "f": "~~@salt1",
+    "rule": "BOOK",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "~@salt1",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "#",
+    "rule": "~E",
+    "cites": [
+     2,
+     1
+    ]
+   },
+   {
+    "d": 0,
+    "f": "@salt1",
+    "rule": "IP",
+    "cites": [
+     [
+      2,
+      3
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "id": "8.2",
+  "world": 8,
+  "title": "Rebis",
+  "role": "P",
+  "goal": "@mercury1 + ~@mercury1",
+  "par": 8,
+  "tests": [],
+  "supply": 0,
+  "new": "Excluded middle; unlocks LEM (Rebis)",
+  "novelty": "The same proof as 7.10 with only the last line changed",
+  "star": "Spot the changed line",
+  "hint": "You have done this before… almost.",
+  "given": [],
+  "book": [],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [],
+  "materials": [
+   "mer"
+  ],
+  "proof": [
+   {
+    "d": 1,
+    "f": "~(@mercury1 + ~@mercury1)",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 2,
+    "f": "@mercury1",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 2,
+    "f": "@mercury1 + ~@mercury1",
+    "rule": "+I",
+    "cites": [
+     2
+    ]
+   },
+   {
+    "d": 2,
+    "f": "#",
+    "rule": "~E",
+    "cites": [
+     3,
+     1
+    ]
+   },
+   {
+    "d": 1,
+    "f": "~@mercury1",
+    "rule": "~I",
+    "cites": [
+     [
+      2,
+      4
+     ]
+    ]
+   },
+   {
+    "d": 1,
+    "f": "@mercury1 + ~@mercury1",
+    "rule": "+I",
+    "cites": [
+     5
+    ]
+   },
+   {
+    "d": 1,
+    "f": "#",
+    "rule": "~E",
+    "cites": [
+     6,
+     1
+    ]
+   },
+   {
+    "d": 0,
+    "f": "@mercury1 + ~@mercury1",
+    "rule": "IP",
+    "cites": [
+     [
+      1,
+      7
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "id": "8.3",
+  "world": 8,
+  "title": "What Burns",
+  "role": "P",
+  "goal": "@sulphur1",
+  "par": 6,
+  "tests": [],
+  "supply": 0,
+  "new": "—",
+  "novelty": "Decipher 🜍 = Pyrite's principle is sulphur, first seen in World 4",
+  "star": "Pure: mark the only classical line",
+  "hint": "Seal \"not 🜍\" and let it rot.",
+  "given": [],
+  "book": [
+   "~@sulphur1 > ~pyr.fire"
+  ],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [
+   "@sulphur1"
+  ],
+  "materials": [
+   "pyr"
+  ],
+  "proof": [
+   {
+    "d": 0,
+    "f": "~@sulphur1 > ~pyr.fire",
+    "rule": "BOOK",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "pyr.fire",
+    "rule": "RECALL",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "~@sulphur1",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "~pyr.fire",
+    "rule": ">E",
+    "cites": [
+     1,
+     3
+    ]
+   },
+   {
+    "d": 1,
+    "f": "#",
+    "rule": "~E",
+    "cites": [
+     2,
+     4
+    ]
+   },
+   {
+    "d": 0,
+    "f": "@sulphur1",
+    "rule": "IP",
+    "cites": [
+     [
+      3,
+      5
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "id": "8.4",
+  "world": 8,
+  "title": "Material Implication",
+  "role": "P",
+  "goal": "~@star4 + lod.lustrous",
+  "par": 10,
+  "tests": [],
+  "supply": 0,
+  "new": "First Lodestone",
+  "novelty": "The second Sealed Door (7.8) opens",
+  "star": "Grimoire run in 7 lines (LEM)",
+  "hint": "Revive ✶Ⅳ first, then dissolve.",
+  "given": [],
+  "book": [
+   "@star4 > lod.lustrous"
+  ],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [],
+  "materials": [
+   "lod"
+  ],
+  "proof": [
+   {
+    "d": 0,
+    "f": "@star4 > lod.lustrous",
+    "rule": "BOOK",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "~(~@star4 + lod.lustrous)",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 2,
+    "f": "~@star4",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 2,
+    "f": "~@star4 + lod.lustrous",
+    "rule": "+I",
+    "cites": [
+     3
+    ]
+   },
+   {
+    "d": 2,
+    "f": "#",
+    "rule": "~E",
+    "cites": [
+     4,
+     2
+    ]
+   },
+   {
+    "d": 1,
+    "f": "@star4",
+    "rule": "IP",
+    "cites": [
+     [
+      3,
+      5
+     ]
+    ]
+   },
+   {
+    "d": 1,
+    "f": "lod.lustrous",
+    "rule": ">E",
+    "cites": [
+     1,
+     6
+    ]
+   },
+   {
+    "d": 1,
+    "f": "~@star4 + lod.lustrous",
+    "rule": "+I",
+    "cites": [
+     7
+    ]
+   },
+   {
+    "d": 1,
+    "f": "#",
+    "rule": "~E",
+    "cites": [
+     8,
+     2
+    ]
+   },
+   {
+    "d": 0,
+    "f": "~@star4 + lod.lustrous",
+    "rule": "IP",
+    "cites": [
+     [
+      2,
+      9
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "id": "8.5",
+  "world": 8,
+  "title": "Cases on the Middle",
+  "role": "T",
+  "goal": "@moon3",
+  "par": 10,
+  "tests": [],
+  "supply": 0,
+  "new": "—",
+  "novelty": "Decipher ☽Ⅲ = Silver is ruled by the Moon without ever burnishing it (no instruments in the library)",
+  "star": "Grimoire run in 7 lines (LEM)",
+  "hint": "Either it is lustrous or it is not. Both give ☽.",
+  "given": [],
+  "book": [
+   "sil.lustrous > @moon3",
+   "~sil.lustrous > @moon3"
+  ],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [
+   "@moon3"
+  ],
+  "materials": [
+   "sil"
+  ],
+  "proof": [
+   {
+    "d": 0,
+    "f": "sil.lustrous > @moon3",
+    "rule": "BOOK",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "~sil.lustrous > @moon3",
+    "rule": "BOOK",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "~@moon3",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 2,
+    "f": "sil.lustrous",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 2,
+    "f": "@moon3",
+    "rule": ">E",
+    "cites": [
+     1,
+     4
+    ]
+   },
+   {
+    "d": 2,
+    "f": "#",
+    "rule": "~E",
+    "cites": [
+     5,
+     3
+    ]
+   },
+   {
+    "d": 1,
+    "f": "~sil.lustrous",
+    "rule": "~I",
+    "cites": [
+     [
+      4,
+      6
+     ]
+    ]
+   },
+   {
+    "d": 1,
+    "f": "@moon3",
+    "rule": ">E",
+    "cites": [
+     2,
+     7
+    ]
+   },
+   {
+    "d": 1,
+    "f": "#",
+    "rule": "~E",
+    "cites": [
+     8,
+     3
+    ]
+   },
+   {
+    "d": 0,
+    "f": "@moon3",
+    "rule": "IP",
+    "cites": [
+     [
+      3,
+      9
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "id": "8.6",
+  "world": 8,
+  "title": "De Morgan's Hidden Gate",
+  "role": "P",
+  "goal": "~@star4 + ~lod.moon",
+  "par": 13,
+  "tests": [],
+  "supply": 0,
+  "new": "De Morgan (4th, classical form); unlocks DeM",
+  "novelty": "Three revivifications in one proof",
+  "star": "Par",
+  "hint": "Revive ✶Ⅳ, then revive the other, then collide.",
+  "given": [],
+  "book": [
+   "~(@star4 & lod.moon)"
+  ],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [],
+  "materials": [
+   "lod"
+  ],
+  "proof": [
+   {
+    "d": 0,
+    "f": "~(@star4 & lod.moon)",
+    "rule": "BOOK",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "~(~@star4 + ~lod.moon)",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 2,
+    "f": "~@star4",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 2,
+    "f": "~@star4 + ~lod.moon",
+    "rule": "+I",
+    "cites": [
+     3
+    ]
+   },
+   {
+    "d": 2,
+    "f": "#",
+    "rule": "~E",
+    "cites": [
+     4,
+     2
+    ]
+   },
+   {
+    "d": 1,
+    "f": "@star4",
+    "rule": "IP",
+    "cites": [
+     [
+      3,
+      5
+     ]
+    ]
+   },
+   {
+    "d": 2,
+    "f": "~lod.moon",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 2,
+    "f": "~@star4 + ~lod.moon",
+    "rule": "+I",
+    "cites": [
+     7
+    ]
+   },
+   {
+    "d": 2,
+    "f": "#",
+    "rule": "~E",
+    "cites": [
+     8,
+     2
+    ]
+   },
+   {
+    "d": 1,
+    "f": "lod.moon",
+    "rule": "IP",
+    "cites": [
+     [
+      7,
+      9
+     ]
+    ]
+   },
+   {
+    "d": 1,
+    "f": "@star4 & lod.moon",
+    "rule": "&I",
+    "cites": [
+     6,
+     10
+    ]
+   },
+   {
+    "d": 1,
+    "f": "#",
+    "rule": "~E",
+    "cites": [
+     11,
+     1
+    ]
+   },
+   {
+    "d": 0,
+    "f": "~@star4 + ~lod.moon",
+    "rule": "IP",
+    "cites": [
+     [
+      2,
+      12
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "id": "8.7",
+  "world": 8,
+  "title": "The Recipe Unmasked",
+  "role": "T",
+  "goal": "@star4 & ~lod.moon",
+  "par": 15,
+  "tests": [],
+  "supply": 0,
+  "new": "—",
+  "novelty": "Decipher ✶Ⅳ = Lodestone is ruled by the fixed stars (line 8). Half the proof needs no classical step",
+  "star": "Pure: the ¬ half uses no IP",
+  "hint": "Revive ✶Ⅳ; refute the Moon the ordinary way.",
+  "given": [],
+  "book": [
+   "~(@star4 > lod.moon)"
+  ],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [
+   "@star4"
+  ],
+  "materials": [
+   "lod"
+  ],
+  "proof": [
+   {
+    "d": 0,
+    "f": "~(@star4 > lod.moon)",
+    "rule": "BOOK",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "~@star4",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 2,
+    "f": "@star4",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 2,
+    "f": "#",
+    "rule": "~E",
+    "cites": [
+     3,
+     2
+    ]
+   },
+   {
+    "d": 2,
+    "f": "lod.moon",
+    "rule": "X",
+    "cites": [
+     4
+    ]
+   },
+   {
+    "d": 1,
+    "f": "@star4 > lod.moon",
+    "rule": ">I",
+    "cites": [
+     [
+      3,
+      5
+     ]
+    ]
+   },
+   {
+    "d": 1,
+    "f": "#",
+    "rule": "~E",
+    "cites": [
+     6,
+     1
+    ]
+   },
+   {
+    "d": 0,
+    "f": "@star4",
+    "rule": "IP",
+    "cites": [
+     [
+      2,
+      7
+     ]
+    ]
+   },
+   {
+    "d": 1,
+    "f": "lod.moon",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 2,
+    "f": "@star4",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 2,
+    "f": "lod.moon",
+    "rule": "R",
+    "cites": [
+     9
+    ]
+   },
+   {
+    "d": 1,
+    "f": "@star4 > lod.moon",
+    "rule": ">I",
+    "cites": [
+     [
+      10,
+      11
+     ]
+    ]
+   },
+   {
+    "d": 1,
+    "f": "#",
+    "rule": "~E",
+    "cites": [
+     12,
+     1
+    ]
+   },
+   {
+    "d": 0,
+    "f": "~lod.moon",
+    "rule": "~I",
+    "cites": [
+     [
+      9,
+      13
+     ]
+    ]
+   },
+   {
+    "d": 0,
+    "f": "@star4 & ~lod.moon",
+    "rule": "&I",
+    "cites": [
+     8,
+     14
+    ]
+   }
+  ]
+ },
+ {
+  "id": "8.8",
+  "world": 8,
+  "title": "Peirce's Law",
+  "role": "B",
+  "goal": "@mercury1",
+  "par": 9,
+  "tests": [],
+  "supply": 0,
+  "new": "Finale",
+  "novelty": "The last sign: ☿ = Quicksilver's principle is mercury. Notebook 16/16",
+  "star": "No hints",
+  "hint": "Seal \"not ☿\". Build the alembic from the dead head.",
+  "given": [],
+  "book": [
+   "(@mercury1 > mer.fire) > @mercury1"
+  ],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [
+   "@mercury1"
+  ],
+  "materials": [
+   "mer"
+  ],
+  "proof": [
+   {
+    "d": 0,
+    "f": "(@mercury1 > mer.fire) > @mercury1",
+    "rule": "BOOK",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "~@mercury1",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 2,
+    "f": "@mercury1",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 2,
+    "f": "#",
+    "rule": "~E",
+    "cites": [
+     3,
+     2
+    ]
+   },
+   {
+    "d": 2,
+    "f": "mer.fire",
+    "rule": "X",
+    "cites": [
+     4
+    ]
+   },
+   {
+    "d": 1,
+    "f": "@mercury1 > mer.fire",
+    "rule": ">I",
+    "cites": [
+     [
+      3,
+      5
+     ]
+    ]
+   },
+   {
+    "d": 1,
+    "f": "@mercury1",
+    "rule": ">E",
+    "cites": [
+     1,
+     6
+    ]
+   },
+   {
+    "d": 1,
+    "f": "#",
+    "rule": "~E",
+    "cites": [
+     7,
+     2
+    ]
+   },
+   {
+    "d": 0,
+    "f": "@mercury1",
+    "rule": "IP",
+    "cites": [
+     [
+      2,
+      8
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "id": "B.1",
+  "world": 8,
+  "title": "Dummett's Choice (secret)",
+  "role": "S",
+  "goal": "(gol.sulphur > sil.mercury) + (sil.mercury > gol.sulphur)",
+  "par": 12,
+  "tests": [],
+  "supply": 0,
+  "new": "Secret: all World 8 par stars",
+  "novelty": "\"Of any two recipes, one of them works.\" Surprising and classical",
+  "star": "Par",
+  "hint": "Seal the refusal. Inside, seal the second recipe's input.",
+  "given": [],
+  "book": [],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [],
+  "materials": [
+   "gol",
+   "sil"
+  ],
+  "proof": [
+   {
+    "d": 1,
+    "f": "~((gol.sulphur > sil.mercury) + (sil.mercury > gol.sulphur))",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 2,
+    "f": "sil.mercury",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 3,
+    "f": "gol.sulphur",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 3,
+    "f": "sil.mercury",
+    "rule": "R",
+    "cites": [
+     2
+    ]
+   },
+   {
+    "d": 2,
+    "f": "gol.sulphur > sil.mercury",
+    "rule": ">I",
+    "cites": [
+     [
+      3,
+      4
+     ]
+    ]
+   },
+   {
+    "d": 2,
+    "f": "(gol.sulphur > sil.mercury) + (sil.mercury > gol.sulphur)",
+    "rule": "+I",
+    "cites": [
+     5
+    ]
+   },
+   {
+    "d": 2,
+    "f": "#",
+    "rule": "~E",
+    "cites": [
+     6,
+     1
+    ]
+   },
+   {
+    "d": 2,
+    "f": "gol.sulphur",
+    "rule": "X",
+    "cites": [
+     7
+    ]
+   },
+   {
+    "d": 1,
+    "f": "sil.mercury > gol.sulphur",
+    "rule": ">I",
+    "cites": [
+     [
+      2,
+      8
+     ]
+    ]
+   },
+   {
+    "d": 1,
+    "f": "(gol.sulphur > sil.mercury) + (sil.mercury > gol.sulphur)",
+    "rule": "+I",
+    "cites": [
+     9
+    ]
+   },
+   {
+    "d": 1,
+    "f": "#",
+    "rule": "~E",
+    "cites": [
+     10,
+     1
+    ]
+   },
+   {
+    "d": 0,
+    "f": "(gol.sulphur > sil.mercury) + (sil.mercury > gol.sulphur)",
+    "rule": "IP",
+    "cites": [
+     [
+      1,
+      11
+     ]
+    ]
+   }
+  ]
+ }
+]

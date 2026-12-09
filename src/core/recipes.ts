@@ -1,0 +1,479 @@
+/**
+ * Recipe cards: inference rules as schemas over flat ink shapes (metavariables),
+ * plus the binding engine behind the card interaction:
+ *
+ *   select a card → pick an ingredient → click the row you think fits it.
+ *
+ * Nothing is pre-highlighted. A bind either succeeds (the shapes on the card are
+ * stamped with that row's facts) or fails with a mismatch that reveals nothing
+ * beyond "this glass won't seat" or "this clashes with an earlier binding".
+ */
+import { type BinaryKind, type Formula, equals } from './formula';
+import {
+  type Line,
+  type Proof,
+  type RuleId,
+  type Structure,
+  lineAccessible,
+  scopeForNewLine,
+  structure,
+  subproofAccessible,
+  subproofEnd,
+} from './proof';
+
+export type Meta = 'tri' | 'sq' | 'pent' | 'rho';
+export const METAS: readonly Meta[] = ['tri', 'sq', 'pent', 'rho'];
+export const META_NAME: Record<Meta, string> = {
+  tri: 'triangle',
+  sq: 'square',
+  pent: 'pentagon',
+  rho: 'golden rhombus',
+};
+
+export type Pattern =
+  | { readonly kind: 'meta'; readonly m: Meta }
+  | { readonly kind: 'bot' }
+  | { readonly kind: 'not'; readonly arg: Pattern }
+  | { readonly kind: BinaryKind; readonly left: Pattern; readonly right: Pattern };
+
+export type Ingredient =
+  | { readonly kind: 'line'; readonly pattern: Pattern }
+  | { readonly kind: 'seal'; readonly assume: Pattern; readonly reach: Pattern };
+
+export type RecipeId =
+  | 'separation'
+  | 'conjunction'
+  | 'dissolution'
+  | 'twinRetorts'
+  | 'projection'
+  | 'hermeticSeal'
+  | 'caputMortuum'
+  | 'pelican'
+  | 'annihilation'
+  | 'ashes'
+  | 'bondForge'
+  | 'bondCrossL'
+  | 'bondCrossR'
+  | 'philosophersStone';
+
+export interface Recipe {
+  readonly id: RecipeId;
+  readonly rule: RuleId;
+  /** period name, after Ripley's gates where one fits */
+  readonly name: string;
+  /** set when the designer has not named this card yet */
+  readonly provisional?: boolean;
+  readonly tool: ToolIcon;
+  readonly have: readonly Ingredient[];
+  /** one or more results; if several, the player picks one */
+  readonly make: readonly Pattern[];
+  readonly explain: string;
+  readonly note?: string;
+}
+
+export type ToolIcon = 'separate' | 'fuse' | 'blend' | 'cases' | 'catalyse' | 'assume' | 'negate' | 'pelican';
+
+// ---------------------------------------------------------------- pattern helpers
+const M = (m: Meta): Pattern => ({ kind: 'meta', m });
+const T = M('tri');
+const Q = M('sq');
+const P = M('pent');
+const pAnd = (left: Pattern, right: Pattern): Pattern => ({ kind: 'and', left, right });
+const pOr = (left: Pattern, right: Pattern): Pattern => ({ kind: 'or', left, right });
+const pImp = (left: Pattern, right: Pattern): Pattern => ({ kind: 'imp', left, right });
+const pIff = (left: Pattern, right: Pattern): Pattern => ({ kind: 'iff', left, right });
+const pNot = (arg: Pattern): Pattern => ({ kind: 'not', arg });
+const pBot: Pattern = { kind: 'bot' };
+const line = (pattern: Pattern): Ingredient => ({ kind: 'line', pattern });
+const seal = (assume: Pattern, reach: Pattern): Ingredient => ({ kind: 'seal', assume, reach });
+
+export const RECIPES: Record<RecipeId, Recipe> = {
+  separation: {
+    id: 'separation',
+    rule: 'andE',
+    name: 'Separation',
+    tool: 'separate',
+    have: [line(pAnd(T, Q))],
+    make: [T, Q],
+    explain: 'From a flask holding two things, take either one out.',
+    note: 'Pick the side you need: both are allowed.',
+  },
+  conjunction: {
+    id: 'conjunction',
+    rule: 'andI',
+    name: 'Conjunction',
+    tool: 'fuse',
+    have: [line(T), line(Q)],
+    make: [pAnd(T, Q)],
+    explain: 'Two lines you have go into one flask together.',
+  },
+  dissolution: {
+    id: 'dissolution',
+    rule: 'orI',
+    name: 'Dissolution',
+    tool: 'blend',
+    have: [line(T)],
+    make: [pOr(T, Q), pOr(Q, T)],
+    explain: 'From one thing you have, make a dumbbell with anything at all on the other side.',
+    note: 'The dotted side is your free choice.',
+  },
+  twinRetorts: {
+    id: 'twinRetorts',
+    rule: 'orE',
+    name: 'Twin Retorts',
+    tool: 'cases',
+    have: [line(pOr(T, Q)), seal(T, P), seal(Q, P)],
+    make: [P],
+    explain: 'If either side of the dumbbell leads to the same thing, you have that thing.',
+    note: 'Two sealed flasks: one per side.',
+  },
+  projection: {
+    id: 'projection',
+    rule: 'impE',
+    name: 'Projection',
+    tool: 'catalyse',
+    have: [line(pImp(T, Q)), line(T)],
+    make: [Q],
+    explain: 'With an alembic and the thing in its heated flask, you get what it distils into.',
+  },
+  hermeticSeal: {
+    id: 'hermeticSeal',
+    rule: 'impI',
+    name: 'Hermetic Seal',
+    tool: 'assume',
+    have: [seal(T, Q)],
+    make: [pImp(T, Q)],
+    explain: 'Seal an assumption in a flask. If it leads to something, you may write the alembic.',
+    note: 'Opening a seal starts an indented block of lines.',
+  },
+  caputMortuum: {
+    id: 'caputMortuum',
+    rule: 'notI',
+    name: 'Caput Mortuum',
+    tool: 'negate',
+    have: [seal(T, pBot)],
+    make: [pNot(T)],
+    explain: 'If assuming something leaves only the dead head (⊥), it must be false: put it under the jar.',
+  },
+  pelican: {
+    id: 'pelican',
+    rule: 'R',
+    name: 'The Pelican',
+    tool: 'pelican',
+    have: [line(T)],
+    make: [T],
+    explain: 'Repeat a line you can reach. Needed to close a seal on its own assumption.',
+  },
+  annihilation: {
+    id: 'annihilation',
+    rule: 'notE',
+    name: 'Annihilation',
+    provisional: true,
+    tool: 'negate',
+    have: [line(T), line(pNot(T))],
+    make: [pBot],
+    explain: 'A thing and its jarred opposite leave only the dead head (⊥).',
+  },
+  ashes: {
+    id: 'ashes',
+    rule: 'X',
+    name: 'From the Ashes',
+    provisional: true,
+    tool: 'negate',
+    have: [line(pBot)],
+    make: [T],
+    explain: 'From the dead head (⊥), anything at all may be drawn.',
+    note: 'The shape is your free choice.',
+  },
+  bondForge: {
+    id: 'bondForge',
+    rule: 'iffI',
+    name: 'Forge Bond',
+    provisional: true,
+    tool: 'fuse',
+    have: [seal(T, Q), seal(Q, T)],
+    make: [pIff(T, Q)],
+    explain: 'Two seals running in opposite directions make a twin alembic.',
+  },
+  bondCrossL: {
+    id: 'bondCrossL',
+    rule: 'iffE',
+    name: 'Cross the Bond',
+    provisional: true,
+    tool: 'catalyse',
+    have: [line(pIff(T, Q)), line(T)],
+    make: [Q],
+    explain: 'A twin alembic plus one side gives the other side.',
+  },
+  bondCrossR: {
+    id: 'bondCrossR',
+    rule: 'iffE',
+    name: 'Cross the Bond (back)',
+    provisional: true,
+    tool: 'catalyse',
+    have: [line(pIff(T, Q)), line(Q)],
+    make: [T],
+    explain: 'A twin alembic plus one side gives the other side.',
+  },
+  philosophersStone: {
+    id: 'philosophersStone',
+    rule: 'IP',
+    name: "Philosopher's Stone",
+    provisional: true,
+    tool: 'negate',
+    have: [seal(pNot(T), pBot)],
+    make: [T],
+    explain: 'If assuming the jarred thing leaves only the dead head, the thing itself must hold.',
+  },
+};
+
+// ---------------------------------------------------------------- matching
+export type Env = Partial<Record<Meta, Formula>>;
+
+export type Mismatch =
+  /** the row's glassware has the wrong shape for this ingredient */
+  | { kind: 'wrongGlass' }
+  /** the row fits, but a shape on it is already held to a different fact */
+  | { kind: 'clash'; meta: Meta }
+  /** the row is sealed inside a flask that is closed from here */
+  | { kind: 'outOfReach' }
+  /** a sealed-flask ingredient needs a seal (an indented block), not a loose row */
+  | { kind: 'notASeal' }
+  /** a seal that has only its assumption so far cannot be closed */
+  | { kind: 'sealTooShort' };
+
+type MatchResult = { ok: true; env: Env } | { ok: false; why: Mismatch };
+
+export function match(p: Pattern, f: Formula, env: Env): MatchResult {
+  switch (p.kind) {
+    case 'meta': {
+      const cur = env[p.m];
+      if (cur === undefined) return { ok: true, env: { ...env, [p.m]: f } };
+      return equals(cur, f) ? { ok: true, env } : { ok: false, why: { kind: 'clash', meta: p.m } };
+    }
+    case 'bot':
+      return f.kind === 'bot' ? { ok: true, env } : { ok: false, why: { kind: 'wrongGlass' } };
+    case 'not':
+      return f.kind === 'not' ? match(p.arg, f.arg, env) : { ok: false, why: { kind: 'wrongGlass' } };
+    default: {
+      if (f.kind !== p.kind) return { ok: false, why: { kind: 'wrongGlass' } };
+      const fb = f as Extract<Formula, { kind: BinaryKind }>;
+      // check the shape of both sides before any clash, so a clash is only reported for a glass that fits
+      if (!shapeFits(p.left, fb.left) || !shapeFits(p.right, fb.right)) return { ok: false, why: { kind: 'wrongGlass' } };
+      const l = match(p.left, fb.left, env);
+      if (!l.ok) return l;
+      return match(p.right, fb.right, l.env);
+    }
+  }
+}
+
+function shapeFits(p: Pattern, f: Formula): boolean {
+  switch (p.kind) {
+    case 'meta':
+      return true;
+    case 'bot':
+      return f.kind === 'bot';
+    case 'not':
+      return f.kind === 'not' && shapeFits(p.arg, f.arg);
+    default:
+      return f.kind === p.kind && shapeFits(p.left, (f as Extract<Formula, { kind: BinaryKind }>).left) &&
+        shapeFits(p.right, (f as Extract<Formula, { kind: BinaryKind }>).right);
+  }
+}
+
+export function instantiate(p: Pattern, env: Env): Formula | null {
+  switch (p.kind) {
+    case 'meta':
+      return env[p.m] ?? null;
+    case 'bot':
+      return { kind: 'bot' };
+    case 'not': {
+      const a = instantiate(p.arg, env);
+      return a && { kind: 'not', arg: a };
+    }
+    default: {
+      const l = instantiate(p.left, env);
+      const r = instantiate(p.right, env);
+      return l && r && { kind: p.kind, left: l, right: r };
+    }
+  }
+}
+
+export function metasOf(p: Pattern, acc: Set<Meta> = new Set()): Set<Meta> {
+  if (p.kind === 'meta') acc.add(p.m);
+  else if (p.kind === 'not') metasOf(p.arg, acc);
+  else if (p.kind !== 'bot') {
+    metasOf(p.left, acc);
+    metasOf(p.right, acc);
+  }
+  return acc;
+}
+
+// ---------------------------------------------------------------- binding state
+export type Target = { kind: 'line'; index: number } | { kind: 'seal'; start: number; end: number };
+
+export interface Binding {
+  readonly recipe: RecipeId;
+  /** one slot per ingredient, in card order */
+  readonly bound: readonly (Target | null)[];
+}
+
+export const emptyBinding = (recipe: RecipeId): Binding => ({
+  recipe,
+  bound: RECIPES[recipe].have.map(() => null),
+});
+
+/** Where a rule's result would land: depth, and the scope it sees. */
+export function resultPlacement(
+  proof: Proof,
+  st: Structure,
+  cursorDepth: number,
+  bound: readonly (Target | null)[],
+): { depth: number; scope: readonly number[] } {
+  const innermost = cursorDepth > 0 ? st.openAtEnd[cursorDepth - 1] : undefined;
+  const closesInnermost = bound.some((t) => t?.kind === 'seal' && t.start === innermost);
+  const depth = closesInnermost ? cursorDepth - 1 : cursorDepth;
+  void proof;
+  return { depth, scope: scopeForNewLine(st, depth) };
+}
+
+/** Recompute the shape environment from every bound ingredient (in card order). */
+export function envOf(proof: Proof, b: Binding): { ok: true; env: Env } | { ok: false; why: Mismatch; at: number } {
+  const recipe = RECIPES[b.recipe];
+  let env: Env = {};
+  for (let i = 0; i < recipe.have.length; i++) {
+    const t = b.bound[i];
+    if (!t) continue;
+    const r = matchIngredient(recipe.have[i]!, t, proof, env);
+    if (!r.ok) return { ok: false, why: r.why, at: i };
+    env = r.env;
+  }
+  return { ok: true, env };
+}
+
+function matchIngredient(ing: Ingredient, t: Target, proof: Proof, env: Env): MatchResult {
+  if (ing.kind === 'line') {
+    if (t.kind !== 'line') return { ok: false, why: { kind: 'wrongGlass' } };
+    return match(ing.pattern, proof[t.index]!.formula, env);
+  }
+  if (t.kind !== 'seal') return { ok: false, why: { kind: 'notASeal' } };
+  const a = match(ing.assume, proof[t.start]!.formula, env);
+  if (!a.ok) return a;
+  return match(ing.reach, proof[t.end]!.formula, a.env);
+}
+
+/**
+ * The seal a click on row `k` refers to, for a sealed-flask ingredient: the
+ * innermost seal around k that is either already closed and usable from here,
+ * or the innermost seal still open at the cursor (binding it will close it).
+ */
+export function sealForClick(proof: Proof, st: Structure, cursorDepth: number, k: number): Target | null {
+  const chain = st.enclosing[k] ?? [];
+  const innermostOpen = cursorDepth > 0 ? st.openAtEnd[cursorDepth - 1] : undefined;
+  const scopeHere = scopeForNewLine(st, cursorDepth);
+  for (let i = chain.length - 1; i >= 0; i--) {
+    const s = chain[i]!;
+    if (s === innermostOpen) return { kind: 'seal', start: s, end: subproofEnd(st, s) };
+    if (subproofAccessible(st, s, scopeHere) || subproofAccessible(st, s, scopeForNewLine(st, Math.max(0, cursorDepth - 1)))) {
+      return { kind: 'seal', start: s, end: subproofEnd(st, s) };
+    }
+  }
+  void proof;
+  return null;
+}
+
+export type BindResult = { ok: true; binding: Binding; env: Env } | { ok: false; why: Mismatch };
+
+/**
+ * Try to bind ingredient `ing` of the current card to the row the player clicked.
+ * Pure: returns a new binding or the reason the glass won't seat.
+ */
+export function bind(proof: Proof, cursorDepth: number, b: Binding, ing: number, row: number): BindResult {
+  const recipe = RECIPES[b.recipe];
+  const ingredient = recipe.have[ing];
+  if (!ingredient || row < 0 || row >= proof.length) return { ok: false, why: { kind: 'wrongGlass' } };
+  const st = structure(proof);
+  let target: Target;
+  if (ingredient.kind === 'line') {
+    target = { kind: 'line', index: row };
+  } else {
+    const s = sealForClick(proof, st, cursorDepth, row);
+    if (!s || s.kind !== 'seal') return { ok: false, why: { kind: 'notASeal' } };
+    if (s.end === s.start) return { ok: false, why: { kind: 'sealTooShort' } };
+    target = s;
+  }
+  const bound = b.bound.map((t, i) => (i === ing ? target : t));
+  // scope: every bound line/seal must be usable where the result will land
+  const place = resultPlacement(proof, st, cursorDepth, bound);
+  for (const t of bound) {
+    if (!t) continue;
+    if (t.kind === 'line' && !lineAccessible(st, t.index, place.scope)) return { ok: false, why: { kind: 'outOfReach' } };
+    if (t.kind === 'seal' && !subproofAccessible(st, t.start, place.scope)) return { ok: false, why: { kind: 'outOfReach' } };
+  }
+  // shapes: match this ingredient against the env built from the others
+  const others: Binding = { recipe: b.recipe, bound: b.bound.map((t, i) => (i === ing ? null : t)) };
+  const base = envOf(proof, others);
+  if (!base.ok) return { ok: false, why: base.why };
+  const r = matchIngredient(ingredient, target, proof, base.env);
+  if (!r.ok) return { ok: false, why: r.why };
+  const next: Binding = { recipe: b.recipe, bound };
+  const full = envOf(proof, next);
+  if (!full.ok) return { ok: false, why: full.why };
+  return { ok: true, binding: next, env: full.env };
+}
+
+export function unbind(b: Binding, ing: number): Binding {
+  return { recipe: b.recipe, bound: b.bound.map((t, i) => (i === ing ? null : t)) };
+}
+
+export const isComplete = (b: Binding) => b.bound.every((t) => t !== null);
+
+/** Shapes that appear in a result but in no ingredient: the player must choose them. */
+export function freeMetas(recipe: Recipe, makeIndex: number): Meta[] {
+  const have = new Set<Meta>();
+  for (const ing of recipe.have) {
+    if (ing.kind === 'line') metasOf(ing.pattern, have);
+    else {
+      metasOf(ing.assume, have);
+      metasOf(ing.reach, have);
+    }
+  }
+  const make = recipe.make[makeIndex];
+  return make ? [...metasOf(make)].filter((m) => !have.has(m)) : [];
+}
+
+export interface Choice {
+  /** which result, when a card offers several (e.g. Separation: △ or □) */
+  readonly makeIndex: number;
+  /** formulas for shapes that are the player's free choice (e.g. Dissolution's dotted side) */
+  readonly free: Env;
+}
+
+export type FireResult = { ok: true; line: Line } | { ok: false; reason: string };
+
+/** All ingredients bound and choices made: produce the new line. */
+export function fire(proof: Proof, cursorDepth: number, b: Binding, choice: Choice): FireResult {
+  if (!isComplete(b)) return { ok: false, reason: 'Not every ingredient is bound yet.' };
+  const recipe = RECIPES[b.recipe];
+  const e = envOf(proof, b);
+  if (!e.ok) return { ok: false, reason: 'The bindings clash.' };
+  const make = recipe.make[choice.makeIndex];
+  if (!make) return { ok: false, reason: 'No such result.' };
+  for (const m of freeMetas(recipe, choice.makeIndex)) {
+    if (!choice.free[m]) return { ok: false, reason: `Choose what the ${META_NAME[m]} stands for.` };
+  }
+  const f = instantiate(make, { ...choice.free, ...e.env });
+  if (!f) return { ok: false, reason: 'Could not build the result.' };
+  const st = structure(proof);
+  const place = resultPlacement(proof, st, cursorDepth, b.bound);
+  const lines: number[] = [];
+  const subproofs: [number, number][] = [];
+  for (const t of b.bound) {
+    if (t!.kind === 'line') lines.push(t!.index);
+    else subproofs.push([t!.start, t!.end]);
+  }
+  return {
+    ok: true,
+    line: { formula: f, depth: place.depth, source: { kind: 'rule', rule: recipe.rule, lines, subproofs } },
+  };
+}

@@ -1,0 +1,273 @@
+/**
+ * Fitch-style proofs (forall x: Calgary TFL rules) and an independent checker.
+ *
+ * A proof is a flat list of lines. Each line has a depth (0 = main proof).
+ * A line whose source is `assume` opens a subproof one level deeper. A subproof
+ * runs over the following lines that are at least as deep, and ends before a
+ * shallower line or before a sibling assumption at the same depth. So the
+ * subproof structure is fully determined by `depth` + `assume` sources.
+ *
+ * Line indices are 0-based here; the UI shows them 1-based.
+ */
+import { type Formula, equals } from './formula';
+
+export type RuleId =
+  | 'R'
+  | 'andI'
+  | 'andE'
+  | 'orI'
+  | 'orE'
+  | 'impI'
+  | 'impE'
+  | 'notI'
+  | 'notE'
+  | 'X'
+  | 'iffI'
+  | 'iffE'
+  | 'IP';
+
+/** forall x rule labels, as printed in the justification column. */
+export const RULE_LABEL: Record<RuleId, string> = {
+  R: 'R',
+  andI: '∧I',
+  andE: '∧E',
+  orI: '∨I',
+  orE: '∨E',
+  impI: '→I',
+  impE: '→E',
+  notI: '¬I',
+  notE: '¬E',
+  X: 'X',
+  iffI: '↔I',
+  iffE: '↔E',
+  IP: 'IP',
+};
+
+export type Source =
+  | { kind: 'premise' }
+  | { kind: 'book'; book: string }
+  | { kind: 'test'; prop: string }
+  | { kind: 'recall'; prop: string }
+  | { kind: 'assume' }
+  | { kind: 'rule'; rule: RuleId; lines: readonly number[]; subproofs: readonly (readonly [number, number])[] };
+
+export interface Line {
+  readonly formula: Formula;
+  readonly depth: number;
+  readonly source: Source;
+}
+
+export type Proof = readonly Line[];
+
+// ---------------------------------------------------------------- structure
+export interface Structure {
+  /** for each line: the assumption indices of the subproofs containing it, outermost first */
+  readonly enclosing: readonly (readonly number[])[];
+  /** problems with the shape itself (e.g. depth jumps) */
+  readonly shapeErrors: readonly { line: number; message: string }[];
+  /** the subproofs still open after the last line, outermost first */
+  readonly openAtEnd: readonly number[];
+}
+
+export function structure(proof: Proof): Structure {
+  const enclosing: number[][] = [];
+  const shapeErrors: { line: number; message: string }[] = [];
+  const stack: number[] = [];
+  proof.forEach((ln, i) => {
+    if (ln.source.kind === 'assume') {
+      if (ln.depth < 1 || ln.depth > stack.length + 1) {
+        shapeErrors.push({ line: i, message: 'An assumption must open a seal exactly one level deeper.' });
+      }
+      while (stack.length > Math.max(0, ln.depth - 1)) stack.pop();
+      stack.push(i);
+    } else {
+      if (ln.depth > stack.length) {
+        shapeErrors.push({ line: i, message: 'Only an assumption can open a new seal.' });
+      }
+      while (stack.length > ln.depth) stack.pop();
+    }
+    enclosing.push([...stack]);
+  });
+  return { enclosing, shapeErrors, openAtEnd: [...stack] };
+}
+
+const isPrefix = (a: readonly number[], b: readonly number[]) =>
+  a.length <= b.length && a.every((x, i) => b[i] === x);
+
+/** Last line of the subproof opened by the assumption at `start`. */
+export function subproofEnd(st: Structure, start: number): number {
+  let end = start;
+  for (let j = start + 1; j < st.enclosing.length; j++) {
+    if (st.enclosing[j]!.includes(start)) end = j;
+    else break;
+  }
+  return end;
+}
+
+/**
+ * The scope at a position: which subproofs (by assumption index) enclose a
+ * line placed at `index` with depth `depth`. For an existing line, pass its own
+ * enclosing list.
+ */
+export function scopeForNewLine(st: Structure, depth: number): readonly number[] {
+  return st.openAtEnd.slice(0, depth);
+}
+
+/** Can a line with scope `here` cite line k? */
+export function lineAccessible(st: Structure, k: number, here: readonly number[]): boolean {
+  const enc = st.enclosing[k];
+  return enc !== undefined && isPrefix(enc, here);
+}
+
+/** Can a line with scope `here` cite the subproof opened at `start` (as a closed whole)? */
+export function subproofAccessible(st: Structure, start: number, here: readonly number[]): boolean {
+  const enc = st.enclosing[start];
+  if (!enc || enc[enc.length - 1] !== start) return false;
+  if (here.includes(start)) return false; // still open around us
+  return isPrefix(enc.slice(0, -1), here);
+}
+
+// ---------------------------------------------------------------- the checker
+export interface Diagnostic {
+  line: number;
+  message: string;
+}
+
+/**
+ * Checks every line of a proof against the forall x rules. Independent of the
+ * UI and of the recipe/binding engine, so it can audit both.
+ */
+export function checkProof(proof: Proof): Diagnostic[] {
+  const st = structure(proof);
+  const out: Diagnostic[] = st.shapeErrors.map((e) => ({ ...e }));
+  proof.forEach((_ln, i) => {
+    const msg = checkLine(proof, st, i);
+    if (msg) out.push({ line: i, message: msg });
+  });
+  return out.sort((a, b) => a.line - b.line);
+}
+
+function checkLine(proof: Proof, st: Structure, i: number): string | null {
+  const ln = proof[i]!;
+  const src = ln.source;
+  const here = st.enclosing[i]!;
+  switch (src.kind) {
+    case 'premise':
+      return ln.depth === 0 && proof.slice(0, i).every((l) => l.source.kind === 'premise')
+        ? null
+        : 'Premises come first, outside every seal.';
+    case 'book':
+    case 'test':
+    case 'recall':
+    case 'assume':
+      return null;
+    case 'rule':
+      break;
+  }
+  for (const k of src.lines) {
+    if (k < 0 || k >= i) return `Line ${k + 1} is not above this line.`;
+    if (!lineAccessible(st, k, here)) return `Line ${k + 1} is sealed inside a closed flask.`;
+  }
+  const sub: [Formula, Formula][] = [];
+  for (const [a, b] of src.subproofs) {
+    if (a < 0 || b >= i || a > b) return 'Bad subproof citation.';
+    if (proof[a]!.source.kind !== 'assume') return `Line ${a + 1} is not an assumption.`;
+    if (!subproofAccessible(st, a, here)) return `The seal ${a + 1}–${b + 1} cannot be used here.`;
+    if (subproofEnd(st, a) !== b) return `The seal opened at ${a + 1} does not end at ${b + 1}.`;
+    sub.push([proof[a]!.formula, proof[b]!.formula]);
+  }
+  const L = src.lines.map((k) => proof[k]!.formula);
+  const C = ln.formula;
+  const need = (nl: number, ns: number) => L.length === nl && sub.length === ns;
+  const bad = `${RULE_LABEL[src.rule]} does not give this line.`;
+  const ok = (b: boolean) => (b ? null : bad);
+  switch (src.rule) {
+    case 'R':
+      return need(1, 0) ? ok(equals(L[0]!, C)) : bad;
+    case 'andI':
+      return need(2, 0) && C.kind === 'and' ? ok(equals(C.left, L[0]!) && equals(C.right, L[1]!)) : bad;
+    case 'andE': {
+      const a = L[0];
+      return need(1, 0) && a?.kind === 'and' ? ok(equals(a.left, C) || equals(a.right, C)) : bad;
+    }
+    case 'orI':
+      return need(1, 0) && C.kind === 'or' ? ok(equals(C.left, L[0]!) || equals(C.right, L[0]!)) : bad;
+    case 'orE': {
+      const d = L[0];
+      if (!need(1, 2) || d?.kind !== 'or') return bad;
+      const [[a1, c1], [a2, c2]] = sub as [[Formula, Formula], [Formula, Formula]];
+      return ok(equals(a1, d.left) && equals(a2, d.right) && equals(c1, C) && equals(c2, C));
+    }
+    case 'impI': {
+      if (!need(0, 1) || C.kind !== 'imp') return bad;
+      const [a, b] = sub[0]!;
+      return ok(equals(a, C.left) && equals(b, C.right));
+    }
+    case 'impE': {
+      const [x, y] = L;
+      return need(2, 0) && x?.kind === 'imp' ? ok(equals(x.left, y!) && equals(x.right, C)) : bad;
+    }
+    case 'notI': {
+      if (!need(0, 1) || C.kind !== 'not') return bad;
+      const [a, b] = sub[0]!;
+      return ok(equals(a, C.arg) && b.kind === 'bot');
+    }
+    case 'notE': {
+      if (!need(2, 0) || C.kind !== 'bot') return bad;
+      const [x, y] = L as [Formula, Formula];
+      return ok((y.kind === 'not' && equals(y.arg, x)) || (x.kind === 'not' && equals(x.arg, y)));
+    }
+    case 'X':
+      return need(1, 0) ? ok(L[0]!.kind === 'bot') : bad;
+    case 'iffI': {
+      if (!need(0, 2) || C.kind !== 'iff') return bad;
+      const [[a1, b1], [a2, b2]] = sub as [[Formula, Formula], [Formula, Formula]];
+      return ok(equals(a1, C.left) && equals(b1, C.right) && equals(a2, C.right) && equals(b2, C.left));
+    }
+    case 'iffE': {
+      const [x, y] = L;
+      if (!need(2, 0) || x?.kind !== 'iff') return bad;
+      return ok((equals(x.left, y!) && equals(x.right, C)) || (equals(x.right, y!) && equals(x.left, C)));
+    }
+    case 'IP': {
+      if (!need(0, 1)) return bad;
+      const [a, b] = sub[0]!;
+      return ok(a.kind === 'not' && equals(a.arg, C) && b.kind === 'bot');
+    }
+  }
+}
+
+/** A proof proves `goal` when it checks and the goal stands on a line outside every seal. */
+export function proves(proof: Proof, goal: Formula): boolean {
+  return (
+    checkProof(proof).length === 0 && proof.some((l) => l.depth === 0 && equals(l.formula, goal))
+  );
+}
+
+/** Steps = lines after the premises (tests, recalls, assumptions and rule lines all count). */
+export function stepCount(proof: Proof): number {
+  return proof.filter((l) => l.source.kind !== 'premise').length;
+}
+
+export function justificationText(proof: Proof, i: number): string {
+  const s = proof[i]!.source;
+  switch (s.kind) {
+    case 'premise':
+      return 'premise';
+    case 'book':
+      return 'book';
+    case 'test':
+      return `Test: ${s.prop}`;
+    case 'recall':
+      return `Recall: ${s.prop}`;
+    case 'assume':
+      return 'AS';
+    case 'rule': {
+      const parts = [
+        ...s.lines.map((k) => String(k + 1)),
+        ...s.subproofs.map(([a, b]) => `${a + 1}–${b + 1}`),
+      ];
+      return `${RULE_LABEL[s.rule]} ${parts.join(', ')}`.trim();
+    }
+  }
+}
