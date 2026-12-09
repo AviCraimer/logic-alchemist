@@ -338,7 +338,7 @@ export function WinOverlay() {
       <div className="grow">
         <b className="wintitle">Goal reached: {readFormula(L.goal, deciphered)}</b>
         <span className="muted">
-          {lines} lines · par {L.par}
+          {lines} {lines === 1 ? 'line' : 'lines'} · par {L.par}
           {lines > L.par ? ' · can you do it in fewer?' : session.hintTier > 0 ? ' · at par, with a hint' : ' · at par, no hints'}
           {L.challenge ? ` · Challenge: ${L.challenge}` : ''}
           {progress.levels[L.id] && progress.levels[L.id]!.stars > got ? ` · best: ${progress.levels[L.id]!.stars}★` : ''}
