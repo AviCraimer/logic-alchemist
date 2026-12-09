@@ -1,0 +1,198 @@
+/**
+ * Curriculum validity: replays the whole campaign in order and checks every
+ * level's model proof, the way the game would see it.
+ *
+ *  1. logic: every line checks under forall x (core checker), the last line is
+ *     the goal at the outermost scope, par = number of lines;
+ *  2. unlocks: every rule line uses a recipe card available at that level, every
+ *     assumption is opened with a seal card available at that level, tests use
+ *     instruments offered by the level and unlocked by then, value tests and
+ *     bundles only after their unlock, tests within the supply;
+ *  3. world: given and book premises are true in the hidden world, Turba claims
+ *     are false, test results are true, every top-level line that does not
+ *     depend on a claim is true, and the goal is true;
+ *  4. sources: Recall and Bundle only use facts the campaign knows by then;
+ *     given/claim lines are exactly the level's, placed first; book lines are
+ *     pages of the level's book, outside every seal.
+ *
+ * Pure: no Node APIs. Used by the CI tests and by scripts/verify-curriculum.ts.
+ */
+import { type Formula, equals, show } from '../core/formula';
+import { checkProof } from '../core/proof';
+import { RECIPES, type RecipeId } from '../core/recipes';
+import { type Family, VALUE_FAMILY, factParts, truth } from '../core/world';
+import { ALL_LEVELS, type LevelDef, RAW_LEVELS, type RawLevel } from '../levels';
+
+export type Category = 'logic' | 'unlocks' | 'world' | 'sources' | 'par';
+
+export interface Issue {
+  category: Category;
+  line?: number; // 1-based
+  message: string;
+}
+
+export interface LevelValidity {
+  id: string;
+  title: string;
+  par: number;
+  lines: number;
+  issues: Issue[];
+}
+
+const SEAL_CARDS: RecipeId[] = ['hermeticSeal', 'twinRetorts', 'caputMortuum', 'bondForge', 'philosophersStone'];
+
+export function truthOf(f: Formula): boolean {
+  switch (f.kind) {
+    case 'atom':
+    case 'sign':
+      return truth(f);
+    case 'bot':
+      return false;
+    case 'not':
+      return !truthOf(f.arg);
+    case 'and':
+      return truthOf(f.left) && truthOf(f.right);
+    case 'or':
+      return truthOf(f.left) || truthOf(f.right);
+    case 'imp':
+      return !truthOf(f.left) || truthOf(f.right);
+    case 'iff':
+      return truthOf(f.left) === truthOf(f.right);
+  }
+}
+
+/** The campaign's unlock state before a level (tests, value tools, bundle). */
+export interface Unlocks {
+  tests: Set<string>;
+  value: boolean;
+  bundle: boolean;
+}
+
+/** Unlock state at the start of every level, in campaign order. */
+export function unlocksByLevel(): Map<string, Unlocks> {
+  const u: Unlocks = { tests: new Set(), value: false, bundle: false };
+  const apply = (k: string) => {
+    if (k === 'value') u.value = true;
+    else if (k === 'bundle') u.bundle = true;
+    else u.tests.add(k);
+  };
+  const out = new Map<string, Unlocks>();
+  for (const L of RAW_LEVELS) {
+    L.unlockBefore.forEach(apply);
+    out.set(L.id, { tests: new Set(u.tests), value: u.value, bundle: u.bundle });
+    L.unlockAfter.forEach(apply);
+  }
+  return out;
+}
+
+function bundleParts(f: Formula): Formula[] {
+  const parts: Formula[] = [];
+  let g = f;
+  while (g.kind === 'and') {
+    parts.unshift(g.right);
+    g = g.left;
+  }
+  parts.unshift(g);
+  return parts;
+}
+
+const materialOf = (f: Formula) => factParts(f.kind === 'not' ? f.arg : f)?.material;
+
+export function checkLevel(L: LevelDef, raw: RawLevel, unlocks: Unlocks): LevelValidity {
+  const issues: Issue[] = [];
+  const add = (category: Category, message: string, line?: number) => issues.push({ category, message, line });
+  const proof = L.solution;
+  const cardRules = new Set(L.cards.map((c) => RECIPES[c].rule));
+
+  // 1. logic
+  for (const d of checkProof(proof)) add('logic', d.message, d.line + 1);
+  const last = proof[proof.length - 1];
+  if (!last || last.depth !== 0 || !equals(last.formula, L.goal)) add('logic', 'The last line is not the goal at the outermost scope.');
+  if (proof.length !== L.par) add('par', `Par ${L.par} but the model proof has ${proof.length} lines.`);
+
+  // fixed lines first: givens and claims, exactly once each
+  const fixed = L.givens;
+  fixed.forEach((g, i) => {
+    const ln = proof[i];
+    if (!ln || ln.source.kind !== 'premise' || !equals(ln.formula, g)) add('sources', `Given/claim ${show(g)} is not line ${i + 1}.`, i + 1);
+  });
+
+  // 3. world: premises
+  for (const g of raw.given.map((_, i) => L.givens[i]!)) if (!truthOf(g)) add('world', `Given premise is false in the world: ${show(g)}`);
+  raw.claims.forEach((_, i) => {
+    const c = L.givens[raw.given.length + i]!;
+    if (truthOf(c)) add('world', `Turba claim is actually true: ${show(c)}`);
+  });
+  for (const b of L.book) if (!truthOf(b)) add('world', `Book page is false in the world: ${show(b)}`);
+  if (!truthOf(L.goal) && !(L.goal.kind === 'bot' && raw.claims.length > 0)) add('world', `Goal is false in the world: ${show(L.goal)}`);
+
+  // per line
+  const tainted = new Set<number>();
+  let tests = 0;
+  raw.proof.forEach((r, i) => {
+    const ln = proof[i]!;
+    const f = ln.formula;
+    const n = i + 1;
+    if (r.rule === 'CLAIM') tainted.add(i);
+    for (const c of r.cites) {
+      const span = Array.isArray(c) ? Array.from({ length: c[1] - c[0] + 1 }, (_, k) => c[0] - 1 + k) : [c - 1];
+      if (span.some((k) => tainted.has(k))) tainted.add(i);
+    }
+    switch (r.rule) {
+      case 'GIVEN':
+      case 'CLAIM':
+        if (ln.depth !== 0) add('sources', 'Premise inside a seal.', n);
+        break;
+      case 'BOOK':
+        if (!L.book.some((b) => equals(b, f))) add('sources', `Not a page of this level's book: ${show(f)}`, n);
+        if (ln.depth !== 0) add('sources', 'Book page inside a seal (book pages are top level only).', n);
+        break;
+      case 'TEST':
+      case 'VTEST': {
+        tests++;
+        const a = f.kind === 'not' ? f.arg : f;
+        const p = factParts(a);
+        if (!p) {
+          add('unlocks', `Only facts about materials can be tested: ${show(f)}`, n);
+          break;
+        }
+        if (r.rule === 'TEST' && f.kind !== 'atom') add('unlocks', 'A generic test only gives positive facts.', n);
+        if (r.rule === 'VTEST' && !unlocks.value) add('unlocks', 'Value tests are not unlocked yet.', n);
+        if (!unlocks.tests.has(p.family)) add('unlocks', `The ${p.family} test is not unlocked yet.`, n);
+        if (!L.tests.includes(p.family as Family)) add('unlocks', `The ${p.family} instrument is not on this level's bench.`, n);
+        if (!truthOf(f)) add('world', `Test result is false in the world: ${show(f)}`, n);
+        break;
+      }
+      case 'RECALL':
+        if (!L.knownAtStart.some((k) => equals(k, f))) add('sources', `Recall of a fact not known yet: ${show(f)}`, n);
+        break;
+      case 'BUNDLE': {
+        if (!unlocks.bundle) add('unlocks', 'Bundle is not unlocked yet.', n);
+        const parts = bundleParts(f);
+        if (parts.length < 2) add('sources', 'A bundle needs at least two facts.', n);
+        if (new Set(parts.map(materialOf)).size !== 1) add('sources', 'A bundle must be about one material.', n);
+        for (const p of parts) if (!L.knownAtStart.some((k) => equals(k, p))) add('sources', `Bundle part not known yet: ${show(p)}`, n);
+        break;
+      }
+      case 'AS':
+        if (!SEAL_CARDS.some((c) => L.cards.includes(c))) add('unlocks', 'No seal card is available to open a seal.', n);
+        break;
+      default:
+        if (ln.source.kind === 'rule' && !cardRules.has(ln.source.rule)) add('unlocks', `Rule ${r.rule} has no recipe card at this level.`, n);
+    }
+    // world: untainted top-level lines must be true
+    if (ln.depth === 0 && !tainted.has(i) && f.kind !== 'bot' && !truthOf(f)) add('world', `Top-level line is false in the world: ${show(f)}`, n);
+  });
+  if (tests > L.supply) add('unlocks', `Uses ${tests} tests, supply is ${L.supply}.`);
+  void VALUE_FAMILY;
+  return { id: L.id, title: L.title, par: L.par, lines: proof.length, issues };
+}
+
+/** Check every level in campaign order. */
+export function checkCampaign(): LevelValidity[] {
+  const unlocks = unlocksByLevel();
+  return ALL_LEVELS.map((L) => checkLevel(L, RAW_LEVELS.find((r) => r.id === L.id)!, unlocks.get(L.id)!));
+}
+
+export const formatIssues = (v: LevelValidity) =>
+  v.issues.map((i) => `${v.id} [${i.category}]${i.line ? ` line ${i.line}` : ''}: ${i.message}`).join('\n');

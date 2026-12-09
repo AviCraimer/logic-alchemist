@@ -13,6 +13,9 @@ import { type Line, checkProof, structure } from '../src/core/proof';
 import { RECIPES, type Binding, type Env, type RecipeId, bind, emptyBinding, fire, freeMetas } from '../src/core/recipes';
 import { genericTest, truth } from '../src/core/world';
 import { ALL_LEVELS, LEVELS, RAW_LEVELS } from '../src/levels';
+import { checkCampaign, formatIssues } from '../src/verify/validity';
+
+const CAMPAIGN = checkCampaign();
 
 const RECIPES_FOR_RULE = (rule: string): RecipeId[] =>
   (Object.keys(RECIPES) as RecipeId[]).filter((id) => RECIPES[id].rule === rule);
@@ -59,6 +62,11 @@ describe('curriculum data', () => {
             expect(L.knownAtStart.some((k) => equals(k, f)), show(f)).toBe(true);
           }
         });
+      });
+
+      it('valid in the campaign: unlocked rules and tests, world table, sources', () => {
+        const v = CAMPAIGN.find((c) => c.id === L.id)!;
+        expect(formatIssues(v)).toBe('');
       });
 
       it('every rule line can be made with the recipe cards', () => {

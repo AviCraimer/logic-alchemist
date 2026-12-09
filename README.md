@@ -34,6 +34,8 @@ npm run dev        # dev server at http://localhost:5173/logic-alchemist/
 npm test           # unit, property (fast-check) and level-data tests
 npm run build      # type-check (tsc) and production build into dist/
 npm run preview    # serve the production build
+npm run verify:curriculum   # validity + par-minimality search for all 70 levels;
+                            # writes docs/curriculum-verification.md (--budget=ms per level, --only=1.1,2.3)
 ```
 
 Pushing to `main` runs `.github/workflows/deploy.yml`: test, build, and deploy `dist/` to
@@ -50,6 +52,8 @@ src/art/       SVG generators: materials, property tags, glassware (bottom-up la
 src/state/     Zustand store: session history (undo/redo), progress (localStorage)
 src/ui/        React components
 test/          Vitest: core, properties, every curriculum level, store-level play
+src/verify/    curriculum verifier: campaign validity (also in CI) and the shortest-proof search
+scripts/       verify-curriculum.ts (runs the verifier and writes the report)
 tools/         export-curriculum.py (regenerates src/levels/curriculum.json)
 ```
 

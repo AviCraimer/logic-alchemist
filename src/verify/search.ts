@@ -1,0 +1,518 @@
+/**
+ * Shortest-proof search over the game's own move set, counting lines exactly as
+ * par does (every line on the sheet: givens, claims, book pages, tests, recalls,
+ * bundles, assumptions and rule lines).
+ *
+ * Moves: Test (generic: the true positive value; value tests from World 5: the
+ * true A or ¬A), Recall (facts the campaign knows at the start of the level),
+ * Bundle (∧ of known facts about one material, nested left), book pages (top
+ * level only), the rules on the level's recipe cards, Pelican (R), opening a
+ * seal (an assumption line), and ending a seal (free; forall x lets any later
+ * rule cite a closed seal).
+ *
+ * Search space: every line's formula lies in the candidate set C, which is the
+ * subformula closure of the givens, claims, book pages and goal, plus ¬φ for
+ * every φ in it and ⊥ when the level has a ¬/⊥ card (Putrefaction,
+ * Multiplication, Caput Mortuum, Revivification). Assumptions are restricted to
+ * formulas that some closing rule could discharge into C: antecedents of → in C
+ * (→I), φ for ¬φ in C (¬I), ¬φ for φ in C (IP), disjuncts of ∨ in C (∨E) and
+ * the sides of ↔ in C (↔I). Free choices (∨I's other side, X's target) also
+ * range over C.
+ *
+ * Algorithm: iterative deepening on the total line count, from (fixed lines + 1)
+ * up to par - 1, DFS with a transposition table keyed on the scope-aware state
+ * (each open frame's assumption, its formulas, its closed sub-seals, its last
+ * line, and the tests used). Pruning is safe for proofs without unused lines,
+ * and every proof can be trimmed to one (removing unused lines or unused seals
+ * never breaks a proof or adds lines):
+ *   - never re-derive a formula already accessible (except Pelican, which only
+ *     moves a formula to the last line of a seal);
+ *   - with d seals open, at least d more lines are needed (each useful seal is
+ *     cited by a line in its parent), and at least 1 if the goal is not yet on
+ *     the outermost sheet;
+ *   - a seal is only opened if there is room for its assumption, one more line
+ *     inside, and the lines needed to get back out;
+ *   - with one line left, only moves that put the goal on the outermost sheet.
+ *
+ * So OPTIMAL means: no proof with fewer lines exists whose formulas all lie in C.
+ * See docs/curriculum-verification.md for what that does and does not cover.
+ */
+import { type Formula, equals, key, show, subformulas } from '../core/formula';
+import { type Line, type RuleId, type Source, checkProof } from '../core/proof';
+import { RECIPES } from '../core/recipes';
+import { type Family, factParts, truth } from '../core/world';
+import type { LevelDef } from '../levels';
+import type { Unlocks } from './validity';
+
+// ---------------------------------------------------------------- interning
+interface Node {
+  f: Formula;
+  kind: Formula['kind'];
+  a: number; // left / arg, -1 if none
+  b: number; // right, -1 if none
+}
+
+class Universe {
+  nodes: Node[] = [];
+  ids = new Map<string, number>();
+  pairIndex = new Map<string, number>(); // `${kind}:${a}:${b}` -> id
+  id(f: Formula): number | undefined {
+    return this.ids.get(key(f));
+  }
+  add(f: Formula): number {
+    const k = key(f);
+    const have = this.ids.get(k);
+    if (have !== undefined) return have;
+    const a = f.kind === 'not' ? this.add(f.arg) : f.kind === 'and' || f.kind === 'or' || f.kind === 'imp' || f.kind === 'iff' ? this.add(f.left) : -1;
+    const b = f.kind === 'and' || f.kind === 'or' || f.kind === 'imp' || f.kind === 'iff' ? this.add(f.right) : -1;
+    const id = this.nodes.length;
+    this.nodes.push({ f, kind: f.kind, a, b });
+    this.ids.set(k, id);
+    this.pairIndex.set(`${f.kind}:${a}:${b}`, id);
+    return id;
+  }
+  find(kind: string, a: number, b = -1): number {
+    return this.pairIndex.get(`${kind}:${a}:${b}`) ?? -1;
+  }
+}
+
+// ---------------------------------------------------------------- level setup
+type Premise = { id: number; source: Source; test: boolean };
+
+interface Setup {
+  U: Universe;
+  goal: number;
+  bot: number; // -1 if ⊥ not in C
+  fixed: number[];
+  premiseMoves: Premise[]; // tests, recalls, bundles (any depth)
+  bookMoves: number[]; // top level only
+  assumptions: number[];
+  rules: Set<RuleId>;
+  supply: number;
+}
+
+const NEG_CARDS = ['annihilation', 'ashes', 'caputMortuum', 'philosophersStone'] as const;
+
+export function setupLevel(L: LevelDef, unlocks: Unlocks): Setup {
+  const U = new Universe();
+  const negs = NEG_CARDS.some((c) => L.cards.includes(c));
+  const base: Formula[] = [];
+  for (const f of [...L.givens, ...L.book, L.goal]) for (const s of subformulas(f)) if (!base.some((g) => equals(g, s))) base.push(s);
+  for (const f of base) U.add(f);
+  if (negs) {
+    for (const f of base) if (f.kind !== 'bot') U.add({ kind: 'not', arg: f });
+    U.add({ kind: 'bot' });
+  }
+  const inC = (f: Formula) => U.id(f) !== undefined;
+  const rules = new Set(L.cards.map((c) => RECIPES[c].rule));
+
+  const premiseMoves: Premise[] = [];
+  // tests: offered and unlocked families, on atoms in C (other atoms can never help)
+  for (const node of [...U.nodes]) {
+    const a = node.f;
+    if (a.kind !== 'atom') continue;
+    const p = factParts(a);
+    if (!p || !L.tests.includes(p.family as Family) || !unlocks.tests.has(p.family)) continue;
+    const t = truth(a);
+    if (t) premiseMoves.push({ id: U.id(a)!, source: { kind: 'test', prop: p.family }, test: true });
+    else if (unlocks.value && inC({ kind: 'not', arg: a })) premiseMoves.push({ id: U.id({ kind: 'not', arg: a })!, source: { kind: 'test', prop: p.family }, test: true });
+  }
+  // recalls: known facts in C
+  for (const k of L.knownAtStart) {
+    const id = U.id(k);
+    if (id !== undefined) premiseMoves.push({ id, source: { kind: 'recall', prop: k.kind === 'not' ? (k.arg as { pred: string }).pred : (k as { pred: string }).pred }, test: false });
+  }
+  // bundles: ∧-formulas in C, nested left, all parts known facts of one material
+  if (unlocks.bundle) {
+    for (const node of U.nodes) {
+      if (node.kind !== 'and') continue;
+      const parts: Formula[] = [];
+      let g: Formula = node.f;
+      while (g.kind === 'and') {
+        parts.unshift(g.right);
+        g = g.left;
+      }
+      parts.unshift(g);
+      const mats = new Set(parts.map((p) => factParts(p.kind === 'not' ? p.arg : p)?.material));
+      if (parts.length >= 2 && mats.size === 1 && !mats.has(undefined) && parts.every((p) => L.knownAtStart.some((k) => equals(k, p))))
+        premiseMoves.push({ id: U.id(node.f)!, source: { kind: 'recall', prop: 'bundle' }, test: false });
+    }
+  }
+  const bookMoves = L.book.map((b) => U.id(b)!);
+
+  // assumptions that some rule could discharge into C
+  const assumptions = new Set<number>();
+  for (const node of U.nodes) {
+    if (node.kind === 'imp' && rules.has('impI')) assumptions.add(node.a);
+    if (node.kind === 'not' && rules.has('notI')) assumptions.add(node.a);
+    if (node.kind === 'or' && rules.has('orE')) {
+      assumptions.add(node.a);
+      assumptions.add(node.b);
+    }
+    if (node.kind === 'iff' && rules.has('iffI')) {
+      assumptions.add(node.a);
+      assumptions.add(node.b);
+    }
+    if (rules.has('IP') && node.kind !== 'bot') {
+      const n = U.find('not', U.nodes.indexOf(node));
+      if (n >= 0) assumptions.add(n);
+    }
+  }
+  return {
+    U,
+    goal: U.id(L.goal)!,
+    bot: U.id({ kind: 'bot' }) ?? -1,
+    fixed: L.givens.map((g) => U.id(g)!),
+    premiseMoves,
+    bookMoves,
+    assumptions: [...assumptions],
+    rules,
+    supply: L.supply,
+  };
+}
+
+// ---------------------------------------------------------------- search state
+interface Pair {
+  a: number;
+  b: number;
+  start: number;
+  end: number;
+}
+interface Frame {
+  assume: number; // formula id, -1 for the outermost sheet
+  have: Map<number, number>; // formula id -> line index
+  pairs: Pair[];
+  last: number;
+  lastIdx: number;
+  n: number; // lines in this frame
+  idxs: number[]; // line indices in this frame
+}
+
+export type SearchOutcome =
+  | { kind: 'optimal'; exhausted: number; nodes: number; ms: number }
+  | { kind: 'shorter'; lines: Line[]; nodes: number; ms: number }
+  | { kind: 'inconclusive'; exhausted: number; nodes: number; ms: number };
+
+class Timeout extends Error {}
+const MEMO_CAP = 4_000_000;
+
+export interface SearchOptions {
+  /** switch off the lower bounds and canonical-form restrictions (for cross-checking them in tests) */
+  noPrune?: boolean;
+  /** search up to this many lines instead of par - 1 (tests) */
+  maxLines?: number;
+}
+
+export function searchShortest(L: LevelDef, unlocks: Unlocks, budgetMs: number, now: () => number = () => Date.now(), opts: SearchOptions = {}): SearchOutcome {
+  const P = !opts.noPrune;
+  const limit = opts.maxLines ?? L.par - 1;
+  const t0 = now();
+  const S = setupLevel(L, unlocks);
+  const U = S.U;
+  const N = U.nodes;
+  const lines: Line[] = [];
+  const frames: Frame[] = [{ assume: -1, have: new Map(), pairs: [], last: -1, lastIdx: -1, n: 0, idxs: [] }];
+  const cites: number[] = [];
+  const prefixIds: number[] = [];
+  const lineIds: number[] = [];
+  let supplyUsed = 0;
+  let nodes = 0;
+  const memo = new Map<string, number>();
+
+  for (const id of S.fixed) {
+    frames[0]!.have.set(id, lines.length);
+    lines.push({ formula: N[id]!.f, depth: 0, source: { kind: 'premise' } });
+    cites.push(0);
+    lineIds.push(id);
+  }
+  const fixedCount = lines.length;
+
+  // ---- lower bound on the lines still needed to get the goal on the outermost sheet
+  const subs: Set<number>[] = N.map(() => new Set<number>());
+  const closeSubs = (id: number): Set<number> => {
+    const st = subs[id]!;
+    if (st.size) return st;
+    st.add(id);
+    const n = N[id]!;
+    if (n.a >= 0) for (const x of closeSubs(n.a)) st.add(x);
+    if (n.b >= 0) for (const x of closeSubs(n.b)) st.add(x);
+    return st;
+  };
+  N.forEach((_, i) => closeSubs(i));
+  const R0 = S.rules;
+  const hasOr = N.some((n) => n.kind === 'or');
+  const anyRoute = Math.min(
+    R0.has('X') && S.bot >= 0 ? 2 : Infinity,
+    R0.has('IP') && S.bot >= 0 ? 3 : Infinity,
+    R0.has('impI') && R0.has('impE') ? 4 : Infinity,
+    R0.has('orE') && hasOr ? 5 : Infinity,
+  );
+  const lbGoal = (moves: [number, Source, boolean][]): number => {
+    // E: everything an elimination (or a premise move) could ever extract
+    const E = new Set<number>();
+    for (const f of frames) for (const id of f.have.keys()) for (const x of subs[id]!) E.add(x);
+    for (const m of S.premiseMoves) if (!m.test || supplyUsed < S.supply) for (const x of subs[m.id]!) E.add(x);
+    for (const b of S.bookMoves) for (const x of subs[b]!) E.add(x);
+    // anything a single line move makes right now (rules on closed seals, X from an existing ⊥, …)
+    for (const [id] of moves) E.add(id);
+    const memoLb = new Map<number, number>();
+    const lb = (id: number): number => {
+      if (accessible(id) !== undefined) return 0;
+      const c = memoLb.get(id);
+      if (c !== undefined) return c;
+      memoLb.set(id, 1); // cycles cannot lower the bound below 1
+      const n = N[id]!;
+      let v = E.has(id) ? 1 : anyRoute;
+      if (n.kind === 'and' && R0.has('andI')) v = Math.min(v, 1 + Math.max(lb(n.a), lb(n.b)));
+      if (n.kind === 'or' && R0.has('orI')) v = Math.min(v, 1 + Math.min(lb(n.a), lb(n.b)));
+      if (n.kind === 'imp' && R0.has('impI')) v = Math.min(v, 3);
+      if (n.kind === 'not' && R0.has('notI')) v = Math.min(v, 3);
+      if (n.kind === 'iff' && R0.has('iffI')) v = Math.min(v, 5);
+      if (n.kind === 'bot' && R0.has('notE')) v = Math.min(v, 1);
+      memoLb.set(id, v);
+      return v;
+    };
+    return lb(S.goal);
+  };
+
+  const accessible = (id: number): number | undefined => {
+    for (let i = frames.length - 1; i >= 0; i--) {
+      const x = frames[i]!.have.get(id);
+      if (x !== undefined) return x;
+    }
+    return undefined;
+  };
+  const top = () => frames[frames.length - 1]!;
+  const depth = () => frames.length - 1;
+
+  /** formula ids of lines that a minimal proof must still cite (not givens, not a seal's assumption or last line) */
+  const uncited = (f: Frame, fi: number): number[] => {
+    const out: number[] = [];
+    for (const idx of f.idxs) {
+      if (cites[idx]! > 0 || idx < fixedCount) continue;
+      if (fi > 0 && (idx === f.idxs[0] || idx === f.lastIdx)) continue;
+      out.push(lineIds[idx]!);
+    }
+    return out.sort((x, y) => x - y);
+  };
+  let totalUncited = 0;
+  const stateKey = () => {
+    totalUncited = 0;
+    return (
+      frames
+        .map((f, fi) => {
+          const u = uncited(f, fi);
+          totalUncited += u.length;
+          return `${f.assume}:${f.n >= 2 ? 1 : 0}:${f.assume < 0 ? -1 : f.last}:${[...f.have.keys()].sort((x, y) => x - y).join(',')}:${f.pairs.map((p) => `${p.a}>${p.b}`).sort().join(',')}:${u.join(',')}`;
+        })
+        .join('|') + `#${supplyUsed}`
+    );
+  };
+
+  /** add a line with formula id to the current frame; returns an undo function */
+  const addLine = (id: number, source: Source, isR = false): (() => void) => {
+    const fr = top();
+    const idx = lines.length;
+    lines.push({ formula: N[id]!.f, depth: depth(), source });
+    cites.push(0);
+    lineIds.push(id);
+    const cited = source.kind === 'rule' ? source.lines : [];
+    for (const c of cited) cites[c]!++;
+    const prev = { last: fr.last, lastIdx: fr.lastIdx, had: fr.have.get(id) };
+    if (!isR || !fr.have.has(id)) fr.have.set(id, idx);
+    fr.last = id;
+    fr.lastIdx = idx;
+    fr.n++;
+    fr.idxs.push(idx);
+    return () => {
+      lines.pop();
+      cites.pop();
+      lineIds.pop();
+      for (const c of cited) cites[c]!--;
+      fr.idxs.pop();
+      fr.n--;
+      fr.last = prev.last;
+      fr.lastIdx = prev.lastIdx;
+      if (prev.had === undefined) fr.have.delete(id);
+      else fr.have.set(id, prev.had);
+    };
+  };
+
+  const isPremiseLike = (src: Source, isAssumption: boolean) =>
+    !isAssumption && (src.kind === 'test' || src.kind === 'recall' || src.kind === 'book' || (src.kind === 'rule' && src.rule === 'R'));
+  const rule = (r: RuleId, ls: number[], sps: [number, number][] = []): Source => ({ kind: 'rule', rule: r, lines: ls, subproofs: sps });
+
+  /** all line-producing moves at the current state: [formula id, source, isR] */
+  const orWith: number[][] = N.map(() => []);
+  const andWith: [number, number][][] = N.map(() => []);
+  N.forEach((n, id) => {
+    if (n.kind === 'or') {
+      orWith[n.a]!.push(id);
+      if (n.b !== n.a) orWith[n.b]!.push(id);
+    }
+    if (n.kind === 'and') andWith[n.a]!.push([n.b, id]);
+  });
+  const lineMoves = (): [number, Source, boolean][] => {
+    const out: [number, Source, boolean][] = [];
+    const acc: [number, number][] = [];
+    for (const f of frames) for (const [id, idx] of f.have) acc.push([id, idx]);
+    const pairs: Pair[] = frames.flatMap((f) => f.pairs);
+    const R = S.rules;
+    const push = (id: number, src: Source) => {
+      if (id >= 0 && accessible(id) === undefined && !out.some((m) => m[0] === id)) out.push([id, src, false]);
+    };
+    for (const [x, xi] of acc) {
+      const n = N[x]!;
+      if (n.kind === 'and' && R.has('andE')) {
+        push(n.a, rule('andE', [xi]));
+        push(n.b, rule('andE', [xi]));
+      }
+      if (n.kind === 'imp' && R.has('impE')) {
+        const ai = accessible(n.a);
+        if (ai !== undefined) push(n.b, rule('impE', [xi, ai]));
+      }
+      if (n.kind === 'iff' && R.has('iffE')) {
+        const ai = accessible(n.a);
+        if (ai !== undefined) push(n.b, rule('iffE', [xi, ai]));
+        const bi = accessible(n.b);
+        if (bi !== undefined) push(n.a, rule('iffE', [xi, bi]));
+      }
+      if (n.kind === 'not' && R.has('notE') && S.bot >= 0) {
+        const ai = accessible(n.a);
+        if (ai !== undefined) push(S.bot, rule('notE', [ai, xi]));
+      }
+      if (n.kind === 'bot' && R.has('X')) for (let t = 0; t < N.length; t++) if (t !== x) push(t, rule('X', [xi]));
+      if (R.has('orI')) for (const o of orWith[x]!) push(o, rule('orI', [xi]));
+      if (R.has('andI'))
+        for (const [y, id] of andWith[x]!) {
+          const yi = accessible(y);
+          if (yi !== undefined) push(id, rule('andI', [xi, yi]));
+        }
+      if (n.kind === 'or' && R.has('orE')) {
+        for (const p of pairs)
+          if (p.a === n.a)
+            for (const q of pairs) if (q.a === n.b && q.b === p.b) push(p.b, rule('orE', [xi], [[p.start, p.end], [q.start, q.end]]));
+      }
+    }
+    for (const p of pairs) {
+      if (R.has('impI')) push(U.find('imp', p.a, p.b), rule('impI', [], [[p.start, p.end]]));
+      if (R.has('notI') && p.b === S.bot && S.bot >= 0) push(U.find('not', p.a), rule('notI', [], [[p.start, p.end]]));
+      if (R.has('IP') && p.b === S.bot && S.bot >= 0 && N[p.a]!.kind === 'not') push(N[p.a]!.a, rule('IP', [], [[p.start, p.end]]));
+      if (R.has('iffI')) for (const q of pairs) if (q.a === p.b && q.b === p.a) push(U.find('iff', p.a, p.b), rule('iffI', [], [[p.start, p.end], [q.start, q.end]]));
+    }
+    // premise-like moves (canonical form): in the root prefix in increasing order, or as the last line of a seal
+    const inPrefix = !P || (depth() === 0 && lines.length === fixedCount + prefixIds.length);
+    const lastPrefix = P && prefixIds.length ? prefixIds[prefixIds.length - 1]! : -1;
+    if (depth() > 0 || (inPrefix && true)) {
+      for (const m of S.premiseMoves) if ((!m.test || supplyUsed < S.supply) && (depth() > 0 || m.id > lastPrefix)) push(m.id, m.source);
+    }
+    if (inPrefix && depth() === 0) for (const b of S.bookMoves) if (b > lastPrefix) push(b, { kind: 'book', book: 'old book' });
+    // Pelican: move an accessible formula to the last line of the current seal
+    if (depth() > 0 && R.has('R')) {
+      for (const [x, xi] of acc) if ((x !== top().last || top().n === 1) && !out.some((m) => m[0] === x && m[2])) out.push([x, rule('R', [xi]), true]);
+    }
+    return out;
+  };
+
+  const dfs = (budget: number): boolean => {
+    if (++nodes % 2048 === 0 && now() - t0 > budgetMs) throw new Timeout();
+    const d = depth();
+    if (d === 0 && frames[0]!.have.has(S.goal)) return true;
+    if (budget < Math.max(1, d)) return false;
+    const k = stateKey();
+    // every uncited line must be cited later; a new line cites at most two lines and is itself
+    // uncited unless it is the goal, so it lowers the count by at most one (the goal line by two)
+    if (P && budget < totalUncited - 1) return false;
+    const moves = lineMoves();
+    if (P && d === 0 && budget < lbGoal(moves)) return false;
+    const seen = memo.get(k);
+    if (seen !== undefined && seen >= budget) return false;
+
+    // 1. line moves
+    // after a premise-like line or a Pelican line inside a seal, the seal must close next (canonical form)
+    const mustClose = P && d > 0 && isPremiseLike(lines[top().lastIdx]!.source, top().lastIdx === top().idxs[0]);
+    for (const [id, src, isR] of mustClose ? [] : moves) {
+      if (budget === 1 && !(d === 0 && id === S.goal)) continue;
+      const premise = isPremiseLike(src, false);
+      if (src.kind === 'test') supplyUsed++;
+      const undo = addLine(id, src, isR);
+      const prefix = d === 0 && premise;
+      if (prefix) prefixIds.push(id);
+      const ok = dfs(budget - 1);
+      if (ok) return true;
+      if (prefix) prefixIds.pop();
+      undo();
+      if (src.kind === 'test') supplyUsed--;
+    }
+    // 2. open a seal: room for the assumption, one line inside and the way back out
+    if (!mustClose && budget >= 2 + (d + 1)) {
+      for (const a of S.assumptions) {
+        const fr: Frame = { assume: a, have: new Map([[a, lines.length]]), pairs: [], last: a, lastIdx: lines.length, n: 1, idxs: [lines.length] };
+        lines.push({ formula: N[a]!.f, depth: d + 1, source: { kind: 'assume' } });
+        cites.push(0);
+        lineIds.push(a);
+        frames.push(fr);
+        const ok = dfs(budget - 1);
+        if (ok) return true;
+        frames.pop();
+        lines.pop();
+        cites.pop();
+        lineIds.pop();
+      }
+    }
+    // 3. end the current seal (free): its (assumption, last line) pair becomes citable
+    if (d > 0 && top().n >= 2 && (!P || uncited(top(), d).length === 0)) {
+      const fr = frames.pop()!;
+      const start = fr.have.get(fr.assume)!;
+      const startIdx = Math.min(start, ...[...fr.have.values()]);
+      const parent = top();
+      const pair: Pair = { a: fr.assume, b: fr.last, start: startIdx, end: fr.lastIdx };
+      parent.pairs.push(pair);
+      const ok = dfs(budget);
+      if (ok) return true;
+      parent.pairs.pop();
+      frames.push(fr);
+    }
+    if (memo.size >= MEMO_CAP) memo.clear(); // a cache only: clearing it never changes the answer
+    memo.set(k, Math.max(seen ?? -1, budget));
+    return false;
+  };
+
+  let exhausted = fixedCount; // no proof with ≤ exhausted lines (the fixed lines alone never prove the goal here)
+  try {
+    for (let max = fixedCount + 1; max <= limit; max++) {
+      const found = dfs(max - lines.length);
+      if (found) {
+        const proof = [...lines];
+        const diags = checkProof(proof);
+        if (diags.length) throw new Error(`search produced an invalid proof for ${L.id}: ${diags.map((x) => x.message).join('; ')}`);
+        return { kind: 'shorter', lines: proof, nodes, ms: now() - t0 };
+      }
+      exhausted = max;
+    }
+  } catch (e) {
+    if (e instanceof Timeout) return { kind: 'inconclusive', exhausted, nodes, ms: now() - t0 };
+    throw e;
+  }
+  return { kind: 'optimal', exhausted, nodes, ms: now() - t0 };
+}
+
+export function renderProof(lines: Line[]): string {
+  return lines
+    .map((l, i) => {
+      const just =
+        l.source.kind === 'rule'
+          ? `${l.source.rule} ${[...l.source.lines.map((k) => k + 1), ...l.source.subproofs.map(([a, b]) => `${a + 1}–${b + 1}`)].join(', ')}`
+          : l.source.kind === 'test'
+            ? `Test: ${l.source.prop}`
+            : l.source.kind === 'recall'
+              ? `Recall: ${l.source.prop}`
+              : l.source.kind === 'assume'
+                ? 'AS'
+                : l.source.kind === 'book'
+                  ? 'old book'
+                  : 'given';
+      return `${String(i + 1).padStart(2)}  ${'│ '.repeat(l.depth)}${show(l.formula)}   ;  ${just}`;
+    })
+    .join('\n');
+}
