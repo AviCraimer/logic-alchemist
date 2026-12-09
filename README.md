@@ -1,3 +1,58 @@
-# logic-alchemist
+# Logic Alchemist
 
-Work in progress.
+A browser game that teaches natural deduction (propositional logic, Fitch style) to
+12–17 year olds. You are an apprentice alchemist: statements are facts about real
+materials ("Citrine is yellow"), connectives are glassware (∧ round flask, ∨ dumbbell,
+→ alembic, ↔ twin alembic, ¬ smoked bell jar), and inference rules are recipe cards.
+Underneath, it is the TFL proof system of *forall x: Calgary*.
+
+This is **Stage 1**: Worlds 1–3 (Test, Recall, books, ∧I, ∧E, →E, →I with Hermetic
+Seals, and Pelican R). See [docs/implementation-plan.md](docs/implementation-plan.md)
+for the staged plan.
+
+## Play
+
+- Pick a level. The goal is at the top; your proof sheet is below it.
+- **Bench moves** (left rail): *Run test* puts a material under an instrument and gives
+  a true fact; *Recall* adds a fact you already know; *Old book* adds an optional premise.
+- **Recipe cards**: pick a card, click an ingredient shape on it, then click the row you
+  think fits. A wrong row just won't seat. When every ingredient is bound, the rule fires.
+- **Hermetic Seal** (→I): *Open a new seal…* on the card starts an indented block with an
+  assumption; *Close this seal with… Hermetic Seal* turns it into an alembic.
+- Stars: ★ solved, ★★ at or under par (par counts every line), ★★★ at par with no hints.
+
+Keyboard: every card, ingredient and row is a button (Tab / Enter). Escape puts down a
+picked ingredient; Ctrl/Cmd+Z undoes, Shift+Ctrl/Cmd+Z redoes.
+
+## Develop
+
+Requires Node 22+.
+
+```sh
+npm install
+npm run dev        # dev server at http://localhost:5173/logic-alchemist/
+npm test           # unit, property (fast-check) and level-data tests
+npm run build      # type-check (tsc) and production build into dist/
+npm run preview    # serve the production build
+```
+
+Pushing to `main` runs `.github/workflows/deploy.yml`: test, build, and deploy `dist/` to
+GitHub Pages (enable Pages with source "GitHub Actions" in the repository settings).
+
+## Layout
+
+```
+src/core/      pure logic, no DOM/React: formulas, parser, Fitch checker, recipe cards
+               and the binding engine, hidden world model, game state
+src/levels/    level data (curriculum.json, exported from the curriculum's checked
+               level file) and the loader that turns it into core formulas
+src/art/       SVG generators: materials, property tags, glassware (bottom-up layout)
+src/state/     Zustand store: session history (undo/redo), progress (localStorage)
+src/ui/        React components
+test/          Vitest: core, properties, every curriculum level, store-level play
+tools/         export-curriculum.py (regenerates src/levels/curriculum.json)
+```
+
+Every model solution in the curriculum (all 70 levels, not just Stage 1) is checked in
+CI by the TypeScript checker and replayed through the recipe-card binding engine, so
+each level is known to be solvable by clicking cards and rows.
