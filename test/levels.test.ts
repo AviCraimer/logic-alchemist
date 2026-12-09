@@ -170,3 +170,15 @@ function freeCandidates(t: Line) {
   if (f.kind === 'or') out.push(f.left, f.right);
   return out;
 }
+
+import { INTROS } from '../src/levels/intros';
+describe('player-facing intros', () => {
+  it('every Stage 1 level has one, short and with no designer notes', () => {
+    for (const L of LEVELS) {
+      const t = INTROS[L.id];
+      expect(t, L.id).toBeTruthy();
+      expect(t!.length, L.id).toBeLessThan(160);
+      expect(t, L.id).not.toMatch(/\bplayer\b|\bthe level\b|par\b/i);
+    }
+  });
+});

@@ -211,17 +211,17 @@ function GoalRow() {
   return (
     <div className={`row goalrow ${session.won ? 'reached' : ''}`} role="listitem" aria-label={`Goal: ${reading}. ${n} ${n === 1 ? 'line' : 'lines'} so far, par ${L.par}.`}>
       <div className="rowbtn">
-        <span className="num goallbl">Goal</span>
+        <span className="num goalgutter">
+          <span className="goallbl">Goal</span>
+          <span className="goalpar">{session.won ? '✓' : `par ${L.par}`}</span>
+          <span className="goalpar">
+            {n} {n === 1 ? 'line' : 'lines'}
+          </span>
+        </span>
         <span className="formula">
           <FormulaArt f={L.goal} labelled={false} />
         </span>
         <span className="say">{reading}</span>
-        <span className="just">
-          <span className="rule">{session.won ? 'reached ✓' : `par ${L.par}`}</span>
-          <span className="rname">
-            {n} {n === 1 ? 'line' : 'lines'}
-          </span>
-        </span>
       </div>
     </div>
   );

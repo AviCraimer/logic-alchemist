@@ -3,6 +3,7 @@ import { RULE_LABEL } from '../core/proof';
 import { RECIPES, type RecipeId } from '../core/recipes';
 import { MATERIAL_NAME, type MaterialKey, factParts } from '../core/world';
 import { LEVELS, WORLD_TITLE, levelById } from '../levels';
+import { INTROS } from '../levels/intros';
 import { current, recallable, useStore } from '../state/store';
 import { FormulaArt, InstrIcon, Species, Star, ToolIcon } from './Art';
 import { BookDialog, ChoosePicker, ForgeryScreen, HintPanel, RecallDialog, SealPicker, TestDialog, Toast, WinOverlay } from './Panels';
@@ -169,7 +170,7 @@ export function Play() {
         </nav>
 
         <main className="main">
-          {L.newText && st.lines.length <= st.locked && <p className="intro">{L.newText}</p>}
+          {INTROS[L.id] && st.lines.length <= st.locked && <p className="intro">{INTROS[L.id]}</p>}
           <ProofSheet rowMaxW={sheetW} />
         </main>
 
