@@ -281,6 +281,7 @@ export const COLOURS: Record<string, [string, string | null]> = {
   green: ['#22B573', 'cross'],
   violet: ['#A866E0', 'bars'],
   white: ['#ECE8DA', null],
+  black: ['#1C1A22', 'speck'],
 };
 const ELEMENTS: Record<string, string> = { fire: '#FF6B2C', water: '#3BA4FF', earth: '#8FB34A', air: '#CFE3F5' };
 const LEVEL: Record<string, number> = { base: 1, middling: 2, fine: 3, nail: 1, file: 2, hard: 3 };
@@ -307,6 +308,8 @@ function pattern(kind: string, x: number, y: number, w: number, h: number, s: nu
       for (let j = 0; j < 3; j++) out += circle(x + (w * (i + 0.5)) / 3, y + (h * (j + 0.5)) / 3, s * 0.5, '#FFFFFF', ' opacity=".6"');
   } else if (kind === 'cross') {
     out += `<path d="M${f1(x + w * 0.2)} ${f1(y + h * 0.5)}H${f1(x + w * 0.8)}M${f1(x + w * 0.5)} ${f1(y + h * 0.2)}V${f1(y + h * 0.8)}" stroke="#FFFFFF" stroke-width="${f1(s * 0.6)}" opacity=".6"/>`;
+  } else if (kind === 'speck') {
+    for (const [px, py] of [[0.3, 0.3], [0.7, 0.45], [0.4, 0.75]] as const) out += circle(x + w * px, y + h * py, s * 0.35, '#C9C2D6', ' opacity=".8"');
   } else if (kind === 'bars') {
     for (let j = 0; j < 3; j++) {
       const yy = y + (h * (j + 0.5)) / 3;

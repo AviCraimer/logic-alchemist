@@ -1,6 +1,6 @@
 """Export the curriculum's checked level data to JSON.
 
-Usage: python3 export-curriculum.py <curriculum tools/v2 dir> <out.json>
+Usage: python3 export-curriculum.py <curriculum tools/v2 dir> <levels.json> [<world.json>]
 Runs the curriculum's own checker first; refuses to export a failing level.
 """
 import sys, json
@@ -16,9 +16,14 @@ for L in LV.L:
         cs = [list(c) if isinstance(c, tuple) else c for c in cites]
         proof.append({'d': d, 'f': ft, 'rule': rule, 'cites': cs})
     keep = {k: L[k] for k in ('id','world','title','role','goal','par','tests','supply','new','novelty','star','hint') if k in L}
-    keep.update(given=L.get('given', []), book=L.get('book', []), claims=L.get('claims', []),
+    keep.update(keep=L.get('keep', []), given=L.get('given', []), book=L.get('book', []), claims=L.get('claims', []),
                 unlockBefore=L.get('unlock_before', []), unlockAfter=L.get('unlock_after', []),
                 deciphers=L.get('deciphers', []), materials=L['_mats'], proof=proof)
     out.append(keep)
 json.dump(out, open(sys.argv[2], 'w'), ensure_ascii=False, indent=1)
 print(len(out), 'levels')
+
+if len(sys.argv) > 3:
+    json.dump({'materials': {k: list(v) for k, v in W.M.items()}, 'signs': {k[1:]: list(v) for k, v in W.SYM.items()},
+               'families': W.FAM}, open(sys.argv[3], 'w'), ensure_ascii=False, indent=1)
+    print('world written')

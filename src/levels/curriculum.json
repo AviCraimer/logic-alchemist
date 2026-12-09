@@ -14,6 +14,7 @@
   "novelty": "First discovery fanfare; the fact goes to the codex",
   "star": "—",
   "hint": "Put the citrine under the prism.",
+  "keep": [],
   "given": [],
   "book": [],
   "claims": [],
@@ -49,6 +50,7 @@
   "novelty": "First pattern match: click order decides left and right. A wrong row plays the mismatch animation and costs nothing",
   "star": "No hints",
   "hint": "Open the Conjunction card. △ and □ can be any two facts.",
+  "keep": [],
   "given": [],
   "book": [],
   "claims": [],
@@ -98,6 +100,7 @@
   "novelty": "The ingredient △ ∧ □ matches one whole compound row; then pick which shape to keep. Lustre has no test yet, so the flask is the only source",
   "star": "Leave the prism unused",
   "hint": "The fact you need is already inside line 1.",
+  "keep": [],
   "given": [
    "pyr.lustrous & pyr.yellow"
   ],
@@ -141,6 +144,7 @@
   "novelty": "Shapes re-bind on every use: the same card fits different rows. Two equal routes: separate twice, or test the colour again",
   "star": "Find both par routes",
   "hint": "Take it apart, then seal it the other way round.",
+  "keep": [],
   "given": [
    "eme.green & eme.lustrous"
   ],
@@ -197,6 +201,7 @@
   "novelty": "No tests at all, yet the goal is reachable from what you already know",
   "star": "—",
   "hint": "Click a stone to see what you already found out about it.",
+  "keep": [],
   "given": [],
   "book": [],
   "claims": [],
@@ -246,6 +251,7 @@
   "novelty": "Two rows fit the △ ∧ □ ingredient. Both are legal; one costs a line less (red herring, shortest path)",
   "star": "Par (5 lines)",
   "hint": "One premise has both ingredients right at the surface.",
+  "keep": [],
   "given": [
    "(rub.red & rub.lustrous) & rub.fire",
    "rub.fire & rub.lustrous"
@@ -311,6 +317,7 @@
   "novelty": "A shape can stand for a whole flask: △ = (Pyrite is lustrous ∧ Pyrite is fire-aligned). One ingredient comes only from memory",
   "star": "No hints",
   "hint": "Empty every flask first, then build the new ones.",
+  "keep": [],
   "given": [
    "pyr.yellow & (pyr.lustrous & pyr.fire)"
   ],
@@ -415,6 +422,7 @@
   "novelty": "A test feeds a recipe: fineness has no test yet",
   "star": "—",
   "hint": "The alembic needs its left flask filled. Which test fills it?",
+  "keep": [],
   "given": [
    "cit.fire > cit.fine"
   ],
@@ -465,6 +473,7 @@
   "novelty": "The recipe's input is locked in a flask",
   "star": "No hints",
   "hint": "The recipe wants \"water-aligned\". Where is it hiding?",
+  "keep": [],
   "given": [
    "sap.blue & sap.water",
    "sap.water > sap.hard"
@@ -525,6 +534,7 @@
   "novelty": "△ on the Projection card binds to a whole flask: test twice, seal, then project",
   "star": "—",
   "hint": "Build the alembic's left flask exactly.",
+  "keep": [],
   "given": [
    "(ame.violet & ame.fire) > ame.middling"
   ],
@@ -590,6 +600,7 @@
   "novelty": "Feeding \"Pyrite is yellow\" to recipe 1's right side would \"prove\" pyrite fine-grade, which is false: fool's gold. After that mismatch the Archivist explains affirming the consequent, without showing which row does fit",
   "star": "No mismatches",
   "hint": "Recipes only run forwards. Which recipe makes the goal?",
+  "keep": [],
   "given": [
    "pyr.fine > pyr.yellow",
    "pyr.yellow > pyr.file",
@@ -664,6 +675,7 @@
   "novelty": "A recipe whose output is another recipe; both inputs come from memory, so tests are wasted",
   "star": "Use no tests",
   "hint": "Project once, then use what comes out.",
+  "keep": [],
   "given": [
    "sap.water > (sap.blue > sap.fine)"
   ],
@@ -727,6 +739,7 @@
   "novelty": "Every rule so far; one result is needed twice",
   "star": "No hints",
   "hint": "You need \"yields to the nail\" before the last recipe can run.",
+  "keep": [],
   "given": [
    "sel.white & sel.water",
    "sel.white > (sel.water > sel.nail)",
@@ -841,6 +854,7 @@
   "novelty": "The premise is not on the sheet until you choose to add it from the open book",
   "star": "Use no tests",
   "hint": "Open Liber de Igne Secreto and add its recipe.",
+  "keep": [],
   "given": [],
   "book": [
    "rub.fire > rub.fine"
@@ -889,6 +903,7 @@
   "novelty": "First flask, already open; first theorem (no premises, no tests)",
   "star": "—",
   "hint": "Inside the sealed flask, pretend the stone is yellow and lustrous.",
+  "keep": [],
   "given": [],
   "book": [],
   "claims": [],
@@ -939,6 +954,7 @@
   "novelty": "Lines outside the flask can be used inside it",
   "star": "—",
   "hint": "To make \"if A then B\", seal A in a flask.",
+  "keep": [],
   "given": [],
   "book": [
    "gol.fire > gol.fine"
@@ -1010,6 +1026,7 @@
   "novelty": "Spaced review of →E with Recall; the open book offers a useless premise",
   "star": "Use no tests",
   "hint": "Both ingredients are already in your codex.",
+  "keep": [],
   "given": [
    "ame.fire > eme.fine"
   ],
@@ -1076,6 +1093,7 @@
   "novelty": "A ☉ appears, but only inside a flask, so it stays a mystery",
   "star": "No hints",
   "hint": "Seal \"yields to the file\" in a flask and follow the recipes.",
+  "keep": [],
   "given": [],
   "book": [
    "cit.file > cit.lustrous",
@@ -1153,6 +1171,7 @@
   "novelty": "☉Ⅰ = Citrine is ruled by the Sun. Notebook 1/16; Touchstone unlocked",
   "star": "Use no tests",
   "hint": "Get ☉ on a line by itself, outside every flask.",
+  "keep": [],
   "given": [],
   "book": [
    "cit.fire > @sun1"
@@ -1207,6 +1226,7 @@
   "novelty": "First click the illegal line in the Forger's \"decipherment\" (Appendix A), then decipher ☉Ⅱ honestly: Pyrite is ruled by the Sun",
   "star": "Explain the forgery in one sentence",
   "hint": "A fact made inside a sealed flask stays inside it.",
+  "keep": [],
   "given": [],
   "book": [
    "pyr.lustrous > @sun2"
@@ -1257,6 +1277,7 @@
   "novelty": "The hypothesis is never used. Is that cheating? Discussion card on the material conditional",
   "star": "Justify it with a truth table",
   "hint": "Seal \"Pyrite is lustrous\". Do you even need it?",
+  "keep": [],
   "given": [],
   "book": [],
   "claims": [],
@@ -1314,6 +1335,7 @@
   "novelty": "First Silver; two alembics, two seals, one inside the other",
   "star": "—",
   "hint": "The outer flask holds the inner one.",
+  "keep": [],
   "given": [],
   "book": [],
   "claims": [],
@@ -1382,6 +1404,7 @@
   "novelty": "\"Currying\" a recipe",
   "star": "No hints",
   "hint": "Seal yellow, then lustrous inside it.",
+  "keep": [],
   "given": [],
   "book": [
    "(gol.yellow & gol.lustrous) > gol.fine"
@@ -1467,6 +1490,7 @@
   "novelty": "The first sealed hypothesis is itself a recipe",
   "star": "No hints",
   "hint": "Your first sealed flask holds an alembic.",
+  "keep": [],
   "given": [],
   "book": [
    "rub.fire > (rub.red > rub.hard)"
@@ -1565,6 +1589,7 @@
   "novelty": "The touchstone confirms what 2.4 deduced: fool's gold is base-grade (codex: DEDUCED becomes TESTED). One true side is enough",
   "star": "Find the no-test route (Recall)",
   "hint": "A dumbbell needs only one side to hold.",
+  "keep": [],
   "given": [],
   "book": [],
   "claims": [],
@@ -1606,6 +1631,7 @@
   "novelty": "The other side (\"Emerald is blue\") is false, and that is fine",
   "star": "—",
   "hint": "Test what you can; the other side is never checked.",
+  "keep": [],
   "given": [],
   "book": [],
   "claims": [],
@@ -1642,13 +1668,14 @@
   "tests": [],
   "supply": 0,
   "new": "Twin Retorts (∨E), scaffolded",
-  "novelty": "Decipher ☉Ⅲ (Salamander stone is ruled by the Sun) without knowing what 🜂 means",
+  "novelty": "Decipher ☉Ⅲ (Salamander stone is ruled by the Sun) without knowing what 🜍Ⅰ means",
   "star": "—",
   "hint": "You don't know which side holds, so plan for both.",
+  "keep": [],
   "given": [],
   "book": [
-   "@fire1 + sal.glows",
-   "@fire1 > @sun3",
+   "@sulphur0 + sal.glows",
+   "@sulphur0 > @sun3",
    "sal.glows > @sun3"
   ],
   "claims": [],
@@ -1663,13 +1690,13 @@
   "proof": [
    {
     "d": 0,
-    "f": "@fire1 + sal.glows",
+    "f": "@sulphur0 + sal.glows",
     "rule": "BOOK",
     "cites": []
    },
    {
     "d": 0,
-    "f": "@fire1 > @sun3",
+    "f": "@sulphur0 > @sun3",
     "rule": "BOOK",
     "cites": []
    },
@@ -1681,7 +1708,7 @@
    },
    {
     "d": 1,
-    "f": "@fire1",
+    "f": "@sulphur0",
     "rule": "AS",
     "cites": []
    },
@@ -1743,6 +1770,7 @@
   "novelty": "The prism is not on this bench; both sides agree on one fact",
   "star": "Use no tests",
   "hint": "What do both sides have in common?",
+  "keep": [],
   "given": [],
   "book": [
    "(gol.yellow & gol.fire) + (gol.yellow & gol.nail)"
@@ -1817,9 +1845,10 @@
   "tests": [],
   "supply": 0,
   "new": "—",
-  "novelty": "The retorts end in different things until you dissolve both; ✶Ⅱ seen but not deciphered",
+  "novelty": "The retorts end in different things until you dissolve both; ✶Ⅱ seen but not deciphered. Unlocks the Bundle",
   "star": "No hints",
   "hint": "Each retort must end in the whole dumbbell.",
+  "keep": [],
   "given": [],
   "book": [
    "eme.earth + eme.water",
@@ -1923,23 +1952,24 @@
   "world": 4,
   "title": "The Bundle",
   "role": "I",
-  "goal": "@water1",
+  "goal": "@mercury0",
   "par": 3,
   "tests": [],
   "supply": 0,
-  "new": "Bundle: tick several known facts about one stone, add them as one ∧ line",
-  "novelty": "Decipher 🜄 = Rock crystal is water-aligned (a stone not on the bench)",
+  "new": "Bundle: tick several known facts about one stone and add them as one ∧ line. From here on a flask can hold several facts, and Separation takes any one of them",
+  "novelty": "The first three-fact flask. Decipher ☿Ⅰ = Rock crystal's principle is mercury (a stone not on the bench)",
   "star": "Par 3 (needs the Bundle)",
-  "hint": "Open Citrine's known facts and tick two.",
+  "hint": "Open Citrine's known facts and tick three.",
+  "keep": [],
   "given": [],
   "book": [
-   "(cit.yellow & cit.sun) > @water1"
+   "(cit.yellow & cit.sun & cit.fire) > @mercury0"
   ],
   "claims": [],
   "unlockBefore": [],
   "unlockAfter": [],
   "deciphers": [
-   "@water1"
+   "@mercury0"
   ],
   "materials": [
    "cit",
@@ -1948,19 +1978,19 @@
   "proof": [
    {
     "d": 0,
-    "f": "(cit.yellow & cit.sun) > @water1",
+    "f": "(cit.yellow & cit.sun & cit.fire) > @mercury0",
     "rule": "BOOK",
     "cites": []
    },
    {
     "d": 0,
-    "f": "cit.yellow & cit.sun",
+    "f": "cit.yellow & cit.sun & cit.fire",
     "rule": "BUNDLE",
     "cites": []
    },
    {
     "d": 0,
-    "f": "@water1",
+    "f": "@mercury0",
     "rule": ">E",
     "cites": [
      1,
@@ -1982,6 +2012,7 @@
   "novelty": "Take out the shared fact before splitting",
   "star": "Par",
   "hint": "Separate \"lustrous\" first: both retorts need it.",
+  "keep": [],
   "given": [],
   "book": [
    "gol.lustrous & (gol.fire + gol.water)"
@@ -2085,17 +2116,18 @@
   "world": 4,
   "title": "The Nested Dumbbell",
   "role": "B",
-  "goal": "@fire1 + (@sulphur1 + sal.glows)",
+  "goal": "@sulphur0 + (@sulphur1 + sal.glows)",
   "par": 12,
   "tests": [],
   "supply": 0,
   "new": "—",
-  "novelty": "Twin retorts inside a retort; 🜍 seen (cannot be deciphered until World 8)",
+  "novelty": "Twin retorts inside a retort; 🜍Ⅱ seen (it cannot be deciphered until World 8)",
   "star": "Par",
   "hint": "One retort needs twin retorts of its own.",
+  "keep": [],
   "given": [],
   "book": [
-   "(@fire1 + @sulphur1) + sal.glows"
+   "(@sulphur0 + @sulphur1) + sal.glows"
   ],
   "claims": [],
   "unlockBefore": [],
@@ -2108,25 +2140,25 @@
   "proof": [
    {
     "d": 0,
-    "f": "(@fire1 + @sulphur1) + sal.glows",
+    "f": "(@sulphur0 + @sulphur1) + sal.glows",
     "rule": "BOOK",
     "cites": []
    },
    {
     "d": 1,
-    "f": "@fire1 + @sulphur1",
+    "f": "@sulphur0 + @sulphur1",
     "rule": "AS",
     "cites": []
    },
    {
     "d": 2,
-    "f": "@fire1",
+    "f": "@sulphur0",
     "rule": "AS",
     "cites": []
    },
    {
     "d": 2,
-    "f": "@fire1 + (@sulphur1 + sal.glows)",
+    "f": "@sulphur0 + (@sulphur1 + sal.glows)",
     "rule": "+I",
     "cites": [
      3
@@ -2148,7 +2180,7 @@
    },
    {
     "d": 2,
-    "f": "@fire1 + (@sulphur1 + sal.glows)",
+    "f": "@sulphur0 + (@sulphur1 + sal.glows)",
     "rule": "+I",
     "cites": [
      6
@@ -2156,7 +2188,7 @@
    },
    {
     "d": 1,
-    "f": "@fire1 + (@sulphur1 + sal.glows)",
+    "f": "@sulphur0 + (@sulphur1 + sal.glows)",
     "rule": "+E",
     "cites": [
      2,
@@ -2186,7 +2218,7 @@
    },
    {
     "d": 1,
-    "f": "@fire1 + (@sulphur1 + sal.glows)",
+    "f": "@sulphur0 + (@sulphur1 + sal.glows)",
     "rule": "+I",
     "cites": [
      10
@@ -2194,7 +2226,7 @@
    },
    {
     "d": 0,
-    "f": "@fire1 + (@sulphur1 + sal.glows)",
+    "f": "@sulphur0 + (@sulphur1 + sal.glows)",
     "rule": "+E",
     "cites": [
      1,
@@ -2225,6 +2257,7 @@
   "novelty": "A negative result gets the same fanfare as a positive one",
   "star": "—",
   "hint": "Hold up the blue glass.",
+  "keep": [],
   "given": [],
   "book": [],
   "claims": [],
@@ -2260,6 +2293,7 @@
   "novelty": "The masked Forger speaks. A claim is drawn dashed and never enters the codex",
   "star": "Use no tests",
   "hint": "A fact and its bell jar cannot share a bench.",
+  "keep": [],
   "given": [],
   "book": [],
   "claims": [
@@ -2308,6 +2342,7 @@
   "novelty": "A true recipe with a false input. Discussion card: why may anything follow from ⊥?",
   "star": "—",
   "hint": "Seal the impossible, let it rot, then multiply.",
+  "keep": [],
   "given": [],
   "book": [],
   "claims": [],
@@ -2373,6 +2408,7 @@
   "novelty": "Decipher ✶Ⅰ = Sapphire is ruled by the fixed stars; one retort rots and multiplies (disjunctive syllogism)",
   "star": "Never cite the Forger",
   "hint": "Show \"Citrine is cold\" is impossible, then settle the dumbbell.",
+  "keep": [],
   "given": [
    "@star1 + cit.cold",
    "cit.fire > ~cit.cold",
@@ -2493,6 +2529,7 @@
   "novelty": "The Forger's claim goes into a Hermetic Seal; ⊥ unmasks it",
   "star": "—",
   "hint": "Seal the Forger's claim and show it leaves only the dead head.",
+  "keep": [],
   "given": [
    "~(sap.stars & sap.moon)"
   ],
@@ -2577,6 +2614,7 @@
   "novelty": "A value test refutes a ruling light that no instrument can measure",
   "star": "—",
   "hint": "Which tinted glass can break this recipe?",
+  "keep": [],
   "given": [],
   "book": [
    "pyr.moon > pyr.white"
@@ -2651,6 +2689,7 @@
   "novelty": "Afterwards the Sealed Door appears: ¬¬A ⊢ A is locked \"beyond your art for now\"",
   "star": "—",
   "hint": "To build ¬¬A, seal ¬A.",
+  "keep": [],
   "given": [],
   "book": [],
   "claims": [],
@@ -2708,6 +2747,7 @@
   "novelty": "¬I nested in →I",
   "star": "Grimoire run in 4 lines (MT)",
   "hint": "Outer seal: not blue. Inner seal: water-aligned.",
+  "keep": [],
   "given": [],
   "book": [
    "eme.water > eme.blue"
@@ -2793,6 +2833,7 @@
   "novelty": "Two refutations, then seal both jars in one flask",
   "star": "Par",
   "hint": "Refute each side separately.",
+  "keep": [],
   "given": [
    "~(sel.lustrous + sel.glows)"
   ],
@@ -2903,6 +2944,7 @@
   "novelty": "Twin retorts inside a Caput Mortuum seal; both retorts rot",
   "star": "No hints",
   "hint": "Inside the seal, settle the dumbbell of jars.",
+  "keep": [],
   "given": [
    "~sel.sun + ~sel.stars"
   ],
@@ -3011,12 +3053,15 @@
   "role": "I",
   "goal": "roc.cold & roc.wet",
   "par": 3,
-  "tests": [],
-  "supply": 0,
+  "tests": [
+   "element"
+  ],
+  "supply": 1,
   "new": "Twin alembic (↔E); the four Qualities (deduce only)",
-  "novelty": "\"That which is below is like that which is above\": a recipe that runs both ways",
+  "novelty": "\"That which is below is like that which is above\": test the element, then read its qualities through a recipe that runs both ways",
   "star": "—",
   "hint": "A twin alembic distils in either direction.",
+  "keep": [],
   "given": [],
   "book": [
    "roc.water <> (roc.cold & roc.wet)"
@@ -3038,7 +3083,7 @@
    {
     "d": 0,
     "f": "roc.water",
-    "rule": "RECALL",
+    "rule": "TEST",
     "cites": []
    },
    {
@@ -3067,6 +3112,7 @@
   "novelty": "Decipher ☽Ⅰ = Selenite is ruled by the Moon, running the bond backwards",
   "star": "Use no tests",
   "hint": "Feed the right-hand side in.",
+  "keep": [],
   "given": [],
   "book": [
    "@moon1 <> sel.white"
@@ -3117,6 +3163,7 @@
   "novelty": "Two recipes become one bond",
   "star": "—",
   "hint": "A bond is two sealed flasks, one each way.",
+  "keep": [],
   "given": [
    "bol.earth > bol.cold",
    "bol.cold > bol.earth"
@@ -3204,6 +3251,7 @@
   "novelty": "Decipher ☉Ⅳ = Bologna stone is ruled by the Sun (the lapis solaris)",
   "star": "—",
   "hint": "Sun the stone, then shut the chamber.",
+  "keep": [],
   "given": [],
   "book": [
    "bol.glows <> @sun4"
@@ -3245,28 +3293,32 @@
   "id": "6.5",
   "world": 6,
   "title": "The Salamander Speaks",
-  "role": "P",
-  "goal": "@fire1",
-  "par": 5,
+  "role": "T",
+  "goal": "@sulphur0",
+  "par": 3,
   "tests": [
    "light",
    "colour",
    "element"
   ],
   "supply": 2,
-  "new": "—",
-  "novelty": "Decipher 🜂 = Salamander stone is fire-aligned. The Athanor could have told you, but a test never deciphers a sign",
-  "star": "Afterwards, confirm 🜂 with the Athanor (codex shows TESTED + DEDUCED)",
-  "hint": "Two tests, one flask, one bond.",
+  "new": "Keep testing feeds the Bundle",
+  "novelty": "Test twice with Keep testing (no lines), then Bundle the fresh facts into one flask. Decipher 🜍Ⅰ = Salamander stone's principle is sulphur (what burns)",
+  "star": "Par 3 (two lines fewer than testing onto the sheet)",
+  "hint": "Test without adding lines, then tick both facts.",
+  "keep": [
+   "sal.glows",
+   "sal.red"
+  ],
   "given": [],
   "book": [
-   "(sal.glows & sal.red) <> @fire1"
+   "(sal.glows & sal.red) <> @sulphur0"
   ],
   "claims": [],
   "unlockBefore": [],
   "unlockAfter": [],
   "deciphers": [
-   "@fire1"
+   "@sulphur0"
   ],
   "materials": [
    "sal"
@@ -3274,38 +3326,23 @@
   "proof": [
    {
     "d": 0,
-    "f": "(sal.glows & sal.red) <> @fire1",
+    "f": "(sal.glows & sal.red) <> @sulphur0",
     "rule": "BOOK",
     "cites": []
    },
    {
     "d": 0,
-    "f": "sal.glows",
-    "rule": "TEST",
-    "cites": []
-   },
-   {
-    "d": 0,
-    "f": "sal.red",
-    "rule": "TEST",
-    "cites": []
-   },
-   {
-    "d": 0,
     "f": "sal.glows & sal.red",
-    "rule": "&I",
-    "cites": [
-     2,
-     3
-    ]
+    "rule": "BUNDLE",
+    "cites": []
    },
    {
     "d": 0,
-    "f": "@fire1",
+    "f": "@sulphur0",
     "rule": "<>E",
     "cites": [
      1,
-     4
+     2
     ]
    }
   ]
@@ -3323,6 +3360,7 @@
   "novelty": "A deciphered sign deciphers another: ☽Ⅱ = Rock crystal is ruled by the Moon",
   "star": "—",
   "hint": "Your Notebook already knows one side.",
+  "keep": [],
   "given": [],
   "book": [
    "sel.moon <> @moon2"
@@ -3374,6 +3412,7 @@
   "novelty": "A Caput Mortuum seal inside each half of a bond",
   "star": "Par",
   "hint": "Each half is a refutation.",
+  "keep": [],
   "given": [],
   "book": [
    "gol.water <> gol.cold"
@@ -3504,6 +3543,7 @@
   "novelty": "The Forger sells a stone that \"gleams exactly when it does not\". Proved impossible without classical rules",
   "star": "No hints",
   "hint": "Seal the bond. Show the jar first, then use it.",
+  "keep": [],
   "given": [],
   "book": [],
   "claims": [],
@@ -3599,6 +3639,7 @@
   "novelty": "Converse of Exportation (3.10); ✶Ⅲ seen",
   "star": "No hints",
   "hint": "Separate the sealed flask, then project twice.",
+  "keep": [],
   "given": [],
   "book": [
    "rub.fire > (rub.red > @star3)"
@@ -3683,6 +3724,7 @@
   "novelty": "Decipher ✶Ⅲ = Ruby is ruled by the fixed stars, using last level's result as a book page",
   "star": "Par 3",
   "hint": "Ruby's codex page has both ingredients.",
+  "keep": [],
   "given": [],
   "book": [
    "(rub.fire & rub.red) > @star3"
@@ -3733,6 +3775,7 @@
   "novelty": "Doors: ✶Ⅱ → green, ¬green → ¬✶Ⅱ, ¬✶Ⅱ → ¬green. A wrong door shows a counter-example (imagined stones)",
   "star": "Grimoire run in 4 lines (MT)",
   "hint": "Only one door follows from the page.",
+  "keep": [],
   "given": [],
   "book": [
    "eme.green > @star2"
@@ -3820,6 +3863,7 @@
   "novelty": "Decipher ✶Ⅱ = Emerald is ruled by the fixed stars; a value test kills one side of the dumbbell",
   "star": "Grimoire run in 3 lines (DS)",
   "hint": "Which glass shows that one side is false?",
+  "keep": [],
   "given": [],
   "book": [
    "eme.blue + @star2"
@@ -3914,6 +3958,7 @@
   "novelty": "Hardest intuitionistic split: only one retort needs a second split",
   "star": "Par",
   "hint": "Split on the first dumbbell. In the white retort, split again.",
+  "keep": [],
   "given": [],
   "book": [
    "(@moon3 + sil.white) & (@moon3 + sil.lustrous)"
@@ -4054,6 +4099,7 @@
   "novelty": "First level built around the Grimoire",
   "star": "Grimoire run in 5 lines (MT twice)",
   "hint": "Descend twice, or refute directly.",
+  "keep": [],
   "given": [],
   "book": [
    "eme.water > eme.wet",
@@ -4146,6 +4192,7 @@
   "novelty": "Two value tests replace the premise entirely",
   "star": "Par",
   "hint": "Two glasses, then show both retorts rot.",
+  "keep": [],
   "given": [],
   "book": [],
   "claims": [],
@@ -4246,6 +4293,7 @@
   "novelty": "A second Sealed Door appears: the converse (P → Q ⊢ ¬P ∨ Q)",
   "star": "Explain why the converse is stuck",
   "hint": "In the jar retort, the sealed fact is already there: let it rot.",
+  "keep": [],
   "given": [],
   "book": [
    "~pyr.fine + @sulphur1"
@@ -4349,6 +4397,7 @@
   "novelty": "First two-stone fact; a transitivity chain (still propositional)",
   "star": "—",
   "hint": "Put both scratches in one flask, then project.",
+  "keep": [],
   "given": [
    "rel.sap.scr.cit",
    "rel.cit.scr.sel",
@@ -4412,9 +4461,10 @@
   "tests": [],
   "supply": 0,
   "new": "Classical teaser",
-  "novelty": "Even of an unread sign ☿: \"either ☿ or not ☿\" cannot be refuted, but cannot yet be proved",
+  "novelty": "Even of an unread sign ☿Ⅱ: \"either ☿Ⅱ or not ☿Ⅱ\" cannot be refuted, but cannot yet be proved",
   "star": "Par",
-  "hint": "Seal the refusal. Refute ☿ first.",
+  "hint": "Seal the refusal. Refute ☿Ⅱ first.",
+  "keep": [],
   "given": [],
   "book": [],
   "claims": [],
@@ -4508,6 +4558,7 @@
   "novelty": "21 lines, seals 3 deep: a showpiece (wide layout)",
   "star": "No hints",
   "hint": "Two big seals; each builds alembics.",
+  "keep": [],
   "given": [],
   "book": [],
   "claims": [],
@@ -4717,6 +4768,7 @@
   "novelty": "The Sealed Door opens. Decipher 🜔 = Sapphire's principle is salt",
   "star": "—",
   "hint": "Seal the opposite of the goal.",
+  "keep": [],
   "given": [],
   "book": [
    "~~@salt1"
@@ -4778,6 +4830,7 @@
   "novelty": "The same proof as 7.10 with only the last line changed",
   "star": "Spot the changed line",
   "hint": "You have done this before… almost.",
+  "keep": [],
   "given": [],
   "book": [],
   "claims": [],
@@ -4868,9 +4921,10 @@
   "tests": [],
   "supply": 0,
   "new": "—",
-  "novelty": "Decipher 🜍 = Pyrite's principle is sulphur, first seen in World 4",
+  "novelty": "Decipher 🜍Ⅱ = Pyrite's principle is sulphur, first seen in World 4",
   "star": "Pure: mark the only classical line",
-  "hint": "Seal \"not 🜍\" and let it rot.",
+  "hint": "Seal \"not 🜍Ⅱ\" and let it rot.",
+  "keep": [],
   "given": [],
   "book": [
    "~@sulphur1 > ~pyr.fire"
@@ -4947,6 +5001,7 @@
   "novelty": "The second Sealed Door (7.8) opens",
   "star": "Grimoire run in 7 lines (LEM)",
   "hint": "Revive ✶Ⅳ first, then dissolve.",
+  "keep": [],
   "given": [],
   "book": [
    "@star4 > lod.lustrous"
@@ -5057,6 +5112,7 @@
   "novelty": "Decipher ☽Ⅲ = Silver is ruled by the Moon without ever burnishing it (no instruments in the library)",
   "star": "Grimoire run in 7 lines (LEM)",
   "hint": "Either it is lustrous or it is not. Both give ☽.",
+  "keep": [],
   "given": [],
   "book": [
    "sil.lustrous > @moon3",
@@ -5169,6 +5225,7 @@
   "novelty": "Three revivifications in one proof",
   "star": "Par",
   "hint": "Revive ✶Ⅳ, then revive the other, then collide.",
+  "keep": [],
   "given": [],
   "book": [
    "~(@star4 & lod.moon)"
@@ -5305,6 +5362,7 @@
   "novelty": "Decipher ✶Ⅳ = Lodestone is ruled by the fixed stars (line 8). Half the proof needs no classical step",
   "star": "Pure: the ¬ half uses no IP",
   "hint": "Revive ✶Ⅳ; refute the Moon the ordinary way.",
+  "keep": [],
   "given": [],
   "book": [
    "~(@star4 > lod.moon)"
@@ -5457,9 +5515,10 @@
   "tests": [],
   "supply": 0,
   "new": "Finale",
-  "novelty": "The last sign: ☿ = Quicksilver's principle is mercury. Notebook 16/16",
+  "novelty": "The last sign: ☿Ⅱ = Quicksilver's principle is mercury. Notebook 16/16",
   "star": "No hints",
-  "hint": "Seal \"not ☿\". Build the alembic from the dead head.",
+  "hint": "Seal \"not ☿Ⅱ\". Build the alembic from the dead head.",
+  "keep": [],
   "given": [],
   "book": [
    "(@mercury1 > mer.fire) > @mercury1"
@@ -5564,6 +5623,7 @@
   "novelty": "\"Of any two recipes, one of them works.\" Surprising and classical",
   "star": "Par",
   "hint": "Seal the refusal. Inside, seal the second recipe's input.",
+  "keep": [],
   "given": [],
   "book": [],
   "claims": [],

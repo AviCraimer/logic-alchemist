@@ -22,7 +22,7 @@ export type Family =
   | 'principle';
 
 export const FAMILY_VALUES: Record<Family, readonly string[]> = {
-  colour: ['yellow', 'red', 'blue', 'green', 'violet', 'white'],
+  colour: ['yellow', 'red', 'blue', 'green', 'violet', 'white', 'black'],
   lustre: ['lustrous'],
   element: ['fire', 'water', 'earth', 'air'],
   fineness: ['base', 'middling', 'fine'],
@@ -130,7 +130,7 @@ export const WORLD: Record<MaterialKey, Props> = {
   roc: row('white', 1, 'water', 'fine', 'hard', 0, 'moon', 'mercury'),
   gol: row('yellow', 1, 'fire', 'fine', 'nail', 0, 'sun', 'sulphur'),
   sil: row('white', 1, 'water', 'fine', 'file', 0, 'moon', 'mercury'),
-  lod: row(null, 1, 'earth', 'base', 'file', 0, 'stars', 'salt'),
+  lod: row('black', 1, 'earth', 'base', 'file', 0, 'stars', 'salt'),
   mer: row('white', 1, 'water', 'fine', 'nail', 0, 'moon', 'mercury'),
 };
 
@@ -156,10 +156,10 @@ export const SIGNS: Record<string, { glyph: string; alch: string; numeral: strin
   star2: { glyph: '✶Ⅱ', alch: 'stars', numeral: 'Ⅱ', means: 'eme.stars' },
   star3: { glyph: '✶Ⅲ', alch: 'stars', numeral: 'Ⅲ', means: 'rub.stars' },
   star4: { glyph: '✶Ⅳ', alch: 'stars', numeral: 'Ⅳ', means: 'lod.stars' },
-  water1: { glyph: '🜄', alch: 'water', numeral: '', means: 'roc.water' },
-  fire1: { glyph: '🜂', alch: 'fire', numeral: '', means: 'sal.fire' },
-  sulphur1: { glyph: '🜍', alch: 'sulfur', numeral: '', means: 'pyr.sulphur' },
-  mercury1: { glyph: '☿', alch: 'mercury', numeral: '', means: 'mer.mercury' },
+  mercury0: { glyph: '☿Ⅰ', alch: 'mercury', numeral: 'Ⅰ', means: 'roc.mercury' },
+  sulphur0: { glyph: '🜍Ⅰ', alch: 'sulfur', numeral: 'Ⅰ', means: 'sal.sulphur' },
+  sulphur1: { glyph: '🜍Ⅱ', alch: 'sulfur', numeral: 'Ⅱ', means: 'pyr.sulphur' },
+  mercury1: { glyph: '☿Ⅱ', alch: 'mercury', numeral: 'Ⅱ', means: 'mer.mercury' },
   salt1: { glyph: '🜔', alch: 'salt', numeral: '', means: 'sap.salt' },
 };
 

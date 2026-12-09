@@ -78,7 +78,8 @@ class Universe {
 }
 
 // ---------------------------------------------------------------- level setup
-type Premise = { id: number; source: Source; test: boolean };
+/** a premise-like move and the test supply it spends (a Test line: 1; a Bundle: one per part learned by Keep testing) */
+type Premise = { id: number; source: Source; cost: number };
 
 interface Setup {
   U: Universe;
@@ -115,13 +116,13 @@ export function setupLevel(L: LevelDef, unlocks: Unlocks): Setup {
     const p = factParts(a);
     if (!p || !L.tests.includes(p.family as Family) || !unlocks.tests.has(p.family)) continue;
     const t = truth(a);
-    if (t) premiseMoves.push({ id: U.id(a)!, source: { kind: 'test', prop: p.family }, test: true });
-    else if (unlocks.value && inC({ kind: 'not', arg: a })) premiseMoves.push({ id: U.id({ kind: 'not', arg: a })!, source: { kind: 'test', prop: p.family }, test: true });
+    if (t) premiseMoves.push({ id: U.id(a)!, source: { kind: 'test', prop: p.family }, cost: 1 });
+    else if (unlocks.value && inC({ kind: 'not', arg: a })) premiseMoves.push({ id: U.id({ kind: 'not', arg: a })!, source: { kind: 'test', prop: p.family }, cost: 1 });
   }
   // recalls: known facts in C
   for (const k of L.knownAtStart) {
     const id = U.id(k);
-    if (id !== undefined) premiseMoves.push({ id, source: { kind: 'recall', prop: k.kind === 'not' ? (k.arg as { pred: string }).pred : (k as { pred: string }).pred }, test: false });
+    if (id !== undefined) premiseMoves.push({ id, source: { kind: 'recall', prop: k.kind === 'not' ? (k.arg as { pred: string }).pred : (k as { pred: string }).pred }, cost: 0 });
   }
   // bundles: ∧-formulas in C, nested left, all parts known facts of one material
   if (unlocks.bundle) {
@@ -135,8 +136,16 @@ export function setupLevel(L: LevelDef, unlocks: Unlocks): Setup {
       }
       parts.unshift(g);
       const mats = new Set(parts.map((p) => factParts(p.kind === 'not' ? p.arg : p)?.material));
-      if (parts.length >= 2 && mats.size === 1 && !mats.has(undefined) && parts.every((p) => L.knownAtStart.some((k) => equals(k, p))))
-        premiseMoves.push({ id: U.id(node.f)!, source: { kind: 'recall', prop: 'bundle' }, test: false });
+      // each part is known already, or learned now by Keep testing (one from the supply, no line)
+      const known = (p: Formula) => L.knownAtStart.some((k) => equals(k, p));
+      const keepTestable = (p: Formula) => {
+        const at = p.kind === 'not' ? p.arg : p;
+        const fp = factParts(at);
+        if (!fp || !L.tests.includes(fp.family as Family) || !unlocks.tests.has(fp.family)) return false;
+        return p.kind === 'not' ? unlocks.value && !truth(at) : truth(at);
+      };
+      if (parts.length >= 2 && mats.size === 1 && !mats.has(undefined) && parts.every((p) => known(p) || keepTestable(p)))
+        premiseMoves.push({ id: U.id(node.f)!, source: { kind: 'recall', prop: 'bundle' }, cost: parts.filter((p) => !known(p)).length });
     }
   }
   const bookMoves = L.book.map((b) => U.id(b)!);
@@ -195,6 +204,8 @@ export type SearchOutcome =
   | { kind: 'inconclusive'; exhausted: number; nodes: number; ms: number };
 
 class Timeout extends Error {}
+/** formula id, source, is a Pelican line, test supply spent */
+type Move = [number, Source, boolean, number];
 const MEMO_CAP = 4_000_000;
 
 export interface SearchOptions {
@@ -248,11 +259,11 @@ export function searchShortest(L: LevelDef, unlocks: Unlocks, budgetMs: number, 
     R0.has('impI') && R0.has('impE') ? 4 : Infinity,
     R0.has('orE') && hasOr ? 5 : Infinity,
   );
-  const lbGoal = (moves: [number, Source, boolean][]): number => {
+  const lbGoal = (moves: Move[]): number => {
     // E: everything an elimination (or a premise move) could ever extract
     const E = new Set<number>();
     for (const f of frames) for (const id of f.have.keys()) for (const x of subs[id]!) E.add(x);
-    for (const m of S.premiseMoves) if (!m.test || supplyUsed < S.supply) for (const x of subs[m.id]!) E.add(x);
+    for (const m of S.premiseMoves) if (supplyUsed + m.cost <= S.supply) for (const x of subs[m.id]!) E.add(x);
     for (const b of S.bookMoves) for (const x of subs[b]!) E.add(x);
     // anything a single line move makes right now (rules on closed seals, X from an existing ⊥, …)
     for (const [id] of moves) E.add(id);
@@ -353,14 +364,14 @@ export function searchShortest(L: LevelDef, unlocks: Unlocks, budgetMs: number, 
     }
     if (n.kind === 'and') andWith[n.a]!.push([n.b, id]);
   });
-  const lineMoves = (): [number, Source, boolean][] => {
-    const out: [number, Source, boolean][] = [];
+  const lineMoves = (): Move[] => {
+    const out: Move[] = [];
     const acc: [number, number][] = [];
     for (const f of frames) for (const [id, idx] of f.have) acc.push([id, idx]);
     const pairs: Pair[] = frames.flatMap((f) => f.pairs);
     const R = S.rules;
-    const push = (id: number, src: Source) => {
-      if (id >= 0 && accessible(id) === undefined && !out.some((m) => m[0] === id)) out.push([id, src, false]);
+    const push = (id: number, src: Source, cost = 0) => {
+      if (id >= 0 && accessible(id) === undefined && !out.some((m) => m[0] === id)) out.push([id, src, false, cost]);
     };
     for (const [x, xi] of acc) {
       const n = N[x]!;
@@ -407,12 +418,12 @@ export function searchShortest(L: LevelDef, unlocks: Unlocks, budgetMs: number, 
     const inPrefix = !P || (depth() === 0 && lines.length === fixedCount + prefixIds.length);
     const lastPrefix = P && prefixIds.length ? prefixIds[prefixIds.length - 1]! : -1;
     if (inPrefix && depth() === 0) {
-      for (const m of S.premiseMoves) if ((!m.test || supplyUsed < S.supply) && m.id > lastPrefix) push(m.id, m.source);
+      for (const m of S.premiseMoves) if (supplyUsed + m.cost <= S.supply && m.id > lastPrefix) push(m.id, m.source, m.cost);
       for (const b of S.bookMoves) if (b > lastPrefix) push(b, { kind: 'book', book: 'old book' });
     }
     // Pelican: move an accessible formula to the last line of the current seal
     if (depth() > 0 && R.has('R')) {
-      for (const [x, xi] of acc) if ((x !== top().last || top().n === 1) && !out.some((m) => m[0] === x && m[2])) out.push([x, rule('R', [xi]), true]);
+      for (const [x, xi] of acc) if ((x !== top().last || top().n === 1) && !out.some((m) => m[0] === x && m[2])) out.push([x, rule('R', [xi]), true, 0]);
     }
     return out;
   };
@@ -434,10 +445,10 @@ export function searchShortest(L: LevelDef, unlocks: Unlocks, budgetMs: number, 
     // 1. line moves
     // after a Pelican line inside a seal, the seal must close next (canonical form)
     const mustClose = P && d > 0 && isPremiseLike(lines[top().lastIdx]!.source, top().lastIdx === top().idxs[0]);
-    for (const [id, src, isR] of mustClose ? [] : moves) {
+    for (const [id, src, isR, cost] of mustClose ? [] : moves) {
       if (budget === 1 && !(d === 0 && id === S.goal)) continue;
       const premise = isPremiseLike(src, false);
-      if (src.kind === 'test') supplyUsed++;
+      supplyUsed += cost;
       const undo = addLine(id, src, isR);
       const prefix = d === 0 && premise;
       if (prefix) prefixIds.push(id);
@@ -445,7 +456,7 @@ export function searchShortest(L: LevelDef, unlocks: Unlocks, budgetMs: number, 
       if (ok) return true;
       if (prefix) prefixIds.pop();
       undo();
-      if (src.kind === 'test') supplyUsed--;
+      supplyUsed -= cost;
     }
     // 2. open a seal: room for the assumption, one line inside and the way back out
     if (!mustClose && budget >= 2 + (d + 1)) {

@@ -134,6 +134,8 @@ The search is exhaustive over a **restricted space**. "OPTIMAL" means that no sh
    - canonical form: Test, Recall, Bundle and book lines (always on the outermost sheet) go first, in a fixed order, because moving them earlier never changes the line count or breaks a citation; and a Pelican line always ends a seal.
 
    The CI tests cross-check these: for every level with par ≤ 8, the search with all pruning off gives the same answer, and searching up to par finds a proof of at most par lines.
+8. **∧ is binary here.** From the Bundle unlock (4.5) on, the curriculum's v2 checker flattens ∧ into an n-ary flask, and Separation takes any conjunct in one line. The game's core still uses binary ∧ (n-ary ∧ is on the backlog). The search therefore needs two Separations to take a conjunct from inside a three-fact flask, where v2 needs one. For levels after 4.5, a proof that uses n-ary Separation could be shorter than "OPTIMAL" says. Every model proof is valid under both readings.
+9. **Keep testing** (supply spent, no line) is modelled for Bundle parts, as in 6.5. Keep-testing a fact only to Recall it later is never better than a Test line, so the search does not need that move.
 7. **Claims.** A shorter proof may use a Turba claim. The game allows that, but such lines are dashed, and the report flags it when the goal depends on a claim.
 `;
 

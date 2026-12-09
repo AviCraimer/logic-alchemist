@@ -34,6 +34,8 @@ export interface RawLevel {
   star: string;
   hint: string;
   given: string[];
+  /** facts the model run learns by "Keep testing" (supply spent, no line) */
+  keep: string[];
   book: string[];
   claims: string[];
   unlockBefore: string[];
@@ -197,6 +199,8 @@ export interface LevelDef {
   scaffoldAssume: Formula | null;
   /** facts (atoms or negated atoms) the model campaign knows at the start, for Recall */
   knownAtStart: Formula[];
+  /** facts the model run learns in this level by Keep testing (costs supply, adds no line) */
+  keep: Formula[];
   /** signs already deciphered at the start */
   decipheredAtStart: string[];
   /** signs this level deciphers in the model solution */
@@ -256,10 +260,15 @@ function buildLevels(): LevelDef[] {
       cards,
       scaffoldAssume: SCAFFOLD.has(L.id) && solution[0]?.source.kind === 'assume' ? solution[0].formula : null,
       knownAtStart: [...known.values()],
+      keep: (L.keep ?? []).map(parseC),
       decipheredAtStart: [...deciphered],
       deciphers: L.deciphers.map((s) => s.slice(1)),
     });
-    // what this level teaches the codex (curriculum engine: top-level facts, untainted by claims)
+    // what this level teaches the codex: Keep-testing results, then top-level facts untainted by claims
+    for (const k of L.keep ?? []) {
+      const f = parseC(k);
+      known.set(key(f), f);
+    }
     const tainted = new Set<number>();
     L.proof.forEach((r, i) => {
       if (r.rule === 'CLAIM') tainted.add(i);

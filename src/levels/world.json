@@ -1,0 +1,259 @@
+{
+ "materials": {
+  "cit": [
+   "yellow",
+   1,
+   "fire",
+   "fine",
+   "file",
+   0,
+   "sun",
+   "sulphur"
+  ],
+  "sap": [
+   "blue",
+   1,
+   "water",
+   "fine",
+   "hard",
+   0,
+   "stars",
+   "salt"
+  ],
+  "rub": [
+   "red",
+   1,
+   "fire",
+   "fine",
+   "hard",
+   0,
+   "stars",
+   "sulphur"
+  ],
+  "pyr": [
+   "yellow",
+   1,
+   "fire",
+   "base",
+   "file",
+   0,
+   "sun",
+   "sulphur"
+  ],
+  "eme": [
+   "green",
+   1,
+   "earth",
+   "fine",
+   "hard",
+   0,
+   "stars",
+   "salt"
+  ],
+  "ame": [
+   "violet",
+   1,
+   "fire",
+   "middling",
+   "hard",
+   0,
+   "moon",
+   "salt"
+  ],
+  "sel": [
+   "white",
+   0,
+   "water",
+   "middling",
+   "nail",
+   0,
+   "moon",
+   "salt"
+  ],
+  "sal": [
+   "red",
+   0,
+   "fire",
+   "middling",
+   "file",
+   1,
+   "sun",
+   "sulphur"
+  ],
+  "bol": [
+   "white",
+   0,
+   "earth",
+   "base",
+   "file",
+   1,
+   "sun",
+   "salt"
+  ],
+  "roc": [
+   "white",
+   1,
+   "water",
+   "fine",
+   "hard",
+   0,
+   "moon",
+   "mercury"
+  ],
+  "gol": [
+   "yellow",
+   1,
+   "fire",
+   "fine",
+   "nail",
+   0,
+   "sun",
+   "sulphur"
+  ],
+  "sil": [
+   "white",
+   1,
+   "water",
+   "fine",
+   "file",
+   0,
+   "moon",
+   "mercury"
+  ],
+  "lod": [
+   "black",
+   1,
+   "earth",
+   "base",
+   "file",
+   0,
+   "stars",
+   "salt"
+  ],
+  "mer": [
+   "white",
+   1,
+   "water",
+   "fine",
+   "nail",
+   0,
+   "moon",
+   "mercury"
+  ]
+ },
+ "signs": {
+  "sun1": [
+   "☉Ⅰ",
+   "cit.sun"
+  ],
+  "sun2": [
+   "☉Ⅱ",
+   "pyr.sun"
+  ],
+  "sun3": [
+   "☉Ⅲ",
+   "sal.sun"
+  ],
+  "sun4": [
+   "☉Ⅳ",
+   "bol.sun"
+  ],
+  "moon1": [
+   "☽Ⅰ",
+   "sel.moon"
+  ],
+  "moon2": [
+   "☽Ⅱ",
+   "roc.moon"
+  ],
+  "moon3": [
+   "☽Ⅲ",
+   "sil.moon"
+  ],
+  "star1": [
+   "✶Ⅰ",
+   "sap.stars"
+  ],
+  "star2": [
+   "✶Ⅱ",
+   "eme.stars"
+  ],
+  "star3": [
+   "✶Ⅲ",
+   "rub.stars"
+  ],
+  "star4": [
+   "✶Ⅳ",
+   "lod.stars"
+  ],
+  "mercury0": [
+   "☿Ⅰ",
+   "roc.mercury"
+  ],
+  "sulphur0": [
+   "🜍Ⅰ",
+   "sal.sulphur"
+  ],
+  "sulphur1": [
+   "🜍Ⅱ",
+   "pyr.sulphur"
+  ],
+  "mercury1": [
+   "☿Ⅱ",
+   "mer.mercury"
+  ],
+  "salt1": [
+   "🜔",
+   "sap.salt"
+  ]
+ },
+ "families": {
+  "colour": [
+   "yellow",
+   "red",
+   "blue",
+   "green",
+   "violet",
+   "white",
+   "black"
+  ],
+  "lustre": [
+   "lustrous"
+  ],
+  "element": [
+   "fire",
+   "water",
+   "earth",
+   "air"
+  ],
+  "fineness": [
+   "base",
+   "middling",
+   "fine"
+  ],
+  "hardness": [
+   "nail",
+   "file",
+   "hard"
+  ],
+  "light": [
+   "glows"
+  ],
+  "ruling": [
+   "sun",
+   "moon",
+   "stars"
+  ],
+  "quality": [
+   "hot",
+   "cold",
+   "wet",
+   "dry"
+  ],
+  "principle": [
+   "sulphur",
+   "mercury",
+   "salt"
+  ]
+ }
+}

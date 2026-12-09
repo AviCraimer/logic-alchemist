@@ -126,9 +126,20 @@ export function checkLevel(L: LevelDef, raw: RawLevel, unlocks: Unlocks): LevelV
   for (const b of L.book) if (!truthOf(b)) add('world', `Book page is false in the world: ${show(b)}`);
   if (!truthOf(L.goal) && !(L.goal.kind === 'bot' && raw.claims.length > 0)) add('world', `Goal is false in the world: ${show(L.goal)}`);
 
+  // Keep testing: results recorded in the codex without a line; they cost supply
+  const knowsNow = (f: Formula) => L.knownAtStart.some((k) => equals(k, f)) || L.keep.some((k) => equals(k, f));
+  let tests = 0;
+  for (const k of L.keep) {
+    tests++;
+    const a = k.kind === 'not' ? k.arg : k;
+    const p = factParts(a);
+    if (!p || !unlocks.tests.has(p.family) || !L.tests.includes(p.family as Family)) add('unlocks', `Keep testing ${show(k)} needs an instrument on this bench.`);
+    if (k.kind === 'not' && !unlocks.value) add('unlocks', 'Keep testing a "no" needs value tests.');
+    if (!truthOf(k)) add('world', `Keep-testing result is false in the world: ${show(k)}`);
+  }
+
   // per line
   const tainted = new Set<number>();
-  let tests = 0;
   raw.proof.forEach((r, i) => {
     const ln = proof[i]!;
     const f = ln.formula;
@@ -164,14 +175,14 @@ export function checkLevel(L: LevelDef, raw: RawLevel, unlocks: Unlocks): LevelV
         break;
       }
       case 'RECALL':
-        if (!L.knownAtStart.some((k) => equals(k, f))) add('sources', `Recall of a fact not known yet: ${show(f)}`, n);
+        if (!knowsNow(f)) add('sources', `Recall of a fact not known yet: ${show(f)}`, n);
         break;
       case 'BUNDLE': {
         if (!unlocks.bundle) add('unlocks', 'Bundle is not unlocked yet.', n);
         const parts = bundleParts(f);
         if (parts.length < 2) add('sources', 'A bundle needs at least two facts.', n);
         if (new Set(parts.map(materialOf)).size !== 1) add('sources', 'A bundle must be about one material.', n);
-        for (const p of parts) if (!L.knownAtStart.some((k) => equals(k, p))) add('sources', `Bundle part not known yet: ${show(p)}`, n);
+        for (const p of parts) if (!knowsNow(p)) add('sources', `Bundle part not known yet: ${show(p)}`, n);
         break;
       }
       case 'AS':
