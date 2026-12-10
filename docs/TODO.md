@@ -53,14 +53,11 @@ The lead's call: players should see the classical step on its own. ¬I + DNE der
 - [ ] **Game and design:** the Purification card becomes a basic rule (not Grimoire); Revivification gets the Grimoire border.
 - [ ] Re-run the verifier on World 8 afterwards.
 
-## Decided: par counts Grimoire shortcuts
+## Later (when the Grimoire worlds are built): under-par rewards
 
-The lead's call: par should assume the shortcuts, so that later worlds push players to find and use them.
-- [ ] **Rule:** a level's par is the shortest proof using every rule AND every Grimoire shortcut the player is guaranteed to hold at that point, i.e. earned on the main path before the level. Shortcuts from optional or secret levels don't count toward par.
-- [ ] **Replay:** replaying an earlier level with shortcuts earned later can beat its par. Mark that as "under par" (e.g. a small Grimoire stamp), possibly counted on the finish ladder.
-- [ ] **Curriculum:** recompute pars from the first shortcut (DS, earned 5.4) onward, and drop the old rule that "shortcuts never count toward the step target".
-- [ ] **Verifier:** the par search must include each Grimoire rule from the level where it's earned. Re-run all levels from World 5 onward.
-- [ ] **Teaching:** a shortcut's first level should be where using it first pays off, so hints can point at the Grimoire when a player is one line over par.
+The lead's call: par stays as it is, computed with basic rules only. Shortcuts don't count toward par.
+- [ ] Add an "under par" reward for finishing a level in fewer lines than par, which Grimoire shortcuts make possible, including on replays of earlier levels with shortcuts earned later. For example, a small Grimoire stamp on the level, possibly counted on the finish ladder.
+- [ ] Not a priority: do it once Worlds 5–8 (where shortcuts are earned) are in the game.
 
 ## Waiting on the lead
 
