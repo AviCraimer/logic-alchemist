@@ -2,14 +2,30 @@
 
 The single list of open work. Decisions behind each item are in `implementation-plan.md` (backlog) and the curriculum and recipe-names docs. Tick items off here as they land.
 
-## Next build: priority order (set by the lead)
+## Staged plan (set with the lead, 9 Dec)
 
-1. **Game:** rename the recipes, and make Hermetic Seal a move with an Alembic card for →I.
-2. **Game:** build Worlds 4–8 (World 8 with DNE as its basic classical rule, see below), including n-ary ∧ after the Bundle unlock, black, and the Twin Retorts layout these worlds need.
-3. **Level fixes from the play-test** (see "World 3 fixes" below).
-4. Only if tokens remain: update the curriculum doc and the design canvas with the final names.
+**Stage 1 — tonight (small budget; World 3 polish only):**
+1. Sign numerals: draw the Roman numeral large and legible on every secret sign (ⅠⅡ…), in rows, the goal, the book and the decipher toast.
+2. The Forgery's sign: a ☽ Moon fact (a Moon-ruled stone such as Amethyst or Selenite) instead of ☉Ⅱ. Renumber the following signs, re-run the curriculum checker, and re-export.
+3. Swap 3.7 ↔ 3.8: Pelican first, then The Forgery.
+4. Quick wins: the AS line label reads "Hermetic Seal" instead of "sealed"; the decipher toast names the stone.
+5. Re-run `npm test`, `npm run build` and the verifier on Worlds 1–3, then push.
 
-## World 3 fixes (lead's decisions)
+**Stage 2 — after the weekly reset (Saturday):**
+- Hermetic Seal as a bench move, with an Alembic card for →I. Rename the recipes to their final names (see the table below).
+- World 4 (∨): n-ary ∧ after the Bundle unlock, the Twin Retorts layout, black.
+- World 5 (¬, Turba): Calcination, Putrefaction, Multiplication, value tests.
+- Needs a decision first: 5.5's par shortcut.
+
+**Stage 3:**
+- Worlds 6–8: ↔, the review world, and World 8 classical with Purification (DNE) as the basic rule and Revivification as a Grimoire shortcut. The secret level B.1 and the Sealed Doors.
+- Needs decisions first: 7.5 and 8.7's par shortcuts.
+
+**Stage 4:**
+- The merged Alchemist's Notebook: Stones/Codex, Signs, Recipes with the logic pages, and the Cabinet. Finishes, remixes, the 12 Marginalia pages, under-par rewards, sound.
+- Then update the curriculum doc and the design canvas with everything decided.
+
+## World 3 fixes (Stage 1 details)
 
 - [ ] **Swap 3.7 and 3.8:** Pelican comes first (3.7), then The Forgery (3.8), because the Forger's cheat is a misuse of Pelican. Already checked in a scratch copy of the curriculum checker: all 70 levels pass and the decipher order is unchanged. Apply in `research/tools/v2/levels.py`, re-export the game data, and move the intros and the forgery screen with the level.
 - [ ] **Make sign numerals legible:** ☉Ⅰ and ☉Ⅱ currently look identical because the Roman numeral is tiny. Draw the numeral large and clear on every sign, and name the stone in the Notebook once deciphered.
