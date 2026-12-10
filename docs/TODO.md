@@ -15,11 +15,11 @@ The single list of open work. Decisions behind each item are in `implementation-
 - Hermetic Seal as a bench move, with an Alembic card for →I. Rename the recipes to their final names (see the table below).
 - World 4 (∨): n-ary ∧ after the Bundle unlock, the Twin Retorts layout, black.
 - World 5 (¬, Turba): Calcination, Putrefaction, Multiplication, value tests.
-- Needs a decision first: 5.5's par shortcut.
+- 5.5: keep par 7, and make dashed (Forger-dependent) goals not count.
 
 **Stage 3:**
 - Worlds 6–8: ↔, the review world, and World 8 classical with Purification (DNE) as the basic rule and Revivification as a Grimoire shortcut. The secret level B.1 and the Sealed Doors.
-- Needs decisions first: 7.5 and 8.7's par shortcuts.
+- 7.5: lower par to 11 (seal reuse allowed). 8.7: redesign the level first (see Waiting on the lead).
 
 **Stage 4:**
 - The merged Alchemist's Notebook: Stones/Codex, Signs, Recipes with the logic pages, and the Cabinet. Finishes, remixes, the 12 Marginalia pages, under-par rewards, sound.
@@ -84,10 +84,10 @@ The lead's call: par stays as it is, computed with basic rules only. Shortcuts d
 
 ## Waiting on the lead
 
-- [ ] **Par shortcuts found by the verifier:**
-  - 5.5: 6 lines instead of 7, via Multiplication and a dashed Forger line. Lower par, or count only undashed results?
-  - 7.5: 11 lines instead of 13, by reusing one closed seal in two Twin Retorts. Allow it and lower par, or block seal reuse?
-  - 8.7: 10 lines instead of 15, skipping the ✶Ⅳ decipher. Reshape the level.
+- [x] **Par shortcuts found by the verifier: decided.**
+  - 5.5: keep par 7. A result that depends on a Forger claim is dashed and doesn't count as solving the level; the game must enforce this (the goal must be reached undashed).
+  - 7.5: reusing one closed seal in two Twin Retorts is allowed; lower par from 13 to 11 (Stage 2/3 data change, then re-verify).
+  - 8.7: **redesign the level before building World 8.** The 10-line proof skips the ✶Ⅳ decipher, so the decipher must become required (or the goal reshaped). Don't forget this one.
 - [ ] **Relations timing** (tabled until the first worlds are settled).
 
 ## Game: decided, not yet built
