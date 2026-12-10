@@ -287,3 +287,12 @@ describe('with prefers-reduced-motion', () => {
     spy.mockRestore();
   });
 });
+
+describe('the newest-line frame', () => {
+  it('never frames a given premise as the newest line', () => {
+    S().openLevel('1.7');
+    const { container } = render(<Play />);
+    expect(lines()[0]!.source.kind).toBe('premise');
+    expect(row(container, 0).classList.contains('newest')).toBe(false);
+  });
+});

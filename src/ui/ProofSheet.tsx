@@ -109,7 +109,8 @@ function Row({ index, line, closed, arrival }: { index: number; line: Line; clos
   const boundAs = session.binding?.bound.findIndex((t) => t && ((t.kind === 'line' && t.index === index) || (t.kind === 'seal' && t.start <= index && index <= t.end)));
   const picking = session.picked !== null && !!session.card && !session.won;
   const st = current(session);
-  const isNewest = index === (st.lastAdded ?? lines.length - 1);
+  // the gold "newest" frame marks the player's latest step; given premises are never framed as one
+  const isNewest = index === (st.lastAdded ?? lines.length - 1) && line.source.kind !== 'premise';
   const reading = readFormula(line.formula, deciphered);
   const just = justificationText(lines, index);
   const cls = [
