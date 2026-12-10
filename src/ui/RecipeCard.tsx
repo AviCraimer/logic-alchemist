@@ -158,7 +158,24 @@ export function RecipeCard({ id, compact = false, onClose, done, closing = false
               </span>
             ))
           ) : id === 'dissolution' ? (
-            <PatternArt p={r.make[0]!} env={{ ...env, ...session.free }} maxW={200} maxH={110} choose={['sq']} />
+            complete && session.card === id && session.makeIndex === null ? (
+              // both arrangements, drawn as they will be written: tap the one you want
+              r.make.map((p, i) => (
+                <span key={i} className="item">
+                  {i > 0 && <span className="orword">or</span>}
+                  <button
+                    type="button"
+                    className="slot choose-me"
+                    onClick={() => chooseMake(i)}
+                    aria-label={`Your choice goes in the ${i === 1 ? 'left' : 'right'} bulb`}
+                  >
+                    <PatternArt p={p} env={env} maxW={150} maxH={100} choose={['sq']} />
+                  </button>
+                </span>
+              ))
+            ) : (
+              <PatternArt p={r.make[session.card === id ? (session.makeIndex ?? 0) : 0]!} env={{ ...env, ...session.free }} maxW={200} maxH={110} choose={['sq']} />
+            )
           ) : (
             r.make.map((p, i) => {
               const choosing = complete && r.make.length > 1 && session.makeIndex === null && session.card === id;
@@ -206,15 +223,9 @@ export function RecipeCard({ id, compact = false, onClose, done, closing = false
         </p>
       )}
       {session.card === id && complete && id === 'dissolution' && session.makeIndex === null && (
-        <div className="cardhint">
-          Your choice goes on which side?{' '}
-          <button type="button" className="btn small ink" onClick={() => chooseMake(1)}>
-            left
-          </button>{' '}
-          <button type="button" className="btn small ink" onClick={() => chooseMake(0)}>
-            right
-          </button>
-        </div>
+        <p className="cardhint" aria-live="polite">
+          Every ingredient is bound. Tap the dumbbell with your free choice on the side you want.
+        </p>
       )}
     </article>
   );

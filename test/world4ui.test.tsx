@@ -198,3 +198,28 @@ describe('the order-free tutorial', () => {
     expect(div.textContent).not.toMatch(/bundle/i);
   });
 });
+
+describe('Dissolution side choice (regression: card preview and written line agree)', () => {
+  for (const side of ['left', 'right'] as const) {
+    it(`writes the free choice in the ${side} bulb when that arrangement is tapped`, () => {
+      S().openLevel('4.5');
+      S().addBookPage(parseC('eme.water > eme.base'));
+      mount();
+      act(() => {
+        S().selectCard('dissolution');
+        S().clickRow(0);
+      });
+      const slots = div.querySelectorAll<HTMLButtonElement>('.card .slot.choose-me');
+      expect(slots).toHaveLength(2);
+      const btn = [...slots].find((b) => b.getAttribute('aria-label')!.includes(`${side} bulb`))!;
+      act(() => btn.click());
+      expect(S().session!.picker?.side).toBe(side);
+      const pick = parseC('pyr.fine');
+      act(() => S().confirmPick(pick));
+      const ls = current(S().session!).lines;
+      const f = ls[ls.length - 1]!.formula;
+      expect(f.kind).toBe('or');
+      if (f.kind === 'or') expect(equals(side === 'left' ? f.left : f.right, pick)).toBe(true);
+    });
+  }
+});
