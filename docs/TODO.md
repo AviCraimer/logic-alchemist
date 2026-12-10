@@ -2,7 +2,13 @@
 
 The single list of open work. Decisions behind each item are in `implementation-plan.md` (backlog) and the curriculum and recipe-names docs. Tick items off here as they land.
 
-## Next build round: final recipe names
+## Next build: priority order (set by the lead)
+
+1. **Game:** rename the recipes, and make Hermetic Seal a move with an Alembic card for →I.
+2. **Game:** build Worlds 4–8, including n-ary ∧ after the Bundle unlock, black, and the Twin Retorts layout these worlds need.
+3. Only if tokens remain: update the curriculum doc and the design canvas with the final names.
+
+## Final recipe names
 
 Settled names (see the Recipe Names doc):
 
