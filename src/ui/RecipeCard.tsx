@@ -23,6 +23,7 @@ export function RecipeCard({ id, compact = false, onClose }: { id: RecipeId; com
   const active = session.card === id ? session.binding : null;
   const envRes = active ? envOf(st.lines, active) : null;
   const env = envRes && envRes.ok ? envRes.env : {};
+  const opensSeal = id === 'hermeticSeal';
   const complete = active ? isComplete(active) : false;
   const fb = session.feedback?.kind === 'mismatch' && session.card === id ? session.feedback : null;
   const isNew = !cardsUsed.includes(id);
@@ -76,7 +77,7 @@ export function RecipeCard({ id, compact = false, onClose }: { id: RecipeId; com
                 aria-pressed={session.card === id && session.picked === i}
                 data-slot={i}
                 aria-label={ingredientLabel(ing, i)}
-                onClick={() => pick(i)}
+                onClick={() => (opensSeal ? setPanel('seal') : pick(i))}
                 disabled={session.card !== id || session.won}
               >
                 {ing.kind === 'line' ? (
@@ -131,12 +132,10 @@ export function RecipeCard({ id, compact = false, onClose }: { id: RecipeId; com
       </div>
       {!compact && <p className="explain">{r.explain}</p>}
       {!compact && r.note && <p className="redink">{r.note}</p>}
-      {id === 'hermeticSeal' && session.card === id && !session.won && (
-        <button type="button" className="btn small ink" onClick={() => setPanel('seal')}>
-          Open a new seal…
-        </button>
+      {opensSeal && session.card === id && !session.won && (
+        <p className="cardhint" aria-live="polite">Tap the flask to open a new seal.</p>
       )}
-      {session.card === id && !complete && session.picked !== null && (
+      {!opensSeal && session.card === id && !complete && session.picked !== null && (
         <p className="cardhint" aria-live="polite">
           Now click the row you think fits <ShapeIcon m={firstMeta(r.have[session.picked]!)} size={14} ink={THEME.INKC} />
           {r.have[session.picked]!.kind === 'seal' ? ' (any row inside the seal)' : ''}.
