@@ -171,16 +171,16 @@ describe('every Stage 1 level can be won through the UI actions, at par with 3 s
       expect(S().session!.won, `${L.id} won`).toBe(true);
       expect(S().progress.levels[L.id]!.stars, `${L.id} stars`).toBe(3);
     }
-    expect(S().progress.deciphered).toEqual(expect.arrayContaining(['sun1', 'sun2']));
+    expect(S().progress.deciphered).toEqual(expect.arrayContaining(['sun1', 'moon0']));
   });
 });
 
 // ---------------------------------------------------------------- bench facts go to the outermost sheet
 describe('Test, Recall and book lines made inside a seal land above the outermost open seal', () => {
-  it('3.8 Pelican: recalling inside the seal no longer closes it in 3 lines (the play-test exploit)', () => {
-    S().openLevel('3.8');
+  it('3.7 Pelican: recalling inside the seal no longer closes it in 3 lines (the play-test exploit)', () => {
+    S().openLevel('3.7');
     S().openSealWith(parseC('pyr.lustrous'));
-    const L = levelById('3.8')!;
+    const L = levelById('3.7')!;
     const fact = recallable(L, S().progress.codex).find((f) => equals(f, parseC('cit.sun')))!;
     S().recall(fact, 'ruling');
     // the recalled fact went to line 1, outside the seal; the seal still has only its assumption

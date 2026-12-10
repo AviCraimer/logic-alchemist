@@ -146,28 +146,28 @@
    "☉Ⅰ",
    "cit.sun"
   ],
-  "sun2": [
-   "☉Ⅱ",
-   "pyr.sun"
-  ],
   "sun3": [
-   "☉Ⅲ",
+   "☉Ⅱ",
    "sal.sun"
   ],
   "sun4": [
-   "☉Ⅳ",
+   "☉Ⅲ",
    "bol.sun"
   ],
-  "moon1": [
+  "moon0": [
    "☽Ⅰ",
+   "ame.moon"
+  ],
+  "moon1": [
+   "☽Ⅱ",
    "sel.moon"
   ],
   "moon2": [
-   "☽Ⅱ",
+   "☽Ⅲ",
    "roc.moon"
   ],
   "moon3": [
-   "☽Ⅲ",
+   "☽Ⅳ",
    "sil.moon"
   ],
   "star1": [

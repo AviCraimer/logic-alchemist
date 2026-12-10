@@ -213,7 +213,7 @@ const CARD_INTRO: [RecipeId, string][] = [
   ['separation', '1.3'],
   ['projection', '2.1'],
   ['hermeticSeal', '3.2'],
-  ['pelican', '3.8'],
+  ['pelican', '3.7'],
   ['dissolution', '4.1'],
   ['twinRetorts', '4.3'],
   ['annihilation', '5.2'],
@@ -323,14 +323,14 @@ export { atomKey };
 /**
  * Forgery screens (design board B4): a rival's "proof" shown before the level.
  * The player taps the line that cheats; the game's checker knows which one it is.
- * 3.7: the Forger "deciphers" ☉Ⅱ by carrying a line out of a closed seal
+ * 3.8: the Forger "deciphers" ☽Ⅰ by carrying a line out of a closed seal
  * (curriculum Appendix A).
  */
 export const FORGERIES: Record<string, Line[]> = {
-  '3.7': [
-    { d: 0, f: 'pyr.lustrous > @sun2', rule: 'BOOK', cites: [] },
-    { d: 1, f: 'pyr.lustrous', rule: 'AS', cites: [] },
-    { d: 1, f: '@sun2', rule: '>E', cites: [1, 2] },
-    { d: 0, f: '@sun2', rule: 'R', cites: [3] },
+  '3.8': [
+    { d: 0, f: 'ame.lustrous > @moon0', rule: 'BOOK', cites: [] },
+    { d: 1, f: 'ame.lustrous', rule: 'AS', cites: [] },
+    { d: 1, f: '@moon0', rule: '>E', cites: [1, 2] },
+    { d: 0, f: '@moon0', rule: 'R', cites: [3] },
   ].map(rowToLine),
 };

@@ -146,12 +146,12 @@ const QUAL: Record<string, readonly string[]> = {
 /** The 16 Notebook signs: glyph as printed, and the fact each one hides. */
 export const SIGNS: Record<string, { glyph: string; alch: string; numeral: string; means: string }> = {
   sun1: { glyph: '☉Ⅰ', alch: 'gold', numeral: 'Ⅰ', means: 'cit.sun' },
-  sun2: { glyph: '☉Ⅱ', alch: 'gold', numeral: 'Ⅱ', means: 'pyr.sun' },
-  sun3: { glyph: '☉Ⅲ', alch: 'gold', numeral: 'Ⅲ', means: 'sal.sun' },
-  sun4: { glyph: '☉Ⅳ', alch: 'gold', numeral: 'Ⅳ', means: 'bol.sun' },
-  moon1: { glyph: '☽Ⅰ', alch: 'moon', numeral: 'Ⅰ', means: 'sel.moon' },
-  moon2: { glyph: '☽Ⅱ', alch: 'moon', numeral: 'Ⅱ', means: 'roc.moon' },
-  moon3: { glyph: '☽Ⅲ', alch: 'moon', numeral: 'Ⅲ', means: 'sil.moon' },
+  sun3: { glyph: '☉Ⅱ', alch: 'gold', numeral: 'Ⅱ', means: 'sal.sun' },
+  sun4: { glyph: '☉Ⅲ', alch: 'gold', numeral: 'Ⅲ', means: 'bol.sun' },
+  moon0: { glyph: '☽Ⅰ', alch: 'moon', numeral: 'Ⅰ', means: 'ame.moon' },
+  moon1: { glyph: '☽Ⅱ', alch: 'moon', numeral: 'Ⅱ', means: 'sel.moon' },
+  moon2: { glyph: '☽Ⅲ', alch: 'moon', numeral: 'Ⅲ', means: 'roc.moon' },
+  moon3: { glyph: '☽Ⅳ', alch: 'moon', numeral: 'Ⅳ', means: 'sil.moon' },
   star1: { glyph: '✶Ⅰ', alch: 'stars', numeral: 'Ⅰ', means: 'sap.stars' },
   star2: { glyph: '✶Ⅱ', alch: 'stars', numeral: 'Ⅱ', means: 'eme.stars' },
   star3: { glyph: '✶Ⅲ', alch: 'stars', numeral: 'Ⅲ', means: 'rub.stars' },

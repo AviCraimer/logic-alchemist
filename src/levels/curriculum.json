@@ -1214,59 +1214,6 @@
  {
   "id": "3.7",
   "world": 3,
-  "title": "The Forgery",
-  "role": "T",
-  "goal": "@sun2",
-  "par": 3,
-  "tests": [
-   "lustre"
-  ],
-  "supply": 1,
-  "new": "Scope rule: lines cannot leave a closed seal; Agate burnisher test",
-  "novelty": "First click the illegal line in the Forger's \"decipherment\" (Appendix A), then decipher ☉Ⅱ honestly: Pyrite is ruled by the Sun",
-  "star": "Explain the forgery in one sentence",
-  "hint": "A fact made inside a sealed flask stays inside it.",
-  "keep": [],
-  "given": [],
-  "book": [
-   "pyr.lustrous > @sun2"
-  ],
-  "claims": [],
-  "unlockBefore": [],
-  "unlockAfter": [],
-  "deciphers": [
-   "@sun2"
-  ],
-  "materials": [
-   "pyr"
-  ],
-  "proof": [
-   {
-    "d": 0,
-    "f": "pyr.lustrous > @sun2",
-    "rule": "BOOK",
-    "cites": []
-   },
-   {
-    "d": 0,
-    "f": "pyr.lustrous",
-    "rule": "TEST",
-    "cites": []
-   },
-   {
-    "d": 0,
-    "f": "@sun2",
-    "rule": ">E",
-    "cites": [
-     1,
-     2
-    ]
-   }
-  ]
- },
- {
-  "id": "3.8",
-  "world": 3,
   "title": "Pelican",
   "role": "T",
   "goal": "pyr.lustrous > cit.sun",
@@ -1318,6 +1265,59 @@
       2,
       3
      ]
+    ]
+   }
+  ]
+ },
+ {
+  "id": "3.8",
+  "world": 3,
+  "title": "The Forgery",
+  "role": "T",
+  "goal": "@moon0",
+  "par": 3,
+  "tests": [
+   "lustre"
+  ],
+  "supply": 1,
+  "new": "Scope rule: lines cannot leave a closed seal; Agate burnisher test",
+  "novelty": "First click the illegal line in the Forger's \"decipherment\" (Appendix A), then decipher ☽Ⅰ honestly: Amethyst is ruled by the Moon",
+  "star": "Explain the forgery in one sentence",
+  "hint": "A fact made inside a sealed flask stays inside it.",
+  "keep": [],
+  "given": [],
+  "book": [
+   "ame.lustrous > @moon0"
+  ],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [
+   "@moon0"
+  ],
+  "materials": [
+   "ame"
+  ],
+  "proof": [
+   {
+    "d": 0,
+    "f": "ame.lustrous > @moon0",
+    "rule": "BOOK",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "ame.lustrous",
+    "rule": "TEST",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "@moon0",
+    "rule": ">E",
+    "cites": [
+     1,
+     2
     ]
    }
   ]
@@ -1668,7 +1668,7 @@
   "tests": [],
   "supply": 0,
   "new": "Twin Retorts (∨E), scaffolded",
-  "novelty": "Decipher ☉Ⅲ (Salamander stone is ruled by the Sun) without knowing what 🜍Ⅰ means",
+  "novelty": "Decipher ☉Ⅱ (Salamander stone is ruled by the Sun) without knowing what 🜍Ⅰ means",
   "star": "—",
   "hint": "You don't know which side holds, so plan for both.",
   "keep": [],
@@ -3109,7 +3109,7 @@
   ],
   "supply": 1,
   "new": "—",
-  "novelty": "Decipher ☽Ⅰ = Selenite is ruled by the Moon, running the bond backwards",
+  "novelty": "Decipher ☽Ⅱ = Selenite is ruled by the Moon, running the bond backwards",
   "star": "Use no tests",
   "hint": "Feed the right-hand side in.",
   "keep": [],
@@ -3248,7 +3248,7 @@
   ],
   "supply": 1,
   "new": "Dark chamber test (Inner Light)",
-  "novelty": "Decipher ☉Ⅳ = Bologna stone is ruled by the Sun (the lapis solaris)",
+  "novelty": "Decipher ☉Ⅲ = Bologna stone is ruled by the Sun (the lapis solaris)",
   "star": "—",
   "hint": "Sun the stone, then shut the chamber.",
   "keep": [],
@@ -3357,7 +3357,7 @@
   "tests": [],
   "supply": 0,
   "new": "—",
-  "novelty": "A deciphered sign deciphers another: ☽Ⅱ = Rock crystal is ruled by the Moon",
+  "novelty": "A deciphered sign deciphers another: ☽Ⅲ = Rock crystal is ruled by the Moon",
   "star": "—",
   "hint": "Your Notebook already knows one side.",
   "keep": [],
@@ -3954,7 +3954,7 @@
   "par": 13,
   "tests": [],
   "supply": 0,
-  "new": "☽Ⅲ seen",
+  "new": "☽Ⅳ seen",
   "novelty": "Hardest intuitionistic split: only one retort needs a second split",
   "star": "Par",
   "hint": "Split on the first dumbbell. In the white retort, split again.",
@@ -5109,7 +5109,7 @@
   "tests": [],
   "supply": 0,
   "new": "—",
-  "novelty": "Decipher ☽Ⅲ = Silver is ruled by the Moon without ever burnishing it (no instruments in the library)",
+  "novelty": "Decipher ☽Ⅳ = Silver is ruled by the Moon without ever burnishing it (no instruments in the library)",
   "star": "Grimoire run in 7 lines (LEM)",
   "hint": "Either it is lustrous or it is not. Both give ☽.",
   "keep": [],

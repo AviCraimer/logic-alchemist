@@ -417,7 +417,7 @@ export function Toast() {
 
 const atomFromMeans = (m: string) => atomFromKey(m);
 
-// ---------------------------------------------------------------- the Forger's proof (board B4), shown before 3.7
+// ---------------------------------------------------------------- the Forger's proof (board B4), shown before 3.8
 export function ForgeryScreen() {
   const session = useStore((s) => s.session)!;
   const setForgery = useStore((s) => s.setForgery);

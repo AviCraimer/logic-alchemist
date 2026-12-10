@@ -481,8 +481,16 @@ export function alch(glyph: string, numeral: string, x: number, y: number, w: nu
   out += `<path d="${blob(cx, cy, r * 0.82, r * 0.8, 92, 12, 0.05)}" fill="none" stroke="#B89A62" stroke-width="${f1(Math.max(0.8, r * 0.03))}"/>`;
   const k = (r * 1.24) / 40;
   out += `<g transform="translate(${f1(cx - r * 0.62)} ${f1(cy - r * 0.62)}) scale(${k.toFixed(3)})"><path d="${ALCH[glyph] ?? ''}" fill="none" stroke="${OLDINK}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>`;
-  if (numeral)
-    out += `<text x="${f1(cx + r * 0.72)}" y="${f1(cy + r * 0.95)}" text-anchor="middle" font-family="Georgia, serif" font-weight="700" font-size="${f1(r * 0.62)}" fill="${THEME.GOLD}" stroke="${THEME.BG}" stroke-width="${f1(r * 0.12)}" paint-order="stroke">${numeral}</text>`;
+  if (numeral) {
+    // a legible numeral badge: ASCII Roman numerals on a wax pill, bottom-right of the roundel
+    const roman = ({ Ⅰ: 'I', Ⅱ: 'II', Ⅲ: 'III', Ⅳ: 'IV', Ⅴ: 'V' } as Record<string, string>)[numeral] ?? numeral;
+    const ph = r * 0.86;
+    const pw = r * (0.5 + 0.34 * roman.length);
+    const px = Math.min(cx + r * 0.62, x + w - pw / 2 + r * 0.25);
+    const py = cy + r * 0.62;
+    out += `<rect x="${f1(px - pw / 2)}" y="${f1(py - ph / 2)}" width="${f1(pw)}" height="${f1(ph)}" rx="${f1(ph / 2)}" fill="#8E2F22" stroke="${THEME.BG}" stroke-width="${f1(Math.max(1, r * 0.08))}"/>`;
+    out += `<text x="${f1(px)}" y="${f1(py + ph * 0.29)}" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-weight="700" font-size="${f1(ph * 0.8)}" fill="#F6E7C8">${roman}</text>`;
+  }
   return out + '</g>';
 }
 

@@ -22,7 +22,7 @@ export function sourceName(l: Line): string {
     case 'recall':
       return 'known fact';
     case 'assume':
-      return 'sealed';
+      return 'Hermetic Seal';
     case 'rule':
       return RULE_NAME[l.source.rule] ?? RULE_LABEL[l.source.rule];
   }

@@ -78,7 +78,7 @@ export interface Session {
   feedback: Feedback | null;
   panel: Panel;
   won: boolean;
-  /** 3.7: the Forger's proof is shown first; 'spotted' once the player finds the cheating line */
+  /** 3.8: the Forger's proof is shown first; 'spotted' once the player finds the cheating line */
   forgery: 'pending' | 'spotted' | 'done' | null;
 }
 
