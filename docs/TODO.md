@@ -5,7 +5,7 @@ The single list of open work. Decisions behind each item are in `implementation-
 ## Next build: priority order (set by the lead)
 
 1. **Game:** rename the recipes, and make Hermetic Seal a move with an Alembic card for →I.
-2. **Game:** build Worlds 4–8, including n-ary ∧ after the Bundle unlock, black, and the Twin Retorts layout these worlds need.
+2. **Game:** build Worlds 4–8 (World 8 with DNE as its basic classical rule, see below), including n-ary ∧ after the Bundle unlock, black, and the Twin Retorts layout these worlds need.
 3. Only if tokens remain: update the curriculum doc and the design canvas with the final names.
 
 ## Final recipe names
@@ -28,10 +28,10 @@ Settled names (see the Recipe Names doc):
 | ⊥ | **Caput Mortuum** (the name and glyph of ⊥ itself, not a rule) |
 | ↔E | Cibation |
 | ↔I | Sublimation |
-| IP | Revivification (closes a seal) |
+| DNE | **Purification** — now the basic classical rule (World 8), replacing IP |
+| IP | Revivification — Grimoire shortcut, earned by proving it with Calcination + Purification |
 | DS | Precipitation (Grimoire) |
 | MT | Descension (Grimoire) |
-| DNE | Purification (Grimoire) |
 | LEM | Rebis (Grimoire) |
 | De Morgan | Inversion (Grimoire) |
 
@@ -42,9 +42,16 @@ Settled names (see the Recipe Names doc):
   - **Alembic card (→I):**
     - Looks like the current Hermetic Seal card. The HAVE part above the line is filled in automatically with the current open seal: the innermost seal, assumption △ … last line □.
     - If no seal is open, the jar on the card is greyed out. Tapping it closes the card and shakes the Hermetic Seal tile on the bench. That teaches the player to open seals from the bench, not from the card.
-  - Calcination (¬I) and Revivification (IP) cards follow the same pattern: the player opens the seal with the bench tile, and the card closes it. Calcination closes A … ⊥ to make ¬A; Revivification closes ¬A … ⊥ to make A. Revivification no longer opens its own seal; instead, from World 8 the seal picker suggests the negated goal. Update the curriculum's inventory to match.
+  - The Calcination (¬I) card follows the same pattern: the player opens the seal with the bench tile, and the card closes it (A … ⊥ gives ¬A). From World 8 the seal picker suggests the negated goal, so the player can follow up with Purification (¬¬A gives A). The Revivification shortcut, once earned, closes ¬A … ⊥ straight to A.
 - [ ] **Curriculum doc + data:** apply the names above, drop every "(proposed)" label, and update the rule inventory (Hermetic Seal becomes a move).
 - [ ] **Design canvas:** rename the recipe cards (Alembic card, Calcination card), make Hermetic Seal a move, and label the ⊥ glyph Caput Mortuum.
+
+## Decided: DNE replaces IP as the classical rule
+
+The lead's call: players should see the classical step on its own. ¬I + DNE derives IP, and IP + ¬I derives DNE, so either can be the primitive.
+- [ ] **Curriculum:** World 8 uses Purification (DNE: from ¬¬A infer A) as its one classical rule. The usual pattern is a seal on ¬A … ⊥, Calcination to make ¬¬A, then Purification to make A. Re-plan the World 8 levels and pars; each former IP step costs one extra line. Revivification (IP) becomes a Grimoire shortcut, earned in the level where the player first proves it.
+- [ ] **Game and design:** the Purification card becomes a basic rule (not Grimoire); Revivification gets the Grimoire border.
+- [ ] Re-run the verifier on World 8 afterwards.
 
 ## Waiting on the lead
 
