@@ -371,7 +371,7 @@ export function WinOverlay() {
 export function Toast() {
   const fb = useStore((s) => s.session?.feedback);
   const dismiss = useStore((s) => s.dismissFeedback);
-  const notebook = useStore((s) => s.progress.deciphered.length);
+  const notebook = useStore((s) => s.progress.deciphered.filter((k) => k in SIGNS).length);
   useEffect(() => {
     if (!fb || fb.kind === 'mismatch') return;
     const t = setTimeout(dismiss, fb.kind === 'note' ? 3500 : 9000);
