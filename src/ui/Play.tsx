@@ -7,7 +7,8 @@ import { INTROS } from '../levels/intros';
 import { current, recallable, useStore } from '../state/store';
 import { FormulaArt, InstrIcon, Species, Star, ToolIcon } from './Art';
 import { BookDialog, ChoosePicker, ForgeryScreen, HintPanel, RecallDialog, SealPicker, TestDialog, Toast, WinOverlay } from './Panels';
-import { ProofSheet } from './ProofSheet';
+import { ProofSheet, LineAnnouncer } from './ProofSheet';
+import { useFireSequence } from './fireSequence';
 
 /** the game's logo: a gold wedge (∧) in a ring, the same as the favicon */
 function Logo({ size }: { size: number }) {
@@ -46,6 +47,7 @@ export function Play() {
   const barRef = useRef<HTMLElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const sealTileRef = useRef<HTMLButtonElement>(null);
+  const seqv = useFireSequence();
   const mismatches = session.card ? (session.mismatchesByCard[session.card] ?? 0) : 0;
   // the Hermetic Seal bench move is unlocked together with the first seal-closing card (Alembic, 3.2)
   const sealMove = L.cards.some(closesSeal);
@@ -88,9 +90,12 @@ export function Play() {
     if (sheetRef.current) ro.observe(sheetRef.current);
     if (barRef.current) ro.observe(barRef.current);
     return () => ro.disconnect();
-  }, [narrow, session.card]);
+  }, [narrow, session.card, !!seqv.closingCard]);
+  const sequenceOn = seqv.phase !== 'idle';
   useEffect(() => {
-    // keep the latest lines (and the goal row under them) visible above the card
+    // keep the latest lines (and the goal row under them) visible above the card;
+    // after a card fires, the put-down sequence brings the new row into view instead
+    if (sequenceOn) return;
     const el = bodyRef.current?.querySelector('.row.newest') ?? bodyRef.current?.querySelector('.goalrow');
     el?.scrollIntoView({ block: 'nearest' });
   }, [sheetH, st.lines.length]);
@@ -108,7 +113,18 @@ export function Play() {
 
   const sheetW = width >= 1100 ? width - 240 - 380 - 60 : width - 20;
   const left = L.supply - st.supplyUsed;
-  const card = session.card ? <RecipeCard id={session.card} compact={narrow} onClose={() => s.selectCard(null)} /> : null;
+  // the open card, or the card that just fired while it is being put down
+  const putDown = session.card ? null : seqv.closingCard;
+  const cardId = session.card ?? putDown?.card ?? null;
+  const card = cardId ? (
+    <RecipeCard
+      id={cardId}
+      compact={narrow}
+      onClose={putDown ? undefined : () => s.selectCard(null)}
+      done={putDown ?? undefined}
+      closing={!!putDown && seqv.phase === 'closing'}
+    />
+  ) : null;
 
   return (
     <div className="play" style={{ ['--sheet-h' as string]: `${sheetH}px`, ['--bar-h' as string]: `${barH}px` }}>
@@ -121,7 +137,7 @@ export function Play() {
           World {L.world} · {WORLD_TITLE[L.world]} <span className="sep">/</span> <b>{L.id} {L.title}</b>
         </span>
         <span className="spacer" />
-        <span className="linecount" aria-live="polite">
+        <span className="linecount">
           {st.lines.length} {st.lines.length === 1 ? 'line' : 'lines'} · par {L.par}
         </span>
         <button
@@ -198,7 +214,8 @@ export function Play() {
 
         <main className="main">
           {INTROS[L.id] && st.lines.length <= st.locked && <p className="intro">{INTROS[L.id]}</p>}
-          <ProofSheet rowMaxW={sheetW} />
+          <ProofSheet rowMaxW={sheetW} arriving={seqv.arriving} still={seqv.reduced} />
+          <LineAnnouncer />
         </main>
 
         <aside className="side" aria-label="Bench and recipe card">
@@ -212,7 +229,7 @@ export function Play() {
                   </p>
                 </div>
               )}
-              {card && <p className="muted small pad">Press Escape to put down a picked ingredient. Ctrl+Z undoes the last line.</p>}
+              {session.card && <p className="muted small pad">Press Escape to put down a picked ingredient. Ctrl+Z undoes the last line.</p>}
             </div>
           )}
           <section className="bench">
@@ -256,11 +273,18 @@ export function Play() {
       </div>
 
       {narrow && card && (
-        <div className="cardsheet" ref={sheetRef} style={{ ['--from-x' as string]: `${fromX}px` }} key={session.card}>
+        <div
+          className={`cardsheet ${putDown ? 'done' : ''} ${putDown && seqv.phase === 'closing' ? 'closing' : ''}`}
+          ref={sheetRef}
+          // the put-down card keeps the sheet's height, so it does not jump when its hints go
+          style={{ ['--from-x' as string]: `${fromX}px`, minHeight: putDown && sheetH ? sheetH : undefined }}
+          key={cardId!}
+        >
           {card}
         </div>
       )}
-      {session.won && <WinOverlay />}
+      {/* a winning card is put down first, then the win bar rises */}
+      {session.won && !putDown && <WinOverlay />}
       <Toast />
       {session.forgery === 'pending' || session.forgery === 'spotted' ? <ForgeryScreen /> : null}
       {session.panel === 'test' && <TestDialog initial={benchMat} />}

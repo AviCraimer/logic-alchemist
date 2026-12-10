@@ -62,6 +62,24 @@ export type Feedback =
   | { kind: 'decipher'; sign: string; at: number }
   | { kind: 'note'; text: string; at: number };
 
+/**
+ * A recipe card that has just fired and written a line. Purely presentational:
+ * the line is already in the proof; the UI uses this to play the card's
+ * "result, put the card down, new row arrives" sequence. `seq` is unique per firing.
+ */
+export interface Fired {
+  seq: number;
+  card: RecipeId;
+  /** the binding the card fired with (the card shows it while it is put down) */
+  binding: Binding;
+  /** the history index of the state the line was written in */
+  at: number;
+  /** the row (line index) that was written */
+  row: number;
+  /** whether the card was open on screen when it fired (false: closed from a seal's close bar) */
+  shown: boolean;
+}
+
 export type Panel = null | 'test' | 'recall' | 'book' | 'seal' | 'hint' | 'choose';
 
 export interface Session {
@@ -84,6 +102,8 @@ export interface Session {
   forgery: 'pending' | 'spotted' | 'done' | null;
   /** when a seal-closing card was used with no seal open: the bench's Hermetic Seal tile shakes */
   sealNudge: number | null;
+  /** the card that just fired, for the put-down animation; null after any other change of line */
+  fired: Fired | null;
 }
 
 interface Store {
@@ -140,10 +160,12 @@ function newSession(L: LevelDef): Session {
     won: false,
     forgery: FORGERIES[L.id] ? 'pending' : null,
     sealNudge: null,
+    fired: null,
   };
 }
 
 const now = () => Date.now();
+let fireSeq = 0;
 
 export const useStore = create<Store>()(
   persist(
@@ -175,14 +197,16 @@ export const useStore = create<Store>()(
             [L.id]: { stars: Math.max(prev?.stars ?? 0, st), bestLines: Math.min(prev?.bestLines ?? Infinity, next.lines.length) },
           };
         }
+        const card = extra.card !== undefined ? extra.card : s.card;
         set({
           progress,
           session: {
             ...s,
+            fired: null,
             ...extra,
             history,
             index: history.length - 1,
-            binding: s.card ? emptyBinding(s.card) : null,
+            binding: card ? emptyBinding(card) : null,
             picked: null,
             makeIndex: null,
             free: {},
@@ -215,7 +239,8 @@ export const useStore = create<Store>()(
         }
         const used = get().progress.cardsUsed;
         if (!used.includes(s.card)) set({ progress: { ...get().progress, cardsUsed: [...used, s.card] } });
-        push(r.state, { panel: null });
+        // the line is written at once; the card is put down (the UI animates that on top)
+        push(r.state, { panel: null, card: null, fired: firedOf(s.card, s.binding, s, r.state, true) });
       };
 
       return {
@@ -233,19 +258,19 @@ export const useStore = create<Store>()(
           const s = get().session;
           if (!s) return;
           const fresh = newSession(levelById(s.levelId)!);
-          set({ session: { ...fresh, hintTier: s.hintTier, forgery: s.forgery } });
+          set({ session: { ...fresh, hintTier: s.hintTier, forgery: s.forgery, fired: null } });
         },
         undo: () => {
           const s = get().session;
           if (!s || s.index === 0) return;
-          set({ session: { ...s, index: s.index - 1, binding: s.card ? emptyBinding(s.card) : null, picked: null, makeIndex: null, free: {}, won: false, feedback: null } });
+          set({ session: { ...s, index: s.index - 1, binding: s.card ? emptyBinding(s.card) : null, picked: null, makeIndex: null, free: {}, won: false, feedback: null, fired: null } });
         },
         redo: () => {
           const s = get().session;
           if (!s || s.index >= s.history.length - 1) return;
           const L = levelById(s.levelId)!;
           const next = s.history[s.index + 1]!;
-          set({ session: { ...s, index: s.index + 1, binding: s.card ? emptyBinding(s.card) : null, picked: null, won: isSolved(next, L.goal) } });
+          set({ session: { ...s, index: s.index + 1, binding: s.card ? emptyBinding(s.card) : null, picked: null, won: isSolved(next, L.goal), fired: null } });
         },
         setPanel: (panel) => {
           const s = get().session;
@@ -329,7 +354,7 @@ export const useStore = create<Store>()(
             return false;
           }
           const history = [...s.history.slice(0, s.index + 1), r.state];
-          set({ session: { ...s, history, index: history.length - 1 } });
+          set({ session: { ...s, history, index: history.length - 1, fired: null } });
           return true;
         },
         addTestResult: (fact, family) => {
@@ -379,7 +404,9 @@ export const useStore = create<Store>()(
           if (!r.ok) return;
           const used = get().progress.cardsUsed;
           if (!used.includes(id)) set({ progress: { ...get().progress, cardsUsed: [...used, id] } });
-          push(r.state, { panel: null });
+          // the card is put down if it was the one open; closing from the seal's close bar leaves another open card alone
+          const shown = s.card === id;
+          push(r.state, { panel: null, ...(shown ? { card: null } : {}), fired: firedOf(id, b.binding, s, r.state, shown) });
         },
         tapSealCard: (id) => {
           const s = get().session;
@@ -411,6 +438,10 @@ export const useStore = create<Store>()(
     },
   ),
 );
+
+function firedOf(card: RecipeId, binding: Binding, s: Session, next: GameState, shown: boolean): Fired {
+  return { seq: ++fireSeq, card, binding, at: s.index + 1, row: next.lastAdded ?? next.lines.length - 1, shown };
+}
 
 /**
  * Saved-progress migration. v1 → v2: the →I card was 'hermeticSeal' (now the

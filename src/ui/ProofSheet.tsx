@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { type Line, RULE_LABEL, justificationText, structure, subproofEnd } from '../core/proof';
 import { RECIPES, type RecipeId } from '../core/recipes';
 import { nextModelLine, openSeals } from '../core/game';
@@ -29,7 +29,11 @@ export function sourceName(l: Line): string {
   }
 }
 
-export function ProofSheet(_props: { rowMaxW?: number }) {
+/**
+ * `arriving`: the row a recipe card has just written, while it plays its arrival glow
+ * (`still`: reduced motion, a static highlight instead). Rows are never marked before a click.
+ */
+export function ProofSheet({ arriving = null, still = false }: { rowMaxW?: number; arriving?: number | null; still?: boolean }) {
   const session = useStore((s) => s.session)!;
   const L = levelById(session.levelId)!;
   const st = current(session);
@@ -52,7 +56,7 @@ export function ProofSheet(_props: { rowMaxW?: number }) {
         );
         i = end + 1;
       } else {
-        out.push(<Row key={i} index={i} line={l} closed={!isAccessible(i)} />);
+        out.push(<Row key={i} index={i} line={l} closed={!isAccessible(i)} arrival={arriving === i ? (still ? 'still' : 'glow') : null} />);
         i++;
       }
     }
@@ -76,7 +80,7 @@ export function ProofSheet(_props: { rowMaxW?: number }) {
   );
 }
 
-function Row({ index, line, closed }: { index: number; line: Line; closed: boolean }) {
+function Row({ index, line, closed, arrival }: { index: number; line: Line; closed: boolean; arrival: 'glow' | 'still' | null }) {
   const session = useStore((s) => s.session)!;
   const clickRow = useStore((s) => s.clickRow);
   const deciphered = useDeciphered();
@@ -95,11 +99,13 @@ function Row({ index, line, closed }: { index: number; line: Line; closed: boole
     picking ? 'pickable' : '',
     fb ? (fb.why.kind === 'outOfReach' ? 'sealedbounce' : 'fog') : '',
     boundAs !== undefined && boundAs >= 0 ? 'bound' : '',
+    arrival ? `arrived ${arrival}` : '',
   ].join(' ');
   const act = () => clickRow(index);
   return (
     <div
       role="listitem"
+      data-line={index}
       className={cls}
       key={fb ? fb.at : undefined}
     >
@@ -224,6 +230,37 @@ function GoalRow() {
         </span>
         <span className="say">{reading}</span>
       </div>
+    </div>
+  );
+}
+
+/**
+ * The one live region for the sheet: says the line just written (once), or the line count after undo/redo/restart.
+ * (It replaces the top bar's line count as the live region; the count is hidden on phones.)
+ */
+export function LineAnnouncer() {
+  const session = useStore((s) => s.session)!;
+  const deciphered = useDeciphered();
+  const L = levelById(session.levelId)!;
+  const st = current(session);
+  const n = st.lines.length;
+  const prev = useRef({ levelId: session.levelId, index: session.index, n });
+  const [msg, setMsg] = useState('');
+  useEffect(() => {
+    const p = prev.current;
+    prev.current = { levelId: session.levelId, index: session.index, n };
+    if (p.levelId !== session.levelId) return setMsg('');
+    if (p.index === session.index) return;
+    const count = `${n} ${n === 1 ? 'line' : 'lines'}, par ${L.par}.`;
+    if (session.index > p.index && n > p.n) {
+      const at = st.lastAdded ?? n - 1;
+      const line = st.lines[at]!;
+      setMsg(`Line ${at + 1} written: ${readFormula(line.formula, deciphered)}. ${justificationText(st.lines, at)}, ${sourceName(line)}. ${count}`);
+    } else setMsg(count);
+  }, [session.levelId, session.index, n]);
+  return (
+    <div className="sr-only" role="status" aria-live="polite" data-testid="line-announcer">
+      {msg}
     </div>
   );
 }

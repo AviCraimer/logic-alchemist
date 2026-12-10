@@ -5,12 +5,16 @@ import { type Ingredient, META_NAME, type Meta, RECIPES, type RecipeId, autoSeal
 import { readFormula } from '../core/world';
 import { THEME, blob, f1 } from '../art/svg';
 import { CARD, layout } from '../art/vessels';
-import { current, useStore } from '../state/store';
-import { PatternArt, ShapeIcon, ToolIcon, patternNode, useDeciphered } from './Art';
+import { type Fired, current, useStore } from '../state/store';
+import { FormulaArt, PatternArt, ShapeIcon, ToolIcon, patternNode, useDeciphered } from './Art';
 
 const SHAPE_CH: Record<Meta, string> = { tri: '△', sq: '□', pent: '⬠', rho: '◊' };
 
-export function RecipeCard({ id, compact = false, onClose }: { id: RecipeId; compact?: boolean; onClose?: () => void }) {
+/**
+ * `done`: the card has just fired and is being put down (see fireSequence.ts). It shows the
+ * binding it fired with and, in its MAKE slot, the line it wrote, and takes no input.
+ */
+export function RecipeCard({ id, compact = false, onClose, done, closing = false }: { id: RecipeId; compact?: boolean; onClose?: () => void; done?: Fired; closing?: boolean }) {
   const r = RECIPES[id];
   const session = useStore((s) => s.session);
   const pick = useStore((s) => s.pickIngredient);
@@ -22,14 +26,15 @@ export function RecipeCard({ id, compact = false, onClose }: { id: RecipeId; com
   const st = current(session);
   // seal-closing cards (Alembic, Calcination…): HAVE is the innermost open seal, filled in automatically
   const sealCard = closesSeal(id);
-  const auto = sealCard ? autoSealBind(st.lines, st.depth, id) : null;
-  const noSeal = sealCard && st.depth === 0;
-  const active = sealCard ? (auto?.ok ? auto.binding : null) : session.card === id ? session.binding : null;
+  const auto = sealCard && !done ? autoSealBind(st.lines, st.depth, id) : null;
+  const noSeal = sealCard && !done && st.depth === 0;
+  const active = done ? done.binding : sealCard ? (auto?.ok ? auto.binding : null) : session.card === id ? session.binding : null;
+  const made = done ? st.lines[done.row] : undefined;
   const envRes = active ? envOf(st.lines, active) : null;
   const env = envRes && envRes.ok ? envRes.env : {};
   const complete = active ? isComplete(active) : false;
-  const fb = session.feedback?.kind === 'mismatch' && session.card === id ? session.feedback : null;
-  const isNew = !cardsUsed.includes(id);
+  const fb = session.feedback?.kind === 'mismatch' && session.card === id && !done ? session.feedback : null;
+  const isNew = !done && !cardsUsed.includes(id);
   const freeAll = new Set<Meta>();
   r.make.forEach((_, i) => freeMetas(r, i).forEach((m) => freeAll.add(m)));
 
@@ -63,7 +68,11 @@ export function RecipeCard({ id, compact = false, onClose }: { id: RecipeId; com
   };
 
   return (
-    <article className={`card ${compact ? 'compact' : ''} ${isNew ? 'new' : ''}`} aria-label={`Recipe card: ${r.name}, ${RULE_LABEL[r.rule]}`}>
+    <article
+      className={`card ${compact ? 'compact' : ''} ${isNew ? 'new' : ''} ${done ? 'done' : ''} ${closing ? 'closing' : ''}`}
+      aria-label={`Recipe card: ${r.name}, ${RULE_LABEL[r.rule]}`}
+      {...(done ? { 'aria-hidden': true, inert: true } : {})}
+    >
       {isNew && <span className="ribbon">NEW</span>}
       <header>
         <ToolIcon k={r.tool} size={24} color={THEME.INKC} />
@@ -116,7 +125,19 @@ export function RecipeCard({ id, compact = false, onClose }: { id: RecipeId; com
       <div className="make">
         <span className="lbl">MAKE</span>
         <div className="items">
-          {id === 'dissolution' ? (
+          {made ? (
+            <span className="item">
+              <span className="slot made" data-made={done!.row}>
+                <FormulaArt f={made.formula} labelled={false} maxW={compact ? 220 : 260} maxH={110} />
+                <span className="sparks" aria-hidden="true">
+                  <i>✦</i>
+                  <i>✦</i>
+                  <i>✧</i>
+                  <i>✦</i>
+                </span>
+              </span>
+            </span>
+          ) : id === 'dissolution' ? (
             <PatternArt p={r.make[0]!} env={{ ...env, ...session.free }} maxW={200} maxH={110} choose={['sq']} />
           ) : (
             r.make.map((p, i) => {
@@ -137,10 +158,11 @@ export function RecipeCard({ id, compact = false, onClose }: { id: RecipeId; com
               );
             })
           )}
-          {r.make.length > 1 && id === 'separation' && <span className="redink">you choose which</span>}
+          {!made && r.make.length > 1 && id === 'separation' && <span className="redink">you choose which</span>}
         </div>
       </div>
       {!compact && <p className="explain">{r.explain}</p>}
+      {made && <p className="cardhint madehint">Written on your sheet as line {done!.row + 1}.</p>}
       {!compact && r.note && <p className="redink">{r.note}</p>}
       {sealCard && session.card === id && !session.won && (
         <p className="cardhint" aria-live="polite">
