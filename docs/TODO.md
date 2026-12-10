@@ -83,7 +83,8 @@ The lead's call: par stays as it is, computed with basic rules only. Shortcuts d
 - [ ] Remix replays count toward Gilded; drop the fallback.
 - [ ] Twin Retorts layout: stacked on phones, side by side on wide screens.
 - [ ] Worlds 4–8 (levels 4.1 onward).
-- [ ] Codex and Notebook screens, recipe-box art, binding-overlay animation, sound.
+- [ ] **One book for the Codex and the Notebook** (lead's idea): a single "Alchemist's Notebook" opened from one button, with sections (tabs) for Stones (the Codex pages), Signs (deciphered and still-mysterious symbols, n/16), the Recipes (the recipe box) and the Cabinet. The book is handwritten; the old printed books stay separate. Deciphering a sign also stamps the fact on that stone's page as DEDUCED, with links both ways. Update the design boards to match.
+- [ ] Recipe-box art, binding-overlay animation, sound.
 - [ ] Challenge tracking (challenge text is hidden in the win bar until then).
 
 ## Verification
