@@ -5,11 +5,11 @@ The single list of open work. Decisions behind each item are in `implementation-
 ## Staged plan (set with the lead, 9 Dec)
 
 **Stage 1 — tonight (small budget; World 3 polish only):**
-1. Sign numerals: draw the Roman numeral large and legible on every secret sign (ⅠⅡ…), in rows, the goal, the book and the decipher toast.
-2. The Forgery's sign: a ☽ Moon fact (a Moon-ruled stone such as Amethyst or Selenite) instead of ☉Ⅱ. Renumber the following signs, re-run the curriculum checker, and re-export.
-3. Swap 3.7 ↔ 3.8: Pelican first, then The Forgery.
-4. Quick wins: the AS line label reads "Hermetic Seal" instead of "sealed"; the decipher toast names the stone.
-5. Re-run `npm test`, `npm run build` and the verifier on Worlds 1–3, then push.
+1. [x] Sign numerals: a large I / II / III badge on every secret sign.
+2. [x] The Forgery's sign: ☽Ⅰ = Amethyst is ruled by the Moon (was ☉Ⅱ Pyrite/Sun). The following signs are renumbered (☉Ⅱ Salamander, ☉Ⅲ Bologna; ☽Ⅱ Selenite, ☽Ⅲ Rock crystal, ☽Ⅳ Silver). The curriculum checker passes all 70 levels and the data is re-exported.
+3. [x] Swap 3.7 ↔ 3.8: Pelican first, then The Forgery.
+4. [x] Quick wins: the AS line label reads "Hermetic Seal". (The decipher message already named the stone.)
+5. [x] Tests and build pass; pushed and deployed. The curriculum doc and the design boards still show the old numbering and order (Stage 4).
 
 **Stage 2 — after the weekly reset (Saturday):**
 - Hermetic Seal as a bench move, with an Alembic card for →I. Rename the recipes to their final names (see the table below).
@@ -25,7 +25,7 @@ The single list of open work. Decisions behind each item are in `implementation-
 - The merged Alchemist's Notebook: Stones/Codex, Signs, Recipes with the logic pages, and the Cabinet. Finishes, remixes, the 12 Marginalia pages, under-par rewards, sound.
 - Then update the curriculum doc and the design canvas with everything decided.
 
-## World 3 fixes (Stage 1 details)
+## World 3 fixes (Stage 1 details — done 9 Dec)
 
 - [ ] **Swap 3.7 and 3.8:** Pelican comes first (3.7), then The Forgery (3.8), because the Forger's cheat is a misuse of Pelican. Already checked in a scratch copy of the curriculum checker: all 70 levels pass and the decipher order is unchanged. Apply in `research/tools/v2/levels.py`, re-export the game data, and move the intros and the forgery screen with the level.
 - [ ] **Make sign numerals legible:** ☉Ⅰ and ☉Ⅱ currently look identical because the Roman numeral is tiny. Draw the numeral large and clear on every sign, and name the stone in the Notebook once deciphered.
