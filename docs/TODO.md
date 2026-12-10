@@ -6,7 +6,14 @@ The single list of open work. Decisions behind each item are in `implementation-
 
 1. **Game:** rename the recipes, and make Hermetic Seal a move with an Alembic card for →I.
 2. **Game:** build Worlds 4–8 (World 8 with DNE as its basic classical rule, see below), including n-ary ∧ after the Bundle unlock, black, and the Twin Retorts layout these worlds need.
-3. Only if tokens remain: update the curriculum doc and the design canvas with the final names.
+3. **Level fixes from the play-test** (see "World 3 fixes" below).
+4. Only if tokens remain: update the curriculum doc and the design canvas with the final names.
+
+## World 3 fixes (lead's decisions)
+
+- [ ] **Swap 3.7 and 3.8:** Pelican comes first (3.7), then The Forgery (3.8), because the Forger's cheat is a misuse of Pelican. Already checked in a scratch copy of the curriculum checker: all 70 levels pass and the decipher order is unchanged. Apply in `research/tools/v2/levels.py`, re-export the game data, and move the intros and the forgery screen with the level.
+- [ ] **Make sign numerals legible:** ☉Ⅰ and ☉Ⅱ currently look identical because the Roman numeral is tiny. Draw the numeral large and clear on every sign, and name the stone in the Notebook once deciphered.
+- [ ] **Vary the Forgery's sign:** use a ☽ Moon fact about a stone the world table rules by the Moon (e.g. Amethyst or Selenite) instead of ☉Ⅱ, so it isn't a second Sun decipher in a row. Renumber the Sun and Moon signs that follow, and re-run the checker.
 
 ## Final recipe names
 
