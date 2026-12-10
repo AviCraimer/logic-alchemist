@@ -28,6 +28,8 @@ function stoneSizes(root: HTMLElement): number[] {
   const out: number[] = [];
   root.querySelectorAll('.sheet svg[viewBox]').forEach((svg) => {
     if (svg.parentElement?.closest('svg')) return; // only outermost svgs
+    // Twin Retorts summaries (the gold seals, minis in a header or a folded band): the leaf minimum is waived there (lead's decision)
+    if (svg.closest('.w4fseal, .w4from, .w4headmini, .w4close, .w4bal, .w4link, .w4srcnote, .w4srcchip')) return;
     const vb = svg.getAttribute('viewBox')!.split(/\s+/).map(Number);
     const k = Number(svg.getAttribute('width')) / vb[2]!; // how much the whole formula is scaled
     svg.querySelectorAll('g[data-leaf="stone"]').forEach((g) => {

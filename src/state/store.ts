@@ -6,21 +6,30 @@
  */
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { type Formula, equals, key } from '../core/formula';
+import { type Formula, atomsOf, eqFor, equals, key } from '../core/formula';
 import {
   type GameState,
+  activateFor,
   addBook,
   addRecall,
+  addRecalls,
   addTestLine,
   applyRecipe,
+  closeTwin,
+  cursor,
   decipheredBy,
   factsLearned,
   initialState,
   isSolved,
   openSeal,
+  openTwin,
+  retortRange,
+  setActive,
   spendTest,
   stars,
 } from '../core/game';
+import { type PickUse, dissolveAnchor, dissolveAnswer, pickOptions, sealAnchor, sealAnswer } from '../core/decoys';
+import { factParts } from '../core/world';
 import {
   type Binding,
   type Env,
@@ -52,8 +61,12 @@ export interface Progress {
   codex: string[];
   deciphered: string[];
   cardsUsed: RecipeId[];
+  /** instruments (test families) used at least once: a new instrument glints until then */
+  instrumentsUsed?: string[];
+  /** one-off screens already seen (orderFree: the order-free flasks tutorial after 4.6) */
+  seen?: { orderFree?: boolean };
 }
-const emptyProgress = (): Progress => ({ v: 1, levels: {}, codex: [], deciphered: [], cardsUsed: [] });
+const emptyProgress = (): Progress => ({ v: 1, levels: {}, codex: [], deciphered: [], cardsUsed: [], instrumentsUsed: [], seen: {} });
 
 // ---------------------------------------------------------------- session
 export type Feedback =
@@ -85,6 +98,16 @@ export interface Fired {
 
 export type Panel = null | 'test' | 'recall' | 'book' | 'seal' | 'hint' | 'choose';
 
+/** the proposition picker's five options, computed once when it opens (WORLD4-DESIGN §2.5) */
+export interface Picker {
+  use: PickUse;
+  anchor: string;
+  options: Formula[];
+  /** dissolve: the line being dissolved and where the free choice goes */
+  have?: number;
+  side?: 'left' | 'right';
+}
+
 export interface Session {
   levelId: string;
   history: GameState[];
@@ -107,6 +130,14 @@ export interface Session {
   sealNudge: number | null;
   /** the card that just fired, for the put-down animation; null after any other change of line */
   fired: Fired | null;
+  /** goes up on Restart and on opening the level again: seeds the picker's order */
+  attempt: number;
+  /** the open proposition picker */
+  picker: Picker | null;
+  /** options already shown in this attempt (use|anchor → options): re-opening never reshuffles */
+  pickerMemo: Record<string, Formula[]>;
+  /** the active retort was switched for the player (a card bound a row in the other retort): the cue */
+  switched: { pair: number; side: 0 | 1; at: number } | null;
 }
 
 interface Store {
@@ -141,14 +172,34 @@ interface Store {
   dismissFeedback: () => void;
   resetProgress: () => void;
   setForgery: (f: Session['forgery']) => void;
+
+  /** Recall several known facts about one stone as one ∧ line (from 4.7), in the order given */
+  recallMany: (facts: Formula[], families: string[]) => void;
+  /** Twin Retorts: make retort `side` of open pair `pair` the one new lines go into */
+  setActiveRetort: (pair: number, side: 0 | 1) => void;
+  /** Twin Retorts: close both retorts of open pair `pair` (only on a match) */
+  closeRetorts: (pair: number) => void;
+  /** confirm the proposition picker's choice */
+  confirmPick: (f: Formula) => void;
+  /** an instrument was used (its "new" glint goes) */
+  useInstrument: (family: string) => void;
+  /** a one-off screen was seen */
+  markSeen: (what: 'orderFree') => void;
 }
 
 export const current = (s: Session) => s.history[s.index]!;
 
+const attempts = new Map<string, number>();
+const nextAttempt = (id: string) => {
+  const n = (attempts.get(id) ?? 0) + 1;
+  attempts.set(id, n);
+  return n;
+};
+
 function newSession(L: LevelDef): Session {
   return {
     levelId: L.id,
-    history: [initialState({ givens: L.givens, scaffoldAssume: L.scaffoldAssume })],
+    history: [initialState({ givens: L.givens, scaffoldAssume: L.scaffoldAssume, orderFree: L.orderFree })],
     index: 0,
     hintTier: 0,
     card: null,
@@ -164,7 +215,54 @@ function newSession(L: LevelDef): Session {
     forgery: FORGERIES[L.id] ? 'pending' : null,
     sealNudge: null,
     fired: null,
+    attempt: nextAttempt(L.id),
+    picker: null,
+    pickerMemo: {},
+    switched: null,
   };
+}
+
+/** families the player can name in a level: tests unlocked so far, plus families on the goal, book and sheet */
+function nameableFamilies(L: LevelDef, sheet: readonly Formula[]): Set<string> {
+  const out = new Set<string>(L.testsKnown);
+  for (const f of [L.goal, ...L.book, ...sheet])
+    for (const a of atomsOf(f)) {
+      const p = a.kind === 'atom' ? factParts(a) : null;
+      if (p) out.add(p.family);
+    }
+  return out;
+}
+
+/** the picker's five options (memoized per attempt) */
+function makePicker(s: Session, L: LevelDef, codex: readonly string[], use: PickUse, have?: number, side?: 'left' | 'right'): { picker: Picker; memo: Record<string, Formula[]> } {
+  const st = current(s);
+  const eq = eqFor(st.orderFree);
+  const sheet = st.lines.map((l) => l.formula);
+  const depth = cursor(st).scope.length;
+  const haveF = have !== undefined ? st.lines[have]!.formula : undefined;
+  const anchor = use === 'seal' ? sealAnchor(st.lines, depth) : dissolveAnchor(haveF!, side!);
+  const memoKey = `${use}|${anchor}`;
+  let options = s.pickerMemo[memoKey];
+  if (!options) {
+    const answer =
+      use === 'seal' ? sealAnswer(L.solution, st.lines, depth, L.goal, eq) : dissolveAnswer(L.solution, haveF!, side!, [L.goal, ...L.book, ...sheet], eq);
+    options = pickOptions({
+      use,
+      levelId: L.id,
+      attempt: s.attempt,
+      anchor,
+      answer,
+      goal: L.goal,
+      sheet,
+      book: L.book,
+      known: recallable(L, codex),
+      materials: L.materials,
+      families: nameableFamilies(L, sheet),
+      negation: L.world >= 5,
+      ...(haveF ? { have: haveF } : {}),
+    }).options;
+  }
+  return { picker: { use, anchor, options, ...(have !== undefined ? { have, side } : {}) }, memo: { ...s.pickerMemo, [memoKey]: options } };
 }
 
 const now = () => Date.now();
@@ -220,6 +318,8 @@ export const useStore = create<Store>()(
             won,
             sealNudge: null,
             fired,
+            picker: null,
+            switched: extra.switched ?? null,
           },
         });
       };
@@ -236,7 +336,13 @@ export const useStore = create<Store>()(
         const mk = s.makeIndex ?? 0;
         const fm = freeMetas(recipe, mk);
         if (fm.some((m) => !s.free[m])) {
-          set({ session: { ...s, panel: 'choose' } });
+          // Dissolution: the free bulb is chosen in the picker (the line you have is ingredient 1)
+          const L = levelById(s.levelId)!;
+          const t = s.binding.bound[0];
+          const have = t?.kind === 'line' ? t.index : undefined;
+          const side = mk === 1 ? 'left' : 'right';
+          const { picker, memo } = makePicker(s, L, get().progress.codex, 'dissolve', have, side);
+          set({ session: { ...s, panel: 'choose', picker, pickerMemo: memo } });
           return;
         }
         const r = applyRecipe(current(s), s.binding, { makeIndex: mk, free: s.free });
@@ -247,7 +353,7 @@ export const useStore = create<Store>()(
         const used = get().progress.cardsUsed;
         if (!used.includes(s.card)) set({ progress: { ...get().progress, cardsUsed: [...used, s.card] } });
         // the line is written at once; the card is put down (the UI animates that on top)
-        push(r.state, { panel: null, card: null, fired: firedOf(s.card, s.binding, s, r.state, true) });
+        push(r.state, { panel: null, card: null, fired: firedOf(s.card, s.binding, s, r.state, true), switched: s.switched });
       };
 
       return {
@@ -270,7 +376,7 @@ export const useStore = create<Store>()(
         undo: () => {
           const s = get().session;
           if (!s || s.index === 0) return;
-          set({ session: { ...s, index: s.index - 1, binding: s.card ? emptyBinding(s.card) : null, picked: null, makeIndex: null, free: {}, won: false, feedback: null, fired: null } });
+          set({ session: { ...s, index: s.index - 1, binding: s.card ? emptyBinding(s.card) : null, picked: null, makeIndex: null, free: {}, won: false, feedback: null, fired: null, switched: null } });
         },
         redo: () => {
           const s = get().session;
@@ -281,7 +387,13 @@ export const useStore = create<Store>()(
         },
         setPanel: (panel) => {
           const s = get().session;
-          if (s) set({ session: { ...s, panel, sealNudge: panel === 'seal' ? null : s.sealNudge } });
+          if (!s) return;
+          if (panel === 'seal') {
+            const { picker, memo } = makePicker(s, levelById(s.levelId)!, get().progress.codex, 'seal');
+            set({ session: { ...s, panel, sealNudge: null, picker, pickerMemo: memo } });
+            return;
+          }
+          set({ session: { ...s, panel, ...(panel === null ? { picker: null } : {}) } });
         },
         takeHint: () => {
           const s = get().session;
@@ -299,6 +411,8 @@ export const useStore = create<Store>()(
         pickIngredient: (i) => {
           const s = get().session;
           if (!s || !s.binding) return;
+          // Twin Retorts: only the dumbbell is picked; binding it opens the two retorts
+          if (s.card === 'twinRetorts' && i !== 0) return;
           // clicking a bound ingredient releases it
           const binding = s.binding.bound[i] ? unbind(s.binding, i) : s.binding;
           set({ session: { ...s, binding, picked: i, makeIndex: null, free: {}, feedback: null } });
@@ -308,18 +422,52 @@ export const useStore = create<Store>()(
           if (s) set({ session: { ...s, picked: null } });
         },
         clickRow: (row) => {
-          const s = get().session;
-          if (!s || !s.binding || s.picked === null || !s.card || s.won) return;
-          const st = current(s);
-          const r = bind(st.lines, st.depth, s.binding, s.picked, row);
+          const s0 = get().session;
+          if (!s0 || !s0.binding || s0.picked === null || !s0.card || s0.won) return;
+          let s = s0;
+          const card = s0.card;
+          const picked = s0.picked;
+          const binding = s0.binding;
+          let st = current(s);
+          const eq = eqFor(st.orderFree);
+          let r = bind(st.lines, cursor(st), binding, picked, row, eq);
+          // auto-switch: a row inside the other retort of an open pair can only be used there
+          let switched: Session['switched'] = null;
+          if (!r.ok && st.pairs?.length) {
+            const alt = activateFor(st, row);
+            if (alt !== st) {
+              const r2 = bind(alt.lines, cursor(alt), binding, picked, row, eq);
+              if (r2.ok) {
+                const history = s.history.map((h, i) => (i === s.index ? alt : h));
+                const p = alt.pairs!.findIndex((q, i) => q.active !== st.pairs![i]!.active);
+                switched = { pair: p, side: alt.pairs![p]!.active, at: now() };
+                s = { ...s, history, switched };
+                st = alt;
+                r = r2;
+              }
+            }
+          }
+          if (r.ok && card === 'twinRetorts') {
+            // binding the dumbbell opens the two retorts at once, each starting with one bulb
+            const o = openTwin(st, row);
+            if (!o.ok) {
+              set({ session: { ...s, feedback: { kind: 'note', text: o.reason, at: now() } } });
+              return;
+            }
+            const used = get().progress.cardsUsed;
+            if (!used.includes('twinRetorts')) set({ progress: { ...get().progress, cardsUsed: [...used, 'twinRetorts'] } });
+            set({ session: s });
+            push(o.state, { panel: null, card: null });
+            return;
+          }
           if (!r.ok) {
-            const count = (s.mismatchesByCard[s.card] ?? 0) + 1;
-            let feedback: Feedback = { kind: 'mismatch', why: r.why, ingredient: s.picked, row, at: now() };
+            const count = (s.mismatchesByCard[card] ?? 0) + 1;
+            let feedback: Feedback = { kind: 'mismatch', why: r.why, ingredient: picked, row, at: now() };
             const seen = [...s.archivistSeen];
             // one-off Archivist explanations (curriculum A4)
-            const env = envOf(st.lines, s.binding);
+            const env = envOf(st.lines, binding, eq);
             const consequent = env.ok ? env.env.sq : undefined;
-            if (s.card === 'projection' && s.picked === 1 && consequent && equals(st.lines[row]!.formula, consequent) && !seen.includes('ac')) {
+            if (card === 'projection' && picked === 1 && consequent && equals(st.lines[row]!.formula, consequent) && !seen.includes('ac')) {
               seen.push('ac');
               feedback = {
                 kind: 'archivist',
@@ -330,12 +478,12 @@ export const useStore = create<Store>()(
               seen.push('scope');
               feedback = { kind: 'archivist', text: 'That line was made inside a seal that is now closed. A fact made inside a sealed flask stays inside it.', at: now() };
             }
-            set({ session: { ...s, feedback, mismatchesByCard: { ...s.mismatchesByCard, [s.card]: count }, archivistSeen: seen } });
+            set({ session: { ...s, feedback, mismatchesByCard: { ...s.mismatchesByCard, [card]: count }, archivistSeen: seen } });
             return;
           }
           // next unbound ingredient is picked automatically
           const nextFree = r.binding.bound.findIndex((t) => t === null);
-          set({ session: { ...s, binding: r.binding, picked: nextFree === -1 ? null : nextFree, feedback: null } });
+          set({ session: { ...s, binding: r.binding, picked: nextFree === -1 ? null : nextFree, feedback: switched ? { kind: 'note', text: `Moved to Retort ${switched.side === 0 ? 'I' : 'II'}: the result uses its lines.`, at: now() } : null } });
           tryFire();
         },
         chooseMake: (i) => {
@@ -347,8 +495,14 @@ export const useStore = create<Store>()(
         chooseFree: (m, f) => {
           const s = get().session;
           if (!s) return;
-          set({ session: { ...s, free: { ...s.free, [m]: f }, panel: null } });
+          set({ session: { ...s, free: { ...s.free, [m]: f }, panel: null, picker: null } });
           tryFire();
+        },
+        confirmPick: (f) => {
+          const s = get().session;
+          if (!s || !s.picker) return;
+          if (s.picker.use === 'seal') get().openSealWith(f);
+          else get().chooseFree('sq', f);
         },
 
         runTest: () => {
@@ -399,8 +553,15 @@ export const useStore = create<Store>()(
           const s = get().session;
           if (!s || s.won) return;
           const st = current(s);
+          const cur = cursor(st);
+          // a retort is closed only by Twin Retorts, together with its twin
+          const inner = cur.scope[cur.scope.length - 1];
+          if (inner !== undefined && st.pairs?.some((p) => p.starts.includes(inner))) {
+            set({ session: { ...s, feedback: { kind: 'note', text: 'A retort closes only with its twin: make both retorts end in the same thing, then close both.', at: now() } } });
+            return;
+          }
           // the card's HAVE is the innermost open seal, filled in automatically
-          const b = autoSealBind(st.lines, st.depth, id);
+          const b = autoSealBind(st.lines, cur, id, eqFor(st.orderFree));
           if (!b) return;
           if (!b.ok) {
             const row = st.lines.length - 1;
@@ -419,7 +580,7 @@ export const useStore = create<Store>()(
           const s = get().session;
           if (!s || s.won) return;
           const st = current(s);
-          if (st.depth === 0) {
+          if (cursor(st).scope.length === 0) {
             // no seal is open: put the card down and point at the bench's Hermetic Seal
             set({ session: { ...s, card: null, binding: null, picked: null, makeIndex: null, free: {}, feedback: null, sealNudge: now() } });
             return;
@@ -435,11 +596,52 @@ export const useStore = create<Store>()(
           const s = get().session;
           if (s) set({ session: { ...s, forgery } });
         },
+        recallMany: (facts, families) => {
+          const s = get().session;
+          if (!s || facts.length === 0) return;
+          if (facts.length === 1) return get().recall(facts[0]!, families[0]!);
+          push(addRecalls(current(s), facts, families), { panel: null });
+        },
+        setActiveRetort: (pair, side) => {
+          const s = get().session;
+          if (!s || s.won) return;
+          const st = current(s);
+          const next = setActive(st, pair, side);
+          if (next === st) return;
+          // not a line: the current state changes in place (undo keeps working line by line)
+          set({ session: { ...s, history: s.history.map((h, i) => (i === s.index ? next : h)), switched: null } });
+        },
+        closeRetorts: (pair) => {
+          const s = get().session;
+          if (!s || s.won) return;
+          const st = current(s);
+          const r = closeTwin(st, pair);
+          if (!r.ok) {
+            set({ session: { ...s, feedback: { kind: 'note', text: r.reason, at: now() } } });
+            return;
+          }
+          const p = st.pairs![pair]!;
+          const [s1, e1] = retortRange(st.lines, p, 0);
+          const [s2, e2] = retortRange(st.lines, p, 1);
+          const binding: Binding = { recipe: 'twinRetorts', bound: [{ kind: 'line', index: p.or }, { kind: 'seal', start: s1, end: e1 }, { kind: 'seal', start: s2, end: e2 }] };
+          const used = get().progress.cardsUsed;
+          if (!used.includes('twinRetorts')) set({ progress: { ...get().progress, cardsUsed: [...used, 'twinRetorts'] } });
+          push(r.state, { panel: null, fired: firedOf('twinRetorts', binding, s, r.state, false) });
+        },
+        useInstrument: (family) => {
+          const p = get().progress;
+          const used = p.instrumentsUsed ?? [];
+          if (!used.includes(family)) set({ progress: { ...p, instrumentsUsed: [...used, family] } });
+        },
+        markSeen: (what) => {
+          const p = get().progress;
+          set({ progress: { ...p, seen: { ...(p.seen ?? {}), [what]: true } } });
+        },
       };
     },
     {
       name: 'logic-alchemist',
-      version: 2,
+      version: 3,
       partialize: (s) => ({ progress: s.progress }),
       migrate: (persisted, version) => migrateProgress(persisted, version) as never,
     },
@@ -455,6 +657,8 @@ function firedOf(card: RecipeId, binding: Binding, s: Session, next: GameState, 
  * Alembic card; Hermetic Seal is a bench move) and ¬I was 'caputMortuum' (now Calcination).
  */
 const RENAMED_CARDS: Record<string, RecipeId> = { hermeticSeal: 'alembic', caputMortuum: 'calcination' };
+/** v2 → v3: a new 4.6 (Solve et Coagula) was inserted, so the old 4.6–4.8 are now 4.7–4.9 */
+const RENUMBERED_V3: Record<string, string> = { '4.6': '4.7', '4.7': '4.8', '4.8': '4.9' };
 export function migrateProgress(persisted: unknown, version: number): { progress: Progress } {
   const p = (persisted as { progress?: Partial<Progress> } | null)?.progress;
   if (!p) return { progress: emptyProgress() };
@@ -462,6 +666,11 @@ export function migrateProgress(persisted: unknown, version: number): { progress
   if (version < 2) {
     const ids = (p.cardsUsed ?? []).map((id) => RENAMED_CARDS[id as string] ?? id);
     progress.cardsUsed = ids.filter((id, i) => ids.indexOf(id) === i && id in RECIPES);
+  }
+  if (version < 3) {
+    const levels: Progress['levels'] = {};
+    for (const [id, lp] of Object.entries(progress.levels)) levels[RENUMBERED_V3[id] ?? id] = lp;
+    progress.levels = levels;
   }
   return { progress };
 }

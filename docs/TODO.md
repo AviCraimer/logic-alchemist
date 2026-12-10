@@ -13,7 +13,7 @@ The single list of open work. Decisions behind each item are in `implementation-
 
 **Stage 2 — after the weekly reset (Saturday):**
 - [x] Hermetic Seal as a bench move, with an Alembic card for →I. Rename the recipes to their final names (see the table below). (Done 10 Dec.)
-- World 4 (∨): n-ary ∧ after the Bundle unlock, the Twin Retorts layout, black.
+- [x] World 4 (∨): new 4.6 Solve et Coagula, order-free ∧ and n-ary flasks from 4.7, recalling several facts, the Twin Retorts pair (balance / gold chain, active retort, gold conclusion seals), the shared proposition picker, the unlock banner and the order-free tutorial. (Done 10 Dec; see the World 4 build log.)
 - World 5 (¬, Turba): Calcination, Putrefaction, Multiplication, value tests.
 - 5.5: keep par 7, and make dashed (Forger-dependent) goals not count.
 
@@ -92,13 +92,16 @@ The lead's call: par stays as it is, computed with basic rules only. Shortcuts d
 
 ## Game: decided, not yet built
 
-- [ ] n-ary ∧ after the Bundle unlock (4.5/4.6); Separation takes any conjunct in one step. Then re-run the par search, since some pars may drop.
+- [x] n-ary ∧ and order-free matching from 4.7 (unlocked by 4.6); Separation takes any conjunct in one step. World 4 pars re-verified: none dropped.
+- [ ] Re-verify Worlds 5–8 pars with order-free ∧ when those worlds are built.
 - [ ] Black in the colour palette and game data (the v2 world table already has it).
 - [ ] Codex shows facts out of 8 (Principle counts).
 - [ ] 12 Marginalia pages (3 Ruling Light + 9 Principle).
 - [ ] Remix replays count toward Gilded; drop the fallback.
-- [ ] Twin Retorts layout: stacked on phones, side by side on wide screens.
-- [ ] Worlds 4–8 (levels 4.1 onward).
+- [x] Twin Retorts layout: stacked on phones, side by side on wide screens.
+- [x] World 4 playable (4.1–4.9).
+- [ ] Worlds 5–8 (levels 5.1 onward).
+- [ ] Notebook › Recipes "Laws of the glass" page (for now the order-free tutorial is re-opened from a "Laws of the glass" entry at the foot of the recipe box, in levels from 4.7).
 - [ ] **One book for the Codex and the Notebook** (lead's idea): a single "Alchemist's Notebook" opened from one button, with sections (tabs) for Stones (the Codex pages), Signs (deciphered and still-mysterious symbols, n/16), the Recipes (the recipe box) and the Cabinet. The book is handwritten; the old printed books stay separate. Deciphering a sign also stamps the fact on that stone's page as DEDUCED, with links both ways. Update the design boards to match.
   - **Recipes section adds real logic** (lead's idea): each recipe's page shows its official name (e.g. Projection: *Conditional elimination*, modus ponens, →E), the rule written in standard notation (A → B, A ⊢ B, with the Fitch/forall x layout), a short plain-language explanation of why it is valid, and a line of history or context where there is one (e.g. modus ponens, ex falso quodlibet, De Morgan, Peirce's law; why IP is classical). Grimoire pages also show the derivation that earned the shortcut. Aim for 3–5 short paragraphs per rule at a 12–17 reading level. The text should be written by the curriculum designer and checked by a logician.
 - [ ] Recipe-box art, binding-overlay animation, sound.

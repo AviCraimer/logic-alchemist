@@ -55,6 +55,63 @@ export function equals(a: Formula, b: Formula): boolean {
   }
 }
 
+// ---------------------------------------------------------------- order-free ∧ (from level 4.7)
+/**
+ * Every conjunct of an ∧ tree, in reading order, through any grouping:
+ * (A ∧ B) ∧ C, A ∧ (B ∧ C) → [A, B, C]. Only ∧ is opened; anything else → [f].
+ */
+export function conjunctsOf(f: Formula): Formula[] {
+  return f.kind === 'and' ? [...conjunctsOf(f.left), ...conjunctsOf(f.right)] : [f];
+}
+
+/**
+ * A key that is equal exactly when two formulas match under order-free ∧: every ∧ tree is the
+ * multiset of its conjuncts (any order, any grouping, at every depth); ∨, →, ↔ keep their order;
+ * nothing is merged (A ∧ A does not match A). Same as the designer's reference in art/w4Nary.ts.
+ */
+export function orderFreeKey(f: Formula): string {
+  switch (f.kind) {
+    case 'atom':
+      return `${f.pred}(${f.args.join(',')})`;
+    case 'sign':
+      return `@${f.key}`;
+    case 'bot':
+      return '#';
+    case 'not':
+      return `~${orderFreeKey(f.arg)}`;
+    case 'and':
+      return `&[${conjunctsOf(f).map(orderFreeKey).sort().join(';')}]`;
+    default:
+      return `${f.kind}(${orderFreeKey(f.left)},${orderFreeKey(f.right)})`;
+  }
+}
+
+export const orderFreeEquals = (a: Formula, b: Formula): boolean => a === b || orderFreeKey(a) === orderFreeKey(b);
+
+/** formula equality for a level: strict (up to 4.6, and replays of those levels) or order-free ∧ (from 4.7) */
+export type Eq = (a: Formula, b: Formula) => boolean;
+export const eqFor = (orderFree: boolean | undefined): Eq => (orderFree ? orderFreeEquals : equals);
+
+/** key matching eqFor: key() or orderFreeKey() */
+export const keyFor = (orderFree: boolean | undefined): ((f: Formula) => string) => (orderFree ? orderFreeKey : key);
+
+/**
+ * Under order-free ∧: the conjuncts of `part` are a non-empty proper sub-multiset of the conjuncts of
+ * `whole` (an ∧). Separation's results (and the checker's ∧E) under order-free.
+ */
+export function isConjunctPart(part: Formula, whole: Formula): boolean {
+  if (whole.kind !== 'and') return false;
+  const big = conjunctsOf(whole).map(orderFreeKey);
+  const small = conjunctsOf(part).map(orderFreeKey);
+  if (small.length >= big.length) return false;
+  for (const k of small) {
+    const i = big.indexOf(k);
+    if (i < 0) return false;
+    big.splice(i, 1);
+  }
+  return true;
+}
+
 /** Canonical ASCII string; equal formulas have equal keys. Also re-parseable. */
 export function key(f: Formula): string {
   return show(f, { ascii: true });

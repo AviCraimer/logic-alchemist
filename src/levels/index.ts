@@ -131,9 +131,14 @@ const RULE_MAP: Record<string, RuleId> = {
 
 function familyOf(f: Formula): string {
   const a = f.kind === 'not' ? f.arg : f;
-  if (a.kind === 'and') return familyOf(a.left); // bundles: named by the first part
+  if (a.kind === 'and') return familyOf(a.left);
   if (a.kind !== 'atom') return '?';
   return a.pred;
+}
+
+/** the facts of a recalled flask, left to right (any grouping) */
+function conjuncts(f: Formula): Formula[] {
+  return f.kind === 'and' ? [...conjuncts(f.left), ...conjuncts(f.right)] : [f];
 }
 
 /** Converts a curriculum proof row into a core line. */
@@ -153,8 +158,10 @@ export function rowToLine(r: RawRow): Line {
       source = { kind: 'test', prop: familyOf(formula) };
       break;
     case 'RECALL':
-    case 'BUNDLE':
       source = { kind: 'recall', prop: familyOf(formula) };
+      break;
+    case 'BUNDLE':
+      source = { kind: 'recalls', props: conjuncts(formula).map(familyOf) };
       break;
     case 'AS':
       source = { kind: 'assume' };
@@ -205,6 +212,17 @@ export interface LevelDef {
   decipheredAtStart: string[];
   /** signs this level deciphers in the model solution */
   deciphers: string[];
+  /**
+   * Order-free ∧ (from 4.7 in campaign order; a property of the level, not of the player's progress):
+   * conjunctions match in any order and grouping, and every ∧ tree of 3+ facts is drawn as one flask.
+   */
+  orderFree: boolean;
+  /** Recall can tick several facts about one stone and add them as one ∧ line (from 4.7) */
+  multiRecall: boolean;
+  /** what winning this level unlocks (curriculum unlockAfter: test families, 'orderfree', 'bundle') */
+  unlockAfter: string[];
+  /** test families unlocked at the start of this level (campaign order) */
+  testsKnown: Family[];
 }
 
 /** When each card first appears (Rule & move inventory). */
@@ -229,15 +247,24 @@ const order = (id: string) => RAW_LEVELS.findIndex((l) => l.id === id);
 
 const SCAFFOLD = new Set(['3.2']);
 
-/** Stage 1 plays Worlds 1–3. */
-export const STAGE1_WORLDS = new Set([1, 2, 3]);
+/** The worlds the game plays so far (Stage 1: Worlds 1–3; Stage 2 adds World 4). */
+export const PLAYABLE_WORLDS = new Set([1, 2, 3, 4]);
 
 function buildLevels(): LevelDef[] {
   // replay the model campaign: knowledge after each level feeds Recall in the next
   const known = new Map<string, Formula>();
   const deciphered: string[] = [];
   const out: LevelDef[] = [];
+  let orderFree = false;
+  let multiRecall = false;
+  const tests: Family[] = [];
+  const unlock = (u: string) => {
+    if (u === 'orderfree') orderFree = true;
+    else if (u === 'bundle') multiRecall = true;
+    else if (u !== 'value' && !tests.includes(u as Family)) tests.push(u as Family);
+  };
   RAW_LEVELS.forEach((L, idx) => {
+    L.unlockBefore.forEach(unlock);
     const solution = L.proof.map(rowToLine);
     const cards = CARD_INTRO.filter(([, at]) => order(at) <= idx).map(([c]) => c);
     out.push({
@@ -263,7 +290,12 @@ function buildLevels(): LevelDef[] {
       keep: (L.keep ?? []).map(parseC),
       decipheredAtStart: [...deciphered],
       deciphers: L.deciphers.map((s) => s.slice(1)),
+      orderFree,
+      multiRecall,
+      unlockAfter: [...L.unlockAfter],
+      testsKnown: [...tests],
     });
+    L.unlockAfter.forEach(unlock);
     // what this level teaches the codex: Keep-testing results, then top-level facts untainted by claims
     for (const k of L.keep ?? []) {
       const f = parseC(k);
@@ -304,7 +336,7 @@ function signMeaning(k: string): string {
 }
 
 export const ALL_LEVELS: LevelDef[] = buildLevels();
-export const LEVELS: LevelDef[] = ALL_LEVELS.filter((l) => STAGE1_WORLDS.has(l.world));
+export const LEVELS: LevelDef[] = ALL_LEVELS.filter((l) => PLAYABLE_WORLDS.has(l.world));
 export const levelById = (id: string) => ALL_LEVELS.find((l) => l.id === id);
 
 export const WORLD_TITLE: Record<number, string> = {

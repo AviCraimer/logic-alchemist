@@ -22,6 +22,8 @@ Par values and level data are unchanged. The project lead decides what to do wit
 
 ## Results
 
+**World 4 re-verified (Stage 2, order-free ∧).** A new 4.6 *Solve et Coagula* was inserted (old 4.6–4.8 are now 4.7–4.9; 4.7 is renamed *The Gathered Flask*). From 4.7 on, ∧ matches in any order and grouping, so the World 4 rows in the table below were re-run with `--only=4.1,…,4.9 --budget=300000` (149 s): every World 4 par is still optimal, none dropped. The rows for Worlds 5–8 below are from the previous run, made with ordered ∧ matching; they must be re-verified with order-free matching when those worlds are built.
+
 | Level | Title | Par | Model proof | Search result | Time |
 | --- | --- | ---: | --- | --- | ---: |
 | 1.1 | First Light | 1 | valid | **OPTIMAL** | <0.1 s |
@@ -52,10 +54,11 @@ Par values and level data are unchanged. The project lead decides what to do wit
 | 4.2 | The Jeweller's File | 2 | valid | **OPTIMAL** | <0.1 s |
 | 4.3 | Twin Retorts | 8 | valid | **OPTIMAL** | <0.1 s |
 | 4.4 | Common Ground | 6 | valid | **OPTIMAL** | <0.1 s |
-| 4.5 | Constructive Dilemma | 10 | valid | **OPTIMAL** | 2.0 s |
-| 4.6 | The Bundle | 3 | valid | **OPTIMAL** | <0.1 s |
-| 4.7 | Distribution | 10 | valid | **OPTIMAL** | 5.6 s |
-| 4.8 | The Nested Dumbbell | 12 | valid | **OPTIMAL** | 176.8 s |
+| 4.5 | Constructive Dilemma | 10 | valid | **OPTIMAL** | 1.6 s |
+| 4.6 | Solve et Coagula | 7 | valid | **OPTIMAL** | <0.1 s |
+| 4.7 | The Gathered Flask | 3 | valid | **OPTIMAL** | <0.1 s |
+| 4.8 | Distribution | 10 | valid | **OPTIMAL** | 4.2 s |
+| 4.9 | The Nested Dumbbell | 12 | valid | **OPTIMAL** | 143.6 s |
 | 5.1 | A "No" Is a Discovery | 1 | valid | **OPTIMAL** | <0.1 s |
 | 5.2 | Putrefaction | 3 | valid | **OPTIMAL** | <0.1 s |
 | 5.3 | Multiplication | 5 | valid | **OPTIMAL** | <0.1 s |

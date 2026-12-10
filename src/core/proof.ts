@@ -9,7 +9,7 @@
  *
  * Line indices are 0-based here; the UI shows them 1-based.
  */
-import { type Formula, equals } from './formula';
+import { type Formula, eqFor, isConjunctPart, orderFreeEquals } from './formula';
 
 export type RuleId =
   | 'R'
@@ -48,6 +48,8 @@ export type Source =
   | { kind: 'book'; book: string }
   | { kind: 'test'; prop: string }
   | { kind: 'recall'; prop: string }
+  /** several known facts about one stone, recalled together as one ∧ line (from 4.7); props: their families, in order */
+  | { kind: 'recalls'; props: readonly string[] }
   | { kind: 'assume' }
   | { kind: 'rule'; rule: RuleId; lines: readonly number[]; subproofs: readonly (readonly [number, number])[] };
 
@@ -127,6 +129,27 @@ export function subproofAccessible(st: Structure, start: number, here: readonly 
   return isPrefix(enc.slice(0, -1), here);
 }
 
+// ---------------------------------------------------------------- cursor
+/**
+ * Where the next line goes: inserted at index `at` (lines from `at` on move down one), inside the
+ * seals `scope` (assumption indices, outermost first; the new line's depth is scope.length).
+ * Without open Twin Retorts this is always the end of the sheet.
+ */
+export interface Cursor {
+  readonly at: number;
+  readonly scope: readonly number[];
+}
+
+/** the cursor at the end of the sheet, `depth` seals deep (the seals still open there) */
+export function endCursor(proof: Proof, depth: number, st: Structure = structure(proof)): Cursor {
+  return { at: proof.length, scope: st.openAtEnd.slice(0, depth) };
+}
+
+export interface CheckOptions {
+  /** order-free ∧ (levels from 4.7) */
+  orderFree?: boolean;
+}
+
 // ---------------------------------------------------------------- the checker
 export interface Diagnostic {
   line: number;
@@ -137,17 +160,18 @@ export interface Diagnostic {
  * Checks every line of a proof against the forall x rules. Independent of the
  * UI and of the recipe/binding engine, so it can audit both.
  */
-export function checkProof(proof: Proof): Diagnostic[] {
+export function checkProof(proof: Proof, opts: CheckOptions = {}): Diagnostic[] {
   const st = structure(proof);
   const out: Diagnostic[] = st.shapeErrors.map((e) => ({ ...e }));
   proof.forEach((_ln, i) => {
-    const msg = checkLine(proof, st, i);
+    const msg = checkLine(proof, st, i, opts);
     if (msg) out.push({ line: i, message: msg });
   });
   return out.sort((a, b) => a.line - b.line);
 }
 
-function checkLine(proof: Proof, st: Structure, i: number): string | null {
+function checkLine(proof: Proof, st: Structure, i: number, opts: CheckOptions): string | null {
+  const equals = eqFor(opts.orderFree);
   const ln = proof[i]!;
   const src = ln.source;
   const here = st.enclosing[i]!;
@@ -161,6 +185,8 @@ function checkLine(proof: Proof, st: Structure, i: number): string | null {
     case 'recall':
     case 'assume':
       return null;
+    case 'recalls':
+      return ln.formula.kind === 'and' ? null : 'Recalled facts make one flask.';
     case 'rule':
       break;
   }
@@ -185,10 +211,16 @@ function checkLine(proof: Proof, st: Structure, i: number): string | null {
     case 'R':
       return need(1, 0) ? ok(equals(L[0]!, C)) : bad;
     case 'andI':
-      return need(2, 0) && C.kind === 'and' ? ok(equals(C.left, L[0]!) && equals(C.right, L[1]!)) : bad;
+      if (!need(2, 0) || C.kind !== 'and') return bad;
+      // order-free: the new flask holds the two lines' facts, in any order and grouping
+      if (opts.orderFree) return ok(orderFreeEquals(C, { kind: 'and', left: L[0]!, right: L[1]! }));
+      return ok(equals(C.left, L[0]!) && equals(C.right, L[1]!));
     case 'andE': {
       const a = L[0];
-      return need(1, 0) && a?.kind === 'and' ? ok(equals(a.left, C) || equals(a.right, C)) : bad;
+      if (!need(1, 0) || a?.kind !== 'and') return bad;
+      // order-free: any of its facts (or several of them, as one flask)
+      if (opts.orderFree) return ok(isConjunctPart(C, a));
+      return ok(equals(a.left, C) || equals(a.right, C));
     }
     case 'orI':
       return need(1, 0) && C.kind === 'or' ? ok(equals(C.left, L[0]!) || equals(C.right, L[0]!)) : bad;
@@ -238,9 +270,10 @@ function checkLine(proof: Proof, st: Structure, i: number): string | null {
 }
 
 /** A proof proves `goal` when it checks and the goal stands on a line outside every seal. */
-export function proves(proof: Proof, goal: Formula): boolean {
+export function proves(proof: Proof, goal: Formula, opts: CheckOptions = {}): boolean {
+  const equals = eqFor(opts.orderFree);
   return (
-    checkProof(proof).length === 0 && proof.some((l) => l.depth === 0 && equals(l.formula, goal))
+    checkProof(proof, opts).length === 0 && proof.some((l) => l.depth === 0 && equals(l.formula, goal))
   );
 }
 
@@ -260,6 +293,8 @@ export function justificationText(proof: Proof, i: number): string {
       return `Test: ${s.prop}`;
     case 'recall':
       return `Recall: ${s.prop}`;
+    case 'recalls':
+      return 'Recalled facts';
     case 'assume':
       return 'AS';
     case 'rule': {

@@ -17,7 +17,7 @@
  *
  * Pure: no Node APIs. Used by the CI tests and by scripts/verify-curriculum.ts.
  */
-import { type Formula, equals, show } from '../core/formula';
+import { type Formula, conjunctsOf, eqFor, equals, show } from '../core/formula';
 import { checkProof } from '../core/proof';
 import { RECIPES, type RecipeId } from '../core/recipes';
 import { type Family, VALUE_FAMILY, factParts, truth } from '../core/world';
@@ -85,16 +85,8 @@ export function unlocksByLevel(): Map<string, Unlocks> {
   return out;
 }
 
-function bundleParts(f: Formula): Formula[] {
-  const parts: Formula[] = [];
-  let g = f;
-  while (g.kind === 'and') {
-    parts.unshift(g.right);
-    g = g.left;
-  }
-  parts.unshift(g);
-  return parts;
-}
+/** the facts of a recalled flask (through any grouping) */
+const bundleParts = (f: Formula): Formula[] => conjunctsOf(f);
 
 const materialOf = (f: Formula) => factParts(f.kind === 'not' ? f.arg : f)?.material;
 
@@ -104,10 +96,10 @@ export function checkLevel(L: LevelDef, raw: RawLevel, unlocks: Unlocks): LevelV
   const proof = L.solution;
   const cardRules = new Set(L.cards.map((c) => RECIPES[c].rule));
 
-  // 1. logic
-  for (const d of checkProof(proof)) add('logic', d.message, d.line + 1);
+  // 1. logic (order-free ∧ from 4.7, as the game plays it)
+  for (const d of checkProof(proof, { orderFree: L.orderFree })) add('logic', d.message, d.line + 1);
   const last = proof[proof.length - 1];
-  if (!last || last.depth !== 0 || !equals(last.formula, L.goal)) add('logic', 'The last line is not the goal at the outermost scope.');
+  if (!last || last.depth !== 0 || !eqFor(L.orderFree)(last.formula, L.goal)) add('logic', 'The last line is not the goal at the outermost scope.');
   if (proof.length !== L.par) add('par', `Par ${L.par} but the model proof has ${proof.length} lines.`);
 
   // fixed lines first: givens and claims, exactly once each

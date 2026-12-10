@@ -1,5 +1,5 @@
 /**
- * Player-facing level intros (Worlds 1–3): short, second person, no spoilers.
+ * Player-facing level intros (Worlds 1–4): short, second person, no spoilers.
  * Written from each level's "New" and hint columns in the curriculum.
  */
 export const INTROS: Record<string, string> = {
@@ -27,4 +27,13 @@ export const INTROS: Record<string, string> = {
   '3.9': 'Seals can go inside seals.',
   '3.10': 'Turn a recipe that needs a two-fact flask into a recipe that makes recipes.',
   '3.11': 'The first thing you seal can itself be an alembic.',
+  '4.1': 'A new card: Dissolution makes a dumbbell. One true bulb is enough, and the other bulb is your choice.',
+  '4.2': 'The Jeweller’s file tests hardness. A dumbbell holds when either bulb does, even if the other is false.',
+  '4.3': 'You don’t know which bulb of the book’s dumbbell holds. Twin Retorts try both: if both retorts end in the same thing, you have it.',
+  '4.4': 'Both bulbs of this dumbbell share a fact. Find it in each retort.',
+  '4.5': 'Here the two retorts lead to different things. Make each one end in the same dumbbell.',
+  '4.6': 'Take the Salamander stone’s three virtues apart, then bind them again the other way round.',
+  '4.7': 'Recall can now tick several facts about one stone and pour them into one flask.',
+  '4.8': 'One fact sits in both bulbs of the goal. Take it out first: both retorts need it.',
+  '4.9': 'A dumbbell inside a dumbbell: one retort needs twin retorts of its own.',
 };

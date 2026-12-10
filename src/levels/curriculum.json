@@ -1845,7 +1845,7 @@
   "tests": [],
   "supply": 0,
   "new": "—",
-  "novelty": "The retorts end in different things until you dissolve both; ✶Ⅱ seen but not deciphered. Unlocks the Bundle",
+  "novelty": "The retorts end in different things until you dissolve both; ✶Ⅱ seen but not deciphered",
   "star": "No hints",
   "hint": "Each retort must end in the whole dumbbell.",
   "keep": [],
@@ -1857,9 +1857,7 @@
   ],
   "claims": [],
   "unlockBefore": [],
-  "unlockAfter": [
-   "bundle"
-  ],
+  "unlockAfter": [],
   "deciphers": [],
   "materials": [
    "eme"
@@ -1950,15 +1948,102 @@
  {
   "id": "4.6",
   "world": 4,
-  "title": "The Bundle",
+  "title": "Solve et Coagula",
+  "role": "P",
+  "goal": "(sal.middling & sal.fire) & sal.red",
+  "par": 7,
+  "tests": [],
+  "supply": 0,
+  "new": "—",
+  "novelty": "Take the Salamander stone’s three virtues apart, then bind them again the other way round.",
+  "star": "Par, no hints",
+  "hint": "Take everything out first, then build the new flask from the inside: middling-grade and fire-aligned, then red.",
+  "keep": [],
+  "given": [],
+  "book": [
+   "(sal.red & sal.fire) & sal.middling"
+  ],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [
+   "orderfree",
+   "bundle"
+  ],
+  "deciphers": [],
+  "materials": [
+   "sal"
+  ],
+  "proof": [
+   {
+    "d": 0,
+    "f": "(sal.red & sal.fire) & sal.middling",
+    "rule": "BOOK",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "sal.red & sal.fire",
+    "rule": "&E",
+    "cites": [
+     1
+    ]
+   },
+   {
+    "d": 0,
+    "f": "sal.middling",
+    "rule": "&E",
+    "cites": [
+     1
+    ]
+   },
+   {
+    "d": 0,
+    "f": "sal.red",
+    "rule": "&E",
+    "cites": [
+     2
+    ]
+   },
+   {
+    "d": 0,
+    "f": "sal.fire",
+    "rule": "&E",
+    "cites": [
+     2
+    ]
+   },
+   {
+    "d": 0,
+    "f": "sal.middling & sal.fire",
+    "rule": "&I",
+    "cites": [
+     3,
+     5
+    ]
+   },
+   {
+    "d": 0,
+    "f": "(sal.middling & sal.fire) & sal.red",
+    "rule": "&I",
+    "cites": [
+     6,
+     4
+    ]
+   }
+  ]
+ },
+ {
+  "id": "4.7",
+  "world": 4,
+  "title": "The Gathered Flask",
   "role": "I",
   "goal": "@mercury0",
   "par": 3,
   "tests": [],
   "supply": 0,
-  "new": "Bundle: tick several known facts about one stone and add them as one ∧ line. From here on a flask can hold several facts, and Separation takes any one of them",
+  "new": "Recall several facts: tick several known facts about one stone and add them as one ∧ line. From here on a flask can hold several facts, and Separation takes any one of them",
   "novelty": "The first three-fact flask. Decipher ☿Ⅰ = Rock crystal's principle is mercury (a stone not on the bench)",
-  "star": "Par 3 (needs the Bundle)",
+  "star": "Par 3 (recall several facts at once)",
   "hint": "Open Citrine's known facts and tick three.",
   "keep": [],
   "given": [],
@@ -2000,7 +2085,7 @@
   ]
  },
  {
-  "id": "4.7",
+  "id": "4.8",
   "world": 4,
   "title": "Distribution",
   "role": "P",
@@ -2112,7 +2197,7 @@
   ]
  },
  {
-  "id": "4.8",
+  "id": "4.9",
   "world": 4,
   "title": "The Nested Dumbbell",
   "role": "B",
@@ -3302,8 +3387,8 @@
    "element"
   ],
   "supply": 2,
-  "new": "Keep testing feeds the Bundle",
-  "novelty": "Test twice with Keep testing (no lines), then Bundle the fresh facts into one flask. Decipher 🜍Ⅰ = Salamander stone's principle is sulphur (what burns)",
+  "new": "Keep testing feeds a recalled flask",
+  "novelty": "Test twice with Keep testing (no lines), then recall the fresh facts together in one flask. Decipher 🜍Ⅰ = Salamander stone's principle is sulphur (what burns)",
   "star": "Par 3 (two lines fewer than testing onto the sheet)",
   "hint": "Test without adding lines, then tick both facts.",
   "keep": [

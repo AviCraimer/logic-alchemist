@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
-import { key } from '../core/formula';
+import { eqFor, key } from '../core/formula';
+import { cursor } from '../core/game';
 import { RULE_LABEL } from '../core/proof';
-import { type Ingredient, META_NAME, type Meta, RECIPES, type RecipeId, autoSealBind, closesSeal, innermostOpenSeal, envOf, freeMetas, isComplete, metasOf } from '../core/recipes';
+import { type Ingredient, META_NAME, type Meta, RECIPES, type RecipeId, autoSealBind, closesSeal, innermostOpenSeal, envOf, freeMetas, isComplete, metasOf, separationChoices } from '../core/recipes';
 import { readFormula } from '../core/world';
 import { THEME, blob, f1 } from '../art/svg';
 import { CARD, layout } from '../art/vessels';
@@ -26,15 +27,19 @@ export function RecipeCard({ id, compact = false, onClose, done, closing = false
   const st = current(session);
   // seal-closing cards (Alembic, Calcination…): HAVE is the innermost open seal, filled in automatically
   const sealCard = closesSeal(id);
-  const auto = sealCard && !done ? autoSealBind(st.lines, st.depth, id) : null;
-  const noSeal = sealCard && !done && st.depth === 0;
+  const cur = cursor(st);
+  const auto = sealCard && !done ? autoSealBind(st.lines, cur, id, eqFor(st.orderFree)) : null;
+  const noSeal = sealCard && !done && cur.scope.length === 0;
   const active = done ? done.binding : sealCard ? (auto?.ok ? auto.binding : null) : session.card === id ? session.binding : null;
   const made = done ? st.lines[done.row] : undefined;
-  const envRes = active ? envOf(st.lines, active) : null;
+  const envRes = active ? envOf(st.lines, active, eqFor(st.orderFree)) : null;
   const env = envRes && envRes.ok ? envRes.env : {};
   const complete = active ? isComplete(active) : false;
   const fb = session.feedback?.kind === 'mismatch' && session.card === id && !done ? session.feedback : null;
   const isNew = !done && !cardsUsed.includes(id);
+  // order-free levels: Separation on a flask of three or more offers each of its facts
+  const parts = !done && active && complete && session.card === id ? separationChoices(st.lines, active, st.orderFree) : null;
+  const naryParts = parts && parts.length > 2 ? parts : null;
   const freeAll = new Set<Meta>();
   r.make.forEach((_, i) => freeMetas(r, i).forEach((m) => freeAll.add(m)));
 
@@ -57,7 +62,7 @@ export function RecipeCard({ id, compact = false, onClose, done, closing = false
   const ingredientLabel = (ing: Ingredient, i: number) => {
     if (sealCard) {
       if (noSeal) return 'The sealed flask: no seal is open. Open one with the Hermetic Seal on your bench first.';
-      const s = innermostOpenSeal(st.lines, st.depth);
+      const s = innermostOpenSeal(st.lines, cur);
       const at = s ? `the seal ${s.start + 1}–${s.end + 1}` : 'the seal you are working in';
       return `The sealed flask: ${at}. Press to close it with ${r.name}.`;
     }
@@ -97,7 +102,7 @@ export function RecipeCard({ id, compact = false, onClose, done, closing = false
                 data-slot={i}
                 aria-label={ingredientLabel(ing, i)}
                 onClick={() => (sealCard ? tapSealCard(id) : pick(i))}
-                disabled={session.card !== id || session.won}
+                disabled={session.card !== id || session.won || (id === 'twinRetorts' && i > 0)}
               >
                 {ing.kind === 'line' ? (
                   <PatternArt p={ing.pattern} env={env} maxW={compact ? 150 : 190} maxH={110} />
@@ -137,6 +142,21 @@ export function RecipeCard({ id, compact = false, onClose, done, closing = false
                 </span>
               </span>
             </span>
+          ) : naryParts ? (
+            naryParts.map((f, i) => (
+              <span key={i} className="item">
+                {i > 0 && <span className="orword">or</span>}
+                {session.makeIndex === null ? (
+                  <button type="button" className="slot choose-me" onClick={() => chooseMake(i)} aria-label={`Take out ${readFormula(f, deciphered)}`}>
+                    <FormulaArt f={f} labelled={false} maxW={110} maxH={80} />
+                  </button>
+                ) : (
+                  <span className="slot preview">
+                    <FormulaArt f={f} labelled={false} maxW={110} maxH={80} />
+                  </span>
+                )}
+              </span>
+            ))
           ) : id === 'dissolution' ? (
             <PatternArt p={r.make[0]!} env={{ ...env, ...session.free }} maxW={200} maxH={110} choose={['sq']} />
           ) : (
@@ -169,7 +189,12 @@ export function RecipeCard({ id, compact = false, onClose, done, closing = false
           {noSeal ? 'No seal is open. Open one with the Hermetic Seal on your bench.' : 'Tap the flask to close the seal you are working in.'}
         </p>
       )}
-      {!sealCard && session.card === id && !complete && session.picked !== null && (
+      {id === 'twinRetorts' && session.card === id && !session.won && (
+        <p className="cardhint" aria-live="polite">
+          Click the dumbbell (∨) row: each of its bulbs starts a retort. Work in both; when their gold seals match, close both.
+        </p>
+      )}
+      {!sealCard && id !== 'twinRetorts' && session.card === id && !complete && session.picked !== null && (
         <p className="cardhint" aria-live="polite">
           Now click the row you think fits <ShapeIcon m={firstMeta(r.have[session.picked]!)} size={14} ink={THEME.INKC} />
           {r.have[session.picked]!.kind === 'seal' ? ' (any row inside the seal)' : ''}.
@@ -177,7 +202,7 @@ export function RecipeCard({ id, compact = false, onClose, done, closing = false
       )}
       {session.card === id && complete && r.make.length > 1 && session.makeIndex === null && id !== 'dissolution' && (
         <p className="cardhint" aria-live="polite">
-          Every ingredient is bound. Click the {r.make.map((p) => (p.kind === 'meta' ? SHAPE_CH[p.m] : '')).join(' or ')} you want to keep.
+          {naryParts ? 'Every ingredient is bound. Click the fact you want to take out.' : `Every ingredient is bound. Click the ${r.make.map((p) => (p.kind === 'meta' ? SHAPE_CH[p.m] : '')).join(' or ')} you want to keep.`}
         </p>
       )}
       {session.card === id && complete && id === 'dissolution' && session.makeIndex === null && (

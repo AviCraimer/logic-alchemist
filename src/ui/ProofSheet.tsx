@@ -1,12 +1,13 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { equals } from '../core/formula';
+import { eqFor } from '../core/formula';
 import { type Line, RULE_LABEL, justificationText, structure, subproofEnd } from '../core/proof';
 import { RECIPES, type RecipeId } from '../core/recipes';
-import { nextModelLine, openSeals } from '../core/game';
-import { readFormula } from '../core/world';
+import { cursor, nextModelLine, openSeals } from '../core/game';
+import { FAMILY_NAME, type Family, readFormula } from '../core/world';
 import { levelById } from '../levels';
 import { current, useStore } from '../state/store';
-import { FormulaArt, Lock, ToolIcon, useDeciphered } from './Art';
+import { FormulaArt, Lock, ToolIcon, useDeciphered, useRead } from './Art';
+import { SourceChip, SourceConnectors, SourceNote, StartTag, TaggedOrArt, TwinPairClosed, TwinPairOpen, closedPairs, openPairAt, retortRowInfo } from './TwinRetorts';
 
 /** the recipe name shown beside each rule's justification (e.g. "→I · Alembic"); the first card for a rule names it */
 const RULE_NAME: Partial<Record<string, string>> = Object.fromEntries(
@@ -23,6 +24,8 @@ export function sourceName(l: Line): string {
       return 'experiment';
     case 'recall':
       return 'known fact';
+    case 'recalls':
+      return l.source.props.map((p) => FAMILY_NAME[p as Family] ?? p).join(' · ');
     case 'assume':
       return 'Hermetic Seal';
     case 'rule':
@@ -35,10 +38,10 @@ export function sourceName(l: Line): string {
  * level as the sheet's last line (a solved level is never added to). Otherwise null, and every
  * line is a row of its own (the goal written inside an open seal is not the goal reached).
  */
-export function goalLineIndex(lines: readonly Line[], goal: Line['formula'], won: boolean): number | null {
+export function goalLineIndex(lines: readonly Line[], goal: Line['formula'], won: boolean, orderFree = false): number | null {
   const i = lines.length - 1;
   const l = lines[i];
-  return won && l && l.depth === 0 && equals(l.formula, goal) ? i : null;
+  return won && l && l.depth === 0 && eqFor(orderFree)(l.formula, goal) ? i : null;
 }
 
 /** how the goal box is shown: `pending` while the card that wrote it is still up, `celebrate` while it becomes the line */
@@ -55,11 +58,25 @@ export function ProofSheet({ arriving = null, still = false, goal = null }: { ro
   const st = current(session);
   const lines = st.lines;
   const structureInfo = structure(lines);
+  const sheetRef = useRef<HTMLDivElement>(null);
+  const cur = cursor(st);
   const open = new Set(openSeals(st));
-  const innermost = st.depth > 0 ? structureInfo.openAtEnd[st.depth - 1] : undefined;
+  // every retort of an open pair is open (only one has the cursor)
+  for (const p of st.pairs ?? []) for (const x of p.starts) open.add(x);
+  const innermost = cur.scope[cur.scope.length - 1];
   // the solved goal is drawn by the goal box itself, not as a row above it
-  const goalAt = goalLineIndex(lines, L.goal, session.won);
+  const goalAt = goalLineIndex(lines, L.goal, session.won, L.orderFree);
   const lastRow = goalAt ?? lines.length;
+  const closed = closedPairs(lines);
+  const rowInfo = retortRowInfo(st);
+  const orLines = new Map((st.pairs ?? []).map((p) => [p.or, (p.active + 1) as 1 | 2]));
+  const startOf = new Map<number, { n: 1 | 2; or: number }>();
+  for (const p of st.pairs ?? []) p.starts.forEach((x, k) => startOf.set(x, { n: (k + 1) as 1 | 2, or: p.or }));
+  for (const c of closed.values()) {
+    startOf.set(c.r1[0], { n: 1, or: c.or });
+    startOf.set(c.r2[0], { n: 2, or: c.or });
+  }
+  const pairsOpen = !!st.pairs?.length;
 
   const renderRange = (from: number, to: number, depth: number): ReactNode[] => {
     const out: ReactNode[] = [];
@@ -67,6 +84,20 @@ export function ProofSheet({ arriving = null, still = false, goal = null }: { ro
     while (i <= to) {
       const l = lines[i]!;
       if (l.source.kind === 'assume' && l.depth === depth + 1) {
+        const pi = openPairAt(st, i);
+        const cp = closed.get(i);
+        if (pi >= 0) {
+          const p = st.pairs![pi]!;
+          const end2 = subproofEnd(structureInfo, p.starts[1]);
+          out.push(<TwinPairOpen key={`t${i}`} pair={p} index={pi} depth={depth} renderRange={renderRange} />);
+          i = end2 + 1;
+          continue;
+        }
+        if (cp) {
+          out.push(<TwinPairClosed key={`c${i}`} pair={cp} depth={depth} renderRange={renderRange} />);
+          i = cp.r2[1] + 1;
+          continue;
+        }
         const end = subproofEnd(structureInfo, i);
         out.push(
           <SealBox key={`s${i}`} start={i} end={end} depth={depth + 1} open={open.has(i)} innermost={innermost === i} locked={i < st.locked}>
@@ -75,9 +106,28 @@ export function ProofSheet({ arriving = null, still = false, goal = null }: { ro
         );
         i = end + 1;
       } else {
-        out.push(<Row key={i} index={i} line={l} closed={!isAccessible(i)} arrival={arriving === i ? (still ? 'still' : 'glow') : null} />);
+        out.push(
+          <Row
+            key={i}
+            index={i}
+            line={l}
+            closed={!isAccessible(i)}
+            arrival={arriving === i ? (still ? 'still' : 'glow') : null}
+            extra={rowInfo.get(i)}
+            orActive={orLines.get(i)}
+            startOf={startOf.get(i)}
+          />,
+        );
         i++;
       }
+    }
+    // the place the next line goes, while Twin Retorts are open (a marker between rows, never a row highlight)
+    if (pairsOpen && to === cur.at - 1 && depth === cur.scope.length && !session.won) {
+      out.push(
+        <div key="insert" className="w4insert" aria-hidden="true">
+          next line goes here
+        </div>,
+      );
     }
     return out;
   };
@@ -87,10 +137,13 @@ export function ProofSheet({ arriving = null, still = false, goal = null }: { ro
   const ghost = session.hintTier >= 3 ? nextModelLine(st, L.solution) : null;
 
   return (
-    <div className="sheet" role="list" aria-label="Proof sheet">
+    <div className={`sheet ${pairsOpen || closed.size ? 'w4ctx' : ''}`} role="list" aria-label="Proof sheet" ref={sheetRef}>
+      {(pairsOpen || closed.size > 0) && <SourceConnectors sheet={sheetRef} version={`${session.index}|${lines.length}|${JSON.stringify(st.pairs ?? [])}`} />}
       {renderRange(0, lastRow - 1, 0)}
       {lines.length === 0 && <p className="empty">The sheet is empty. Start with a move from the bench or a recipe card.</p>}
-      {ghost?.kind === 'next' && <GhostRow line={ghost.line} n={lines.length + 1} />}
+      {ghost?.kind === 'next' && (
+        <GhostRow line={ghost.line} n={lines.length + 1} twin={L.solution.some((l) => l.source.kind === 'rule' && l.source.rule === 'orE' && (l.source.subproofs[0]![0] === ghost.index || ghost.line === l))} />
+      )}
       {ghost?.kind === 'diverged' && !session.won && (
         <p className="ghostnote">Your sheet has left the model route at line {ghost.at + 1}. Undo back to line {ghost.at} to see the next model line.</p>
       )}
@@ -100,22 +153,43 @@ export function ProofSheet({ arriving = null, still = false, goal = null }: { ro
   );
 }
 
-function Row({ index, line, closed, arrival }: { index: number; line: Line; closed: boolean; arrival: 'glow' | 'still' | null }) {
+function Row({
+  index,
+  line,
+  closed,
+  arrival,
+  extra,
+  orActive,
+  startOf,
+}: {
+  index: number;
+  line: Line;
+  closed: boolean;
+  arrival: 'glow' | 'still' | null;
+  /** classes from an open Twin Retorts pair (w4start, w4last) and what the row is to it */
+  extra?: { cls: string[]; say?: string };
+  /** the ∨ line of an open pair: which retort is active (its bulb's tag is gold) */
+  orActive?: 1 | 2;
+  /** a retort's starting line: which retort, and its ∨ line */
+  startOf?: { n: 1 | 2; or: number };
+}) {
   const session = useStore((s) => s.session)!;
   const clickRow = useStore((s) => s.clickRow);
-  const deciphered = useDeciphered();
+  const read = useRead();
   const lines = current(session).lines;
   const fb = session.feedback?.kind === 'mismatch' && session.feedback.row === index ? session.feedback : null;
   const boundAs = session.binding?.bound.findIndex((t) => t && ((t.kind === 'line' && t.index === index) || (t.kind === 'seal' && t.start <= index && index <= t.end)));
   const picking = session.picked !== null && !!session.card && !session.won;
   const st = current(session);
-  // the gold "newest" frame marks the player's latest step; given premises are never framed as one
-  const isNewest = index === (st.lastAdded ?? lines.length - 1) && line.source.kind !== 'premise';
-  const reading = readFormula(line.formula, deciphered);
+  // the gold "newest" frame marks the player's latest derived step; premises (given or book) are never gold
+  const isNewest = index === (st.lastAdded ?? lines.length - 1) && line.source.kind !== 'premise' && line.source.kind !== 'book';
+  const reading = read(line.formula);
   const just = justificationText(lines, index);
   const cls = [
     'row',
     isNewest ? 'newest' : '',
+    line.source.kind === 'assume' ? 'w4as' : '',
+    ...(extra?.cls ?? []),
     closed ? 'closed' : '',
     picking ? 'pickable' : '',
     fb ? (fb.why.kind === 'outOfReach' ? 'sealedbounce' : 'fog') : '',
@@ -135,18 +209,29 @@ function Row({ index, line, closed, arrival }: { index: number; line: Line; clos
         className="rowbtn"
         onClick={act}
         disabled={!picking}
-        aria-label={`Line ${index + 1}: ${reading}. ${just}, ${sourceName(line)}.${picking ? ' Press to bind the picked ingredient to this row.' : ''}`}
+        aria-label={`Line ${index + 1}${extra?.say ? `, ${extra.say}` : ''}: ${reading}. ${just}, ${startOf ? `starts with bulb ${startOf.n === 1 ? 'I' : 'II'} of line ${startOf.or + 1}` : sourceName(line)}.${orActive ? ' Open in Twin Retorts below.' : ''}${picking ? ' Press to bind the picked ingredient to this row.' : ''}`}
       >
         <span className="num">{index + 1}</span>
-        <span className="formula">
-          <FormulaArt f={line.formula} labelled={false} />
+        <span className="formula">{orActive ? <TaggedOrArt f={line.formula} active={orActive} /> : <FormulaArt f={line.formula} labelled={false} />}</span>
+        <span className="say">
+          {reading}
+          {orActive && <SourceNote />}
         </span>
-        <span className="say">{reading}</span>
         <span className="just">
           <span className="rule">{just}</span>
-          <span className="rname">{sourceName(line)}</span>
+          <span className="rname">
+            {startOf ? (
+              <>
+                <StartTag n={startOf.n} />
+                starts with bulb {startOf.n === 1 ? 'I' : 'II'} of line {startOf.or + 1}
+              </>
+            ) : (
+              sourceName(line)
+            )}
+          </span>
         </span>
       </button>
+      {orActive && <SourceChip />}
       {closed && fb && (
         <span className="waxlock" aria-hidden="true">
           <Lock size={14} color="#F6E7C8" />
@@ -202,11 +287,14 @@ function SealBox({ start, end, depth, open, innermost, locked, children }: { sta
   );
 }
 
-function GhostRow({ line, n }: { line: Line; n: number }) {
+function GhostRow({ line, n, twin = false }: { line: Line; n: number; twin?: boolean }) {
   const deciphered = useDeciphered();
   const src = line.source;
-  const what =
-    src.kind === 'rule'
+  const what = twin
+    ? src.kind === 'rule'
+      ? 'Twin Retorts: close both retorts'
+      : 'Twin Retorts: open the retorts on the dumbbell'
+    : src.kind === 'rule'
       ? `${RULE_NAME[src.rule] ?? ''} ${RULE_LABEL[src.rule]}`
       : src.kind === 'assume'
         ? 'Hermetic Seal: open a seal'
@@ -344,7 +432,7 @@ export function LineAnnouncer() {
     if (session.index > p.index && n > p.n) {
       const at = st.lastAdded ?? n - 1;
       const line = st.lines[at]!;
-      const reached = goalLineIndex(st.lines, L.goal, session.won) === at ? ' Goal reached!' : '';
+      const reached = goalLineIndex(st.lines, L.goal, session.won, L.orderFree) === at ? ' Goal reached!' : '';
       setMsg(`Line ${at + 1} written: ${readFormula(line.formula, deciphered)}. ${justificationText(st.lines, at)}, ${sourceName(line)}.${reached} ${count}`);
     } else setMsg(count);
   }, [session.levelId, session.index, n]);

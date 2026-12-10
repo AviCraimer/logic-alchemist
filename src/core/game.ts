@@ -3,9 +3,25 @@
  * supply and the locked prefix. Every function here is pure; the UI store keeps
  * a history of these states for undo/redo.
  */
-import { type Formula, equals } from './formula';
-import { type Line, type Proof, type Source, checkProof, structure } from './proof';
+import { type Formula, eqFor, equals } from './formula';
+import { type Cursor, type Line, type Proof, type Source, checkProof, endCursor, structure, subproofEnd } from './proof';
 import { type Binding, type Choice, fire } from './recipes';
+
+/**
+ * Twin Retorts (∨E) still open: two sibling seals, each starting with one side of the ∨ line.
+ * New lines go into the active retort (at its end), so a line can be inserted into Retort I
+ * while Retort II is already on the sheet. Indices are kept up to date as lines are inserted.
+ */
+export interface TwinPair {
+  /** the ∨ line */
+  readonly or: number;
+  /** each retort's starting (assumption) line */
+  readonly starts: readonly [number, number];
+  /** the retort new lines go into */
+  readonly active: 0 | 1;
+  /** the retort whose last line changed last (the balance dips toward it when the seals differ) */
+  readonly changed: 1 | 2;
+}
 
 export interface GameState {
   readonly lines: Proof;
@@ -17,11 +33,16 @@ export interface GameState {
   readonly locked: number;
   /** index of the line added last (not always the last line: facts go above open seals) */
   readonly lastAdded?: number;
+  /** open Twin Retorts, outermost first */
+  readonly pairs?: readonly TwinPair[];
+  /** order-free ∧ (levels from 4.7): matching, the goal and the checker ignore the order and grouping of facts in a flask */
+  readonly orderFree?: boolean;
 }
 
 export interface LevelSetup {
   givens: readonly Formula[];
   scaffoldAssume?: Formula | null;
+  orderFree?: boolean;
 }
 
 export function initialState(setup: LevelSetup): GameState {
@@ -31,18 +52,78 @@ export function initialState(setup: LevelSetup): GameState {
     lines.push({ formula: setup.scaffoldAssume, depth: 1, source: { kind: 'assume' } });
     depth = 1;
   }
-  return { lines, depth, supplyUsed: 0, locked: lines.length };
+  return { lines, depth, supplyUsed: 0, locked: lines.length, ...(setup.orderFree ? { orderFree: true } : {}) };
 }
 
 export type MoveResult = { ok: true; state: GameState } | { ok: false; reason: string };
 
-const append = (s: GameState, line: Line, extra: Partial<GameState> = {}): GameState => ({
-  ...s,
-  ...extra,
-  lines: [...s.lines, line],
-  depth: line.depth,
-  lastAdded: s.lines.length,
-});
+// ---------------------------------------------------------------- the cursor (where the next line goes)
+/** the lines of retort r of a pair: its starting line … its last line */
+export function retortRange(lines: Proof, p: TwinPair, r: 0 | 1, st = structure(lines)): [number, number] {
+  const start = p.starts[r];
+  return [start, subproofEnd(st, start)];
+}
+
+/**
+ * Where the next line goes. With no Twin Retorts open: the end of the sheet, `depth` seals deep.
+ * Otherwise: the end of the active retort (descending into an open pair inside it), inside every
+ * seal still open there.
+ */
+export function cursor(s: GameState): Cursor {
+  const st = structure(s.lines);
+  if (!s.pairs?.length) return endCursor(s.lines, s.depth, st);
+  let region: [number, number] | null = null;
+  for (const p of s.pairs) {
+    const start = p.starts[p.active];
+    if (region && !(region[0] < start && start <= region[1])) continue; // a pair in a retort that is not active
+    region = [start, subproofEnd(st, start)];
+  }
+  const end = region![1];
+  return { at: end + 1, scope: st.enclosing[end]! };
+}
+
+/** the retort (pair index and side) whose lines contain line k, innermost pair first; null if none */
+export function retortOf(s: GameState, k: number): { pair: number; side: 0 | 1 } | null {
+  const ps = s.pairs ?? [];
+  const st = structure(s.lines);
+  for (let i = ps.length - 1; i >= 0; i--) {
+    for (const side of [0, 1] as const) {
+      const [a, b] = retortRange(s.lines, ps[i]!, side, st);
+      if (a <= k && k <= b) return { pair: i, side };
+    }
+  }
+  return null;
+}
+
+/** make the retorts around line k active (outer pairs too), so the cursor goes where line k is */
+export function activateFor(s: GameState, k: number): GameState {
+  if (!s.pairs?.length) return s;
+  const st = structure(s.lines);
+  let changed = false;
+  const pairs = s.pairs.map((p) => {
+    for (const side of [0, 1] as const) {
+      const [a, b] = retortRange(s.lines, p, side, st);
+      if (a <= k && k <= b && p.active !== side) {
+        changed = true;
+        return { ...p, active: side };
+      }
+    }
+    return p;
+  });
+  if (!changed) return s;
+  return withDepth({ ...s, pairs });
+}
+
+/** make retort `side` of open pair `i` active */
+export function setActive(s: GameState, i: number, side: 0 | 1): GameState {
+  const p = s.pairs?.[i];
+  if (!p || p.active === side) return s;
+  const pairs = s.pairs!.map((q, j) => (j === i ? { ...q, active: side } : q));
+  return withDepth({ ...s, pairs });
+}
+
+/** keep `depth` (the open seals at the cursor) in step with the cursor */
+const withDepth = (s: GameState): GameState => (s.pairs?.length ? { ...s, depth: cursor(s).scope.length } : s);
 
 /** shift every citation of a line at or after `at` by one (a line was inserted at `at`) */
 function shiftSource(src: Source, at: number): Source {
@@ -52,15 +133,46 @@ function shiftSource(src: Source, at: number): Source {
 }
 
 /**
+ * Insert a line at index `at` (the lines from `at` on move down one; citations, open pairs and the
+ * locked prefix follow). Open retorts around the new line become active, and the retort it went
+ * into is the one changed last.
+ */
+export function insertLine(s: GameState, line: Line, at: number): GameState {
+  const f = (k: number) => (k >= at ? k + 1 : k);
+  const lines = [...s.lines.slice(0, at), line, ...s.lines.slice(at).map((l) => ({ ...l, source: shiftSource(l.source, at) }))];
+  // the cursor follows a line written at the end; a fact inserted above leaves it where it was
+  let next: GameState = { ...s, lines, locked: at < s.locked ? s.locked + 1 : s.locked, lastAdded: at, depth: at === s.lines.length ? line.depth : s.depth };
+  if (s.pairs?.length) {
+    const st = structure(lines);
+    const pairs = s.pairs.map((p) => {
+      const q: TwinPair = { ...p, or: f(p.or), starts: [f(p.starts[0]), f(p.starts[1])] };
+      for (const side of [0, 1] as const) {
+        const [a, b] = retortRange(lines, q, side, st);
+        if (a <= at && at <= b) return { ...q, active: side, changed: side === 0 ? 1 : 2 } as TwinPair;
+      }
+      return q;
+    });
+    next = withDepth({ ...next, pairs });
+  }
+  return next;
+}
+
+/** write a line at the cursor */
+const append = (s: GameState, line: Line): GameState => insertLine(s, line, cursor(s).at);
+
+/**
  * A fact from the bench (Test, Recall, book page) always goes on the outermost
  * sheet. With no seal open it is appended; inside a seal it is inserted just above
- * the outermost open seal, so it stays usable everywhere. Citations are renumbered.
+ * the outermost open seal (above both retorts, if that is a retort), so it stays
+ * usable everywhere. Citations are renumbered.
  */
 export function placeFact(s: GameState, formula: Formula, source: Source): GameState {
-  if (s.depth === 0) return append(s, { formula, depth: 0, source });
-  const at = structure(s.lines).openAtEnd[0]!;
-  const lines = [...s.lines.slice(0, at), { formula, depth: 0, source }, ...s.lines.slice(at).map((l) => ({ ...l, source: shiftSource(l.source, at) }))];
-  return { ...s, lines, locked: at < s.locked ? s.locked + 1 : s.locked, lastAdded: at };
+  const cur = cursor(s);
+  if (cur.scope.length === 0) return append(s, { formula, depth: 0, source });
+  let at = cur.scope[0]!;
+  const pair = s.pairs?.find((p) => p.starts.includes(at));
+  if (pair) at = pair.starts[0];
+  return insertLine(s, { formula, depth: 0, source }, at);
 }
 
 /**
@@ -81,6 +193,13 @@ export function addRecall(s: GameState, fact: Formula, family: string): GameStat
   return placeFact(s, fact, { kind: 'recall', prop: family });
 }
 
+/** Recall several known facts about one stone at once: one ∧ line, the facts left to right in the order given. */
+export function addRecalls(s: GameState, facts: readonly Formula[], families: readonly string[]): GameState {
+  if (facts.length < 2) throw new Error('addRecalls: at least two facts');
+  const f = facts.slice(1).reduce<Formula>((acc, g) => ({ kind: 'and', left: acc, right: g }), facts[0]!);
+  return placeFact(s, f, { kind: 'recalls', props: [...families] });
+}
+
 /** A book premise: always on the outermost sheet (above any open seal). */
 export function addBook(s: GameState, f: Formula, book: string): MoveResult {
   if (s.lines.some((l) => l.source.kind === 'book' && equals(l.formula, f)))
@@ -88,9 +207,62 @@ export function addBook(s: GameState, f: Formula, book: string): MoveResult {
   return { ok: true, state: placeFact(s, f, { kind: 'book', book }) };
 }
 
-/** Open a Hermetic Seal: an assumption line one level deeper. */
+/** Open a Hermetic Seal: an assumption line one level deeper, at the cursor. */
 export function openSeal(s: GameState, f: Formula): GameState {
-  return append(s, { formula: f, depth: s.depth + 1, source: { kind: 'assume' } });
+  return append(s, { formula: f, depth: cursor(s).scope.length + 1, source: { kind: 'assume' } });
+}
+
+// ---------------------------------------------------------------- Twin Retorts (∨E)
+/**
+ * Open Twin Retorts on the ∨ line `orLine`: two retorts at the cursor, each starting with one side
+ * of it (filled in automatically). Retort I is active.
+ */
+export function openTwin(s: GameState, orLine: number): MoveResult {
+  const d = s.lines[orLine];
+  if (!d || d.formula.kind !== 'or') return { ok: false, reason: 'Twin Retorts need a dumbbell (∨) line.' };
+  const cur = cursor(s);
+  const st = structure(s.lines);
+  const enc = st.enclosing[orLine]!;
+  if (orLine >= cur.at || !enc.every((x, i) => cur.scope[i] === x) || enc.length > cur.scope.length)
+    return { ok: false, reason: 'That dumbbell is out of reach here.' };
+  const depth = cur.scope.length + 1;
+  let next = insertLine(s, { formula: d.formula.left, depth, source: { kind: 'assume' } }, cur.at);
+  next = insertLine(next, { formula: d.formula.right, depth, source: { kind: 'assume' } }, cur.at + 1);
+  const pair: TwinPair = { or: orLine, starts: [cur.at, cur.at + 1], active: 0, changed: 1 };
+  return { ok: true, state: withDepth({ ...next, pairs: [...(next.pairs ?? []), pair], lastAdded: cur.at }) };
+}
+
+/** a retort's conclusion: its last line, once it has one after its starting line (and directly in the retort, not in a seal inside it) */
+export function retortLast(s: GameState, p: TwinPair, side: 0 | 1): number | null {
+  const [a, b] = retortRange(s.lines, p, side);
+  return b > a && s.lines[b]!.depth === s.lines[a]!.depth ? b : null;
+}
+
+/** the two retorts' last lines match (the same formula; order-free ∧ from 4.7): they can be closed */
+export function twinMatches(s: GameState, i: number): boolean {
+  const p = s.pairs?.[i];
+  if (!p) return false;
+  const a = retortLast(s, p, 0);
+  const b = retortLast(s, p, 1);
+  return a !== null && b !== null && eqFor(s.orderFree)(s.lines[a]!.formula, s.lines[b]!.formula);
+}
+
+/** Close both retorts of open pair `i` (only on a match): ∨E, written below the pair, outside both retorts. */
+export function closeTwin(s: GameState, i: number): MoveResult {
+  const p = s.pairs?.[i];
+  if (!p) return { ok: false, reason: 'No Twin Retorts are open.' };
+  if (!twinMatches(s, i)) return { ok: false, reason: 'The two retorts do not end in the same thing yet.' };
+  const st = structure(s.lines);
+  const [s1, e1] = retortRange(s.lines, p, 0, st);
+  const [s2, e2] = retortRange(s.lines, p, 1, st);
+  const line: Line = {
+    formula: s.lines[e1]!.formula,
+    depth: s.lines[s1]!.depth - 1,
+    source: { kind: 'rule', rule: 'orE', lines: [p.or], subproofs: [[s1, e1], [s2, e2]] },
+  };
+  const rest = { ...s, pairs: s.pairs!.filter((_, j) => j !== i) };
+  const next = insertLine(rest, line, e2 + 1);
+  return { ok: true, state: next.pairs?.length ? next : { ...next, pairs: undefined } };
 }
 
 /** End the innermost seal without a rule (needed before a second Twin Retort seal). */
@@ -100,19 +272,21 @@ export function closeSealPlain(s: GameState): MoveResult {
 }
 
 export function applyRecipe(s: GameState, b: Binding, choice: Choice): MoveResult {
-  const r = fire(s.lines, s.depth, b, choice);
+  const cur = cursor(s);
+  const r = fire(s.lines, cur, b, choice, { orderFree: s.orderFree });
   if (!r.ok) return r;
-  return { ok: true, state: append(s, r.line) };
+  return { ok: true, state: insertLine(s, r.line, cur.at) };
 }
 
 /** The seals still open at the cursor, outermost first (assumption line indices). */
 export function openSeals(s: GameState): number[] {
-  return structure(s.lines).openAtEnd.slice(0, s.depth);
+  return [...cursor(s).scope];
 }
 
 export function isSolved(s: GameState, goal: Formula): boolean {
+  const eq = eqFor(s.orderFree);
   return (
-    s.lines.some((l) => l.depth === 0 && equals(l.formula, goal)) && checkProof(s.lines).length === 0
+    s.lines.some((l) => l.depth === 0 && eq(l.formula, goal)) && checkProof(s.lines, { orderFree: s.orderFree }).length === 0
   );
 }
 
@@ -148,15 +322,24 @@ export function factsLearned(s: GameState): Formula[] {
 /**
  * Tier-3 hint: the next line of the model solution, if the sheet so far follows
  * the model (same formulas at the same depths). Otherwise, how far to undo.
+ * The sheet follows the model when its lines are the model's lines in the model's order, with
+ * model lines still to come in between (Twin Retorts write Retort II's starting line early).
+ * `index` is the next line's index in the model.
  */
-export function nextModelLine(s: GameState, model: Proof): { kind: 'next'; line: Line } | { kind: 'diverged'; at: number } | { kind: 'done' } {
+export function nextModelLine(s: GameState, model: Proof): { kind: 'next'; line: Line; index: number } | { kind: 'diverged'; at: number } | { kind: 'done' } {
+  const eq = eqFor(s.orderFree);
+  const used = new Set<number>();
+  let j = 0;
   for (let i = 0; i < s.lines.length; i++) {
     const a = s.lines[i]!;
-    const b = model[i];
-    if (!b || !equals(a.formula, b.formula) || a.depth !== b.depth) return { kind: 'diverged', at: i };
+    let k = j;
+    while (k < model.length && !(eq(a.formula, model[k]!.formula) && a.depth === model[k]!.depth)) k++;
+    if (k >= model.length) return { kind: 'diverged', at: i };
+    used.add(k);
+    j = k + 1;
   }
-  const next = model[s.lines.length];
-  return next ? { kind: 'next', line: next } : { kind: 'done' };
+  for (let k = 0; k < model.length; k++) if (!used.has(k)) return { kind: 'next', line: model[k]!, index: k };
+  return { kind: 'done' };
 }
 
 /** Tier-1 hint, from the goal's outer vessel. */

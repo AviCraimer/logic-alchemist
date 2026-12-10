@@ -6,7 +6,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { current, recallable, useStore } from '../src/state/store';
 import { levelById } from '../src/levels';
-import { equals } from '../src/core/formula';
+import { type Formula, conjunctsOf, equals, show } from '../src/core/formula';
 import { genericTest } from '../src/core/world';
 import { parseC } from '../src/levels';
 
@@ -112,11 +112,40 @@ import { LEVELS } from '../src/levels';
 import { RECIPES, type RecipeId } from '../src/core/recipes';
 import { type Line, checkProof } from '../src/core/proof';
 
-const CARD_FOR: Record<string, RecipeId> = { andI: 'conjunction', andE: 'separation', impE: 'projection', impI: 'alembic', R: 'pelican' };
+const CARD_FOR: Record<string, RecipeId> = { andI: 'conjunction', andE: 'separation', impE: 'projection', impI: 'alembic', R: 'pelican', orI: 'dissolution' };
+
+/** model lines that start the second retort of a Twin Retorts pair (the game writes them with the first) */
+function secondRetorts(model: readonly Line[]): Set<number> {
+  const out = new Set<number>();
+  for (const l of model) if (l.source.kind === 'rule' && l.source.rule === 'orE') out.add(l.source.subproofs[1]![0]);
+  return out;
+}
 
 function playModelLine(L: (typeof LEVELS)[number], target: Line, i: number) {
   const src = target.source;
   if (i < current(S().session!).locked) return; // givens and scaffold are already on the sheet
+  const st = current(S().session!);
+  // Twin Retorts: the first retort's start opens the pair (from the dumbbell), the second is already there
+  const orE = L.solution.find((l) => l.source.kind === 'rule' && l.source.rule === 'orE' && l.source.subproofs[0]![0] === i);
+  if (src.kind === 'assume' && orE && orE.source.kind === 'rule') {
+    S().selectCard('twinRetorts');
+    S().clickRow(orE.source.lines[0]!);
+    expect(lines()[i]!.source.kind, `${L.id}: retort I starts at line ${i + 1}`).toBe('assume');
+    expect(equals(lines()[i]!.formula, target.formula)).toBe(true);
+    return;
+  }
+  if (src.kind === 'assume' && secondRetorts(L.solution).has(i)) {
+    const p = st.pairs!.findIndex((q) => q.starts[1] === i);
+    expect(p, `${L.id}: pair for retort II at ${i + 1}`).toBeGreaterThanOrEqual(0);
+    S().setActiveRetort(p, 1);
+    return;
+  }
+  if (src.kind === 'rule' && src.rule === 'orE') {
+    const p = st.pairs!.findIndex((q) => q.starts[0] === src.subproofs[0]![0]);
+    S().closeRetorts(p);
+    expect(equals(lines()[i]!.formula, target.formula), `${L.id}: ∨E at ${i + 1}`).toBe(true);
+    return;
+  }
   switch (src.kind) {
     case 'premise':
       return;
@@ -133,8 +162,17 @@ function playModelLine(L: (typeof LEVELS)[number], target: Line, i: number) {
       S().recall(target.formula, src.prop);
       return;
     }
+    case 'recalls': {
+      const facts = conjunctsOf(target.formula);
+      for (const f of facts) expect(recallable(L, S().progress.codex).some((g) => equals(g, f)), `recall ${show(f)} in ${L.id}`).toBe(true);
+      S().recallMany(facts, [...src.props]);
+      return;
+    }
     case 'assume':
-      S().openSealWith(target.formula);
+      // the picker offers the sealed fact among its five options
+      S().setPanel('seal');
+      expect(S().session!.picker!.options.some((f) => equals(f, target.formula)), `${L.id} seal picker offers ${show(target.formula)}`).toBe(true);
+      S().confirmPick(target.formula);
       return;
     case 'rule': {
       const id = CARD_FOR[src.rule]!;
@@ -145,16 +183,30 @@ function playModelLine(L: (typeof LEVELS)[number], target: Line, i: number) {
       }
       const n = lines().length;
       const orders = src.lines.length === 2 ? [src.lines, [src.lines[1]!, src.lines[0]!]] : [src.lines];
+      // order-free levels: Separation offers every fact of the flask
+      const nMake = id === 'separation' && L.orderFree ? conjunctsOf(lines()[src.lines[0]!]!.formula).length : RECIPES[id].make.length;
       for (const ord of orders) {
-        for (const mk of RECIPES[id].make.length > 1 ? [0, 1] : [0]) {
+        for (let mk = 0; mk < nMake; mk++) {
           S().selectCard(id);
           ord.forEach((row, k) => {
             S().pickIngredient(k);
             S().clickRow(row);
           });
-          if (RECIPES[id].make.length > 1) S().chooseMake(mk);
+          if (nMake > 1) S().chooseMake(mk);
+          if (id === 'dissolution') {
+            // the free bulb comes from the picker: the other side of the line's dumbbell
+            const have = lines()[src.lines[0]!]!.formula;
+            const f = target.formula as { left: Formula; right: Formula };
+            const other = mk === 0 ? f.right : f.left;
+            if (!equals(mk === 0 ? f.left : f.right, have)) {
+              S().setPanel(null);
+              continue;
+            }
+            expect(S().session!.picker!.options.some((g) => equals(g, other)), `${L.id} picker offers ${show(other)}`).toBe(true);
+            S().confirmPick(other);
+          }
           const ls = lines();
-          if (ls.length === n + 1 && equals(ls[n]!.formula, target.formula)) return;
+          if (ls.length === n + 1 && equals(ls[current(S().session!).lastAdded!]!.formula, target.formula)) return;
           if (ls.length === n + 1) S().undo();
         }
       }
@@ -163,8 +215,8 @@ function playModelLine(L: (typeof LEVELS)[number], target: Line, i: number) {
   }
 }
 
-describe('every Stage 1 level can be won through the UI actions, at par with 3 stars', () => {
-  it('plays Worlds 1–3 in order', () => {
+describe('every playable level can be won through the UI actions, at par with 3 stars', () => {
+  it('plays Worlds 1–4 in order', () => {
     for (const L of LEVELS) {
       S().openLevel(L.id);
       L.solution.forEach((t, i) => playModelLine(L, t, i));

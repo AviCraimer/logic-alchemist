@@ -25,7 +25,7 @@ describe('par search', () => {
     expect(r.kind).toBe('shorter');
     if (r.kind === 'shorter') {
       expect(r.lines.length).toBeLessThanOrEqual(L.par);
-      expect(checkProof(r.lines)).toEqual([]);
+      expect(checkProof(r.lines, { orderFree: L.orderFree })).toEqual([]);
     }
   });
 });

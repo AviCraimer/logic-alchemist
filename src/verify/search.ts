@@ -38,7 +38,7 @@
  * So OPTIMAL means: no proof with fewer lines exists whose formulas all lie in C.
  * See docs/curriculum-verification.md for what that does and does not cover.
  */
-import { type Formula, equals, key, show, subformulas } from '../core/formula';
+import { type Formula, conjunctsOf, equals, key, orderFreeKey, show, subformulas } from '../core/formula';
 import { type Line, type RuleId, type Source, checkProof } from '../core/proof';
 import { RECIPES } from '../core/recipes';
 import { type Family, factParts, truth } from '../core/world';
@@ -53,15 +53,20 @@ interface Node {
   b: number; // right, -1 if none
 }
 
+/**
+ * Formulas are interned by key, or (order-free levels, from 4.7) by orderFreeKey: one node per
+ * class of formulas that match, drawn as its first representative.
+ */
 class Universe {
   nodes: Node[] = [];
   ids = new Map<string, number>();
   pairIndex = new Map<string, number>(); // `${kind}:${a}:${b}` -> id
+  constructor(readonly keyOf: (f: Formula) => string = key) {}
   id(f: Formula): number | undefined {
-    return this.ids.get(key(f));
+    return this.ids.get(this.keyOf(f));
   }
   add(f: Formula): number {
-    const k = key(f);
+    const k = this.keyOf(f);
     const have = this.ids.get(k);
     if (have !== undefined) return have;
     const a = f.kind === 'not' ? this.add(f.arg) : f.kind === 'and' || f.kind === 'or' || f.kind === 'imp' || f.kind === 'iff' ? this.add(f.left) : -1;
@@ -96,7 +101,7 @@ interface Setup {
 const NEG_CARDS = ['annihilation', 'ashes', 'calcination', 'philosophersStone'] as const;
 
 export function setupLevel(L: LevelDef, unlocks: Unlocks): Setup {
-  const U = new Universe();
+  const U = new Universe(L.orderFree ? orderFreeKey : key);
   const negs = NEG_CARDS.some((c) => L.cards.includes(c));
   const base: Formula[] = [];
   for (const f of [...L.givens, ...L.book, L.goal]) for (const s of subformulas(f)) if (!base.some((g) => equals(g, s))) base.push(s);
@@ -128,13 +133,7 @@ export function setupLevel(L: LevelDef, unlocks: Unlocks): Setup {
   if (unlocks.bundle) {
     for (const node of U.nodes) {
       if (node.kind !== 'and') continue;
-      const parts: Formula[] = [];
-      let g: Formula = node.f;
-      while (g.kind === 'and') {
-        parts.unshift(g.right);
-        g = g.left;
-      }
-      parts.unshift(g);
+      const parts: Formula[] = conjunctsOf(node.f);
       const mats = new Set(parts.map((p) => factParts(p.kind === 'not' ? p.arg : p)?.material));
       // each part is known already, or learned now by Keep testing (one from the supply, no line)
       const known = (p: Formula) => L.knownAtStart.some((k) => equals(k, p));
@@ -145,7 +144,7 @@ export function setupLevel(L: LevelDef, unlocks: Unlocks): Setup {
         return p.kind === 'not' ? unlocks.value && !truth(at) : truth(at);
       };
       if (parts.length >= 2 && mats.size === 1 && !mats.has(undefined) && parts.every((p) => known(p) || keepTestable(p)))
-        premiseMoves.push({ id: U.id(node.f)!, source: { kind: 'recall', prop: 'bundle' }, cost: parts.filter((p) => !known(p)).length });
+        premiseMoves.push({ id: U.id(node.f)!, source: { kind: 'recalls', props: parts.map((p) => (p.kind === 'not' ? p.arg : p).kind === 'atom' ? ((p.kind === 'not' ? p.arg : p) as { pred: string }).pred : '?') }, cost: parts.filter((p) => !known(p)).length });
     }
   }
   const bookMoves = L.book.map((b) => U.id(b)!);
@@ -222,6 +221,29 @@ export function searchShortest(L: LevelDef, unlocks: Unlocks, budgetMs: number, 
   const S = setupLevel(L, unlocks);
   const U = S.U;
   const N = U.nodes;
+  const OF = !!L.orderFree;
+  // ∧I: the two lines a flask can be made from. Ordered: its left and right. Order-free: any split of
+  // its facts into two non-empty groups that are both formulas of the search space.
+  const andSplits: [number, number][][] = N.map((n) => {
+    if (n.kind !== 'and') return [];
+    if (!OF) return [[n.a, n.b]];
+    const items = conjunctsOf(n.f).map(orderFreeKey);
+    if (items.length > 10) return [[n.a, n.b]];
+    const idOf = (ks: string[]) => U.ids.get(ks.length === 1 ? ks[0]! : `&[${[...ks].sort().join(';')}]`);
+    const out: [number, number][] = [];
+    for (let m = 1; m < (1 << items.length) - 1; m++) {
+      const x = idOf(items.filter((_, i) => m & (1 << i)));
+      const y = idOf(items.filter((_, i) => !(m & (1 << i))));
+      if (x !== undefined && y !== undefined && !out.some(([p, q]) => p === x && q === y)) out.push([x, y]);
+    }
+    return out;
+  });
+  // ∧E: what Separation takes out. Ordered: either side. Order-free: any one of its facts.
+  const andParts: number[][] = N.map((n) => {
+    if (n.kind !== 'and') return [];
+    if (!OF) return [n.a, n.b];
+    return [...new Set(conjunctsOf(n.f).map((c) => U.id(c)!))];
+  });
   const lines: Line[] = [];
   const frames: Frame[] = [{ assume: -1, have: new Map(), pairs: [], last: -1, lastIdx: -1, n: 0, idxs: [] }];
   const cites: number[] = [];
@@ -275,7 +297,7 @@ export function searchShortest(L: LevelDef, unlocks: Unlocks, budgetMs: number, 
       memoLb.set(id, 1); // cycles cannot lower the bound below 1
       const n = N[id]!;
       let v = E.has(id) ? 1 : anyRoute;
-      if (n.kind === 'and' && R0.has('andI')) v = Math.min(v, 1 + Math.max(lb(n.a), lb(n.b)));
+      if (n.kind === 'and' && R0.has('andI')) for (const [x, y] of andSplits[id]!) v = Math.min(v, 1 + Math.max(lb(x), lb(y)));
       if (n.kind === 'or' && R0.has('orI')) v = Math.min(v, 1 + Math.min(lb(n.a), lb(n.b)));
       if (n.kind === 'imp' && R0.has('impI')) v = Math.min(v, 3);
       if (n.kind === 'not' && R0.has('notI')) v = Math.min(v, 3);
@@ -351,7 +373,7 @@ export function searchShortest(L: LevelDef, unlocks: Unlocks, budgetMs: number, 
   };
 
   const isPremiseLike = (src: Source, isAssumption: boolean) =>
-    !isAssumption && (src.kind === 'test' || src.kind === 'recall' || src.kind === 'book' || (src.kind === 'rule' && src.rule === 'R'));
+    !isAssumption && (src.kind === 'test' || src.kind === 'recall' || src.kind === 'recalls' || src.kind === 'book' || (src.kind === 'rule' && src.rule === 'R'));
   const rule = (r: RuleId, ls: number[], sps: [number, number][] = []): Source => ({ kind: 'rule', rule: r, lines: ls, subproofs: sps });
 
   /** all line-producing moves at the current state: [formula id, source, isR] */
@@ -362,7 +384,7 @@ export function searchShortest(L: LevelDef, unlocks: Unlocks, budgetMs: number, 
       orWith[n.a]!.push(id);
       if (n.b !== n.a) orWith[n.b]!.push(id);
     }
-    if (n.kind === 'and') andWith[n.a]!.push([n.b, id]);
+    for (const [x, y] of andSplits[id]!) andWith[x]!.push([y, id]);
   });
   const lineMoves = (): Move[] => {
     const out: Move[] = [];
@@ -375,10 +397,7 @@ export function searchShortest(L: LevelDef, unlocks: Unlocks, budgetMs: number, 
     };
     for (const [x, xi] of acc) {
       const n = N[x]!;
-      if (n.kind === 'and' && R.has('andE')) {
-        push(n.a, rule('andE', [xi]));
-        push(n.b, rule('andE', [xi]));
-      }
+      if (n.kind === 'and' && R.has('andE')) for (const c of andParts[x]!) push(c, rule('andE', [xi]));
       if (n.kind === 'imp' && R.has('impE')) {
         const ai = accessible(n.a);
         if (ai !== undefined) push(n.b, rule('impE', [xi, ai]));
@@ -497,8 +516,13 @@ export function searchShortest(L: LevelDef, unlocks: Unlocks, budgetMs: number, 
     for (let max = fixedCount + 1; max <= limit; max++) {
       const found = dfs(max - lines.length);
       if (found) {
-        const proof = [...lines];
-        const diags = checkProof(proof);
+        // order-free: a ∧I line holds its two lines' facts in the order they were cited (lines keep the order written)
+        const proof = lines.map((l) => {
+          const src = l.source;
+          if (!OF || src.kind !== 'rule' || src.rule !== 'andI') return l;
+          return { ...l, formula: { kind: 'and' as const, left: lines[src.lines[0]!]!.formula, right: lines[src.lines[1]!]!.formula } };
+        });
+        const diags = checkProof(proof, { orderFree: OF });
         if (diags.length) throw new Error(`search produced an invalid proof for ${L.id}: ${diags.map((x) => x.message).join('; ')}`);
         return { kind: 'shorter', lines: proof, nodes, ms: now() - t0 };
       }
@@ -521,6 +545,8 @@ export function renderProof(lines: Line[]): string {
             ? `Test: ${l.source.prop}`
             : l.source.kind === 'recall'
               ? `Recall: ${l.source.prop}`
+              : l.source.kind === 'recalls'
+                ? `Recalled facts: ${l.source.props.join(' · ')}`
               : l.source.kind === 'assume'
                 ? 'AS'
                 : l.source.kind === 'book'

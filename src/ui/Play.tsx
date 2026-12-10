@@ -6,7 +6,10 @@ import { LEVELS, WORLD_TITLE, levelById } from '../levels';
 import { INTROS } from '../levels/intros';
 import { current, recallable, useStore } from '../state/store';
 import { FormulaArt, InstrIcon, Species, Star, ToolIcon } from './Art';
-import { BookDialog, ChoosePicker, ForgeryScreen, HintPanel, RecallDialog, SealPicker, TestDialog, Toast, WinOverlay } from './Panels';
+import { BookDialog, ForgeryScreen, HintPanel, PropositionPicker, RecallDialog, TestDialog, Toast, WinOverlay } from './Panels';
+import { OrderFreeTutorial, UnlockBanner, newInstruments, unlockCopy } from './World4Screens';
+import { nextModelLine } from '../core/game';
+import type { LevelDef } from '../levels';
 import { ProofSheet, LineAnnouncer } from './ProofSheet';
 import { useFireSequence } from './fireSequence';
 
@@ -51,13 +54,18 @@ export function Play() {
   const mismatches = session.card ? (session.mismatchesByCard[session.card] ?? 0) : 0;
   // the Hermetic Seal bench move is unlocked together with the first seal-closing card (Alembic, 3.2)
   const sealMove = L.cards.some(closesSeal);
-  const nextModel = session.hintTier >= 2 ? L.solution[st.lines.length] : undefined;
+  const nm = session.hintTier >= 2 ? nextModelLine(st, L.solution) : null;
+  const nextModel = nm?.kind === 'next' ? nm.line : undefined;
+  // a model assumption that starts a Twin Retort is made by the Twin Retorts card, not the Hermetic Seal
+  const twinStart =
+    nm?.kind === 'next' && L.solution.some((l) => l.source.kind === 'rule' && l.source.rule === 'orE' && l.source.subproofs.some(([a]) => a === nm.index));
   // tier-2 hint: an assumption points at the bench's Hermetic Seal tile, a rule at its card
-  const pointerSeal = nextModel?.source.kind === 'assume';
+  const pointerSeal = nextModel?.source.kind === 'assume' && !twinStart;
   const pointerCard: RecipeId | null =
     session.hintTier >= 2
       ? (() => {
           const next = nextModel;
+          if (twinStart) return 'twinRetorts';
           if (next?.source.kind === 'rule') {
             const rule = next.source.rule;
             return L.cards.find((c) => RECIPES[c].rule === rule) ?? null;
@@ -65,6 +73,7 @@ export function Play() {
           return null;
         })()
       : null;
+  const [lawOpen, setLawOpen] = useState(false);
 
   // keyboard shortcuts: Ctrl/Cmd+Z undo, Shift+Ctrl/Cmd+Z redo, Escape cancels a picked ingredient
   useEffect(() => {
@@ -163,10 +172,11 @@ export function Play() {
         </button>
         <span className="movesep" aria-hidden="true" />
         {L.tests.length > 0 && (
-          <button type="button" className="btn move" onClick={() => s.setPanel('test')} disabled={session.won} aria-label={`Run test, ${left} left`}>
+          <button type="button" className="btn move" onClick={() => s.setPanel('test')} disabled={session.won} aria-label={`Run test, ${left} left${newInstruments(L, s.progress.instrumentsUsed).length ? ', a new instrument' : ''}`}>
             <InstrIcon k={L.tests[0]!} size={22} color="#F2C46D" />
             <span>Test</span>
             <span className="count">{left}</span>
+            {newInstruments(L, s.progress.instrumentsUsed).length > 0 && <span className="newdot" aria-hidden="true" />}
           </button>
         )}
         {L.id !== '1.1' && (
@@ -210,6 +220,11 @@ export function Play() {
               </button>
             );
           })}
+          {L.orderFree && (
+            <button type="button" className="railbtn lawbtn" onClick={() => setLawOpen(true)} aria-label="Laws of the glass: order-free flasks">
+              <span className="grow small muted">Laws of the glass · order-free flasks</span>
+            </button>
+          )}
         </nav>
 
         <main className="main">
@@ -284,15 +299,33 @@ export function Play() {
         </div>
       )}
       {/* a winning card is put down first and the goal box celebrates, then the win bar rises */}
-      {session.won && seqv.phase === 'idle' && <WinOverlay />}
+      {session.won && seqv.phase === 'idle' && <WinDock L={L} />}
+      {lawOpen && <OrderFreeTutorial mode="review" onDone={() => setLawOpen(false)} />}
       <Toast />
       {session.forgery === 'pending' || session.forgery === 'spotted' ? <ForgeryScreen /> : null}
       {session.panel === 'test' && <TestDialog initial={benchMat} />}
       {session.panel === 'recall' && <RecallDialog initial={benchMat} />}
       {session.panel === 'book' && <BookDialog />}
-      {session.panel === 'seal' && <SealPicker />}
-      {session.panel === 'choose' && <ChoosePicker />}
+      {(session.panel === 'seal' || session.panel === 'choose') && session.picker && <PropositionPicker key={session.picker.anchor} />}
       {session.panel === 'hint' && <HintPanel />}
+    </div>
+  );
+}
+
+/**
+ * The win dock: the win bar, with the "New test unlocked" banner above it after a level that unlocks one.
+ * After the first win of 4.6, the order-free tutorial comes first (in place of the dock).
+ */
+function WinDock({ L }: { L: LevelDef }) {
+  const seen = useStore((s) => s.progress.seen?.orderFree ?? false);
+  const markSeen = useStore((s) => s.markSeen);
+  const [bannerDone, setBannerDone] = useState(false);
+  if (L.unlockAfter.includes('orderfree') && !seen) return <OrderFreeTutorial mode="reward" onDone={() => markSeen('orderFree')} />;
+  const copy = bannerDone ? null : unlockCopy(L);
+  return (
+    <div className="w4dock">
+      {copy && <UnlockBanner copy={copy} onDone={() => setBannerDone(true)} />}
+      <WinOverlay />
     </div>
   );
 }
@@ -313,14 +346,17 @@ export function LevelSelect() {
   const progress = useStore((s) => s.progress);
   const open = useStore((s) => s.openLevel);
   const reset = useStore((s) => s.resetProgress);
-  const worlds = [1, 2, 3];
+  const markSeen = useStore((s) => s.markSeen);
+  const worlds = [1, 2, 3, 4];
+  // the order-free tutorial was interrupted (the app closed while it was open): show it now
+  const owed = !!progress.levels['4.6'] && !progress.seen?.orderFree;
   return (
     <div className="select">
       <header className="selecthead">
         <Logo size={64} />
         <div>
           <h1>Logic Alchemist</h1>
-          <p className="muted">Stage 1 · Worlds 1–3. Experiment on stones, combine what you find with recipe cards, and prove the goal.</p>
+          <p className="muted">Worlds 1–4. Experiment on stones, combine what you find with recipe cards, and prove the goal.</p>
         </div>
       </header>
       {worlds.map((w) => (
@@ -350,6 +386,7 @@ export function LevelSelect() {
           </div>
         </section>
       ))}
+      {owed && <OrderFreeTutorial mode="reward" onDone={() => markSeen('orderFree')} />}
       <footer className="selectfoot">
         <span className="muted small">All levels are open for play-testing. Progress is saved in this browser.</span>
         <button

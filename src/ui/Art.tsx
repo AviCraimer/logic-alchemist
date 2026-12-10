@@ -1,4 +1,5 @@
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
+import { levelById } from '../levels';
 import type { Formula } from '../core/formula';
 import { key } from '../core/formula';
 import type { Env, Meta, Pattern } from '../core/recipes';
@@ -18,6 +19,18 @@ export function useDeciphered(): ReadonlySet<string> {
   return useMemo(() => new Set(d), [d]);
 }
 
+/** order-free ∧ in the level being played (from 4.7): n-ary flasks and list readings */
+export function useOrderFree(): boolean {
+  return useStore((s) => (s.session ? !!levelById(s.session.levelId)?.orderFree : false));
+}
+
+/** reads a formula in words the way the current level draws it */
+export function useRead(): (f: Formula) => string {
+  const deciphered = useDeciphered();
+  const flat = useOrderFree();
+  return useCallback((f: Formula) => readFormula(f, deciphered, true, { flat }), [deciphered, flat]);
+}
+
 /** a node drawn at natural size, optionally scaled down to fit maxW / maxH */
 export function NodeArt({ node, style, label, maxW, maxH, cacheKey }: { node: Node; style: Style; label?: string; maxW?: number; maxH?: number; cacheKey: string }) {
   const markup = useMemo(() => {
@@ -33,52 +46,55 @@ export function NodeArt({ node, style, label, maxW, maxH, cacheKey }: { node: No
 }
 
 /** a formula on the dark proof sheet; facts never shrink below the sheet unit unless maxW forces it */
-export function FormulaArt({ f, unit, maxW, maxH, labelled = true }: { f: Formula; unit?: number; maxW?: number; maxH?: number; labelled?: boolean }) {
+export function FormulaArt({ f, unit, maxW, maxH, labelled = true, flat }: { f: Formula; unit?: number; maxW?: number; maxH?: number; labelled?: boolean; flat?: boolean }) {
   const deciphered = useDeciphered();
+  const levelFlat = useOrderFree();
+  const isFlat = flat ?? levelFlat;
   const style: Style = { ...SHEET, unit: unit ?? SHEET.unit, deciphered };
   return (
     <NodeArt
-      node={nodeOf(f)}
+      node={nodeOf(f, isFlat)}
       style={style}
-      label={labelled ? readFormula(f, deciphered) : undefined}
+      label={labelled ? readFormula(f, deciphered, true, { flat: isFlat }) : undefined}
       maxW={maxW}
       maxH={maxH}
-      cacheKey={`${key(f)}|${style.unit}|${[...deciphered].join(',')}`}
+      cacheKey={`${key(f)}|${style.unit}|${[...deciphered].join(',')}|${isFlat ? 'n' : 'b'}`}
     />
   );
 }
 
 /** a pattern on a parchment card; bound shapes show their fact with a teal ring */
-export function patternNode(p: Pattern, env: Env, ring: string = THEME.TEAL, choose: Meta[] = []): Node {
+export function patternNode(p: Pattern, env: Env, ring: string = THEME.TEAL, choose: Meta[] = [], flat = false): Node {
   switch (p.kind) {
     case 'meta': {
       if (choose.includes(p.m) && !env[p.m]) return { t: 'choose' };
       const f = env[p.m];
-      return f ? { t: 'mark', child: nodeOf(f), m: p.m, ring } : { t: 'shape', m: p.m };
+      return f ? { t: 'mark', child: nodeOf(f, flat), m: p.m, ring } : { t: 'shape', m: p.m };
     }
     case 'bot':
       return { t: 'formula', f: { kind: 'bot' } };
     case 'not':
-      return { t: 'not', a: patternNode(p.arg, env, ring, choose) };
+      return { t: 'not', a: patternNode(p.arg, env, ring, choose, flat) };
     default:
-      return { t: p.kind, a: patternNode(p.left, env, ring, choose), b: patternNode(p.right, env, ring, choose) };
+      return { t: p.kind, a: patternNode(p.left, env, ring, choose, flat), b: patternNode(p.right, env, ring, choose, flat) };
   }
 }
 
 export function PatternArt({ p, env, maxW, maxH, label, choose }: { p: Pattern; env: Env; maxW?: number; maxH?: number; label?: string; choose?: Meta[] }) {
   const deciphered = useDeciphered();
+  const flat = useOrderFree();
   const style: Style = { ...CARD, deciphered };
   const envKey = Object.entries(env)
     .map(([m, f]) => `${m}=${f ? key(f) : ''}`)
     .join(';');
   return (
     <NodeArt
-      node={patternNode(p, env, THEME.TEAL, choose)}
+      node={patternNode(p, env, THEME.TEAL, choose, flat)}
       style={style}
       label={label}
       maxW={maxW}
       maxH={maxH}
-      cacheKey={`${JSON.stringify(p)}|${envKey}|${(choose ?? []).join(',')}`}
+      cacheKey={`${JSON.stringify(p)}|${envKey}|${(choose ?? []).join(',')}|${flat ? 'n' : 'b'}`}
     />
   );
 }

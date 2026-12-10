@@ -21,9 +21,20 @@ const RECIPES_FOR_RULE = (rule: string): RecipeId[] =>
   (Object.keys(RECIPES) as RecipeId[]).filter((id) => RECIPES[id].rule === rule);
 
 describe('curriculum data', () => {
-  it('has 70 levels, Stage 1 plays Worlds 1–3', () => {
-    expect(ALL_LEVELS).toHaveLength(70);
-    expect(LEVELS.map((l) => l.id)).toEqual(RAW_LEVELS.filter((l) => l.world <= 3).map((l) => l.id));
+  it('has 71 levels, the game plays Worlds 1–4', () => {
+    expect(ALL_LEVELS).toHaveLength(71);
+    expect(LEVELS.map((l) => l.id)).toEqual(RAW_LEVELS.filter((l) => l.world <= 4).map((l) => l.id));
+    expect(LEVELS.filter((l) => l.world === 4).map((l) => `${l.id} ${l.title}`)).toEqual([
+      '4.1 Dissolution',
+      '4.2 The Jeweller\'s File',
+      '4.3 Twin Retorts',
+      '4.4 Common Ground',
+      '4.5 Constructive Dilemma',
+      '4.6 Solve et Coagula',
+      '4.7 The Gathered Flask',
+      '4.8 Distribution',
+      '4.9 The Nested Dumbbell',
+    ]);
   });
 
   for (const L of ALL_LEVELS) {

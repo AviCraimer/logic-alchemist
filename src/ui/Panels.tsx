@@ -1,13 +1,17 @@
-import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { type Formula, atomsOf, equals, key, subformulas } from '../core/formula';
+import { type KeyboardEvent as ReactKeyboardEvent, type ReactNode, useEffect, useRef, useState } from 'react';
+import { type Formula, atomsOf, equals, key } from '../core/formula';
+import { cursor } from '../core/game';
+import { pickTickSvg, pickerHeadSvg } from '../art/w4Picker';
+import { bundleIconSvg } from '../art/w4Instruments';
+import { SealTileArt } from './SealTileArt';
 import { strategyHint } from '../core/game';
-import { RECIPES, freeMetas } from '../core/recipes';
 import { FAMILY_NAME, type Family, INSTRUMENT, MATERIAL_NAME, type MaterialKey, SIGNS, atomFromKey, factParts, genericTest, readFormula } from '../core/world';
 import { FORGERIES, levelById, LEVELS } from '../levels';
 import { checkProof, justificationText } from '../core/proof';
 import { current, recallable, useStore } from '../state/store';
-import { FormulaArt, InstrIcon, Species, Star, Tag, useDeciphered } from './Art';
+import { FormulaArt, InstrIcon, Species, Star, Tag, useDeciphered, useRead } from './Art';
 import { sourceName } from './ProofSheet';
+import { newInstruments } from './World4Screens';
 
 // ---------------------------------------------------------------- modal shell
 export function Modal({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
@@ -47,6 +51,8 @@ export function TestDialog({ initial }: { initial?: MaterialKey }) {
   const runTest = useStore((s) => s.runTest);
   const addResult = useStore((s) => s.addTestResult);
   const record = useStore((s) => s.recordFact);
+  const useInstrument = useStore((s) => s.useInstrument);
+  const used = useStore((s) => s.progress.instrumentsUsed);
   const [mat, setMat] = useState<MaterialKey | null>(initial ?? (L.materials.length === 1 ? (L.materials[0] as MaterialKey) : null));
   const [result, setResult] = useState<{ fam: Family; fact: Formula | null } | null>(null);
   const left = L.supply - current(session).supplyUsed;
@@ -54,6 +60,7 @@ export function TestDialog({ initial }: { initial?: MaterialKey }) {
   const run = (fam: Family) => {
     if (!mat) return;
     if (!runTest()) return;
+    useInstrument(fam);
     const fact = genericTest(mat, fam);
     if (fact) record(fact);
     setResult({ fam, fact });
@@ -113,6 +120,7 @@ export function TestDialog({ initial }: { initial?: MaterialKey }) {
                   <b>{INSTRUMENT[fam]}</b>
                   <span className="muted small">tests {FAMILY_NAME[fam]}</span>
                 </span>
+                {newInstruments(L, used).includes(fam) && <span className="newdot" aria-label="new" />}
               </button>
             ))}
           </div>
@@ -129,17 +137,43 @@ export function RecallDialog({ initial }: { initial?: MaterialKey }) {
   const L = levelById(session.levelId)!;
   const setPanel = useStore((s) => s.setPanel);
   const recall = useStore((s) => s.recall);
+  const recallMany = useStore((s) => s.recallMany);
   const deciphered = useDeciphered();
+  const read = useRead();
   const known = recallable(L, codex);
   const mats = [...new Set([...L.materials, ...known.map((f) => factParts(f.kind === 'not' ? f.arg : f)?.material).filter(Boolean) as string[]])];
   const [mat, setMat] = useState<string>(initial ?? L.materials[0] ?? mats[0] ?? 'cit');
+  // several facts about one stone at once (from 4.7): the facts in the order ticked, left to right
+  const [ticked, setTicked] = useState<Formula[]>([]);
   const facts = known.filter((f) => factParts(f.kind === 'not' ? f.arg : f)?.material === mat);
+  const fam = (f: Formula) => factParts(f.kind === 'not' ? f.arg : f)!.family;
+  const multi = L.multiRecall;
+  const toggle = (f: Formula) => setTicked((t) => (t.some((g) => equals(g, f)) ? t.filter((g) => !equals(g, f)) : [...t, f]));
+  const lineNo = current(session).lines.length + 1;
+  const flask: Formula | null = ticked.length >= 2 ? ticked.slice(1).reduce<Formula>((a, g) => ({ kind: 'and', left: a, right: g }), ticked[0]!) : null;
+  const families = ticked.map((f) => FAMILY_NAME[fam(f)]).join(' · ');
   return (
-    <Modal title="Recall a known fact" onClose={() => setPanel(null)}>
-      <p className="muted">Add a fact you found earlier. It costs no test and is justified as “Recall”. Facts carry over between levels: a material always has the same properties.</p>
+    <Modal title={multi ? 'Recall known facts' : 'Recall a known fact'} onClose={() => setPanel(null)}>
+      {multi ? (
+        <p className="muted">
+          Tick one fact to add it as a line, or several facts about one stone to pour them into <b style={{ color: 'var(--txt)' }}>one flask</b>.
+        </p>
+      ) : (
+        <p className="muted">Add a fact you found earlier. It costs no test and is justified as “Recall”. Facts carry over between levels: a material always has the same properties.</p>
+      )}
       <div className="choices" role="tablist" aria-label="Materials">
         {mats.map((m) => (
-          <button key={m} type="button" role="tab" aria-selected={mat === m} className={`matbtn ${mat === m ? 'on' : ''}`} onClick={() => setMat(m)}>
+          <button
+            key={m}
+            type="button"
+            role="tab"
+            aria-selected={mat === m}
+            className={`matbtn ${mat === m ? 'on' : ''}`}
+            onClick={() => {
+              setMat(m);
+              setTicked([]); // one stone only: switching stones clears the ticks
+            }}
+          >
             <Species k={m} size={40} />
             <span>{MATERIAL_NAME[m as MaterialKey]}</span>
           </button>
@@ -150,10 +184,26 @@ export function RecallDialog({ initial }: { initial?: MaterialKey }) {
           Run a test instead
         </button>
       )}
+      <div className={multi ? 'w4bundle' : undefined}>
       <ul className="factlist">
         {facts.length === 0 && <li className="muted">Nothing known about {MATERIAL_NAME[mat as MaterialKey]} yet.</li>}
         {facts.map((f) => {
           const p = factParts(f.kind === 'not' ? f.arg : f)!;
+          if (multi) {
+            const on = ticked.some((g) => equals(g, f));
+            return (
+              <li key={key(f)}>
+                <button type="button" className="w4fact" role="checkbox" aria-checked={on} onClick={() => toggle(f)}>
+                  <span className="w4box" dangerouslySetInnerHTML={{ __html: on ? CHECK_SVG : '' }} />
+                  <Tag family={p.family} value={p.value} size={36} />
+                  <span className="grow">
+                    <b>{readFormula(f, deciphered)}</b>
+                    <span className="muted small">{FAMILY_NAME[p.family]} · known</span>
+                  </span>
+                </button>
+              </li>
+            );
+          }
           return (
             <li key={key(f)}>
               <Tag family={p.family} value={p.value} size={36} />
@@ -168,9 +218,48 @@ export function RecallDialog({ initial }: { initial?: MaterialKey }) {
           );
         })}
       </ul>
+      </div>
+      {multi && ticked.length > 0 && (
+        <div className="w4bundlefoot">
+          {flask && (
+            <div className="w4preview on">
+              <span className="w4lbl">
+                Line {lineNo}
+                <br />
+                will be
+              </span>
+              <span key={key(flask)}>
+                <FormulaArt f={flask} maxH={70} maxW={240} labelled={false} />
+              </span>
+              <span className="w4say">
+                {read(flask)}
+                <span className="muted"> · Recalled facts: {families}</span>
+              </span>
+            </div>
+          )}
+          <div className="w4row">
+            <span className="count">{ticked.length} ticked</span>
+            <button type="button" className="btn" onClick={() => setTicked([])}>
+              Clear
+            </button>
+            {ticked.length === 1 ? (
+              <button type="button" className="btn primary" onClick={() => recall(ticked[0]!, fam(ticked[0]!))}>
+                Add as line
+              </button>
+            ) : (
+              <button type="button" className="btn primary" onClick={() => recallMany(ticked, ticked.map(fam))}>
+                <span dangerouslySetInnerHTML={{ __html: bundleIconSvg(20, '#1a140a') }} />
+                Add as one flask (∧)
+              </button>
+            )}
+          </div>
+        </div>
+      )}
     </Modal>
   );
 }
+
+const CHECK_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.6L10 17.4L19 7.4" fill="none" stroke="#1a140a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 // ---------------------------------------------------------------- Old book
 export function BookDialog() {
@@ -209,78 +298,140 @@ export function BookDialog() {
   );
 }
 
-// ---------------------------------------------------------------- Seal picker (B1) and free-choice picker (B2)
-function candidates(goal: Formula, lines: Formula[], known: Formula[], book: Formula[]): { suggested: Formula[]; other: Formula[] } {
-  const suggested: Formula[] = [];
-  const add = (arr: Formula[], f: Formula) => {
-    if (!arr.some((g) => equals(g, f)) && !suggested.some((g) => equals(g, f))) arr.push(f);
+// ---------------------------------------------------------------- the proposition picker (Hermetic Seal and Dissolution)
+/**
+ * One picker for both (WORLD4-DESIGN §2): five options (the needed proposition and four decoys, in a
+ * seeded order kept for the attempt), a preview of the line, and Confirm. Nothing is written until
+ * confirm; any pick is allowed (a wrong one goes through, and Undo takes it back).
+ */
+export function PropositionPicker() {
+  const session = useStore((s) => s.session)!;
+  const setPanel = useStore((s) => s.setPanel);
+  const confirm = useStore((s) => s.confirmPick);
+  const read = useRead();
+  const picker = session.picker;
+  const [sel, setSel] = useState<number | null>(null);
+  const ref = useRef<HTMLDivElement>(null);
+  const close = () => setPanel(null);
+  useEffect(() => {
+    const prev = document.activeElement as HTMLElement | null;
+    ref.current?.querySelector<HTMLElement>('.w4opt')?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') close();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      prev?.focus?.();
+    };
+  }, []);
+  if (!picker) return null;
+  const st = current(session);
+  const seal = picker.use === 'seal';
+  const lineNo = cursor(st).at + 1;
+  const have = picker.have !== undefined ? st.lines[picker.have]!.formula : null;
+  const pick = sel !== null ? picker.options[sel]! : null;
+  const made: Formula | null = pick ? (seal ? pick : picker.side === 'left' ? { kind: 'or', left: pick, right: have! } : { kind: 'or', left: have!, right: pick }) : null;
+  const title = seal ? 'What do you seal in the flask?' : 'What goes in the other bulb?';
+  const onKeyOpts = (e: ReactKeyboardEvent) => {
+    const n = picker.options.length;
+    const cur = sel ?? -1;
+    let next: number | null = null;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowRight') next = (cur + 1) % n;
+    else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') next = (cur - 1 + n) % n;
+    else if (e.key === 'Enter' && pick) {
+      e.preventDefault();
+      confirm(pick);
+      return;
+    }
+    if (next !== null) {
+      e.preventDefault();
+      setSel(next);
+      ref.current?.querySelectorAll<HTMLElement>('.w4opt')[next]?.focus();
+    }
   };
-  for (const s of subformulas(goal)) {
-    if (s.kind === 'imp') add(suggested, s.left);
-    if (s.kind === 'not') add(suggested, s.arg);
-  }
-  const other: Formula[] = [];
-  for (const f of [...lines, ...book, ...known]) for (const s of subformulas(f)) if (s.kind !== 'bot') add(other, s);
-  return { suggested, other };
-}
-
-export function SealPicker() {
-  const session = useStore((s) => s.session)!;
-  const codex = useStore((s) => s.progress.codex);
-  const L = levelById(session.levelId)!;
-  const setPanel = useStore((s) => s.setPanel);
-  const openWith = useStore((s) => s.openSealWith);
-  const st = current(session);
-  const { suggested, other } = candidates(L.goal, st.lines.map((l) => l.formula), recallable(L, codex), L.book);
   return (
-    <Modal title="What do you seal in the flask?" onClose={() => setPanel(null)} wide>
-      <p className="muted">The sealed fact is an assumption: inside the seal you may use it, but nothing made inside can leave. To make “if A then B”, seal A.</p>
-      <FormulaList title="Suggested from the goal" items={suggested} onPick={openWith} action="Seal this" />
-      <FormulaList title="Other parts of the sheet, the book and known facts" items={other} onPick={openWith} action="Seal this" />
-    </Modal>
-  );
-}
-
-export function ChoosePicker() {
-  const session = useStore((s) => s.session)!;
-  const codex = useStore((s) => s.progress.codex);
-  const L = levelById(session.levelId)!;
-  const setPanel = useStore((s) => s.setPanel);
-  const chooseFree = useStore((s) => s.chooseFree);
-  const st = current(session);
-  if (!session.card) return null;
-  const metas = freeMetas(RECIPES[session.card], session.makeIndex ?? 0);
-  const m = metas.find((x) => !session.free[x]);
-  if (!m) return null;
-  const { suggested, other } = candidates(L.goal, st.lines.map((l) => l.formula), recallable(L, codex), L.book);
-  return (
-    <Modal title="Choose what goes in the dotted slot" onClose={() => setPanel(null)} wide>
-      <FormulaList title="From the goal" items={[...suggested, ...subformulas(L.goal)].filter((f, i, a) => a.findIndex((g) => equals(g, f)) === i)} onPick={(f) => chooseFree(m, f)} action="Choose" />
-      <FormulaList title="Anything else you have seen" items={other} onPick={(f) => chooseFree(m, f)} action="Choose" />
-    </Modal>
-  );
-}
-
-function FormulaList({ title, items, onPick, action }: { title: string; items: Formula[]; onPick: (f: Formula) => void; action: string }) {
-  const deciphered = useDeciphered();
-  if (items.length === 0) return null;
-  return (
-    <>
-      <h3>{title}</h3>
-      <ul className="factlist">
-        {items.map((f) => (
-          <li key={key(f)}>
-            <span className="wide">
-              <FormulaArt f={f} />
-            </span>
-            <span className="grow">{readFormula(f, deciphered)}</span>
-            <button type="button" className="btn small" onClick={() => onPick(f)}>
-              {action}
+    <div className="scrim w4sheet">
+      <div className="modal w4pick" role="dialog" aria-modal="true" aria-labelledby="w4pick-title" ref={ref}>
+        <div className="w4pick-head">
+          <span className="art" dangerouslySetInnerHTML={{ __html: pickerHeadSvg(seal ? 'seal' : 'dissolve', 60, { free: picker.side ?? 'right' }) }} />
+          <div className="grow">
+            <h2 id="w4pick-title">{title}</h2>
+            <p className="w4pick-sub">
+              {seal
+                ? 'Inside the seal you may use it as if it were true. Nothing made inside can leave until a recipe closes the seal.'
+                : 'Anything at all may go in, true or not: the dumbbell holds as long as one bulb does.'}
+            </p>
+          </div>
+          <button type="button" className="btn small" aria-label="Close" onClick={close}>
+            ✕
+          </button>
+        </div>
+        <div className="w4pick-for">
+          {seal ? (
+            <>
+              <SealTileArt size={22} />
+              <span>{cursor(st).scope.length > 0 ? 'Opens a new seal inside the open seal' : 'Opens a new seal at the bottom of your sheet'}</span>
+            </>
+          ) : (
+            <>
+              <span>Dissolving line {picker.have! + 1}:</span>
+              <FormulaArt f={have!} maxH={30} maxW={120} labelled={false} />
+              <span>
+                stays in the <b style={{ color: 'var(--txt)' }}>{picker.side === 'left' ? 'right' : 'left'}</b> bulb
+              </span>
+            </>
+          )}
+        </div>
+        <div className="w4opts" role="radiogroup" aria-labelledby="w4pick-title" onKeyDown={onKeyOpts}>
+          {picker.options.map((f, i) => (
+            <button
+              key={key(f)}
+              type="button"
+              className="w4opt"
+              role="radio"
+              aria-checked={sel === i}
+              tabIndex={sel === null ? (i === 0 ? 0 : -1) : sel === i ? 0 : -1}
+              onClick={() => setSel(i)}
+            >
+              <span className="w4art">
+                <FormulaArt f={f} maxW={window.innerWidth <= 640 ? 112 : 150} maxH={56} labelled={false} />
+              </span>
+              <span className="w4say">{read(f)}</span>
+              <span className="w4tick" dangerouslySetInnerHTML={{ __html: pickTickSvg(sel === i) }} />
             </button>
-          </li>
-        ))}
-      </ul>
-    </>
+          ))}
+        </div>
+        <div className={`w4preview ${made ? 'on' : ''}`} aria-live="polite">
+          <span className="w4lbl">
+            Line {lineNo}
+            <br />
+            will be
+          </span>
+          {made ? (
+            <>
+              <span key={key(made)}>
+                <FormulaArt f={made} maxH={64} maxW={220} labelled={false} />
+              </span>
+              <span className="w4say">
+                {read(made)} <span className="muted">· {seal ? 'AS · Hermetic Seal, a new seal opens' : `∨I ${picker.have! + 1}`}</span>
+              </span>
+            </>
+          ) : (
+            <span className="w4say">{seal ? 'Pick what to seal.' : 'Pick what goes in.'} Nothing is written until you confirm.</span>
+          )}
+        </div>
+        <div className="w4pick-actions">
+          <span className="note">Any choice is allowed. Undo takes it back.</span>
+          <button type="button" className="btn" onClick={close}>
+            Cancel
+          </button>
+          <button type="button" className="btn primary" disabled={!pick} onClick={() => pick && confirm(pick)}>
+            {seal ? 'Seal it' : 'Pour it in'}
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }
 

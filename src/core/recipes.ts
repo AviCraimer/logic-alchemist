@@ -8,14 +8,15 @@
  * stamped with that row's facts) or fails with a mismatch that reveals nothing
  * beyond "this glass won't seat" or "this clashes with an earlier binding".
  */
-import { type BinaryKind, type Formula, equals } from './formula';
+import { type BinaryKind, type Eq, type Formula, conjunctsOf, eqFor, equals } from './formula';
 import {
+  type Cursor,
   type Line,
   type Proof,
   type RuleId,
   type Structure,
+  endCursor,
   lineAccessible,
-  scopeForNewLine,
   structure,
   subproofAccessible,
   subproofEnd,
@@ -238,25 +239,29 @@ export type Mismatch =
 
 type MatchResult = { ok: true; env: Env } | { ok: false; why: Mismatch };
 
-export function match(p: Pattern, f: Formula, env: Env): MatchResult {
+/**
+ * Match a pattern against a formula. `eq` compares a shape that is already held to a fact: strict
+ * equality, or order-free ∧ (levels from 4.7), where a flask matches whatever its facts' order and grouping.
+ */
+export function match(p: Pattern, f: Formula, env: Env, eq: Eq = equals): MatchResult {
   switch (p.kind) {
     case 'meta': {
       const cur = env[p.m];
       if (cur === undefined) return { ok: true, env: { ...env, [p.m]: f } };
-      return equals(cur, f) ? { ok: true, env } : { ok: false, why: { kind: 'clash', meta: p.m } };
+      return eq(cur, f) ? { ok: true, env } : { ok: false, why: { kind: 'clash', meta: p.m } };
     }
     case 'bot':
       return f.kind === 'bot' ? { ok: true, env } : { ok: false, why: { kind: 'wrongGlass' } };
     case 'not':
-      return f.kind === 'not' ? match(p.arg, f.arg, env) : { ok: false, why: { kind: 'wrongGlass' } };
+      return f.kind === 'not' ? match(p.arg, f.arg, env, eq) : { ok: false, why: { kind: 'wrongGlass' } };
     default: {
       if (f.kind !== p.kind) return { ok: false, why: { kind: 'wrongGlass' } };
       const fb = f as Extract<Formula, { kind: BinaryKind }>;
       // check the shape of both sides before any clash, so a clash is only reported for a glass that fits
       if (!shapeFits(p.left, fb.left) || !shapeFits(p.right, fb.right)) return { ok: false, why: { kind: 'wrongGlass' } };
-      const l = match(p.left, fb.left, env);
+      const l = match(p.left, fb.left, env, eq);
       if (!l.ok) return l;
-      return match(p.right, fb.right, l.env);
+      return match(p.right, fb.right, l.env, eq);
     }
   }
 }
@@ -317,43 +322,49 @@ export const emptyBinding = (recipe: RecipeId): Binding => ({
   bound: RECIPES[recipe].have.map(() => null),
 });
 
+/** The cursor: a Cursor, or (the common case, no Twin Retorts open) a depth at the end of the sheet. */
+export type At = number | Cursor;
+export function cursorOf(proof: Proof, at: At, st: Structure = structure(proof)): Cursor {
+  return typeof at === 'number' ? endCursor(proof, at, st) : at;
+}
+
 /** Where a rule's result would land: depth, and the scope it sees. */
 export function resultPlacement(
   proof: Proof,
   st: Structure,
-  cursorDepth: number,
+  at: At,
   bound: readonly (Target | null)[],
 ): { depth: number; scope: readonly number[] } {
-  const innermost = cursorDepth > 0 ? st.openAtEnd[cursorDepth - 1] : undefined;
-  const closesInnermost = bound.some((t) => t?.kind === 'seal' && t.start === innermost);
-  const depth = closesInnermost ? cursorDepth - 1 : cursorDepth;
-  void proof;
-  return { depth, scope: scopeForNewLine(st, depth) };
+  const cur = cursorOf(proof, at, st);
+  const innermost = cur.scope[cur.scope.length - 1];
+  const closesInnermost = innermost !== undefined && bound.some((t) => t?.kind === 'seal' && t.start === innermost);
+  const scope = closesInnermost ? cur.scope.slice(0, -1) : cur.scope;
+  return { depth: scope.length, scope };
 }
 
 /** Recompute the shape environment from every bound ingredient (in card order). */
-export function envOf(proof: Proof, b: Binding): { ok: true; env: Env } | { ok: false; why: Mismatch; at: number } {
+export function envOf(proof: Proof, b: Binding, eq: Eq = equals): { ok: true; env: Env } | { ok: false; why: Mismatch; at: number } {
   const recipe = RECIPES[b.recipe];
   let env: Env = {};
   for (let i = 0; i < recipe.have.length; i++) {
     const t = b.bound[i];
     if (!t) continue;
-    const r = matchIngredient(recipe.have[i]!, t, proof, env);
+    const r = matchIngredient(recipe.have[i]!, t, proof, env, eq);
     if (!r.ok) return { ok: false, why: r.why, at: i };
     env = r.env;
   }
   return { ok: true, env };
 }
 
-function matchIngredient(ing: Ingredient, t: Target, proof: Proof, env: Env): MatchResult {
+function matchIngredient(ing: Ingredient, t: Target, proof: Proof, env: Env, eq: Eq): MatchResult {
   if (ing.kind === 'line') {
     if (t.kind !== 'line') return { ok: false, why: { kind: 'wrongGlass' } };
-    return match(ing.pattern, proof[t.index]!.formula, env);
+    return match(ing.pattern, proof[t.index]!.formula, env, eq);
   }
   if (t.kind !== 'seal') return { ok: false, why: { kind: 'notASeal' } };
-  const a = match(ing.assume, proof[t.start]!.formula, env);
+  const a = match(ing.assume, proof[t.start]!.formula, env, eq);
   if (!a.ok) return a;
-  return match(ing.reach, proof[t.end]!.formula, a.env);
+  return match(ing.reach, proof[t.end]!.formula, a.env, eq);
 }
 
 /**
@@ -361,18 +372,19 @@ function matchIngredient(ing: Ingredient, t: Target, proof: Proof, env: Env): Ma
  * innermost seal around k that is either already closed and usable from here,
  * or the innermost seal still open at the cursor (binding it will close it).
  */
-export function sealForClick(proof: Proof, st: Structure, cursorDepth: number, k: number): Target | null {
+export function sealForClick(proof: Proof, st: Structure, at: At, k: number): Target | null {
   const chain = st.enclosing[k] ?? [];
-  const innermostOpen = cursorDepth > 0 ? st.openAtEnd[cursorDepth - 1] : undefined;
-  const scopeHere = scopeForNewLine(st, cursorDepth);
+  const cur = cursorOf(proof, at, st);
+  const innermostOpen = cur.scope[cur.scope.length - 1];
+  const scopeHere = cur.scope;
+  const scopeOut = cur.scope.slice(0, -1);
   for (let i = chain.length - 1; i >= 0; i--) {
     const s = chain[i]!;
     if (s === innermostOpen) return { kind: 'seal', start: s, end: subproofEnd(st, s) };
-    if (subproofAccessible(st, s, scopeHere) || subproofAccessible(st, s, scopeForNewLine(st, Math.max(0, cursorDepth - 1)))) {
+    if (subproofAccessible(st, s, scopeHere) || subproofAccessible(st, s, scopeOut)) {
       return { kind: 'seal', start: s, end: subproofEnd(st, s) };
     }
   }
-  void proof;
   return null;
 }
 
@@ -382,36 +394,38 @@ export type BindResult = { ok: true; binding: Binding; env: Env } | { ok: false;
  * Try to bind ingredient `ing` of the current card to the row the player clicked.
  * Pure: returns a new binding or the reason the glass won't seat.
  */
-export function bind(proof: Proof, cursorDepth: number, b: Binding, ing: number, row: number): BindResult {
+export function bind(proof: Proof, at: At, b: Binding, ing: number, row: number, eq: Eq = equals): BindResult {
   const recipe = RECIPES[b.recipe];
   const ingredient = recipe.have[ing];
   if (!ingredient || row < 0 || row >= proof.length) return { ok: false, why: { kind: 'wrongGlass' } };
   const st = structure(proof);
+  const cur = cursorOf(proof, at, st);
   let target: Target;
   if (ingredient.kind === 'line') {
     target = { kind: 'line', index: row };
   } else {
-    const s = sealForClick(proof, st, cursorDepth, row);
+    const s = sealForClick(proof, st, cur, row);
     if (!s || s.kind !== 'seal') return { ok: false, why: { kind: 'notASeal' } };
     if (s.end === s.start) return { ok: false, why: { kind: 'sealTooShort' } };
     target = s;
   }
   const bound = b.bound.map((t, i) => (i === ing ? target : t));
   // scope: every bound line/seal must be usable where the result will land
-  const place = resultPlacement(proof, st, cursorDepth, bound);
+  const place = resultPlacement(proof, st, cur, bound);
   for (const t of bound) {
     if (!t) continue;
-    if (t.kind === 'line' && !lineAccessible(st, t.index, place.scope)) return { ok: false, why: { kind: 'outOfReach' } };
-    if (t.kind === 'seal' && !subproofAccessible(st, t.start, place.scope)) return { ok: false, why: { kind: 'outOfReach' } };
+    // lines below the cursor (the other retort of an open pair) are never in reach
+    if (t.kind === 'line' && (t.index >= cur.at || !lineAccessible(st, t.index, place.scope))) return { ok: false, why: { kind: 'outOfReach' } };
+    if (t.kind === 'seal' && (t.end >= cur.at || !subproofAccessible(st, t.start, place.scope))) return { ok: false, why: { kind: 'outOfReach' } };
   }
   // shapes: match this ingredient against the env built from the others
   const others: Binding = { recipe: b.recipe, bound: b.bound.map((t, i) => (i === ing ? null : t)) };
-  const base = envOf(proof, others);
+  const base = envOf(proof, others, eq);
   if (!base.ok) return { ok: false, why: base.why };
-  const r = matchIngredient(ingredient, target, proof, base.env);
+  const r = matchIngredient(ingredient, target, proof, base.env, eq);
   if (!r.ok) return { ok: false, why: r.why };
   const next: Binding = { recipe: b.recipe, bound };
-  const full = envOf(proof, next);
+  const full = envOf(proof, next, eq);
   if (!full.ok) return { ok: false, why: full.why };
   return { ok: true, binding: next, env: full.env };
 }
@@ -445,21 +459,46 @@ export interface Choice {
 
 export type FireResult = { ok: true; line: Line } | { ok: false; reason: string };
 
+/**
+ * Separation under order-free ∧ (from 4.7): a flask of three or more facts gives any one of them
+ * (its facts through any grouping, in reading order). Otherwise null: the card's own results (△ or □).
+ */
+export function separationChoices(proof: Proof, b: Binding, orderFree: boolean | undefined): Formula[] | null {
+  if (!orderFree || b.recipe !== 'separation') return null;
+  const t = b.bound[0];
+  if (!t || t.kind !== 'line') return null;
+  const f = proof[t.index]!.formula;
+  return f.kind === 'and' ? conjunctsOf(f) : null;
+}
+
+export interface FireOptions {
+  /** order-free ∧ (levels from 4.7) */
+  orderFree?: boolean;
+}
+
 /** All ingredients bound and choices made: produce the new line. */
-export function fire(proof: Proof, cursorDepth: number, b: Binding, choice: Choice): FireResult {
+export function fire(proof: Proof, at: At, b: Binding, choice: Choice, opts: FireOptions = {}): FireResult {
   if (!isComplete(b)) return { ok: false, reason: 'Not every ingredient is bound yet.' };
   const recipe = RECIPES[b.recipe];
-  const e = envOf(proof, b);
+  const eq = eqFor(opts.orderFree);
+  const e = envOf(proof, b, eq);
   if (!e.ok) return { ok: false, reason: 'The bindings clash.' };
-  const make = recipe.make[choice.makeIndex];
-  if (!make) return { ok: false, reason: 'No such result.' };
-  for (const m of freeMetas(recipe, choice.makeIndex)) {
-    if (!choice.free[m]) return { ok: false, reason: `Choose what the ${META_NAME[m]} stands for.` };
+  let f: Formula | null;
+  const parts = separationChoices(proof, b, opts.orderFree);
+  if (parts) {
+    f = parts[choice.makeIndex] ?? null;
+    if (!f) return { ok: false, reason: 'No such result.' };
+  } else {
+    const make = recipe.make[choice.makeIndex];
+    if (!make) return { ok: false, reason: 'No such result.' };
+    for (const m of freeMetas(recipe, choice.makeIndex)) {
+      if (!choice.free[m]) return { ok: false, reason: `Choose what the ${META_NAME[m]} stands for.` };
+    }
+    f = instantiate(make, { ...choice.free, ...e.env });
   }
-  const f = instantiate(make, { ...choice.free, ...e.env });
   if (!f) return { ok: false, reason: 'Could not build the result.' };
   const st = structure(proof);
-  const place = resultPlacement(proof, st, cursorDepth, b.bound);
+  const place = resultPlacement(proof, st, at, b.bound);
   const lines: number[] = [];
   const subproofs: [number, number][] = [];
   for (const t of b.bound) {
@@ -484,17 +523,17 @@ export const closesSeal = (id: RecipeId): boolean => {
 };
 
 /** The innermost seal still open at the cursor (assumption … last line), or null if none is open. */
-export function innermostOpenSeal(proof: Proof, cursorDepth: number): Extract<Target, { kind: 'seal' }> | null {
-  if (cursorDepth <= 0) return null;
+export function innermostOpenSeal(proof: Proof, at: At): Extract<Target, { kind: 'seal' }> | null {
   const st = structure(proof);
-  const start = st.openAtEnd[cursorDepth - 1];
+  const cur = cursorOf(proof, at, st);
+  const start = cur.scope[cur.scope.length - 1];
   if (start === undefined) return null;
   return { kind: 'seal', start, end: subproofEnd(st, start) };
 }
 
 /** Bind a seal-closing card to the innermost open seal: the card's HAVE, filled in for the player. */
-export function autoSealBind(proof: Proof, cursorDepth: number, id: RecipeId): BindResult | null {
-  const s = innermostOpenSeal(proof, cursorDepth);
+export function autoSealBind(proof: Proof, at: At, id: RecipeId, eq: Eq = equals): BindResult | null {
+  const s = innermostOpenSeal(proof, at);
   if (!s || !closesSeal(id)) return null;
-  return bind(proof, cursorDepth, emptyBinding(id), 0, s.start);
+  return bind(proof, at, emptyBinding(id), 0, s.start, eq);
 }

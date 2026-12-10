@@ -8,7 +8,7 @@
  *   { kind: 'atom', pred: <family>, args: [material] }          for yes/no families (lustre, light)
  * Signs (`@sun1`) are alchemical unknowns with a hidden meaning.
  */
-import type { Formula } from './formula';
+import { type Formula, conjunctsOf } from './formula';
 
 export type Family =
   | 'colour'
@@ -315,8 +315,32 @@ export function readingOf(f: Formula, neg = false, deciphered: ReadonlySet<strin
   }
 }
 
+/**
+ * A list of facts read as one: "A, B and C". Facts about one stone that all read "<Stone> is …"
+ * share the subject: "Citrine is yellow, ruled by the Sun and fire-aligned".
+ */
+function readList(items: string[]): string {
+  const m = /^(.+? is )/.exec(items[0]!);
+  const subj = m?.[1];
+  const parts = subj && items.every((t) => t.startsWith(subj) && !t.slice(subj.length).includes(' is ')) ? [items[0]!, ...items.slice(1).map((t) => t.slice(subj.length))] : items;
+  return `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
+}
+
+export interface ReadOpts {
+  /** order-free levels (from 4.7): a flask of three or more facts reads as one list, in any grouping */
+  flat?: boolean;
+}
+
 /** A whole formula in words, with brackets only where needed. */
-export function readFormula(f: Formula, deciphered: ReadonlySet<string> = new Set(), top = true): string {
+export function readFormula(f: Formula, deciphered: ReadonlySet<string> = new Set(), top = true, opts: ReadOpts = {}): string {
+  if (opts.flat && f.kind === 'and') {
+    const xs = conjunctsOf(f);
+    if (xs.length >= 3) {
+      // a list reads as one unit, so it needs no brackets ("If A, B and C, then D")
+      const s = readList(xs.map((x) => readFormula(x, deciphered, false, opts)));
+      return top ? s.charAt(0).toUpperCase() + s.slice(1) : s;
+    }
+  }
   switch (f.kind) {
     case 'atom':
     case 'sign':
@@ -329,12 +353,12 @@ export function readFormula(f: Formula, deciphered: ReadonlySet<string> = new Se
     default: {
       const s =
         f.kind === 'and'
-          ? `${readFormula(f.left, deciphered, false)} and ${readFormula(f.right, deciphered, false)}`
+          ? `${readFormula(f.left, deciphered, false, opts)} and ${readFormula(f.right, deciphered, false, opts)}`
           : f.kind === 'or'
-            ? `${readFormula(f.left, deciphered, false)} or ${readFormula(f.right, deciphered, false)}`
+            ? `${readFormula(f.left, deciphered, false, opts)} or ${readFormula(f.right, deciphered, false, opts)}`
             : f.kind === 'imp'
-              ? `if ${readFormula(f.left, deciphered, false)}, then ${readFormula(f.right, deciphered, false)}`
-              : `${readFormula(f.left, deciphered, false)} exactly when ${readFormula(f.right, deciphered, false)}`;
+              ? `if ${readFormula(f.left, deciphered, false, opts)}, then ${readFormula(f.right, deciphered, false, opts)}`
+              : `${readFormula(f.left, deciphered, false, opts)} exactly when ${readFormula(f.right, deciphered, false, opts)}`;
       return top ? s.charAt(0).toUpperCase() + s.slice(1) : `(${s})`;
     }
   }

@@ -169,7 +169,17 @@ describe('the Hermetic Seal tile on the bench', () => {
     act(() => tile()!.click());
     expect(S().session!.panel).toBe('seal');
     expect(S().session!.card).toBeNull();
-    expect(div.querySelector('[role="dialog"]')?.getAttribute('aria-label')).toBe('What do you seal in the flask?');
+    const dlg = div.querySelector('[role="dialog"]')!;
+    expect(div.querySelector(`#${dlg.getAttribute('aria-labelledby')}`)?.textContent).toBe('What do you seal in the flask?');
+    // the shared picker: five options, nothing written until confirm, Confirm disabled until a pick
+    expect(dlg.querySelectorAll('[role="radio"]')).toHaveLength(5);
+    const confirm = [...dlg.querySelectorAll('button')].find((b) => b.textContent === 'Seal it')!;
+    expect(confirm.disabled).toBe(true);
+    act(() => (dlg.querySelectorAll('[role="radio"]')[2] as HTMLButtonElement).click());
+    expect(current(S().session!).lines).toHaveLength(0);
+    act(() => confirm.click());
+    expect(current(S().session!).lines).toHaveLength(1);
+    expect(current(S().session!).lines[0]!.source.kind).toBe('assume');
   });
 
   it('shakes when the Alembic jar is tapped with no seal open (the jar is greyed)', () => {

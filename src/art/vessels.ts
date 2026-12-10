@@ -8,7 +8,8 @@
  *
  *   ∧ round flask · ∨ dumbbell · → alembic · ↔ twin alembic · ¬ smoked bell jar
  */
-import type { Formula } from '../core/formula';
+import { type Formula, conjunctsOf } from '../core/formula';
+import { layoutAndN } from './w4Nary';
 import { SIGNS, factParts } from '../core/world';
 import type { Meta } from '../core/recipes';
 import { alch, deadHead, fact, relation } from './materials';
@@ -21,6 +22,8 @@ export type Node =
   | { t: 'choose' }
   | { t: 'mark'; child: Node; m: Meta; ring: string }
   | { t: 'and' | 'or' | 'imp' | 'iff'; a: Node; b: Node }
+  /** one round flask of 3+ facts (order-free levels, from 4.7) */
+  | { t: 'andN'; items: Node[] }
   | { t: 'not'; a: Node };
 
 export interface Style {
@@ -35,16 +38,23 @@ export interface Style {
 export const SHEET: Style = { glass: THEME.GLASS, unit: 34, deciphered: new Set() };
 export const CARD: Style = { glass: THEME.INK_GLASS, unit: 30, deciphered: new Set() };
 
-/** formula → node (connectives become vessels) */
-export function nodeOf(f: Formula): Node {
+/**
+ * formula → node (connectives become vessels). `flat` (order-free levels, from 4.7): every ∧ tree of
+ * three or more facts, in any grouping, is one n-ary flask; two facts stay the binary flask.
+ */
+export function nodeOf(f: Formula, flat = false): Node {
   switch (f.kind) {
     case 'not':
-      return { t: 'not', a: nodeOf(f.arg) };
-    case 'and':
+      return { t: 'not', a: nodeOf(f.arg, flat) };
+    case 'and': {
+      const xs = flat ? conjunctsOf(f) : [];
+      if (xs.length >= 3) return { t: 'andN', items: xs.map((x) => nodeOf(x, flat)) };
+      return { t: 'and', a: nodeOf(f.left, flat), b: nodeOf(f.right, flat) };
+    }
     case 'or':
     case 'imp':
     case 'iff':
-      return { t: f.kind, a: nodeOf(f.left), b: nodeOf(f.right) };
+      return { t: f.kind, a: nodeOf(f.left, flat), b: nodeOf(f.right, flat) };
     default:
       return { t: 'formula', f };
   }
@@ -212,6 +222,12 @@ export function layout(n: Node, st: Style): Box {
         },
       };
     }
+
+    case 'andN':
+      return layoutAndN(
+        n.items.map((c) => layout(c, st)),
+        st,
+      );
 
     case 'and': {
       // round-bottomed flask: contents side by side in the bulb, seal on the shoulder
