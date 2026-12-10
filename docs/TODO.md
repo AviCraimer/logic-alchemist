@@ -53,6 +53,15 @@ The lead's call: players should see the classical step on its own. ¬I + DNE der
 - [ ] **Game and design:** the Purification card becomes a basic rule (not Grimoire); Revivification gets the Grimoire border.
 - [ ] Re-run the verifier on World 8 afterwards.
 
+## Decided: par counts Grimoire shortcuts
+
+The lead's call: par should assume the shortcuts, so that later worlds push players to find and use them.
+- [ ] **Rule:** a level's par is the shortest proof using every rule AND every Grimoire shortcut the player is guaranteed to hold at that point, i.e. earned on the main path before the level. Shortcuts from optional or secret levels don't count toward par.
+- [ ] **Replay:** replaying an earlier level with shortcuts earned later can beat its par. Mark that as "under par" (e.g. a small Grimoire stamp), possibly counted on the finish ladder.
+- [ ] **Curriculum:** recompute pars from the first shortcut (DS, earned 5.4) onward, and drop the old rule that "shortcuts never count toward the step target".
+- [ ] **Verifier:** the par search must include each Grimoire rule from the level where it's earned. Re-run all levels from World 5 onward.
+- [ ] **Teaching:** a shortcut's first level should be where using it first pays off, so hints can point at the Grimoire when a player is one line over par.
+
 ## Waiting on the lead
 
 - [ ] **Par shortcuts found by the verifier:**
