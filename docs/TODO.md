@@ -42,7 +42,7 @@ Settled names (see the Recipe Names doc):
   - **Alembic card (→I):**
     - Looks like the current Hermetic Seal card. The HAVE part above the line is filled in automatically with the current open seal: the innermost seal, assumption △ … last line □.
     - If no seal is open, the jar on the card is greyed out. Tapping it closes the card and shakes the Hermetic Seal tile on the bench. That teaches the player to open seals from the bench, not from the card.
-  - Calcination (¬I) and Revivification (IP) cards should follow the same pattern. Revivification opens its own seal on ¬goal, per the curriculum, so check how that fits with the bench move.
+  - Calcination (¬I) and Revivification (IP) cards follow the same pattern: the player opens the seal with the bench tile, and the card closes it. Calcination closes A … ⊥ to make ¬A; Revivification closes ¬A … ⊥ to make A. Revivification no longer opens its own seal; instead, from World 8 the seal picker suggests the negated goal. Update the curriculum's inventory to match.
 - [ ] **Curriculum doc + data:** apply the names above, drop every "(proposed)" label, and update the rule inventory (Hermetic Seal becomes a move).
 - [ ] **Design canvas:** rename the recipe cards (Alembic card, Calcination card), make Hermetic Seal a move, and label the ⊥ glyph Caput Mortuum.
 
