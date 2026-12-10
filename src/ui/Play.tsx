@@ -8,6 +8,16 @@ import { current, recallable, useStore } from '../state/store';
 import { FormulaArt, InstrIcon, Species, Star, ToolIcon } from './Art';
 import { BookDialog, ChoosePicker, ForgeryScreen, HintPanel, RecallDialog, SealPicker, TestDialog, Toast, WinOverlay } from './Panels';
 import { ProofSheet } from './ProofSheet';
+
+/** the game's logo: a gold wedge (∧) in a ring, the same as the favicon */
+function Logo({ size }: { size: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden="true" className="logo">
+      <circle cx="20" cy="20" r="18" fill="#17131F" stroke="#F2C46D" strokeWidth="3" />
+      <path d="M10 28L20 10L30 28" fill="none" stroke="#F2C46D" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
 import { RecipeCard } from './RecipeCard';
 
 function useWidth() {
@@ -87,7 +97,7 @@ export function Play() {
     <div className="play" style={{ ['--sheet-h' as string]: `${sheetH}px`, ['--bar-h' as string]: `${barH}px` }}>
       <header className="topbar">
         <button type="button" className="brand" onClick={s.toLevelSelect} aria-label="Back to the level list">
-          <Species k="cit" size={30} />
+          <Logo size={30} />
           <span>Logic Alchemist</span>
         </button>
         <span className="crumb">
@@ -253,7 +263,7 @@ export function LevelSelect() {
   return (
     <div className="select">
       <header className="selecthead">
-        <Species k="cit" size={64} />
+        <Logo size={64} />
         <div>
           <h1>Logic Alchemist</h1>
           <p className="muted">Stage 1 · Worlds 1–3. Experiment on stones, combine what you find with recipe cards, and prove the goal.</p>
