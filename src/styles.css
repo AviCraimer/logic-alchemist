@@ -126,6 +126,11 @@ button:disabled { cursor: default; }
 .benchgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 8px; }
 .benchcard { min-height: 96px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel2); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 13px; }
 .benchcard:hover { border-color: var(--gold); }
+/* Hermetic Seal: the bench move that opens a seal (always the first tile) */
+.benchcard.sealtile { position: relative; }
+.benchcard.sealtile:disabled { opacity: .55; }
+.benchcard.pointed { box-shadow: 0 0 0 3px var(--gold); }
+.benchcard.nudged { border-color: var(--coral); animation: shake .45s; }
 .cardplaceholder { border: 1px dashed #5e536b; border-radius: 14px; padding: 14px; color: var(--muted); font-size: 14px; }
 
 /* recipe cards (parchment) */
@@ -154,6 +159,7 @@ button:disabled { cursor: default; }
 .slot.bad { border: 2px dashed var(--coral); animation: shake .45s; }
 .slot.clash { border-color: var(--coral); box-shadow: 0 0 0 5px rgba(224, 122, 95, .35); animation: shake .45s; }
 .slot.sealed { border-color: var(--violet); box-shadow: 0 0 0 5px rgba(185, 160, 255, .35); animation: bounce .5s; }
+.slot.nojar > .art { filter: grayscale(1); opacity: .4; }
 .slot.preview { border: 2px dotted #b9a57e; opacity: .75; }
 .slot.choose-me { border: 2px solid var(--gold); background: rgba(242, 196, 109, .18); animation: pulse 1.4s ease-in-out infinite; }
 .slot .chip { position: absolute; right: -8px; top: -10px; font-family: var(--mono); font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 6px; background: var(--teal); color: #0e1a18; }
@@ -285,4 +291,5 @@ button:disabled { cursor: default; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition: none !important; }
   .slot.active { animation: none; }
+  .benchcard.nudged { animation: none; box-shadow: 0 0 0 3px var(--coral); }
 }

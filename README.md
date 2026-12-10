@@ -7,7 +7,7 @@ materials ("Citrine is yellow"), connectives are glassware (∧ round flask, ∨
 Underneath, it is the TFL proof system of *forall x: Calgary*.
 
 This is **Stage 1**: Worlds 1–3 (Test, Recall, books, ∧I, ∧E, →E, →I with Hermetic
-Seals, and Pelican R). See [docs/implementation-plan.md](docs/implementation-plan.md)
+Seals and the Alembic, and Pelican R). See [docs/implementation-plan.md](docs/implementation-plan.md)
 for the staged plan.
 
 ## Play
@@ -17,8 +17,9 @@ for the staged plan.
   a true fact; *Recall* adds a fact you already know; *Old book* adds an optional premise.
 - **Recipe cards**: pick a card, click an ingredient shape on it, then click the row you
   think fits. A wrong row just won't seat. When every ingredient is bound, the rule fires.
-- **Hermetic Seal** (→I): *Open a new seal…* on the card starts an indented block with an
-  assumption; *Close this seal with… Hermetic Seal* turns it into an alembic.
+- **Hermetic Seal** (bench move, from 3.2): the jar tile on the bench opens a new seal, an
+  indented block with an assumption. The **Alembic** card (→I) closes the innermost open
+  seal into an alembic; **Calcination** (¬I) closes a seal that reaches the Caput Mortuum (⊥).
 - Stars: ★ solved, ★★ at or under par (par counts every line), ★★★ at par with no hints.
 
 Keyboard: every card, ingredient and row is a button (Tab / Enter). Escape puts down a

@@ -7,8 +7,9 @@ import { levelById } from '../levels';
 import { current, useStore } from '../state/store';
 import { FormulaArt, Lock, ToolIcon, useDeciphered } from './Art';
 
+/** the recipe name shown beside each rule's justification (e.g. "→I · Alembic"); the first card for a rule names it */
 const RULE_NAME: Partial<Record<string, string>> = Object.fromEntries(
-  (Object.keys(RECIPES) as RecipeId[]).filter((id) => !RECIPES[id].provisional).map((id) => [RECIPES[id].rule, RECIPES[id].name]),
+  (Object.keys(RECIPES) as RecipeId[]).reverse().map((id) => [RECIPES[id].rule, RECIPES[id].name]),
 );
 
 export function sourceName(l: Line): string {
@@ -138,10 +139,10 @@ function SealBox({ start, end, depth, open, innermost, locked, children }: { sta
   const last = st.lines[end]!.formula;
   const canClose = open && innermost && end > start && !session.won;
   // the close menu offers only cards that fit the seal's first and last lines (A2)
-  const closers: RecipeId[] = (['hermeticSeal', 'caputMortuum', 'philosophersStone'] as RecipeId[]).filter((id) => {
+  const closers: RecipeId[] = (['alembic', 'calcination', 'philosophersStone'] as RecipeId[]).filter((id) => {
     if (!L.cards.includes(id)) return false;
-    if (id === 'hermeticSeal') return true;
-    if (id === 'caputMortuum') return last.kind === 'bot';
+    if (id === 'alembic') return true;
+    if (id === 'calcination') return last.kind === 'bot';
     return last.kind === 'bot' && hyp.kind === 'not';
   });
   return (

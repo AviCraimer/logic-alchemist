@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { RULE_LABEL } from '../core/proof';
-import { RECIPES, type RecipeId } from '../core/recipes';
+import { RECIPES, type RecipeId, closesSeal } from '../core/recipes';
 import { MATERIAL_NAME, type MaterialKey, factParts } from '../core/world';
 import { LEVELS, WORLD_TITLE, levelById } from '../levels';
 import { INTROS } from '../levels/intros';
@@ -19,6 +19,7 @@ function Logo({ size }: { size: number }) {
   );
 }
 import { RecipeCard } from './RecipeCard';
+import { SealTileArt } from './SealTileArt';
 
 function useWidth() {
   const [w, setW] = useState(() => window.innerWidth);
@@ -44,12 +45,17 @@ export function Play() {
   const sheetRef = useRef<HTMLDivElement>(null);
   const barRef = useRef<HTMLElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
+  const sealTileRef = useRef<HTMLButtonElement>(null);
   const mismatches = session.card ? (session.mismatchesByCard[session.card] ?? 0) : 0;
+  // the Hermetic Seal bench move is unlocked together with the first seal-closing card (Alembic, 3.2)
+  const sealMove = L.cards.some(closesSeal);
+  const nextModel = session.hintTier >= 2 ? L.solution[st.lines.length] : undefined;
+  // tier-2 hint: an assumption points at the bench's Hermetic Seal tile, a rule at its card
+  const pointerSeal = nextModel?.source.kind === 'assume';
   const pointerCard: RecipeId | null =
     session.hintTier >= 2
       ? (() => {
-          const next = L.solution[st.lines.length];
-          if (next?.source.kind === 'assume') return 'hermeticSeal';
+          const next = nextModel;
           if (next?.source.kind === 'rule') {
             const rule = next.source.rule;
             return L.cards.find((c) => RECIPES[c].rule === rule) ?? null;
@@ -88,6 +94,17 @@ export function Play() {
     const el = bodyRef.current?.querySelector('.row.newest') ?? bodyRef.current?.querySelector('.goalrow');
     el?.scrollIntoView({ block: 'nearest' });
   }, [sheetH, st.lines.length]);
+
+  // a seal-closing card used with no seal open: bring the shaking Hermetic Seal tile into view
+  useEffect(() => {
+    const el = sealTileRef.current;
+    if (!session.sealNudge || !el) return;
+    // restart the shake even if the tile is still marked from an earlier nudge
+    el.classList.remove('nudged');
+    void el.offsetWidth;
+    el.classList.add('nudged');
+    el.scrollIntoView?.({ block: 'nearest' });
+  }, [session.sealNudge]);
 
   const sheetW = width >= 1100 ? width - 240 - 380 - 60 : width - 20;
   const left = L.supply - st.supplyUsed;
@@ -204,6 +221,19 @@ export function Play() {
               <span className="muted small">tests left: <b>{left}</b></span>
             </div>
             <div className="benchgrid">
+              {sealMove && (
+                <button
+                  ref={sealTileRef}
+                  type="button"
+                  className={`benchcard sealtile ${session.sealNudge ? 'nudged' : ''} ${pointerSeal ? 'pointed' : ''}`}
+                  onClick={() => s.setPanel('seal')}
+                  disabled={session.won}
+                  aria-label="Hermetic Seal: open a new seal"
+                >
+                  <SealTileArt size={52} disabled={session.won} />
+                  <span>Hermetic Seal</span>
+                </button>
+              )}
               {L.materials.map((m) => (
                 <button
                   key={m}

@@ -117,7 +117,7 @@ describe('recipe binding', () => {
   });
   it('a seal cannot close on its own assumption', () => {
     const ls: Line[] = [{ formula: P, depth: 1, source: { kind: 'assume' } }];
-    expect(bind(ls, 1, emptyBinding('hermeticSeal'), 0, 0)).toEqual({ ok: false, why: { kind: 'sealTooShort' } });
+    expect(bind(ls, 1, emptyBinding('alembic'), 0, 0)).toEqual({ ok: false, why: { kind: 'sealTooShort' } });
   });
 });
 

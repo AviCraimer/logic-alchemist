@@ -12,7 +12,7 @@ The single list of open work. Decisions behind each item are in `implementation-
 5. [x] Tests and build pass; pushed and deployed. The curriculum doc and the design boards still show the old numbering and order (Stage 4).
 
 **Stage 2 — after the weekly reset (Saturday):**
-- Hermetic Seal as a bench move, with an Alembic card for →I. Rename the recipes to their final names (see the table below).
+- [x] Hermetic Seal as a bench move, with an Alembic card for →I. Rename the recipes to their final names (see the table below). (Done 10 Dec.)
 - World 4 (∨): n-ary ∧ after the Bundle unlock, the Twin Retorts layout, black.
 - World 5 (¬, Turba): Calcination, Putrefaction, Multiplication, value tests.
 - 5.5: keep par 7, and make dashed (Forger-dependent) goals not count.
@@ -27,9 +27,9 @@ The single list of open work. Decisions behind each item are in `implementation-
 
 ## World 3 fixes (Stage 1 details — done 9 Dec)
 
-- [ ] **Swap 3.7 and 3.8:** Pelican comes first (3.7), then The Forgery (3.8), because the Forger's cheat is a misuse of Pelican. Already checked in a scratch copy of the curriculum checker: all 70 levels pass and the decipher order is unchanged. Apply in `research/tools/v2/levels.py`, re-export the game data, and move the intros and the forgery screen with the level.
-- [ ] **Make sign numerals legible:** ☉Ⅰ and ☉Ⅱ currently look identical because the Roman numeral is tiny. Draw the numeral large and clear on every sign, and name the stone in the Notebook once deciphered.
-- [ ] **Vary the Forgery's sign:** use a ☽ Moon fact about a stone the world table rules by the Moon (e.g. Amethyst or Selenite) instead of ☉Ⅱ, so it isn't a second Sun decipher in a row. Renumber the Sun and Moon signs that follow, and re-run the checker.
+- [x] **Swap 3.7 and 3.8:** Pelican comes first (3.7), then The Forgery (3.8), because the Forger's cheat is a misuse of Pelican. Already checked in a scratch copy of the curriculum checker: all 70 levels pass and the decipher order is unchanged. Apply in `research/tools/v2/levels.py`, re-export the game data, and move the intros and the forgery screen with the level.
+- [x] **Make sign numerals legible:** ☉Ⅰ and ☉Ⅱ currently look identical because the Roman numeral is tiny. Draw the numeral large and clear on every sign, and name the stone in the Notebook once deciphered.
+- [x] **Vary the Forgery's sign:** use a ☽ Moon fact about a stone the world table rules by the Moon (e.g. Amethyst or Selenite) instead of ☉Ⅱ, so it isn't a second Sun decipher in a row. Renumber the Sun and Moon signs that follow, and re-run the checker.
 
 ## Final recipe names
 
@@ -58,7 +58,7 @@ Settled names (see the Recipe Names doc):
 | LEM | Rebis (Grimoire) |
 | De Morgan | Inversion (Grimoire) |
 
-- [ ] **Game:** make Hermetic Seal a move, add the Alembic card for →I, rename ¬I to Calcination, label ⊥ as Caput Mortuum. Update rail icons, card text, justifications ("→I · Alembic") and level intros.
+- [x] **Game:** make Hermetic Seal a move, add the Alembic card for →I, rename ¬I to Calcination, label ⊥ as Caput Mortuum. Update rail icons, card text, justifications ("→I · Alembic") and level intros.
   - **Hermetic Seal move (lead's spec):**
     - It sits on the bench ("On the bench") once unlocked, always the left-most tile, the same size as the material tiles. Picture: the glass jar with the red wax seal.
     - Tapping it opens no card: it goes straight to the "What do you seal in the flask?" assumption picker.

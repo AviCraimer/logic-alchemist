@@ -39,7 +39,7 @@ export interface LevelValidity {
   issues: Issue[];
 }
 
-const SEAL_CARDS: RecipeId[] = ['hermeticSeal', 'twinRetorts', 'caputMortuum', 'bondForge', 'philosophersStone'];
+const SEAL_CARDS: RecipeId[] = ['alembic', 'twinRetorts', 'calcination', 'bondForge', 'philosophersStone'];
 
 export function truthOf(f: Formula): boolean {
   switch (f.kind) {

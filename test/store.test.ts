@@ -58,7 +58,7 @@ describe('playing through the store', () => {
     S().pickIngredient(0);
     S().clickRow(0);
     S().clickRow(2);
-    S().closeSealWith('hermeticSeal');
+    S().closeSealWith('alembic');
     expect(S().session!.won).toBe(true);
     expect(lines()).toHaveLength(L.par);
     S().undo();
@@ -76,7 +76,7 @@ describe('playing through the store', () => {
     S().chooseMake(1);
     S().selectCard('pelican');
     S().clickRow(2); // repeat inside: fine
-    S().closeSealWith('hermeticSeal');
+    S().closeSealWith('alembic');
     S().selectCard('pelican');
     S().clickRow(2);
     expect(S().session!.feedback).toMatchObject({ kind: 'archivist' });
@@ -112,7 +112,7 @@ import { LEVELS } from '../src/levels';
 import { RECIPES, type RecipeId } from '../src/core/recipes';
 import { type Line, checkProof } from '../src/core/proof';
 
-const CARD_FOR: Record<string, RecipeId> = { andI: 'conjunction', andE: 'separation', impE: 'projection', impI: 'hermeticSeal', R: 'pelican' };
+const CARD_FOR: Record<string, RecipeId> = { andI: 'conjunction', andE: 'separation', impE: 'projection', impI: 'alembic', R: 'pelican' };
 
 function playModelLine(L: (typeof LEVELS)[number], target: Line, i: number) {
   const src = target.source;
@@ -139,8 +139,8 @@ function playModelLine(L: (typeof LEVELS)[number], target: Line, i: number) {
     case 'rule': {
       const id = CARD_FOR[src.rule]!;
       expect(L.cards, `${L.id} offers ${id}`).toContain(id);
-      if (id === 'hermeticSeal') {
-        S().closeSealWith('hermeticSeal');
+      if (id === 'alembic') {
+        S().closeSealWith('alembic');
         return;
       }
       const n = lines().length;
@@ -186,13 +186,13 @@ describe('Test, Recall and book lines made inside a seal land above the outermos
     // the recalled fact went to line 1, outside the seal; the seal still has only its assumption
     expect(lines().map((l) => l.depth)).toEqual([0, 1]);
     expect(equals(lines()[0]!.formula, parseC('cit.sun'))).toBe(true);
-    S().closeSealWith('hermeticSeal');
+    S().closeSealWith('alembic');
     expect(S().session!.won).toBe(false);
     expect(S().session!.feedback).toMatchObject({ kind: 'mismatch', why: { kind: 'sealTooShort' } });
     // the lesson: Pelican brings it inside, then the seal closes (par 4)
     S().selectCard('pelican');
     S().clickRow(0);
-    S().closeSealWith('hermeticSeal');
+    S().closeSealWith('alembic');
     expect(S().session!.won).toBe(true);
     expect(lines()).toHaveLength(4);
     expect(checkProof(lines())).toEqual([]);

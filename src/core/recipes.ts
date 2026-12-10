@@ -46,8 +46,8 @@ export type RecipeId =
   | 'dissolution'
   | 'twinRetorts'
   | 'projection'
-  | 'hermeticSeal'
-  | 'caputMortuum'
+  | 'alembic'
+  | 'calcination'
   | 'pelican'
   | 'annihilation'
   | 'ashes'
@@ -61,8 +61,6 @@ export interface Recipe {
   readonly rule: RuleId;
   /** period name, after Ripley's gates where one fits */
   readonly name: string;
-  /** name proposed by the curriculum, not yet confirmed on the boards */
-  readonly provisional?: boolean;
   readonly tool: ToolIcon;
   readonly have: readonly Ingredient[];
   /** one or more results; if several, the player picks one */
@@ -71,7 +69,7 @@ export interface Recipe {
   readonly note?: string;
 }
 
-export type ToolIcon = 'separate' | 'fuse' | 'blend' | 'cases' | 'catalyse' | 'assume' | 'negate' | 'pelican';
+export type ToolIcon = 'separate' | 'fuse' | 'blend' | 'cases' | 'catalyse' | 'assume' | 'alembic' | 'calcine' | 'negate' | 'pelican';
 
 // ---------------------------------------------------------------- pattern helpers
 const M = (m: Meta): Pattern => ({ kind: 'meta', m });
@@ -136,24 +134,25 @@ export const RECIPES: Record<RecipeId, Recipe> = {
     make: [Q],
     explain: 'With an alembic and the thing in its heated flask, you get what it distils into.',
   },
-  hermeticSeal: {
-    id: 'hermeticSeal',
+  alembic: {
+    id: 'alembic',
     rule: 'impI',
-    name: 'Hermetic Seal',
-    tool: 'assume',
+    name: 'Alembic',
+    tool: 'alembic',
     have: [seal(T, Q)],
     make: [pImp(T, Q)],
-    explain: 'Seal an assumption in a flask. If it leads to something, you may write the alembic.',
-    note: 'Opening a seal starts an indented block of lines.',
+    explain: 'Close the seal you are working in. If its sealed fact leads to something, you may write the alembic.',
+    note: 'Open a seal with the Hermetic Seal on your bench.',
   },
-  caputMortuum: {
-    id: 'caputMortuum',
+  calcination: {
+    id: 'calcination',
     rule: 'notI',
-    name: 'Caput Mortuum',
-    tool: 'negate',
+    name: 'Calcination',
+    tool: 'calcine',
     have: [seal(T, pBot)],
     make: [pNot(T)],
-    explain: 'If assuming something leaves only the dead head (⊥), it must be false: put it under the jar.',
+    explain: 'If assuming something leaves only the Caput Mortuum (⊥), it must be false: put it under the jar.',
+    note: 'Open a seal with the Hermetic Seal on your bench.',
   },
   pelican: {
     id: 'pelican',
@@ -169,28 +168,25 @@ export const RECIPES: Record<RecipeId, Recipe> = {
     id: 'annihilation',
     rule: 'notE',
     name: 'Putrefaction',
-    provisional: true,
     tool: 'negate',
     have: [line(T), line(pNot(T))],
     make: [pBot],
-    explain: 'A thing and its jarred opposite leave only the dead head (⊥).',
+    explain: 'A thing and its jarred opposite leave only the Caput Mortuum (⊥).',
   },
   ashes: {
     id: 'ashes',
     rule: 'X',
     name: 'Multiplication',
-    provisional: true,
     tool: 'negate',
     have: [line(pBot)],
     make: [T],
-    explain: 'From the dead head (⊥), anything at all may be drawn.',
+    explain: 'From the Caput Mortuum (⊥), anything at all may be drawn.',
     note: 'The shape is your free choice.',
   },
   bondForge: {
     id: 'bondForge',
     rule: 'iffI',
     name: 'Sublimation',
-    provisional: true,
     tool: 'fuse',
     have: [seal(T, Q), seal(Q, T)],
     make: [pIff(T, Q)],
@@ -200,7 +196,6 @@ export const RECIPES: Record<RecipeId, Recipe> = {
     id: 'bondCrossL',
     rule: 'iffE',
     name: 'Cibation',
-    provisional: true,
     tool: 'catalyse',
     have: [line(pIff(T, Q)), line(T)],
     make: [Q],
@@ -210,7 +205,6 @@ export const RECIPES: Record<RecipeId, Recipe> = {
     id: 'bondCrossR',
     rule: 'iffE',
     name: 'Cibation (back)',
-    provisional: true,
     tool: 'catalyse',
     have: [line(pIff(T, Q)), line(Q)],
     make: [T],
@@ -220,11 +214,10 @@ export const RECIPES: Record<RecipeId, Recipe> = {
     id: 'philosophersStone',
     rule: 'IP',
     name: 'Revivification',
-    provisional: true,
     tool: 'negate',
     have: [seal(pNot(T), pBot)],
     make: [T],
-    explain: 'If assuming the jarred thing leaves only the dead head, the thing itself must hold.',
+    explain: 'If assuming the jarred thing leaves only the Caput Mortuum (⊥), the thing itself must hold.',
   },
 };
 
@@ -477,4 +470,31 @@ export function fire(proof: Proof, cursorDepth: number, b: Binding, choice: Choi
     ok: true,
     line: { formula: f, depth: place.depth, source: { kind: 'rule', rule: recipe.rule, lines, subproofs } },
   };
+}
+
+// ---------------------------------------------------------------- seal-closing cards (Alembic, Calcination, …)
+/**
+ * Cards whose only ingredient is a sealed flask close the seal you are working in:
+ * the Hermetic Seal on the bench opens a seal, and one of these cards closes it.
+ * Their HAVE is filled in automatically with the innermost open seal.
+ */
+export const closesSeal = (id: RecipeId): boolean => {
+  const have = RECIPES[id].have;
+  return have.length === 1 && have[0]!.kind === 'seal';
+};
+
+/** The innermost seal still open at the cursor (assumption … last line), or null if none is open. */
+export function innermostOpenSeal(proof: Proof, cursorDepth: number): Extract<Target, { kind: 'seal' }> | null {
+  if (cursorDepth <= 0) return null;
+  const st = structure(proof);
+  const start = st.openAtEnd[cursorDepth - 1];
+  if (start === undefined) return null;
+  return { kind: 'seal', start, end: subproofEnd(st, start) };
+}
+
+/** Bind a seal-closing card to the innermost open seal: the card's HAVE, filled in for the player. */
+export function autoSealBind(proof: Proof, cursorDepth: number, id: RecipeId): BindResult | null {
+  const s = innermostOpenSeal(proof, cursorDepth);
+  if (!s || !closesSeal(id)) return null;
+  return bind(proof, cursorDepth, emptyBinding(id), 0, s.start);
 }

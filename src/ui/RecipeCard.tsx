@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { key } from '../core/formula';
 import { RULE_LABEL } from '../core/proof';
-import { type Ingredient, META_NAME, type Meta, RECIPES, type RecipeId, envOf, freeMetas, isComplete, metasOf } from '../core/recipes';
+import { type Ingredient, META_NAME, type Meta, RECIPES, type RecipeId, autoSealBind, closesSeal, innermostOpenSeal, envOf, freeMetas, isComplete, metasOf } from '../core/recipes';
 import { readFormula } from '../core/world';
 import { THEME, blob, f1 } from '../art/svg';
 import { CARD, layout } from '../art/vessels';
@@ -15,15 +15,18 @@ export function RecipeCard({ id, compact = false, onClose }: { id: RecipeId; com
   const session = useStore((s) => s.session);
   const pick = useStore((s) => s.pickIngredient);
   const chooseMake = useStore((s) => s.chooseMake);
-  const setPanel = useStore((s) => s.setPanel);
+  const tapSealCard = useStore((s) => s.tapSealCard);
   const cardsUsed = useStore((s) => s.progress.cardsUsed);
   const deciphered = useDeciphered();
   if (!session) return null;
   const st = current(session);
-  const active = session.card === id ? session.binding : null;
+  // seal-closing cards (Alembic, Calcination…): HAVE is the innermost open seal, filled in automatically
+  const sealCard = closesSeal(id);
+  const auto = sealCard ? autoSealBind(st.lines, st.depth, id) : null;
+  const noSeal = sealCard && st.depth === 0;
+  const active = sealCard ? (auto?.ok ? auto.binding : null) : session.card === id ? session.binding : null;
   const envRes = active ? envOf(st.lines, active) : null;
   const env = envRes && envRes.ok ? envRes.env : {};
-  const opensSeal = id === 'hermeticSeal';
   const complete = active ? isComplete(active) : false;
   const fb = session.feedback?.kind === 'mismatch' && session.card === id ? session.feedback : null;
   const isNew = !cardsUsed.includes(id);
@@ -36,6 +39,7 @@ export function RecipeCard({ id, compact = false, onClose }: { id: RecipeId; com
       if (fb.why.kind === 'outOfReach') return 'sealed';
       return 'bad';
     }
+    if (noSeal) return 'nojar';
     if (active?.bound[i]) return 'bound';
     const ing = r.have[i]!;
     const metas = ing.kind === 'line' ? metasOf(ing.pattern) : metasOf(ing.reach, metasOf(ing.assume));
@@ -46,6 +50,12 @@ export function RecipeCard({ id, compact = false, onClose }: { id: RecipeId; com
   };
 
   const ingredientLabel = (ing: Ingredient, i: number) => {
+    if (sealCard) {
+      if (noSeal) return 'The sealed flask: no seal is open. Open one with the Hermetic Seal on your bench first.';
+      const s = innermostOpenSeal(st.lines, st.depth);
+      const at = s ? `the seal ${s.start + 1}–${s.end + 1}` : 'the seal you are working in';
+      return `The sealed flask: ${at}. Press to close it with ${r.name}.`;
+    }
     const t = active?.bound[i];
     if (t) return `Ingredient ${i + 1}, bound to ${t.kind === 'line' ? `row ${t.index + 1}` : `the seal ${t.start + 1}–${t.end + 1}`}. Press to release.`;
     const shapes = [...metasOf(ing.kind === 'line' ? ing.pattern : ing.assume)].map((m) => META_NAME[m]).join(' and ');
@@ -77,7 +87,7 @@ export function RecipeCard({ id, compact = false, onClose }: { id: RecipeId; com
                 aria-pressed={session.card === id && session.picked === i}
                 data-slot={i}
                 aria-label={ingredientLabel(ing, i)}
-                onClick={() => (opensSeal ? setPanel('seal') : pick(i))}
+                onClick={() => (sealCard ? tapSealCard(id) : pick(i))}
                 disabled={session.card !== id || session.won}
               >
                 {ing.kind === 'line' ? (
@@ -132,10 +142,12 @@ export function RecipeCard({ id, compact = false, onClose }: { id: RecipeId; com
       </div>
       {!compact && <p className="explain">{r.explain}</p>}
       {!compact && r.note && <p className="redink">{r.note}</p>}
-      {opensSeal && session.card === id && !session.won && (
-        <p className="cardhint" aria-live="polite">Tap the flask to open a new seal.</p>
+      {sealCard && session.card === id && !session.won && (
+        <p className="cardhint" aria-live="polite">
+          {noSeal ? 'No seal is open. Open one with the Hermetic Seal on your bench.' : 'Tap the flask to close the seal you are working in.'}
+        </p>
       )}
-      {!opensSeal && session.card === id && !complete && session.picked !== null && (
+      {!sealCard && session.card === id && !complete && session.picked !== null && (
         <p className="cardhint" aria-live="polite">
           Now click the row you think fits <ShapeIcon m={firstMeta(r.have[session.picked]!)} size={14} ink={THEME.INKC} />
           {r.have[session.picked]!.kind === 'seal' ? ' (any row inside the seal)' : ''}.

@@ -28,7 +28,9 @@ import {
   type Mismatch,
   RECIPES,
   type RecipeId,
+  autoSealBind,
   bind,
+  closesSeal,
   emptyBinding,
   envOf,
   freeMetas,
@@ -80,6 +82,8 @@ export interface Session {
   won: boolean;
   /** 3.8: the Forger's proof is shown first; 'spotted' once the player finds the cheating line */
   forgery: 'pending' | 'spotted' | 'done' | null;
+  /** when a seal-closing card was used with no seal open: the bench's Hermetic Seal tile shakes */
+  sealNudge: number | null;
 }
 
 interface Store {
@@ -109,6 +113,8 @@ interface Store {
   addBookPage: (f: Formula) => void;
   openSealWith: (f: Formula) => void;
   closeSealWith: (id: RecipeId) => void;
+  /** tap the jar on a seal-closing card (Alembic, Calcination…): close the open seal, or nudge the bench */
+  tapSealCard: (id: RecipeId) => void;
   dismissFeedback: () => void;
   resetProgress: () => void;
   setForgery: (f: Session['forgery']) => void;
@@ -133,6 +139,7 @@ function newSession(L: LevelDef): Session {
     panel: null,
     won: false,
     forgery: FORGERIES[L.id] ? 'pending' : null,
+    sealNudge: null,
   };
 }
 
@@ -181,6 +188,7 @@ export const useStore = create<Store>()(
             free: {},
             feedback,
             won,
+            sealNudge: null,
           },
         });
       };
@@ -241,7 +249,7 @@ export const useStore = create<Store>()(
         },
         setPanel: (panel) => {
           const s = get().session;
-          if (s) set({ session: { ...s, panel } });
+          if (s) set({ session: { ...s, panel, sealNudge: panel === 'seal' ? null : s.sealNudge } });
         },
         takeHint: () => {
           const s = get().session;
@@ -252,7 +260,9 @@ export const useStore = create<Store>()(
         selectCard: (id) => {
           const s = get().session;
           if (!s) return;
-          set({ session: { ...s, card: id, binding: id ? emptyBinding(id) : null, picked: id ? 0 : null, makeIndex: null, free: {}, feedback: null } });
+          // seal-closing cards (Alembic, Calcination…) take the innermost open seal by themselves: no row to pick
+          const picked = id && !closesSeal(id) ? 0 : null;
+          set({ session: { ...s, card: id, binding: id ? emptyBinding(id) : null, picked, makeIndex: null, free: {}, feedback: null } });
         },
         pickIngredient: (i) => {
           const s = get().session;
@@ -355,12 +365,14 @@ export const useStore = create<Store>()(
         },
         closeSealWith: (id) => {
           const s = get().session;
-          if (!s) return;
+          if (!s || s.won) return;
           const st = current(s);
-          const start = st.lines.length - 1 - [...st.lines].reverse().findIndex((l) => l.source.kind === 'assume' && l.depth === st.depth);
-          const b = bind(st.lines, st.depth, emptyBinding(id), 0, start);
+          // the card's HAVE is the innermost open seal, filled in automatically
+          const b = autoSealBind(st.lines, st.depth, id);
+          if (!b) return;
           if (!b.ok) {
-            set({ session: { ...s, feedback: { kind: 'mismatch', why: b.why, ingredient: 0, row: start, at: now() } } });
+            const row = st.lines.length - 1;
+            set({ session: { ...s, feedback: { kind: 'mismatch', why: b.why, ingredient: 0, row, at: now() } } });
             return;
           }
           const r = applyRecipe(st, b.binding, { makeIndex: 0, free: {} });
@@ -368,6 +380,17 @@ export const useStore = create<Store>()(
           const used = get().progress.cardsUsed;
           if (!used.includes(id)) set({ progress: { ...get().progress, cardsUsed: [...used, id] } });
           push(r.state, { panel: null });
+        },
+        tapSealCard: (id) => {
+          const s = get().session;
+          if (!s || s.won) return;
+          const st = current(s);
+          if (st.depth === 0) {
+            // no seal is open: put the card down and point at the bench's Hermetic Seal
+            set({ session: { ...s, card: null, binding: null, picked: null, makeIndex: null, free: {}, feedback: null, sealNudge: now() } });
+            return;
+          }
+          get().closeSealWith(id);
         },
         dismissFeedback: () => {
           const s = get().session;
@@ -382,11 +405,28 @@ export const useStore = create<Store>()(
     },
     {
       name: 'logic-alchemist',
-      version: 1,
+      version: 2,
       partialize: (s) => ({ progress: s.progress }),
+      migrate: (persisted, version) => migrateProgress(persisted, version) as never,
     },
   ),
 );
+
+/**
+ * Saved-progress migration. v1 → v2: the →I card was 'hermeticSeal' (now the
+ * Alembic card; Hermetic Seal is a bench move) and ¬I was 'caputMortuum' (now Calcination).
+ */
+const RENAMED_CARDS: Record<string, RecipeId> = { hermeticSeal: 'alembic', caputMortuum: 'calcination' };
+export function migrateProgress(persisted: unknown, version: number): { progress: Progress } {
+  const p = (persisted as { progress?: Partial<Progress> } | null)?.progress;
+  if (!p) return { progress: emptyProgress() };
+  const progress: Progress = { ...emptyProgress(), ...p, v: 1 };
+  if (version < 2) {
+    const ids = (p.cardsUsed ?? []).map((id) => RENAMED_CARDS[id as string] ?? id);
+    progress.cardsUsed = ids.filter((id, i) => ids.indexOf(id) === i && id in RECIPES);
+  }
+  return { progress };
+}
 
 /** the facts a player can Recall in a level: the campaign's knowledge at the start, plus their own codex */
 export function recallable(L: LevelDef, codex: readonly string[]): Formula[] {

@@ -165,11 +165,11 @@ export function strategyHint(goal: Formula): string {
     case 'and':
       return 'Your goal is a round flask: make each of its two contents, then use Conjunction.';
     case 'imp':
-      return 'Your goal is an alembic: seal its left flask with a Hermetic Seal, and reach its right flask inside.';
+      return 'Your goal is an alembic: open a Hermetic Seal from your bench holding its left flask, reach its right flask inside, then close the seal with the Alembic card.';
     case 'or':
       return 'Your goal is a dumbbell: one side is enough.';
     case 'not':
-      return 'Your goal is a bell jar: seal what is inside it and reach the dead head.';
+      return 'Your goal is a bell jar: seal what is inside it, reach the Caput Mortuum (⊥), then close the seal with Calcination.';
     case 'iff':
       return 'Your goal is a twin alembic: two seals, one each way.';
     default:

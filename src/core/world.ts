@@ -322,7 +322,7 @@ export function readFormula(f: Formula, deciphered: ReadonlySet<string> = new Se
     case 'sign':
       return readingOf(f, false, deciphered);
     case 'bot':
-      return 'the dead head (⊥)';
+      return 'the Caput Mortuum (⊥)';
     case 'not':
       if (f.arg.kind === 'atom' || (f.arg.kind === 'sign' && deciphered.has(f.arg.key))) return readingOf(f.arg, true, deciphered);
       return `not ${readFormula(f.arg, deciphered, false)}`;

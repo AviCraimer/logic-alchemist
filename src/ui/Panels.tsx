@@ -300,7 +300,7 @@ export function HintPanel() {
           <b>Strategy.</b> {t >= 1 ? strategyHint(L.goal) : '…'}
         </li>
         <li className={t >= 2 ? '' : 'locked'}>
-          <b>Tactic.</b> {t >= 2 ? `${L.hint}${firstCard ? ' The recipe box points at a card you will need.' : ''}` : '…'}
+          <b>Tactic.</b> {t >= 2 ? `${L.hint}${firstCard ? ' The recipe box (or the Hermetic Seal on your bench) points at a move you will need.' : ''}` : '…'}
         </li>
         <li className={t >= 3 ? '' : 'locked'}>
           <b>Next move.</b> {t >= 3 ? 'The next line of a model proof is drawn in outline at the bottom of your sheet.' : '…'}

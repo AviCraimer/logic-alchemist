@@ -14,7 +14,7 @@
  * Search space: every line's formula lies in the candidate set C, which is the
  * subformula closure of the givens, claims, book pages and goal, plus ¬φ for
  * every φ in it and ⊥ when the level has a ¬/⊥ card (Putrefaction,
- * Multiplication, Caput Mortuum, Revivification). Assumptions are restricted to
+ * Multiplication, Calcination, Revivification). Assumptions are restricted to
  * formulas that some closing rule could discharge into C: antecedents of → in C
  * (→I), φ for ¬φ in C (¬I), ¬φ for φ in C (IP), disjuncts of ∨ in C (∨E) and
  * the sides of ↔ in C (↔I). Free choices (∨I's other side, X's target) also
@@ -93,7 +93,7 @@ interface Setup {
   supply: number;
 }
 
-const NEG_CARDS = ['annihilation', 'ashes', 'caputMortuum', 'philosophersStone'] as const;
+const NEG_CARDS = ['annihilation', 'ashes', 'calcination', 'philosophersStone'] as const;
 
 export function setupLevel(L: LevelDef, unlocks: Unlocks): Setup {
   const U = new Universe();
