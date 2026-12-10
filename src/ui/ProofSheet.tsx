@@ -11,7 +11,7 @@ const RULE_NAME: Partial<Record<string, string>> = Object.fromEntries(
   (Object.keys(RECIPES) as RecipeId[]).filter((id) => !RECIPES[id].provisional).map((id) => [RECIPES[id].rule, RECIPES[id].name]),
 );
 
-function sourceName(l: Line): string {
+export function sourceName(l: Line): string {
   switch (l.source.kind) {
     case 'premise':
       return 'given';

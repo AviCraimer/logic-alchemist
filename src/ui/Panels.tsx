@@ -7,6 +7,7 @@ import { FORGERIES, levelById, LEVELS } from '../levels';
 import { checkProof, justificationText } from '../core/proof';
 import { current, recallable, useStore } from '../state/store';
 import { FormulaArt, InstrIcon, Species, Star, Tag, useDeciphered } from './Art';
+import { sourceName } from './ProofSheet';
 
 // ---------------------------------------------------------------- modal shell
 export function Modal({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
@@ -441,14 +442,12 @@ export function ForgeryScreen() {
           </h2>
           <span className="small gold">Tap the line that cheats</span>
         </div>
-        <p className="muted small">The Forger claims to have read the sign. One line breaks the rules of the seal.</p>
+        <p className="muted small">The Forger claims to have read the sign. Lines 2–3 sit inside a Hermetic Seal: there the Forger only supposes the sealed fact. One line breaks the rules of the seal.</p>
         <div className="sheet">
-          {lines.map((l, i) => {
-            const inSeal = l.depth > 0;
-            const cls = ['row', inSeal ? 'forgedseal' : '', tapped === i ? (bad.includes(i) ? 'caught' : 'fog') : ''].join(' ');
-            return (
-              <div key={`${i}-${tapped === i ? tapped : ''}`} className={cls} style={{ marginLeft: inSeal ? 28 : 0 }}>
-                <button type="button" className="rowbtn" onClick={() => tap(i)} disabled={spotted} aria-label={`Line ${i + 1}: ${readFormula(l.formula, deciphered)}, ${justificationText(lines, i)}`}>
+          {(() => {
+            const row = (l: (typeof lines)[number], i: number) => (
+              <div key={`${i}-${tapped === i ? tapped : ''}`} className={['row', tapped === i ? (bad.includes(i) ? 'caught' : 'fog') : ''].join(' ')}>
+                <button type="button" className="rowbtn" onClick={() => tap(i)} disabled={spotted} aria-label={`Line ${i + 1}: ${readFormula(l.formula, deciphered)}, ${justificationText(lines, i)}, ${sourceName(l)}`}>
                   <span className="num">{i + 1}</span>
                   <span className="formula">
                     <FormulaArt f={l.formula} labelled={false} />
@@ -456,15 +455,36 @@ export function ForgeryScreen() {
                   <span className="say">{i === sealStart ? 'sealed' : readFormula(l.formula, deciphered)}</span>
                   <span className="just">
                     <span className="rule">{justificationText(lines, i)}</span>
+                    <span className="rname">{sourceName(l)}</span>
                   </span>
                 </button>
               </div>
             );
-          })}
+            // group the lines inside the seal into a drawn (closed) Hermetic Seal, like the proof sheet
+            const out: ReactNode[] = [];
+            for (let i = 0; i < lines.length; ) {
+              if (lines[i]!.depth > 0) {
+                let j = i;
+                while (j < lines.length && lines[j]!.depth > 0) j++;
+                const hyp = lines[i]!.formula;
+                out.push(
+                  <section key={`seal-${i}`} className="seal d1 closedseal" aria-label={`Closed seal, lines ${i + 1} to ${j}, assuming ${readFormula(hyp, deciphered)}`}>
+                    <span className="stopper" aria-hidden="true" />
+                    <div className="sealrows">{lines.slice(i, j).map((l, k) => row(l, i + k))}</div>
+                  </section>,
+                );
+                i = j;
+              } else {
+                out.push(row(lines[i]!, i));
+                i++;
+              }
+            }
+            return out;
+          })()}
         </div>
         <p className="forgerynote" aria-live="polite">
           {spotted
-            ? `Caught! Line ${leak + 1} copies line ${leakFrom + 1} out of a seal that is already closed. A fact made inside a sealed flask stays inside it.`
+            ? `Caught! Line ${leak + 1} uses ${sourceName(lines[leak]!)} to copy line ${leakFrom + 1} out of a seal that is already closed. Line ${leakFrom + 1} only holds while the seal's assumption is supposed, so a fact made inside a sealed flask stays inside it.`
             : tapped !== null
               ? `Line ${tapped + 1} follows the rules. Look for a line that uses something it cannot reach.`
               : ' '}
