@@ -5,10 +5,15 @@
  *
  *   result  — the card stays up with its conclusion filled in and a short sparkle
  *   closing — the card is put down (the sheet slides back on phones, the card drops away on wide screens)
- *   arrive  — the new row is scrolled into view (only if needed) and glows briefly
- *   idle    — nothing extra
+ *   arrive    — the new row is scrolled into view (only if needed) and glows briefly
+ *   celebrate — instead of arrive, when the line is the goal at the top level: the goal
+ *               box becomes the line (number, justification, check) and celebrates; the
+ *               win bar waits for this to end. A move that is not a card (a test, recall,
+ *               book page) and completes the level goes straight to celebrate.
+ *   idle      — nothing extra
  *
- * Any tap or key press during result/closing skips straight to arrive. Undo, redo,
+ * Any tap or key press during result/closing skips straight to arrive (or celebrate);
+ * one during celebrate ends it. Undo, redo,
  * restart, a new line or another level end the sequence at once (the store clears
  * `fired`, and a sequence whose history index is no longer current is ignored).
  * Opening another card during it skips the put-down. With prefers-reduced-motion
@@ -24,11 +29,13 @@ export const FIRE_TIMING = {
   close: 260,
   /** the new row's glow-and-settle */
   arrive: 520,
+  /** the goal box becomes the final line: bloom, check, sparkles, settle */
+  celebrate: 1500,
   /** reduced motion: how long the static highlight stays */
   still: 700,
 } as const;
 
-export type FirePhase = 'result' | 'closing' | 'arrive' | 'idle';
+export type FirePhase = 'result' | 'closing' | 'arrive' | 'celebrate' | 'idle';
 
 export function prefersReducedMotion(): boolean {
   return typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -42,6 +49,10 @@ export interface FireView {
   closingCard: Fired | null;
   /** the row that is arriving, while it glows */
   arriving: number | null;
+  /** the goal is being written (the card is still up): the goal box keeps its unsolved look until it celebrates */
+  goalPending: boolean;
+  /** the goal box is celebrating (it has become the final line) */
+  celebrating: boolean;
 }
 
 export function useFireSequence(): FireView {
@@ -51,38 +62,43 @@ export function useFireSequence(): FireView {
   const fired = raw && session && session.index === raw.at ? raw : null;
   const [reduced] = useState(prefersReducedMotion);
   const [st, setSt] = useState<{ seq: number; phase: FirePhase }>({ seq: 0, phase: 'idle' });
-  const initial: FirePhase = fired ? (fired.shown && !reduced ? 'result' : 'arrive') : 'idle';
+  // where the sequence lands once the card is down: the new row, or the goal box
+  const landing: FirePhase = fired?.goal ? 'celebrate' : 'arrive';
+  const initial: FirePhase = fired ? (fired.shown && !reduced ? 'result' : landing) : 'idle';
   let phase: FirePhase = !fired ? 'idle' : st.seq === fired.seq ? st.phase : initial;
   // another card was opened: the put-down card is gone at once
   const cardOpen = !!session?.card;
-  if (cardOpen && (phase === 'result' || phase === 'closing')) phase = 'arrive';
+  if (cardOpen && (phase === 'result' || phase === 'closing')) phase = landing;
   const seq = fired?.seq ?? 0;
 
   // advance through the phases; every timer is cleared on change or unmount
   useEffect(() => {
     if (!seq || phase === 'idle') return;
-    const ms = phase === 'result' ? FIRE_TIMING.result : phase === 'closing' ? FIRE_TIMING.close : reduced ? FIRE_TIMING.still : FIRE_TIMING.arrive;
-    const next: FirePhase = phase === 'result' ? 'closing' : phase === 'closing' ? 'arrive' : 'idle';
+    const ms =
+      phase === 'result' ? FIRE_TIMING.result : phase === 'closing' ? FIRE_TIMING.close : reduced ? FIRE_TIMING.still : phase === 'celebrate' ? FIRE_TIMING.celebrate : FIRE_TIMING.arrive;
+    const next: FirePhase = phase === 'result' ? 'closing' : phase === 'closing' ? landing : 'idle';
     const t = window.setTimeout(() => setSt({ seq, phase: next }), ms);
     return () => window.clearTimeout(t);
-  }, [seq, phase, reduced]);
+  }, [seq, phase, reduced, landing]);
 
-  // a tap or key press while the card is still up fast-forwards to the new row (input is never blocked)
+  // a tap or key press while the card is still up fast-forwards to the new row (input is never blocked);
+  // one during the goal's celebration ends it
   useEffect(() => {
-    if (!seq || (phase !== 'result' && phase !== 'closing')) return;
-    const skip = () => setSt({ seq, phase: 'arrive' });
+    if (!seq || (phase !== 'result' && phase !== 'closing' && phase !== 'celebrate')) return;
+    const to: FirePhase = phase === 'celebrate' ? 'idle' : landing;
+    const skip = () => setSt({ seq, phase: to });
     window.addEventListener('pointerdown', skip, true);
     window.addEventListener('keydown', skip, true);
     return () => {
       window.removeEventListener('pointerdown', skip, true);
       window.removeEventListener('keydown', skip, true);
     };
-  }, [seq, phase]);
+  }, [seq, phase, landing]);
 
-  // the new row comes into view: smoothly, and only if it is not already fully visible
+  // the new row (or the goal box that became it) comes into view: smoothly, and only if it is not already fully visible
   const row = fired?.row ?? -1;
   useEffect(() => {
-    if (!seq || phase !== 'arrive') return;
+    if (!seq || (phase !== 'arrive' && phase !== 'celebrate')) return;
     // wait a frame so the put-down sheet's padding is gone before measuring
     const raf = requestAnimationFrame(() => {
       const el = document.querySelector(`.sheet [data-line="${row}"]`);
@@ -97,6 +113,8 @@ export function useFireSequence(): FireView {
     reduced,
     closingCard: fired && (phase === 'result' || phase === 'closing') ? fired : null,
     arriving: fired && phase === 'arrive' ? fired.row : null,
+    goalPending: !!fired?.goal && (phase === 'result' || phase === 'closing'),
+    celebrating: !!fired?.goal && phase === 'celebrate',
   };
 }
 

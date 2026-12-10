@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { equals } from '../core/formula';
 import { type Line, RULE_LABEL, justificationText, structure, subproofEnd } from '../core/proof';
 import { RECIPES, type RecipeId } from '../core/recipes';
 import { nextModelLine, openSeals } from '../core/game';
@@ -30,10 +31,25 @@ export function sourceName(l: Line): string {
 }
 
 /**
+ * The line that completes the level, when the goal box shows it: the goal written at the top
+ * level as the sheet's last line (a solved level is never added to). Otherwise null, and every
+ * line is a row of its own (the goal written inside an open seal is not the goal reached).
+ */
+export function goalLineIndex(lines: readonly Line[], goal: Line['formula'], won: boolean): number | null {
+  const i = lines.length - 1;
+  const l = lines[i];
+  return won && l && l.depth === 0 && equals(l.formula, goal) ? i : null;
+}
+
+/** how the goal box is shown: `pending` while the card that wrote it is still up, `celebrate` while it becomes the line */
+export type GoalShow = 'pending' | 'celebrate' | null;
+
+/**
  * `arriving`: the row a recipe card has just written, while it plays its arrival glow
  * (`still`: reduced motion, a static highlight instead). Rows are never marked before a click.
+ * `goal`: see GoalShow; when the level is solved the goal box becomes the final line.
  */
-export function ProofSheet({ arriving = null, still = false }: { rowMaxW?: number; arriving?: number | null; still?: boolean }) {
+export function ProofSheet({ arriving = null, still = false, goal = null }: { rowMaxW?: number; arriving?: number | null; still?: boolean; goal?: GoalShow }) {
   const session = useStore((s) => s.session)!;
   const L = levelById(session.levelId)!;
   const st = current(session);
@@ -41,6 +57,9 @@ export function ProofSheet({ arriving = null, still = false }: { rowMaxW?: numbe
   const structureInfo = structure(lines);
   const open = new Set(openSeals(st));
   const innermost = st.depth > 0 ? structureInfo.openAtEnd[st.depth - 1] : undefined;
+  // the solved goal is drawn by the goal box itself, not as a row above it
+  const goalAt = goalLineIndex(lines, L.goal, session.won);
+  const lastRow = goalAt ?? lines.length;
 
   const renderRange = (from: number, to: number, depth: number): ReactNode[] => {
     const out: ReactNode[] = [];
@@ -69,13 +88,14 @@ export function ProofSheet({ arriving = null, still = false }: { rowMaxW?: numbe
 
   return (
     <div className="sheet" role="list" aria-label="Proof sheet">
-      {renderRange(0, lines.length - 1, 0)}
+      {renderRange(0, lastRow - 1, 0)}
       {lines.length === 0 && <p className="empty">The sheet is empty. Start with a move from the bench or a recipe card.</p>}
       {ghost?.kind === 'next' && <GhostRow line={ghost.line} n={lines.length + 1} />}
       {ghost?.kind === 'diverged' && !session.won && (
         <p className="ghostnote">Your sheet has left the model route at line {ghost.at + 1}. Undo back to line {ghost.at} to see the next model line.</p>
       )}
-      <GoalRow />
+      <GoalDivider solved={goalAt !== null && goal !== 'pending'} />
+      <GoalRow at={goalAt} show={goal} still={still} />
     </div>
   );
 }
@@ -208,19 +228,87 @@ function GhostRow({ line, n }: { line: Line; n: number }) {
   );
 }
 
-/** The goal, as the last row of the sheet: new lines appear above it. */
-function GoalRow() {
+/** A ruled line in ink between the proof and the goal still to be made ("∴": therefore). Decorative. */
+function GoalDivider({ solved }: { solved: boolean }) {
+  const rule = (
+    <svg className="inkrule" viewBox="0 0 200 8" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+      <path d="M1 4.6C18 3.2 34 5.4 52 4.2S88 3 106 4.5S146 5.6 164 3.9S190 4.1 199 4.4" vectorEffect="non-scaling-stroke" />
+    </svg>
+  );
+  return (
+    <div className={`goaldivider ${solved ? 'solved' : ''}`} aria-hidden="true" data-testid="goal-divider">
+      {rule}
+      <span className="dlbl">
+        <span className="therefore">∴</span> {solved ? 'proved' : 'still to prove'}
+      </span>
+      {rule}
+    </div>
+  );
+}
+
+/** the check in the solved goal's upper-left corner (decorative: the box's name says it) */
+function GoalCheck() {
+  return (
+    <span className="goalcheck" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="18" height="18" focusable="false">
+        <path className="tick" d="M5.5 12.8L10 17.2L18.6 7.4" pathLength={1} />
+      </svg>
+    </span>
+  );
+}
+
+/**
+ * The goal, as the last row of the sheet: new lines appear above it, under the divider.
+ * Unsolved, it is faded (not there yet). The move that writes it at the top level does not add a
+ * row: the goal box becomes that line (number, justification, check), celebrating once if `show`
+ * says so. A solved level seen again (redo, review) shows it solved, without the celebration.
+ */
+function GoalRow({ at, show, still }: { at: number | null; show: GoalShow; still: boolean }) {
   const session = useStore((s) => s.session)!;
   const deciphered = useDeciphered();
   const L = levelById(session.levelId)!;
-  const n = current(session).lines.length;
+  const lines = current(session).lines;
   const reading = readFormula(L.goal, deciphered);
+  const solved = at !== null && show !== 'pending';
+  if (solved) {
+    const line = lines[at]!;
+    const just = justificationText(lines, at);
+    const cls = ['row', 'goalrow', 'reached', show === 'celebrate' ? (still ? 'still' : 'celebrate') : ''].join(' ');
+    return (
+      <div className={cls} role="listitem" data-line={at} aria-label={`Line ${at + 1}: ${reading}. ${just}, ${sourceName(line)}. Goal reached.`}>
+        <GoalCheck />
+        <div className="rowbtn">
+          <span className="num goalgutter">
+            <span className="goalnum">{at + 1}</span>
+            <span className="goallbl">Goal</span>
+          </span>
+          <span className="formula">
+            <FormulaArt f={L.goal} labelled={false} />
+          </span>
+          <span className="say">{reading}</span>
+          <span className="just">
+            <span className="rule">{just}</span>
+            <span className="rname">{sourceName(line)}</span>
+          </span>
+        </div>
+        {show === 'celebrate' && !still && (
+          <span className="goalsparks" aria-hidden="true">
+            {['✦', '✧', '✦', '✧', '✦', '✦', '✧'].map((c, i) => (
+              <i key={i}>{c}</i>
+            ))}
+          </span>
+        )}
+      </div>
+    );
+  }
+  // while the card that wrote it is still up, the goal keeps its unsolved look (its line is not shown yet)
+  const n = at !== null ? at : lines.length;
   return (
-    <div className={`row goalrow ${session.won ? 'reached' : ''}`} role="listitem" aria-label={`Goal: ${reading}. ${n} ${n === 1 ? 'line' : 'lines'} so far, par ${L.par}.`}>
+    <div className="row goalrow unsolved" role="listitem" aria-label={`Goal, not reached yet: ${reading}. ${n} ${n === 1 ? 'line' : 'lines'} so far, par ${L.par}.`}>
       <div className="rowbtn">
         <span className="num goalgutter">
           <span className="goallbl">Goal</span>
-          <span className="goalpar">{session.won ? '✓' : `par ${L.par}`}</span>
+          <span className="goalpar">par {L.par}</span>
           <span className="goalpar">
             {n} {n === 1 ? 'line' : 'lines'}
           </span>
@@ -255,7 +343,8 @@ export function LineAnnouncer() {
     if (session.index > p.index && n > p.n) {
       const at = st.lastAdded ?? n - 1;
       const line = st.lines[at]!;
-      setMsg(`Line ${at + 1} written: ${readFormula(line.formula, deciphered)}. ${justificationText(st.lines, at)}, ${sourceName(line)}. ${count}`);
+      const reached = goalLineIndex(st.lines, L.goal, session.won) === at ? ' Goal reached!' : '';
+      setMsg(`Line ${at + 1} written: ${readFormula(line.formula, deciphered)}. ${justificationText(st.lines, at)}, ${sourceName(line)}.${reached} ${count}`);
     } else setMsg(count);
   }, [session.levelId, session.index, n]);
   return (

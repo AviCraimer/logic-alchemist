@@ -127,7 +127,7 @@ export function Play() {
   ) : null;
 
   return (
-    <div className="play" style={{ ['--sheet-h' as string]: `${sheetH}px`, ['--bar-h' as string]: `${barH}px` }}>
+    <div className={`play ${session.won ? 'won' : ''}`} style={{ ['--sheet-h' as string]: `${sheetH}px`, ['--bar-h' as string]: `${barH}px` }}>
       <header className="topbar">
         <button type="button" className="brand" onClick={s.toLevelSelect} aria-label="Back to the level list">
           <Logo size={30} />
@@ -214,7 +214,7 @@ export function Play() {
 
         <main className="main">
           {INTROS[L.id] && st.lines.length <= st.locked && <p className="intro">{INTROS[L.id]}</p>}
-          <ProofSheet rowMaxW={sheetW} arriving={seqv.arriving} still={seqv.reduced} />
+          <ProofSheet rowMaxW={sheetW} arriving={seqv.arriving} still={seqv.reduced} goal={seqv.goalPending ? 'pending' : seqv.celebrating ? 'celebrate' : null} />
           <LineAnnouncer />
         </main>
 
@@ -283,8 +283,8 @@ export function Play() {
           {card}
         </div>
       )}
-      {/* a winning card is put down first, then the win bar rises */}
-      {session.won && !putDown && <WinOverlay />}
+      {/* a winning card is put down first and the goal box celebrates, then the win bar rises */}
+      {session.won && seqv.phase === 'idle' && <WinOverlay />}
       <Toast />
       {session.forgery === 'pending' || session.forgery === 'spotted' ? <ForgeryScreen /> : null}
       {session.panel === 'test' && <TestDialog initial={benchMat} />}

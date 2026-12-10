@@ -69,15 +69,18 @@ export type Feedback =
  */
 export interface Fired {
   seq: number;
-  card: RecipeId;
-  /** the binding the card fired with (the card shows it while it is put down) */
-  binding: Binding;
+  /** the card that fired; null for a move that is not a card (a test, recall or book page) that completed the level */
+  card: RecipeId | null;
+  /** the binding the card fired with (the card shows it while it is put down); null with no card */
+  binding: Binding | null;
   /** the history index of the state the line was written in */
   at: number;
   /** the row (line index) that was written */
   row: number;
   /** whether the card was open on screen when it fired (false: closed from a seal's close bar) */
   shown: boolean;
+  /** the line is the goal, written at the top level: it completes the level (the goal box becomes this line and celebrates) */
+  goal?: boolean;
 }
 
 export type Panel = null | 'test' | 'recall' | 'book' | 'seal' | 'hint' | 'choose';
@@ -198,11 +201,14 @@ export const useStore = create<Store>()(
           };
         }
         const card = extra.card !== undefined ? extra.card : s.card;
+        // the move that completes the level gets its show too, card or not: the goal box becomes the line
+        const row = next.lastAdded ?? next.lines.length - 1;
+        let fired: Fired | null = extra.fired ?? null;
+        if (won && !s.won) fired = { ...(fired ?? { seq: ++fireSeq, card: null, binding: null, at: history.length - 1, row, shown: false }), goal: true };
         set({
           progress,
           session: {
             ...s,
-            fired: null,
             ...extra,
             history,
             index: history.length - 1,
@@ -213,6 +219,7 @@ export const useStore = create<Store>()(
             feedback,
             won,
             sealNudge: null,
+            fired,
           },
         });
       };

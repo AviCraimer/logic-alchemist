@@ -335,7 +335,7 @@ export function WinOverlay() {
   const next = LEVELS[idx + 1];
   const deciphered = useDeciphered();
   return (
-    <div className="winbar" role="status" aria-live="polite">
+    <div className="winbar" role="region" aria-label="Level complete">
       <div className="winstars" aria-label={`${got} of 3 stars`}>
         {[1, 2, 3].map((i) => (
           <Star key={i} on={i <= got} size={30} />
