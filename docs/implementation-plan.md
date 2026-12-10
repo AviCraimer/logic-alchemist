@@ -147,3 +147,5 @@ Decided by the project lead; not yet built unless marked done.
 - **Remixes count toward Gilded** on the finish ladder.
 - **Secret signs only for deduce-only facts**. Two signs change, at 4.6 and 6.5. This is a data change from the curriculum designer, followed by a re-export and re-verify.
 - **Canadian spelling throughout:** colour, -ize, practice (noun) / practise (verb). The UI strings were checked when this was decided; keep to it in new text.
+- **Twin Retorts (∨E) layout:** the two seals stack one above the other on phones and sit side by side on wide screens.
+- **Open question: who opens a seal.** At present the Hermetic Seal card opens every seal, and the closing card (→I, ¬I, IP) decides what comes out. Proposed: each closing recipe opens its own seal marked with its aim ("reach B" for →I, "reach ⊥" for ¬I and IP). Waiting on the lead.
