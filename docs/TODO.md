@@ -35,7 +35,14 @@ Settled names (see the Recipe Names doc):
 | LEM | Rebis (Grimoire) |
 | De Morgan | Inversion (Grimoire) |
 
-- [ ] **Game:** make Hermetic Seal a move (top bar), add the Alembic card for →I, rename ¬I to Calcination, label ⊥ as Caput Mortuum. Update rail icons, card text, justifications ("→I · Alembic") and level intros.
+- [ ] **Game:** make Hermetic Seal a move, add the Alembic card for →I, rename ¬I to Calcination, label ⊥ as Caput Mortuum. Update rail icons, card text, justifications ("→I · Alembic") and level intros.
+  - **Hermetic Seal move (lead's spec):**
+    - It sits on the bench ("On the bench") once unlocked, always the left-most tile, the same size as the material tiles. Picture: the glass jar with the red wax seal.
+    - Tapping it opens no card: it goes straight to the "What do you seal in the flask?" assumption picker.
+  - **Alembic card (→I):**
+    - Looks like the current Hermetic Seal card. The HAVE part above the line is filled in automatically with the current open seal: the innermost seal, assumption △ … last line □.
+    - If no seal is open, the jar on the card is greyed out. Tapping it closes the card and shakes the Hermetic Seal tile on the bench. That teaches the player to open seals from the bench, not from the card.
+  - Calcination (¬I) and Revivification (IP) cards should follow the same pattern. Revivification opens its own seal on ¬goal, per the curriculum, so check how that fits with the bench move.
 - [ ] **Curriculum doc + data:** apply the names above, drop every "(proposed)" label, and update the rule inventory (Hermetic Seal becomes a move).
 - [ ] **Design canvas:** rename the recipe cards (Alembic card, Calcination card), make Hermetic Seal a move, and label the ⊥ glyph Caput Mortuum.
 
