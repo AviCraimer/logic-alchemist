@@ -489,6 +489,13 @@ export function LevelSelect() {
   const nextId = LEVELS.find((l) => !progress.levels[l.id])?.id;
   // the order-free tutorial was interrupted (the app closed while it was open): show it now
   const owed = !!progress.levels['4.6'] && !progress.seen?.orderFree;
+  // coming back from a level: centre that level in the list, so the ones just before and after it are in view
+  const fromLevel = useStore((s) => s.session?.levelId ?? null);
+  useLayoutEffect(() => {
+    if (!fromLevel) return;
+    document.querySelector<HTMLElement>(`.levelbtn[data-level="${fromLevel}"]`)?.scrollIntoView({ block: 'center', inline: 'nearest' });
+    // only on arriving at the list
+  }, []);
   return (
     <div className="select">
       <header className="selecthead">
@@ -514,7 +521,9 @@ export function LevelSelect() {
                 <button
                   key={L.id}
                   type="button"
-                  className={`levelbtn ${p ? 'done' : ''} ${isNext ? 'next' : ''}`}
+                  className={`levelbtn ${p ? 'done' : ''} ${isNext ? 'next' : ''} ${L.id === fromLevel ? 'current' : ''}`}
+                  data-level={L.id}
+                  aria-current={L.id === fromLevel ? 'true' : undefined}
                   onClick={() => open(L.id)}
                 >
                   {isNext && (

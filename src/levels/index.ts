@@ -343,7 +343,7 @@ export const WORLD_TITLE: Record<number, string> = {
   1: 'The Bench',
   2: 'The Workshop Rules',
   3: 'Vitrum Hermeticum',
-  4: 'Of Sulphur, Salt or Mercury',
+  4: 'Salt, Sulphur or Mercury',
   5: 'Turba Lapidum',
   6: 'Speculum Lunae',
   7: "Atalanta's Apprentice",
