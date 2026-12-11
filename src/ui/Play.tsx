@@ -1,3 +1,4 @@
+import { CourierButton, useCourierReveal } from './Courier';
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { RULE_LABEL } from '../core/proof';
 import { RECIPES, type RecipeId, closesSeal, shownCard } from '../core/recipes';
@@ -716,6 +717,8 @@ export function LevelSelect() {
   const owed = !!progress.levels['4.6'] && !progress.seen?.orderFree;
   // coming back from a level: centre that level in the list, so the ones just before and after it are in view
   const fromLevel = useStore((s) => s.session?.levelId ?? null);
+  // past Opus 1 and the Courier scroll's reveal not yet seen (e.g. back to the list from 1.7's win): show it here
+  useCourierReveal();
   useLayoutEffect(() => {
     if (!fromLevel) return;
     document.querySelector<HTMLElement>(`.levelbtn[data-level="${fromLevel}"]`)?.scrollIntoView({ block: 'center', inline: 'nearest' });
@@ -731,6 +734,7 @@ export function LevelSelect() {
           {/* LIBRARY-DESIGN §1: the Library (the Grimoire and the Roll are in it now) and How to play */}
           <nav className="libselectnav" aria-label="Your books and help">
             <LibrarySelectButton />
+            <CourierButton />
             <button type="button" className="btn howtoplay" onClick={() => replay('opus1')} aria-label="How to play (replay the tutorial)">
               How to play
             </button>

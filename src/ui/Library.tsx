@@ -11,6 +11,8 @@
  *  - the toast after closing the level's book, and the line justification "Tria Prima · p. 7" that reopens a page.
  * Every book view is the store's libraryView (src/state/store.ts); the level's book panel opens it too.
  */
+import { CourierShelf } from './Courier';
+import { courierShown } from '../state/courier';
 import { type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 import { type Formula, atomsOf, equals } from '../core/formula';
 import { RULE_LABEL } from '../core/proof';
@@ -239,6 +241,7 @@ function Shelf() {
     seeItem(it.book, it.id);
   };
   const bestLv = best ? auraLevel(best.n) : 0;
+  const courierHere = courierShown(progress);
   return (
     <div className="libscrim" onClick={() => close()}>
       <div className="liblib" role="dialog" aria-modal="true" aria-labelledby="libt" ref={ref} onClick={(e) => e.stopPropagation()}>
@@ -260,8 +263,11 @@ function Shelf() {
               <div className="librow">
                 {spine('notebook')}
                 {spine('grimoire')}
-                {best && bestLv > 0 && (
+                {(courierHere || (best && bestLv > 0)) && (
                   <span className="libdecor">
+                    {/* the Courier scroll's rack stands beside the trophy stone (the trophy to its right) */}
+                    <CourierShelf height={phone ? 52 : 70} onOpen={() => close()} />
+                    {best && bestLv > 0 && (
                     <span className="libtrophy" title="Your brightest stone">
                       <Html html={tinctureSvg(best.m, phone ? 64 : 84, bestLv, { label: `${MATERIAL_NAME[best.m]}, ${auraLabel(bestLv)}` })} />
                       <span>
@@ -270,6 +276,7 @@ function Shelf() {
                         {MATERIAL_NAME[best.m]}, {AURA_LEVELS[bestLv - 1]!.word}
                       </span>
                     </span>
+                    )}
                   </span>
                 )}
               </div>

@@ -31,6 +31,7 @@ import { prefersReducedMotion } from './fireSequence';
 import { PURE_CHALLENGE, SECRET_LEVEL, proofPure, stoneMarks } from '../levels/opus8';
 import { secretShown } from './Opus8Screens';
 import { pureSvg, stoneSpeckSvg } from './opus8Art';
+import { courierRevealDue } from '../state/courier';
 
 // ---------------------------------------------------------------- modal shell
 export function Modal({ title, onClose, children, wide, closeCoach }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean; closeCoach?: string }) {
@@ -700,6 +701,7 @@ export function WinOverlay() {
   const progress = useStore((s) => s.progress);
   const open = useStore((s) => s.openLevel);
   const toSelect = useStore((s) => s.toLevelSelect);
+  const setCourier = useStore((s) => s.setCourier);
   const restart = useStore((s) => s.restart);
   const undo = useStore((s) => s.undo);
   const L = levelById(session.levelId)!;
@@ -780,7 +782,13 @@ export function WinOverlay() {
         Replay
       </button>
       {next ? (
-        <button type="button" className="btn primary" onClick={() => open(next.id)} autoFocus>
+        <button
+          type="button"
+          className="btn primary"
+          // Opus 1 finished: the Courier scroll's reveal comes first (once), then the next level opens
+          onClick={() => (L.world === 1 && courierRevealDue(progress) ? setCourier({ mode: 'reveal', then: next.id }) : open(next.id))}
+          autoFocus
+        >
           Next: {next.id} {shortTitle(next)}
         </button>
       ) : (

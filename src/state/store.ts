@@ -314,12 +314,40 @@ export function decipheredNow(progress: Progress, s: Session | null): string[] {
   return extra.length ? [...progress.deciphered, ...extra] : progress.deciphered;
 }
 
+/**
+ * The Courier scroll's dialog (src/ui/Courier.tsx): the panel (make and copy a scroll), the reveal after Opus 1
+ * (`then`: the level the win card's Next was opening), a scroll arriving on an empty device (welcome) or on one with
+ * progress (overwrite; `confirm`: the extra question before replacing a device that is ahead), one that cannot be read.
+ */
+export type CourierView =
+  | { mode: 'make' }
+  | { mode: 'reveal'; then?: string }
+  | { mode: 'welcome'; progress: Progress }
+  | { mode: 'overwrite'; progress: Progress; confirm?: boolean }
+  | { mode: 'damaged'; why: 'damaged' | 'newer' };
+/** the Courier's toast (copied, taken in, kept): a status line for a few seconds */
+export interface CourierToast {
+  text: string;
+  note?: string;
+  at: number;
+}
+
 interface Store {
   progress: Progress;
   session: Session | null;
   screen: 'select' | 'play';
   /** the Library, open over either screen (not saved) */
   libraryView: LibraryView | null;
+  /** the Courier scroll's dialog, open over either screen (not saved): src/ui/Courier.tsx */
+  courier: CourierView | null;
+  setCourier: (v: CourierView | null) => void;
+  courierToast: CourierToast | null;
+  setCourierToast: (t: Omit<CourierToast, 'at'> | null) => void;
+  /**
+   * progress brought by a Courier scroll replaces this device's: the open level is closed (its sheet belongs to the
+   * old progress) and the tab forgets it, so a reload does not reopen it
+   */
+  adoptProgress: (p: Progress) => void;
 
   openLevel: (id: string) => void;
   toLevelSelect: () => void;
@@ -575,6 +603,8 @@ let fireSeq = 0;
 const RENAMED_CARDS: Record<string, RecipeId> = { hermeticSeal: 'alembic', caputMortuum: 'calcination' };
 /** v2 → v3: a new 4.6 (Solve et Coagula) was inserted, so the old 4.6–4.8 are now 4.7–4.9 */
 const RENUMBERED_V3: Record<string, string> = { '4.6': '4.7', '4.7': '4.8', '4.8': '4.9' };
+/** the persisted save's version (a Courier scroll carries it too) */
+export const SAVE_VERSION = 7;
 /** levels whose par changed with the curriculum's Library (Dec 11): the old par, the new */
 export const PAR_CHANGED_V7: Record<string, { from: number; to: number }> = { '3.6': { from: 3, to: 5 } };
 
@@ -752,6 +782,14 @@ export const useStore = create<Store>()(
         session: null,
         screen: 'select',
         libraryView: null,
+        courier: null,
+        setCourier: (courier) => set({ courier }),
+        courierToast: null,
+        setCourierToast: (t) => set({ courierToast: t ? { ...t, at: now() } : null }),
+        adoptProgress: (progress) => {
+          rememberOpenLevel(null);
+          set({ progress, session: null, screen: 'select', libraryView: null });
+        },
 
         openLevel: (id) => {
           const L = levelById(id);
@@ -1362,7 +1400,7 @@ export const useStore = create<Store>()(
     },
     {
       name: 'logic-alchemist',
-      version: 7,
+      version: SAVE_VERSION,
       partialize: (s) => ({ progress: s.progress }),
       migrate: (persisted, version) => migrateProgress(persisted, version) as never,
     },

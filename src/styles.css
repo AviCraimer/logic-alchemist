@@ -2242,3 +2242,94 @@ section.w4retort .row .formula svg { max-width: 100%; height: auto; }
 /* the curriculum's Library (M6): the Notebook's non-card entries, the no-page book hint */
 .librecindex .libextraabbr { font: 700 15px var(--mono); text-align: center; color: #2e2a3a; }
 .libnopage { font: 600 12.5px var(--sg); color: #bfeee6; border: 1px solid #2f6e66; border-radius: 8px; padding: 4px 8px; white-space: nowrap; }
+
+/* ==================== Courier scroll design (assets/courier.css, appended verbatim; COURIER-DESIGN.md) ==================== */
+/* The Courier Scroll (COURIER-DESIGN.md). Every class starts with `cour`. Append to src/styles.css. */
+.courbtn { gap: 8px; height: 44px; border-radius: 12px; background: #1f1b2e; border-color: #4a4f86; color: #dce3ff; font-family: var(--sg); font-weight: 600; }
+.courbtn:hover:not(:disabled) { border-color: #7a86d6; }
+.courbtn.courfresh { box-shadow: 0 0 0 2px #3a4a9c, 0 0 14px rgba(120, 140, 255, .45); }
+
+.courcard { width: min(560px, 100%); max-height: calc(100% - 8px); overflow: auto; background: var(--panel2); border: 1px solid #4a4f86; border-radius: 18px; padding: 18px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 24px 60px rgba(0,0,0,.65); }
+.courcard .w4kick { color: #aab6ff; }
+.courcard h2 { margin: 0; font-family: var(--fell); font-weight: 400; font-size: 28px; color: #f3e9d4; }
+.courlead { margin: 0; font-family: var(--fell); font-style: italic; font-size: 16px; color: #d8cfe6; }
+.courstage { display: flex; justify-content: center; padding: 6px 0; }
+.courscrollbtn { background: none; border: none; padding: 6px; border-radius: 14px; cursor: pointer; }
+.courscrollbtn:hover .courseal, .courscrollbtn:focus-visible .courseal { filter: brightness(1.15); }
+.courscrollbtn:focus-visible { outline: 2px solid #aab6ff; outline-offset: 4px; }
+.coursteps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; counter-reset: cs; }
+.coursteps li { display: grid; grid-template-columns: 30px 1fr; gap: 10px; align-items: start; counter-increment: cs; }
+.coursteps li::before { content: counter(cs); width: 28px; height: 28px; border-radius: 50%; background: #3a4a9c; color: #dce3ff; font: 700 14px/28px var(--sg); text-align: center; }
+.coursteps b { display: block; font-family: var(--sg); color: var(--txt); }
+.coursteps span { font-size: 14px; color: var(--muted); }
+.coursteps li.on::before { box-shadow: 0 0 0 3px rgba(170,182,255,.35); }
+.cournote { margin: 0; font-size: 12.5px; color: var(--muted); }
+.courrow { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+.courrow .btn.courprimary { background: #aab6ff; color: #121833; border: none; font-weight: 700; }
+.courrow .btn.courdanger { border-color: var(--coral); color: #ffd9cf; }
+.courlink { font-family: var(--mono); font-size: 12px; color: #c9d0f5; background: #15121c; border: 1px dashed #4a4f86; border-radius: 8px; padding: 8px 10px; word-break: break-all; max-height: 3.6em; overflow: hidden; }
+
+/* copied */
+.courtoast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 60; display: flex; gap: 10px; align-items: center; background: #1f1b2e; border: 1px solid #4a4f86; border-left: 4px solid #aab6ff; border-radius: 12px; padding: 10px 14px; box-shadow: 0 10px 30px rgba(0,0,0,.5); max-width: min(460px, calc(100% - 20px)); font-size: 14px; animation: courtoast .3s ease-out both; }
+.courtoast b { color: #dce3ff; }
+.courtoast .muted { display: block; font-size: 12px; }
+@keyframes courtoast { from { transform: translate(-50%, 10px); opacity: 0; } }
+
+/* compare */
+.courcompare { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.courside { border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 6px; background: var(--panel); }
+.courside h3 { margin: 0; display: flex; align-items: center; gap: 8px; font: 700 13px var(--sg); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.courside dl { margin: 0; display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; font-size: 14px; }
+.courside dt { color: var(--muted); }
+.courside dd { margin: 0; font-family: var(--mono); font-weight: 700; color: var(--txt); text-align: right; }
+.courside dd.courmore { color: #aab6ff; }
+.courside dd.courmore::after { content: ' ▲'; font-size: 10px; }
+.courside .courfar { font-size: 12.5px; color: var(--muted); }
+.courside.courscroll { border-color: #4a4f86; background: #1f1b2e; }
+.courverdict { margin: 0; font-size: 14px; padding: 8px 10px; border-radius: 8px; background: rgba(170,182,255,.1); color: #dce3ff; }
+.courverdict.warn { background: rgba(224,122,95,.12); color: #ffd9cf; }
+
+/* the unroll */
+.courunroll { transform-box: view-box; transform-origin: 50% 9%; animation: courunroll .7s cubic-bezier(.2,.8,.2,1) .15s both; }
+@keyframes courunroll { from { transform: scaleY(.06); } }
+.courseal { transform-box: fill-box; transform-origin: center; animation: courstamp .45s cubic-bezier(.2,.9,.3,1.4) .5s both; }
+@keyframes courstamp { from { transform: scale(1.6); opacity: 0; } }
+.courribbon { animation: courtie .5s ease-out both; }
+@keyframes courtie { from { opacity: 0; } }
+
+/* on the Library shelf */
+.courshelf { display: flex; flex-direction: column; align-items: center; gap: 2px; background: none; border: none; padding: 0; cursor: pointer; font: 400 12px var(--hand); color: #c9b9a0; transition: transform .22s; }
+.courshelf:hover, .courshelf:focus-visible { transform: translateY(-6px); }
+
+@media (max-width: 640px) {
+  .courcard { padding: 14px; gap: 10px; }
+  .courcard h2 { font-size: 24px; }
+  .courcompare { grid-template-columns: 1fr 1fr; gap: 6px; }
+  .courside { padding: 9px; }
+  .courside dl { font-size: 13px; }
+  .courrow { flex-direction: column-reverse; align-items: stretch; }
+  .courrow .btn { justify-content: center; height: 44px; }
+  .courtoast { bottom: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .courunroll, .courseal, .courribbon, .courtoast, .courshelf { animation: none; transition: none; }
+}
+@media (max-width: 640px) { .courtoast { left: 10px; right: 10px; transform: none; max-width: none; } @keyframes courtoast { from { transform: translateY(10px); opacity: 0; } } }
+/* ---- Courier scroll: the game's own additions (the mockups' inline styles as classes) ---- */
+.courscrim { z-index: 50; }
+.courhead { display: flex; align-items: center; gap: 10px; }
+.courhead h2 { flex: 1; }
+.courplain { margin: 0; font-size: 14.5px; }
+.courlead.courplain { font-style: normal; font-family: var(--sg); }
+.courcenter { text-align: center; }
+.courwelcome { display: flex; gap: 16px; align-items: center; }
+.courwelcome > .courside { flex: 1; align-self: stretch; }
+.courlink { user-select: all; -webkit-user-select: all; cursor: text; }
+.courlink:focus-visible { outline: 2px solid #aab6ff; outline-offset: 2px; }
+.courscrollbtn:disabled { cursor: progress; opacity: .8; }
+.courrow .btn.courprimary .art { display: inline-flex; margin-right: 6px; }
+@media (max-width: 640px) {
+  .courwelcome { flex-direction: column; align-items: stretch; }
+  .courwelcome > .art { align-self: center; }
+}
+/* ==================== end Courier scroll ==================== */
