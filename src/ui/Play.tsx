@@ -140,9 +140,16 @@ export function Play() {
     return () => ro.disconnect();
   }, [narrow, session.card, !!seqv.closingCard]);
   const sequenceOn = seqv.phase !== 'idle';
+  const prevLines = useRef(st.lines.length);
   useEffect(() => {
-    // keep the latest lines (and the goal row under them) visible above the card;
-    // after a card fires, the put-down sequence brings the new row into view instead
+    // bring the newest line into view only when a line is added (Test, Recall, a book page…). Opening a
+    // card, or an open card growing (e.g. Dissolution showing both arrangements after a line is tapped),
+    // never scrolls: the player is looking at the sheet to choose a line. The proof is padded by the
+    // card's height, so every line can still be scrolled clear of it. After a card fires, the put-down
+    // sequence brings the new row into view instead.
+    const added = st.lines.length !== prevLines.current;
+    prevLines.current = st.lines.length;
+    if (!added) return;
     if (sequenceOn) return;
     const at = st.lastAdded ?? st.lines.length - 1;
     const el = bodyRef.current?.querySelector(`.sheet .row[data-line="${at}"]:not(.goalrow)`) ?? bodyRef.current?.querySelector('.goalrow');

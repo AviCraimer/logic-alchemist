@@ -246,3 +246,26 @@ describe('Dissolution picker cancel (regression)', () => {
     expect(S().session!.picker?.side).toBe('right');
   });
 });
+
+describe('opening or binding a card never scrolls the sheet (regression)', () => {
+  it('no row is scrolled into view when a card opens, or when Dissolution grows after a line is tapped', () => {
+    S().openLevel('4.5');
+    for (const b of levelById('4.5')!.book) S().addBookPage(b);
+    mount();
+    const rowsScrolled: string[] = [];
+    const orig = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function (this: Element) {
+      if (this.classList.contains('row')) rowsScrolled.push((this as HTMLElement).dataset.line ?? '?');
+    };
+    try {
+      act(() => S().selectCard('separation'));
+      act(() => S().selectCard(null));
+      act(() => S().selectCard('dissolution'));
+      act(() => S().clickRow(0));
+      expect(div.querySelectorAll('.card .slot.choose-me')).toHaveLength(2);
+      expect(rowsScrolled).toEqual([]);
+    } finally {
+      Element.prototype.scrollIntoView = orig;
+    }
+  });
+});
