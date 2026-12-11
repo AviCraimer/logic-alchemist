@@ -1333,11 +1333,12 @@ button:disabled { cursor: default; }
 .w6linkside.both b { color: var(--moon); }
 .seal.w4retort.w6side { margin: 0; padding: 40px 8px 40px; }
 .seal.w4retort.w6side.active { border-color: var(--gold); }
+/* side by side only when the pair's lines fit a half-width column (.w6stack: stacked at any width, e.g. 6.9) */
 @container (min-width: 600px) {
-  .w6band { display: block; }
-  .w6cap, .w6link { display: none; }
-  .w6pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 24px; align-items: stretch; }
-  .w6pair > .seal.w4retort.w6side { margin: 0; padding: 54px 7px 10px; }
+  .w6mirror:not(.w6stack) .w6band { display: block; }
+  .w6mirror:not(.w6stack) .w6cap, .w6mirror:not(.w6stack) .w6link { display: none; }
+  .w6mirror:not(.w6stack) .w6pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 24px; align-items: stretch; }
+  .w6mirror:not(.w6stack) .w6pair > .seal.w4retort.w6side { margin: 0; padding: 54px 7px 10px; }
   .w6side .rowbtn { gap: 4px 8px; padding: 6px 8px; flex-wrap: wrap; }
   .w6side .row .say { display: none; }
   .w6side .row .formula { flex: 1 1 calc(100% - 40px); padding-left: 8px; }
@@ -1418,3 +1419,9 @@ button:disabled { cursor: default; }
 .w6aimrow { min-height: 0; }
 .w6aim { flex-wrap: wrap; }
 @media (max-width: 640px) { .w4unlock .w4tile .w6inst > svg { width: 58px; height: auto; } }
+/* no clipping in a mirror seal: a line wider than its column is scaled to it (only then; facts otherwise keep their size) */
+.w6side .row .formula { flex: 1 1 calc(100% - 40px); min-width: 0; overflow: visible; }
+.w6side .row .formula svg { max-width: 100%; height: auto; }
+.w6side .rowbtn { flex-wrap: wrap; }
+.w6side .row .say { flex: 1 0 100%; padding-left: 32px; }
+.w6side .row .just { flex: 1 0 100%; flex-direction: row; justify-content: flex-end; gap: 8px; }

@@ -35,7 +35,8 @@ import {
 } from '../art/w6Mirror';
 import { eqFor } from '../core/formula';
 import { current, useStore } from '../state/store';
-import { FormulaArt, ToolIcon, useRead } from './Art';
+import { FormulaArt, ToolIcon, useDeciphered, useOrderFree, useRead } from './Art';
+import { SHEET, nodeOf, svgFor } from '../art/vessels';
 import { Svg, onSealActivate, scaled, useArt } from './TwinRetorts';
 import { prefersReducedMotion } from './fireSequence';
 
@@ -159,6 +160,18 @@ export function MirrorPairOpen({ pair, index, depth, renderRange }: { pair: Twin
   );
   const switched = session.switched && session.switched.pair === index ? session.switched : null;
   const done = state === 'both';
+  // the seals sit side by side only if every line fits a half-width column; else they stack (6.9 on wide screens)
+  const flat = useOrderFree();
+  const deciphered = useDeciphered();
+  const widest = useMemo(() => {
+    let m = 0;
+    for (let k = ranges[0][0]; k <= ranges[1][1]; k++) {
+      const l = lines[k]!;
+      m = Math.max(m, svgFor(nodeOf(l.formula, flat), { ...SHEET, deciphered }).w + 22 * (l.depth - depth - 1));
+    }
+    return m;
+  }, [lines, ranges[0][0], ranges[1][1], flat, deciphered, depth]);
+  const stack = widest > (w - 24) / 2 - 70;
 
   const seal = (side: 0 | 1) => {
     const active = pair.active === side && !done;
@@ -200,7 +213,8 @@ export function MirrorPairOpen({ pair, index, depth, renderRange }: { pair: Twin
               <Svg markup={mirrorSideBadgeSvg(name, 30, { active })} />
               Seal {name}
             </span>
-            {!done && (isActive ? <span className="w4here">new lines go here</span> : <span className="w4tap">tap to work here</span>)}
+            {/* the active seal is marked by its gold frame and the "next line goes here" marker: no header chip (as Twin Retorts) */}
+            {!done && !isActive && <span className="w4tap">tap to work here</span>}
           </div>
           <div className="w4rhead w6aimrow">
             <span className="w6aim">
@@ -230,7 +244,7 @@ export function MirrorPairOpen({ pair, index, depth, renderRange }: { pair: Twin
   );
 
   return (
-    <div className={`w6mirror ${done ? 'full' : ''}`} role="group" aria-label={`Sublimation: a mirror pair for ${read(bond)}`} ref={ref} data-pair={index} data-state={state}>
+    <div className={`w6mirror ${done ? 'full' : ''} ${stack ? 'w6stack' : ''}`} role="group" aria-label={`Sublimation: a mirror pair for ${read(bond)}`} ref={ref} data-pair={index} data-state={state}>
       <MirrorHead bond={bond} />
       <div className="w6band" onClick={onSealActivate} onKeyDown={onSealActivate}>
         <Svg markup={band} />
