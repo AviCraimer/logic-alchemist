@@ -501,6 +501,13 @@ export const MOVE_TIPS: Record<string, Partial<Record<SpotId, MoveTip>>> = {
       spot: 'New: **Take the oath** writes a mask’s testimony on your sheet, in dry ink. Take only the ones you need.',
     },
   },
+  '8.1': {
+    'card:purification': {
+      spot: 'New card: **Purification** takes a double jar apart and gives back the thing itself. Open it.',
+      inCard: '**New card.** Bring a line under **two** bell jars. The Stone lifts both off: its line carries a red speck.',
+      inCardAnchor: 'card',
+    },
+  },
   '5.4': {
     'card:calcination': {
       spot: 'New card: **Calcination** closes a seal that ends in ⊥ and jars what you sealed. Open it.',
@@ -628,6 +635,41 @@ export const HOWTO: Partial<Record<RecipeId, HowTo>> = {
     make: '@star2',
     bindings: 'In 5.8 you proved it the long way, with Twin Retorts: one retort rotted, the other held.',
     note: 'Grimoire shortcut: par never counts it.',
+  },
+  purification: {
+    caption: 'Two bell jars, one inside the other: Purification lifts them both off and gives back the thing itself.',
+    from: '5.6',
+    have: ['~~cit.sun'],
+    make: 'cit.sun',
+    bindings: 'In 5.6 you built *citrine is ruled by the Sun* under two jars, and could not take them apart. Now [tri] is *citrine is ruled by the Sun*.',
+    note: 'The one classical card: its line carries the Stone’s red speck, and so does anything that rests on it.',
+  },
+  philosophersStone: {
+    caption: 'Close a seal on a bell jar that rots to ⊥: the thing itself comes back, in one step.',
+    from: '8.2',
+    have: [],
+    seal: { assume: '~@sulphur1', reach: '#' },
+    make: '@sulphur1',
+    bindings: 'In 8.2 you proved it the long way: Calcination made the double jar, Purification took it apart.',
+    note: 'Grimoire shortcut: par never counts it. Its line carries the Stone’s mark.',
+  },
+  rebis: {
+    caption: 'Split on a thing and its bell jar: if both seals reach the same line, it is yours.',
+    from: '8.3',
+    have: [],
+    seal: { assume: '@mercury1', reach: '@mercury1 + ~@mercury1' },
+    seal2: { assume: '~@mercury1', reach: '@mercury1 + ~@mercury1' },
+    make: '@mercury1 + ~@mercury1',
+    bindings: 'Like Twin Retorts on the dumbbell you proved in 8.3, which you never have to write down.',
+    note: 'Grimoire shortcut: par never counts it. Its line carries the Stone’s mark.',
+  },
+  inversion: {
+    caption: 'Turn a bell jar inside out: over a flask it becomes a dumbbell of jars (and over a dumbbell, a flask of jars).',
+    from: '8.6',
+    have: ['~(@star4 & lod.moon)'],
+    make: '~@star4 + ~lod.moon',
+    bindings: 'In 8.6 this took three seals and a drop of the Stone. The card turns to fit whichever of the four shapes you tap (5.9 and 5.10 had the others).',
+    note: 'Grimoire shortcut: par never counts it. Only ¬(△ ∧ □) to ¬△ ∨ ¬□ carries the Stone’s mark.',
   },
   bondCrossL: {
     caption: 'Feed one side of a twin alembic: the other side comes out. Forth feeds the left flask, back the right.',

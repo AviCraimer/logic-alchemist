@@ -129,6 +129,9 @@ const RULE_MAP: Record<string, RuleId> = {
   '~E': 'notE',
   X: 'X',
   IP: 'IP',
+  DNE: 'DNE',
+  LEM: 'LEM',
+  DEM: 'DEM',
   '<>I': 'iffI',
   '<>E': 'iffE',
 };
@@ -278,7 +281,8 @@ const CARD_INTRO: [RecipeId, string][] = [
   // Cibation is one card (its forth/back switch picks bondCrossL or bondCrossR; bondCrossR is shownAs bondCrossL)
   ['bondCrossL', '6.1'],
   ['bondForge', '6.3'],
-  ['philosophersStone', '8.1'],
+  // Opus 8: Purification is the basic classical card (Revivification, Rebis and Inversion are Grimoire shortcuts)
+  ['purification', '8.1'],
 ];
 
 const order = (id: string) => RAW_LEVELS.findIndex((l) => l.id === id);
@@ -287,7 +291,7 @@ const order = (id: string) => RAW_LEVELS.findIndex((l) => l.id === id);
 const SCAFFOLD = new Set(['3.2', '5.2']);
 
 /** The worlds the game plays so far (Stage 1: Worlds 1–3; Stage 2 adds World 4; Opus 5 Caput Corvi; Opus 6 Speculum Lunae; Opus 7 Turba Lapidum). */
-export const PLAYABLE_WORLDS = new Set([1, 2, 3, 4, 5, 6, 7]);
+export const PLAYABLE_WORLDS = new Set([1, 2, 3, 4, 5, 6, 7, 8]);
 
 /**
  * Data the game cannot load yet (the Opus 7 Turba sessions: honesty atoms hon.*, oath lines, wet ink).

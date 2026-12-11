@@ -27,7 +27,12 @@ export type RuleId =
   | 'IP'
   /** Grimoire shortcuts (derived rules, forall x): modus tollens and disjunctive syllogism */
   | 'MT'
-  | 'DS';
+  | 'DS'
+  /** Opus 8: Purification (double-negation elimination), the one basic classical rule */
+  | 'DNE'
+  /** Opus 8 Grimoire shortcuts: Rebis (excluded middle, as cases) and Inversion (De Morgan, four shapes) */
+  | 'LEM'
+  | 'DEM';
 
 /** forall x rule labels, as printed in the justification column. */
 export const RULE_LABEL: Record<RuleId, string> = {
@@ -46,6 +51,9 @@ export const RULE_LABEL: Record<RuleId, string> = {
   IP: 'IP',
   MT: 'MT',
   DS: 'DS',
+  DNE: 'DNE',
+  LEM: 'LEM',
+  DEM: 'DeM',
 };
 
 export type Source =
@@ -304,7 +312,57 @@ function checkLine(proof: Proof, st: Structure, i: number, opts: CheckOptions): 
         d.kind === 'or' && n.kind === 'not' && ((equals(n.arg, d.left) && equals(C, d.right)) || (equals(n.arg, d.right) && equals(C, d.left)));
       return ok(ds(x, y) || ds(y, x));
     }
+    case 'DNE': {
+      // ¬¬A gives A
+      const a = L[0];
+      return need(1, 0) && a?.kind === 'not' && a.arg.kind === 'not' ? ok(equals(a.arg.arg, C)) : bad;
+    }
+    case 'LEM': {
+      // A … B and ¬A … B give B (Rebis: excluded middle, used as cases)
+      if (!need(0, 2)) return bad;
+      const [[a1, c1], [a2, c2]] = sub as [[Formula, Formula], [Formula, Formula]];
+      return ok(a2.kind === 'not' && equals(a2.arg, a1) && equals(c1, C) && equals(c2, C));
+    }
+    case 'DEM':
+      // De Morgan, all four shapes, either way round (Inversion)
+      return need(1, 0) ? ok(deMorgan(L[0]!, C, equals) || deMorgan(C, L[0]!, equals)) : bad;
   }
+}
+
+/** ¬(A ∧ B) ⟷ ¬A ∨ ¬B, ¬(A ∨ B) ⟷ ¬A ∧ ¬B: `from` is the jarred flask or dumbbell, `to` its inversion (either order of A and B) */
+function deMorgan(from: Formula, to: Formula, equals: (a: Formula, b: Formula) => boolean): boolean {
+  if (from.kind !== 'not' || (from.arg.kind !== 'and' && from.arg.kind !== 'or')) return false;
+  const { left: A, right: B } = from.arg;
+  const op = from.arg.kind === 'and' ? 'or' : 'and';
+  if (to.kind !== op) return false;
+  const nl = { kind: 'not', arg: A } as const;
+  const nr = { kind: 'not', arg: B } as const;
+  return (equals(to.left, nl) && equals(to.right, nr)) || (equals(to.left, nr) && equals(to.right, nl));
+}
+
+/** the inversion of ¬(A ∧ B) to ¬A ∨ ¬B: the one classical shape of De Morgan (the other three are constructive) */
+export function classicalInversion(proof: Proof, i: number): boolean {
+  const s = proof[i]?.source;
+  if (s?.kind !== 'rule' || s.rule !== 'DEM') return false;
+  const from = proof[s.lines[0]!]?.formula;
+  return from?.kind === 'not' && from.arg.kind === 'and';
+}
+
+/**
+ * The Stone mark (Opus 8, B12): the lines touched by the Stone. A Purification, Revivification or Rebis line, a
+ * classical Inversion (¬(A ∧ B) to ¬A ∨ ¬B), and every line that cites a touched line (a seal through its last
+ * line only), exactly as wet ink spreads (curriculum engine.py, _stone). The proof stays valid: the mark only says
+ * "the Constructors would not sign this line".
+ */
+export function stoneLines(proof: Proof): Set<number> {
+  const stone = new Set<number>();
+  proof.forEach((l, i) => {
+    const s = l.source;
+    if (s.kind !== 'rule') return;
+    if (s.rule === 'DNE' || s.rule === 'IP' || s.rule === 'LEM' || classicalInversion(proof, i)) stone.add(i);
+    else if (s.lines.some((k) => stone.has(k)) || s.subproofs.some(([, b]) => stone.has(b))) stone.add(i);
+  });
+  return stone;
 }
 
 const isHonestyAtom = (f: Formula) => f.kind === 'atom' && f.pred === 'hon';

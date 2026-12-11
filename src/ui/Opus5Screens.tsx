@@ -20,6 +20,9 @@ import { FormulaArt, ToolIcon, useDeciphered } from './Art';
 import { CARD, layout, nodeOf } from '../art/vessels';
 import { CoachText } from './Coach';
 import { AfterWin6, afterWinKeys6 } from './Opus6Screens';
+import { AfterWin8, StoneShortcutEarned, afterWinKeys8, isStoneShortcut } from './Opus8Screens';
+import { RUNS_8 } from '../levels/opus8';
+import { DOOR_OPEN_COPY, doorBadge } from './opus8Art';
 
 // ---------------------------------------------------------------- the masked portrait
 /**
@@ -247,11 +250,15 @@ function CounterExample({ n, values, page, door, deciphered, onAgain }: { n: num
 /** the one-off screens a win of this level brings, in order, as `seen` keys */
 export function afterWinKeys(L: LevelDef): string[] {
   const out: string[] = [];
+  // Opus 8: a Sealed Door opens first (8.1, 8.4); the finale comes last (8.9)
+  const k8 = afterWinKeys8(L);
+  out.push(...k8.filter((k) => k.startsWith('dooropen:')));
   if (DISCUSSION[L.id]) out.push(`talk:${L.id}`);
   for (const g of GRIMOIRE) if (g.earnedIn === L.id) out.push(`grimoire:${g.id}`);
   for (const d of SEALED_DOORS) if (d.after === L.id) out.push(`door:${d.id}`);
   // Opus 6: the twist's and the boss's cards (src/levels/opus6.ts)
   out.push(...afterWinKeys6(L));
+  out.push(...k8.filter((k) => !k.startsWith('dooropen:')));
   return out;
 }
 
@@ -293,6 +300,8 @@ export function AfterWinScreen({ k, onDone }: { k: string; onDone: () => void })
   const [kind, id] = k.split(':') as [string, string];
   if (kind === 'talk') return <DiscussionCard id={id} onDone={onDone} />;
   if (kind === 'twist' || kind === 'foreshadow' || kind === 'greatwork') return <AfterWin6 k={k} onDone={onDone} />;
+  if (kind === 'dooropen' || kind === 'finale') return <AfterWin8 k={k} onDone={onDone} />;
+  if (kind === 'grimoire' && isStoneShortcut(id)) return <StoneShortcutEarned id={id} onDone={onDone} howStrip={<HowStrip id={id as RecipeId} />} />;
   if (kind === 'grimoire') {
     const g = GRIMOIRE.find((x) => x.id === id)!;
     const r = RECIPES[g.id];
@@ -381,6 +390,16 @@ function HowStrip({ id }: { id: RecipeId }) {
     <div className="howto grimoirestrip" aria-label={`${RECIPES[id].name}: ${h.caption}`}>
       <div className="strip">
         <span className="hside">
+          {/* a seal ingredient (Revivification, Rebis): its first and last lines */}
+          {f.seal &&
+            [f.seal, ...(f.seal2 ? [f.seal2] : [])].map((sl, i) => (
+              <span key={`s${i}`} className="hseal">
+                <span className="hlbl">{f.seal2 ? (i === 0 ? 'Retort I: assume' : 'Retort II: assume') : 'assume'}</span>
+                <FormulaArt f={sl.assume} maxW={110} maxH={f.seal2 ? 40 : 50} labelled={false} />
+                <span className="hlbl">reach</span>
+                <FormulaArt f={sl.reach} maxW={110} maxH={f.seal2 ? 40 : 50} labelled={false} />
+              </span>
+            ))}
           {f.have.map((g, i) => (
             <span key={i} className="hitem">
               {i > 0 && <span className="plus">+</span>}
@@ -419,6 +438,8 @@ const RUNS: Partial<Record<RecipeId, { level: string; lines: number; replay?: bo
     { level: '7.9', lines: 9 },
     { level: '7.12', lines: 16 },
   ],
+  // Opus 8: the Stone's shortcuts (curriculum §6, checked in stars.py)
+  ...(RUNS_8 as Partial<Record<RecipeId, { level: string; lines: number; replay?: boolean }[]>>),
 };
 
 export function GrimoirePage({ onClose }: { onClose: () => void }) {
@@ -495,16 +516,32 @@ export function GrimoirePage({ onClose }: { onClose: () => void }) {
             <h3>Sealed Doors</h3>
             {doors.length === 0 && <span className="w5earn">None found yet.</span>}
           </div>
-          {doors.map((d) => (
-            <div key={d.id} className="w5entry grimoireentry door">
-              <h3>
-                <SealedDoorArt size={34} /> The Sealed Door{SEALED_DOORS.length > 1 ? ` ${['I', 'II', 'III'][SEALED_DOORS.indexOf(d)]}` : ''}
-              </h3>
-              <span className="w5rule">{d.law}</span>
-              <span className="w5earn">{d.says}</span>
-              <span className="w5earn">Beyond your art for now: it opens in Opus {d.opensIn.split('.')[0]}.</span>
-            </div>
-          ))}
+          {doors.map((d) => {
+            const n = (SEALED_DOORS.indexOf(d) + 1) as 1 | 2;
+            // Opus 8: a door opens when the level that opens it is won (Door I in 8.1, Door II in 8.4)
+            const opened = !!progress.levels[d.opensIn];
+            return (
+              <div key={d.id} className={`w5entry grimoireentry door ${opened ? 'w8open' : ''}`}>
+                <h3>
+                  {opened ? <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: doorBadge(n, true, 34) }} /> : <SealedDoorArt size={34} />} The Sealed Door
+                  {SEALED_DOORS.length > 1 ? ` ${['I', 'II', 'III'][SEALED_DOORS.indexOf(d)]}` : ''}
+                  {opened && <span className="w8openchip">open</span>}
+                </h3>
+                <span className="w5rule">{d.law}</span>
+                {opened ? (
+                  <>
+                    <span className="w5earn w8was">Beyond your art for now: it opens in Opus {d.opensIn.split('.')[0]}.</span>
+                    <span className="w5earn">{DOOR_OPEN_COPY[n].entryOpen}</span>
+                  </>
+                ) : (
+                  <>
+                    <span className="w5earn">{d.says}</span>
+                    <span className="w5earn">Beyond your art for now: it opens in Opus {d.opensIn.split('.')[0]}.</span>
+                  </>
+                )}
+              </div>
+            );
+          })}
         </div>
       </div>
     </div>
@@ -529,7 +566,7 @@ export function UnderParStamp({ size, lines, par }: { size: number; lines?: numb
   return <span className="art underparstamp" role="img" aria-label="under par" dangerouslySetInnerHTML={{ __html: underParStampSvg(size, { ...(lines !== undefined ? { lines } : {}), ...(par !== undefined ? { par } : {}) }) }} />;
 }
 
-const RULE_NAME: Partial<Record<RecipeId, string>> = { descension: 'MT', precipitation: 'DS' };
+const RULE_NAME: Partial<Record<RecipeId, string>> = { descension: 'MT', precipitation: 'DS', philosophersStone: 'IP', rebis: 'LEM', inversion: 'DeM' };
 
 /** a challenge run is listed once its level is won or is the next to play (no spoilers of later Opera) */
 function reached(id: string, p: Progress): boolean {

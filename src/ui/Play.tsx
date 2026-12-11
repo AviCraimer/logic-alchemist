@@ -12,6 +12,9 @@ import { BossEmblem, LevelIntro } from './Opus6Screens';
 import { BOSS_LEVEL, LEVEL_INTRO } from '../levels/opus6';
 import { Intro7, ReuseRetort, RollPage, TurbaCards, rollVisible } from './Opus7Screens';
 import { crumbTitle, hasIntro7 } from '../levels/opus7';
+import { Intro8, MutusToggle, SecretShelf, secretShown } from './Opus8Screens';
+import { MUTUS_COPY, SECRET_LEVEL, hasIntro8, isMutus, plateNumeral, stoneMarks } from '../levels/opus8';
+import { doorBadge, mutusIcon, opus8Emblem, pureSvg, stoneSpeckSvg } from './opus8Art';
 import { assemblyEmblemSvg } from '../art/w7Turba';
 import { lineCount, wetCount } from '../core/game';
 import { grimoireEmblemSvg } from '../art/w5Grimoire';
@@ -436,6 +439,25 @@ export function Play() {
 
         <main className="main">
           {INTROS[L.id] && st.lines.length <= st.locked && <p className="intro">{INTROS[L.id]}</p>}
+          {isMutus(L) && L.book.length === 0 && L.givens.length === 0 && st.lines.length === 0 && (
+            <p className="w8blankplate">
+              <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: mutusIcon(18) }} />
+              {MUTUS_COPY.blank(plateNumeral(L.id))}
+            </p>
+          )}
+          {isMutus(L) && (st.lines.some((l) => l.source.kind === 'book') || stoneMarks(st.lines).touched.size > 0) && (
+            <div className="w8mutusbar">
+              {stoneMarks(st.lines).touched.size > 0 && (
+                <span className="w8stonelegend">
+                  <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: stoneSpeckSvg(12, 'drop') }} />
+                  the Stone: a classical step
+                  <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: stoneSpeckSvg(12, 'touched') }} />
+                  touched: rests on one
+                </span>
+              )}
+              {st.lines.some((l) => l.source.kind === 'book') && <MutusToggle />}
+            </div>
+          )}
           {turba && narrow && <TurbaCards L={L} compact point={pointOath} />}
           {speech && narrow && !speechHidden && <SpeechCard speech={speech} compact onHide={() => setSpeechHidden(true)} onSeal={session.won ? undefined : () => s.setPanel('seal')} />}
           <ProofSheet coachOn={!!coach} rowMaxW={sheetW} arriving={seqv.arriving} still={seqv.reduced} goal={seqv.goalPending ? 'pending' : seqv.celebrating ? 'celebrate' : null} />
@@ -533,6 +555,7 @@ export function Play() {
       {session.doors === 'pending' && DOORS[L.id] && <ThreeDoors L={L} />}
       {session.introCard === 'pending' && LEVEL_INTRO[L.id] && <LevelIntro L={L} />}
       {session.introCard === 'pending' && hasIntro7(L.id) && <Intro7 L={L} />}
+      {session.introCard === 'pending' && hasIntro8(L.id) && <Intro8 L={L} />}
       {session.reuseOffer && <ReuseRetort />}
       {rollOpen && <RollPage onClose={() => setRollOpen(false)} />}
       <Toast />
@@ -632,11 +655,14 @@ export function LevelSelect() {
   const markSeen = useStore((s) => s.markSeen);
   const replay = useStore((s) => s.replayTutorial);
   const worlds = [...new Set(LEVELS.map((l) => l.world))];
+  // B.1 (Opus 8's secret level) is hidden until every Opus 8 level is at par or under (or it was won already)
+  const secret = secretShown(progress);
+  const listed = (L: LevelDef) => L.id !== SECRET_LEVEL || secret;
   const [grimoireOpen, setGrimoireOpen] = useState(false);
   const [rollOpen, setRollOpen] = useState(false);
   // where to go next: "Start here" on a fresh profile, then "Continue" on the first level without stars
   const fresh = Object.keys(progress.levels).length === 0;
-  const nextId = LEVELS.find((l) => !progress.levels[l.id])?.id;
+  const nextId = LEVELS.find((l) => !progress.levels[l.id] && (l.id !== SECRET_LEVEL || secretShown(progress)))?.id;
   // the order-free tutorial was interrupted (the app closed while it was open): show it now
   const owed = !!progress.levels['4.6'] && !progress.seen?.orderFree;
   // coming back from a level: centre that level in the list, so the ones just before and after it are in view
@@ -672,17 +698,21 @@ export function LevelSelect() {
         <section key={w} className="world">
           <h2>
             {w === 7 && <span className="art w7node" aria-hidden="true" dangerouslySetInnerHTML={{ __html: assemblyEmblemSvg(40) }} />}
+            {w === 8 && <span className="art w7node w8node" aria-hidden="true" dangerouslySetInnerHTML={{ __html: opus8Emblem(40) }} />}
             Opus {w} · {WORLD_TITLE[w]}
           </h2>
           <div className="levelgrid">
-            {LEVELS_BY_WORLD(w).map((L) => {
+            {LEVELS_BY_WORLD(w).filter(listed).map((L) => {
               const p = progress.levels[L.id];
               const isNext = L.id === nextId;
+              // Opus 8: the level that opens a Sealed Door glows until it is won (once the door has been found)
+              const door = L.id === '8.1' ? 1 : L.id === '8.4' ? 2 : 0;
+              const doorFound = door === 1 ? !!progress.levels['5.6'] : door === 2 ? !!progress.levels['7.8'] : false;
               return (
                 <button
                   key={L.id}
                   type="button"
-                  className={`levelbtn ${p ? 'done' : ''} ${isNext ? 'next' : ''} ${L.id === fromLevel ? 'current' : ''}`}
+                  className={`levelbtn ${p ? 'done' : ''} ${isNext ? 'next' : ''} ${L.id === fromLevel ? 'current' : ''} ${door && doorFound && !p ? 'w8doornode' : ''} ${L.id === SECRET_LEVEL ? 'w8secretnode' : ''}`}
                   data-level={L.id}
                   aria-current={L.id === fromLevel ? 'true' : undefined}
                   onClick={() => open(L.id)}
@@ -694,6 +724,9 @@ export function LevelSelect() {
                   )}
                   <span className="lid">{L.id}</span>
                   {L.id === BOSS_LEVEL && <BossEmblem size={40} />}
+                  {door > 0 && doorFound && (
+                    <span className="art w8doorbadge" role="img" aria-label={p ? 'a Sealed Door, open' : 'a Sealed Door opens here'} dangerouslySetInnerHTML={{ __html: doorBadge(door as 1 | 2, !!p, 30) }} />
+                  )}
                   <span className="ltitle">{L.title}</span>
                   <span className="lgoal">
                     {DOORS[L.id] && !p ? (
@@ -712,11 +745,13 @@ export function LevelSelect() {
                     ))}
                     <span className="muted small"> par {L.par}</span>
                     {p && p.bestLines < L.par && <UnderParStamp size={34} />}
+                    {(progress.pure ?? []).includes(L.id) && <span className="art w8purelist" role="img" aria-label="pure" dangerouslySetInnerHTML={{ __html: pureSvg(26) }} />}
                   </span>
                 </button>
               );
             })}
           </div>
+          {w === 8 && !secret && progress.levels['8.1'] && <SecretShelf />}
         </section>
       ))}
       {owed && <OrderFreeTutorial mode="reward" onDone={() => markSeen('orderFree')} />}

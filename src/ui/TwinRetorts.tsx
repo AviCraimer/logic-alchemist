@@ -254,8 +254,8 @@ export function TwinPairOpen({ pair, index, depth, renderRange }: { pair: TwinPa
     );
 
   return (
-    <div className={`w4twin ${state === 'match' ? 'matched' : ''}`} role="group" aria-label={`Twin Retorts on line ${pair.or + 1}`} ref={ref} data-pair={index} data-or={pair.or}>
-      <TwinHead orLine={pair.or} active={(pair.active + 1) as 1 | 2} />
+    <div className={`w4twin ${state === 'match' ? 'matched' : ''}`} role="group" aria-label={pair.split ? 'Rebis: two retorts, on a thing and on its bell jar' : `Twin Retorts on line ${pair.or + 1}`} ref={ref} data-pair={index} data-or={pair.or}>
+      {pair.split ? <SplitHead split={pair.split} /> : <TwinHead orLine={pair.or} active={(pair.active + 1) as 1 | 2} />}
       <div className="w4bal" onClick={onSealActivate} onKeyDown={onSealActivate}>
         <Svg markup={balance} />
         <span className={`w4bcap ${state}`}>{TWIN_CAPTION[state]}</span>
@@ -317,6 +317,23 @@ export function scaled(a: { markup: string; w: number; h: number }, h: number): 
 }
 
 /** the pair's header: "Twin Retorts on line N", sticky on phones, with a mini of the tagged ∨ line */
+/** Rebis (Opus 8): the head of a split, on A and on ¬A (no dumbbell line on the sheet) */
+function SplitHead({ split }: { split: Formula }) {
+  const read = useRead();
+  return (
+    <div className="w4twin-head sticky w8splithead" data-coach="twin:head">
+      <ToolIcon k="rebis" size={22} color="#F2C46D" />
+      <span className="w4headtxt">
+        <b>Rebis on {read(split)}</b>
+        <span className="w4headmore"> · Retort I seals it, Retort II seals its bell jar</span>
+      </span>
+      <span className="w4headmini">
+        <FormulaArt f={split} maxH={26} maxW={80} labelled={false} />
+      </span>
+    </div>
+  );
+}
+
 function TwinHead({ orLine, active, closed }: { orLine: number; active?: 1 | 2; closed?: boolean }) {
   const session = useStore((s) => s.session)!;
   const deciphered = useDeciphered();

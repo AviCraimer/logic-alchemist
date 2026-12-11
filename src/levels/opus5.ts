@@ -7,6 +7,7 @@ import { type Formula, atomsOf, evaluate, key } from '../core/formula';
 import { parseC } from './index';
 import { SPEAKER_NAME } from '../art/w5Forger';
 import { DISCUSSION_7, SEALED_DOOR_II, WIN_LINES_7 } from './opus7';
+import { DISCUSSION_8, WIN_LINES_8 } from './opus8';
 
 // ---------------------------------------------------------------- speech cards (5.4; reused in Opus 7)
 export interface Speech {
@@ -72,6 +73,7 @@ export interface Discussion {
 /** 5.3's discussion card: why anything follows from the Caput Mortuum (and 7.3's, src/levels/opus7.ts) */
 export const DISCUSSION: Record<string, Discussion> = {
   ...DISCUSSION_7,
+  ...DISCUSSION_8,
   '5.3': {
     kicker: 'From the Archivist’s margin · 5.3',
     title: 'Why may anything follow from the Caput Mortuum?',
@@ -114,5 +116,6 @@ export const GIVEN_SOURCE: Record<string, string> = { '5.4': 'the Academy' };
 /** a line said when the level is won, beside the stars */
 export const WIN_LINES: Record<string, string> = {
   ...WIN_LINES_7,
+  ...WIN_LINES_8,
   '5.4': 'The mask slips. Whatever he says next, seal it first.',
 };

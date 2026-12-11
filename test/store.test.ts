@@ -174,6 +174,7 @@ const CARD_FOR: Record<string, RecipeId> = {
   X: 'ashes',
   notI: 'calcination',
   iffE: 'bondCrossL',
+  DNE: 'purification',
 };
 
 /** model lines that start the second retort of a Twin Retorts pair (the game writes them with the first) */
@@ -323,7 +324,7 @@ function playModelLine(L: (typeof LEVELS)[number], target: Line, i: number) {
 }
 
 describe('every playable level can be won through the UI actions, at par with 3 stars', () => {
-  it('plays Opus 1–7 in order', () => {
+  it('plays Opus 1–8 in order (and B.1)', () => {
     for (const L of LEVELS) {
       S().openLevel(L.id);
       L.solution.forEach((t, i) => playModelLine(L, t, i));
@@ -331,6 +332,9 @@ describe('every playable level can be won through the UI actions, at par with 3 
       expect(S().progress.levels[L.id]!.stars, `${L.id} stars`).toBe(3);
     }
     expect(S().progress.deciphered).toEqual(expect.arrayContaining(['sun1', 'moon0', 'star2', 'moon1', 'sun4', 'sulphur0', 'moon2']));
+    // Opus 8 reads the last five signs: the Notebook is full
+    expect(S().progress.deciphered).toEqual(expect.arrayContaining(['salt1', 'sulphur1', 'moon3', 'star4', 'mercury1']));
+    expect(S().progress.deciphered.length).toBe(16);
   });
 });
 

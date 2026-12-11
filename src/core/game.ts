@@ -34,7 +34,15 @@ export interface TwinPair {
    * Twin Retorts"). Its start is outside the pair's new retort; only the other retort is open, and it is always active.
    */
   readonly reused?: 0 | 1;
+  /**
+   * Rebis (LEM, an Opus 8 Grimoire shortcut): this pair is a SPLIT on A, not Twin Retorts on a dumbbell line (`or`
+   * is −1). Retort I assumes A, Retort II assumes ¬A; closing them works exactly like Twin Retorts but writes LEM.
+   */
+  readonly split?: Formula;
 }
+
+/** a Rebis split (Opus 8), as opposed to Twin Retorts on a dumbbell line */
+export const isSplit = (p: TwinPair): p is TwinPair & { split: Formula } => !!p.split;
 
 /** a mirror pair (Sublimation), as opposed to Twin Retorts */
 export type Bond = { readonly kind: 'iff'; readonly left: Formula; readonly right: Formula };
@@ -274,6 +282,20 @@ export function openTwin(s: GameState, orLine: number): MoveResult {
 }
 
 /**
+ * Rebis (Opus 8): split on A. Two retorts at the cursor, Retort I assuming A and Retort II assuming ¬A (both written
+ * at once, filled in automatically). Retort I is active. Closed like Twin Retorts, when both end in the same thing.
+ */
+export function openRebis(s: GameState, a: Formula): MoveResult {
+  if (a.kind === 'bot') return { ok: false, reason: 'Split on a thing, not on the Caput Mortuum.' };
+  const cur = cursor(s);
+  const depth = cur.scope.length + 1;
+  let next = insertLine(s, { formula: a, depth, source: { kind: 'assume' } }, cur.at);
+  next = insertLine(next, { formula: { kind: 'not', arg: a }, depth, source: { kind: 'assume' } }, cur.at + 1);
+  const pair: TwinPair = { or: -1, starts: [cur.at, cur.at + 1], active: 0, changed: 1, split: a };
+  return { ok: true, state: withDepth({ ...next, pairs: [...(next.pairs ?? []), pair], lastAdded: cur.at }) };
+}
+
+/**
  * A closed seal on the sheet that can serve as one retort of Twin Retorts on `orLine` (7.5): it assumes that bulb,
  * has a conclusion, and can be cited at the cursor. Returns the side it serves and its range, or null.
  */
@@ -338,7 +360,9 @@ export function closeTwin(s: GameState, i: number): MoveResult {
     formula: s.lines[e1]!.formula,
     // a reused retort (7.5) lies outside: the result goes beside the retort that was open
     depth: s.lines[p.reused === 0 ? s2 : s1]!.depth - 1,
-    source: { kind: 'rule', rule: 'orE', lines: [p.or], subproofs: [[s1, e1], [s2, e2]] },
+    source: p.split
+      ? { kind: 'rule', rule: 'LEM', lines: [], subproofs: [[s1, e1], [s2, e2]] }
+      : { kind: 'rule', rule: 'orE', lines: [p.or], subproofs: [[s1, e1], [s2, e2]] },
   };
   const rest = { ...s, pairs: s.pairs!.filter((_, j) => j !== i) };
   const next = insertLine(rest, line, Math.max(e1, e2) + 1);

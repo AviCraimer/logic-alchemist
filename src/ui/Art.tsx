@@ -7,6 +7,7 @@ import { readFormula } from '../core/world';
 import { speciesSvg, tagSvg } from '../art/materials';
 import { W5_TOOL_PATHS, type W5Tool } from '../art/w5Grimoire';
 import { W6_TOOL_PATHS, type W6Tool } from '../art/w6Tools';
+import { W8_TOOL_PATHS, type W8Tool } from '../art/w8Tools';
 import { THEME, f1, glyphPath } from '../art/svg';
 import { CARD, type Node, SHEET, type Style, layout, nodeOf, shapeMarkup } from '../art/vessels';
 import { decipheredNow, useStore } from '../state/store';
@@ -149,7 +150,7 @@ const TOOLS: Record<string, Poly[]> = {
 export function ToolIcon({ k, size = 26, color = THEME.TXT }: { k: string; size?: number; color?: string }) {
   // Opus 5's icons (Putrefaction, Multiplication, Descension, Precipitation) and Opus 6's (Sublimation,
   // Cibation forth/back) are the designer's path strings
-  const d = W5_TOOL_PATHS[k as W5Tool] ?? W6_TOOL_PATHS[k as W6Tool] ?? (TOOLS[k] ?? []).map((ln) => 'M' + ln.map(([x, y]) => `${f1(x)} ${f1(y)}`).join('L')).join('');
+  const d = W5_TOOL_PATHS[k as W5Tool] ?? W6_TOOL_PATHS[k as W6Tool] ?? W8_TOOL_PATHS[k as W8Tool] ?? (TOOLS[k] ?? []).map((ln) => 'M' + ln.map(([x, y]) => `${f1(x)} ${f1(y)}`).join('L')).join('');
   return (
     <Svg
       markup={`<svg width="${size}" height="${size}" viewBox="0 0 48 48" aria-hidden="true" style="display:block;flex:none"><path d="${d}" fill="none" stroke="${color}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`}

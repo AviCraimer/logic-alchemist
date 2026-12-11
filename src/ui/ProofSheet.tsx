@@ -3,6 +3,8 @@ import { type Formula, key } from '../core/formula';
 import { SHEET, nodeOf, svgFor } from '../art/vessels';
 import { eqFor } from '../core/formula';
 import { type Line, RULE_LABEL, blot, justificationText, structure, subproofEnd, wetLines } from '../core/proof';
+import { mutusIcon, stoneSpeckSvg } from './opus8Art';
+import { isMutus, plateNumeral, stoneMarks } from '../levels/opus8';
 import { WET_COPY, blotStainSvg, blotterSvg, wetBlotSvg } from '../art/w7Ink';
 import { oathIconSvg, rulingIconSvg } from '../art/w7Turba';
 import { SheetCtx, useSheet } from './sheetView';
@@ -12,7 +14,7 @@ import { FAMILY_NAME, type Family, MASK_READ, honestyOf, mentionsHonesty, readFo
 import { levelById } from '../levels';
 import { GIVEN_SOURCE } from '../levels/opus5';
 import { activeSpots, spotAnnouncement } from '../levels/whatsNew';
-import { current, useStore } from '../state/store';
+import { current, sessionCards, useStore } from '../state/store';
 import { FormulaArt, Lock, ToolIcon, useDeciphered, useRead } from './Art';
 import { SourceChip, SourceConnectors, SourceNote, StartTag, TaggedOrArt, TwinPairClosed, TwinPairOpen, closedPairs, openPairAt, retortRowInfo } from './TwinRetorts';
 import { MirrorPairClosed, MirrorPairOpen, MirrorStartTag, closedMirrors, mirrorRowInfo } from './MirrorPair';
@@ -119,6 +121,10 @@ export function ProofSheet({ rowMaxW, arriving = null, still = false, goal = nul
   }) : null;
   const lines = st.lines;
   const structureInfo = structure(lines);
+  // Opus 8: the Stone mark (B12): lines touched by the Stone carry a red-gold speck in the margin
+  const stone = L.world >= 8 ? stoneMarks(lines) : null;
+  // Opus 8: book pages are plates of the Liber Mutus (pictures only, unless the words are switched on)
+  const plainMutus = useStore((s) => !!s.progress.mutusPlain);
   const sheetRef = useRef<HTMLDivElement>(null);
   // phones: a testimony line too wide for its row is scaled to the row (fitRow)
   const fitW = rowMaxW && typeof window !== 'undefined' && window.innerWidth < 1100 ? rowMaxW : undefined;
@@ -146,6 +152,7 @@ export function ProofSheet({ rowMaxW, arriving = null, still = false, goal = nul
   const startOf = new Map<number, { n: 1 | 2; or: number }>();
   // (7.5: a reused retort keeps the label of the pair it was made for)
   for (const p of twins) p.starts.forEach((x, k) => p.reused !== k && startOf.set(x, { n: (k + 1) as 1 | 2, or: p.or }));
+  // Rebis (Opus 8): a split's retorts start with the thing and its bell jar, not with bulbs of a line
   // a mirror seal's starting line: "Seal forth starts here" (open or closed pair)
   const mirrorStart = new Map<number, MirrorSide>();
   for (const p of st.pairs ?? []) if (isMirror(p)) p.starts.forEach((x, k) => mirrorStart.set(x, k === 0 ? 'forth' : 'back'));
@@ -217,6 +224,7 @@ export function ProofSheet({ rowMaxW, arriving = null, still = false, goal = nul
             blotting={phase === 'blotting' && wet.has(i) ? wetOrder.indexOf(i) : null}
             fitW={fitW}
             was={was?.[i] ?? null}
+            stone={stone?.drops.has(i) ? 'drop' : stone?.touched.has(i) ? 'touched' : null}
           />,
         );
         i++;
@@ -239,7 +247,7 @@ export function ProofSheet({ rowMaxW, arriving = null, still = false, goal = nul
 
   return (
     <SheetCtx.Provider value={{ st, was }}>
-    <div className={`sheet ${pairsOpen || closed.size || closedM.size ? 'w4ctx' : ''} ${L.world === 1 ? 'words' : ''}`} role="list" aria-label="Proof sheet" ref={sheetRef} data-coach="sheet">
+    <div className={`sheet ${pairsOpen || closed.size || closedM.size ? 'w4ctx' : ''} ${L.world === 1 ? 'words' : ''} ${isMutus(L) && plainMutus ? 'plain' : ''}`} role="list" aria-label="Proof sheet" ref={sheetRef} data-coach="sheet">
       {(pairsOpen || closed.size > 0) && <SourceConnectors sheet={sheetRef} version={`${session.index}|${lines.length}|${JSON.stringify(st.pairs ?? [])}`} />}
       {renderRange(0, lastRow - 1, 0)}
       {lines.length === 0 && !coachOn && <p className="empty">The sheet is empty. Start with an action to get a premise.</p>}
@@ -289,7 +297,10 @@ function Row({
   blotting = null,
   was = null,
   fitW,
+  stone = null,
 }: {
+  /** Opus 8: touched by the Stone: a classical step itself ('drop'), or a line that rests on one ('touched') */
+  stone?: 'drop' | 'touched' | null;
   /** wet ink (Opus 7): the copied words ('source') or a line that cites wet ink ('smear') */
   wet?: 'source' | 'smear' | null;
   /** blotting at the win: this wet row's turn (0, 1, …) */
@@ -324,12 +335,13 @@ function Row({
   const reading = read(line.formula);
   const fit = useFitRow(line.formula, fitW);
   const turba = levelById(session.levelId)!.world === 7;
+  const mutusRow = line.source.kind === 'book' && isMutus(levelById(session.levelId)!);
   // Opus 7: testimonies and rulings are givens (OPUS7-DESIGN §7); the copied words read "wet ink · the Lion"
   const just = turba && line.source.kind === 'premise' ? 'given' : justificationText(lines, index);
   const name = sourceName(line, session.levelId);
   const nameIcon =
-    turba && (line.source.kind === 'oath' || name.startsWith('testimony')) ? oathIconSvg(14, '#c9a04a') : turba && name === 'ruling' ? rulingIconSvg(14, '#9cc7a8') : null;
-  const shownName = line.source.kind === 'claim' && index < current(session).locked ? MASK_READ[line.source.mask] ?? name : name;
+    mutusRow ? mutusIcon(14) : turba && (line.source.kind === 'oath' || name.startsWith('testimony')) ? oathIconSvg(14, '#c9a04a') : turba && name === 'ruling' ? rulingIconSvg(14, '#9cc7a8') : null;
+  const shownName = mutusRow ? `Liber Mutus · plate ${plateNumeral(session.levelId)}` : line.source.kind === 'claim' && index < current(session).locked ? MASK_READ[line.source.mask] ?? name : name;
   const cls = [
     'row',
     line.source.kind === 'assume' ? 'w4as' : '',
@@ -344,6 +356,9 @@ function Row({
     blotting !== null ? 'w7blotting' : '',
     was !== null ? 'w7renum' : '',
     fit ? 'fitrow' : '',
+    stone ? 'w8stoned' : '',
+    stone === 'drop' ? 'w8drop' : '',
+    mutusRow ? 'w8plate' : '',
   ].join(' ');
   const act = () => clickRow(index);
   return (
@@ -366,7 +381,7 @@ function Row({
         className="rowbtn"
         onClick={act}
         disabled={!picking}
-        aria-label={`Line ${index + 1}${extra?.say ? `, ${extra.say}` : ''}${wet ? ', wet ink' : ''}: ${reading}. ${just}, ${startOf ? `starts with bulb ${startOf.n === 1 ? 'I' : 'II'} of line ${startOf.or + 1}` : mirrorSide ? `seal ${mirrorSide} starts here` : sourceName(line, session.levelId)}.${orActive ? ' Open in Twin Retorts below.' : ''}${picking ? ' Press to put this line in the picked blank.' : ''}`}
+        aria-label={`Line ${index + 1}${extra?.say ? `, ${extra.say}` : ''}${wet ? ', wet ink' : ''}${stone === 'drop' ? ', the Stone: a classical step' : stone ? ', touched by the Stone' : ''}: ${reading}. ${just}, ${startOf ? `${startOf.or < 0 ? `starts Retort ${startOf.n === 1 ? 'I' : 'II'} of the Rebis split` : `starts with bulb ${startOf.n === 1 ? 'I' : 'II'} of line ${startOf.or + 1}`}` : mirrorSide ? `seal ${mirrorSide} starts here` : sourceName(line, session.levelId)}.${orActive ? ' Open in Twin Retorts below.' : ''}${picking ? ' Press to put this line in the picked blank.' : ''}`}
       >
         {wet ? (
           <span className="num">
@@ -379,6 +394,11 @@ function Row({
             <span className="w7was" aria-hidden="true">
               {was + 1}
             </span>
+          </span>
+        ) : stone ? (
+          <span className="num">
+            {index + 1}
+            <span className="w8speckbox" aria-hidden="true" dangerouslySetInnerHTML={{ __html: stoneSpeckSvg(13, stone) }} title={stone === 'drop' ? 'The Stone: a classical step' : 'Touched by the Stone'} />
           </span>
         ) : (
           <span className="num">{index + 1}</span>
@@ -397,7 +417,7 @@ function Row({
             {startOf ? (
               <>
                 <StartTag n={startOf.n} />
-                starts with bulb {startOf.n === 1 ? 'I' : 'II'} of line {startOf.or + 1}
+                {startOf.or < 0 ? `Retort ${startOf.n === 1 ? 'I' : 'II'} of the Rebis split` : `starts with bulb ${startOf.n === 1 ? 'I' : 'II'} of line ${startOf.or + 1}`}
               </>
             ) : mirrorSide ? (
               <>
@@ -438,8 +458,9 @@ function SealBox({ start, end, depth, open, innermost, locked, children }: { sta
   const reusePair = reuseIdx >= 0 ? st.pairs![reuseIdx]! : null;
   const reusedRange = reusePair ? [reusePair.starts[reusePair.reused!], subproofEnd(structure(st.lines), reusePair.starts[reusePair.reused!])] : null;
   // the close menu offers only cards that fit the seal's first and last lines (A2)
+  // (Revivification is a Grimoire shortcut from 8.2: in the recipe box when earned)
   const closers: RecipeId[] = (['alembic', 'calcination', 'philosophersStone'] as RecipeId[]).filter((id) => {
-    if (!L.cards.includes(id)) return false;
+    if (!sessionCards(L, session).includes(id)) return false;
     if (id === 'alembic') return true;
     if (id === 'calcination') return last.kind === 'bot';
     return last.kind === 'bot' && hyp.kind === 'not';
@@ -622,12 +643,18 @@ function GoalRow({ at, show, still, rowMaxW }: { at: number | null; show: GoalSh
   if (solved) {
     const line = lines[at]!;
     const just = justificationText(lines, at);
-    const cls = ['row', 'goalrow', 'reached', wide ? 'widegoal' : '', show === 'celebrate' ? (still ? 'still' : 'celebrate') : ''].filter(Boolean).join(' ');
+    // Opus 8: the goal line carries the Stone's mark too (or stays pure)
+    const marks = L.world >= 8 ? stoneMarks(lines) : null;
+    const stone = marks?.drops.has(at) ? 'drop' : marks?.touched.has(at) ? 'touched' : null;
+    const cls = ['row', 'goalrow', 'reached', wide ? 'widegoal' : '', show === 'celebrate' ? (still ? 'still' : 'celebrate') : '', stone ? 'w8stoned' : '', stone === 'drop' ? 'w8drop' : '']
+      .filter(Boolean)
+      .join(' ');
     return (
-      <div className={cls} role="listitem" data-line={at} data-coach="goal" aria-label={`Line ${at + 1}: ${reading}. ${just}, ${sourceName(line)}. Goal reached.`}>
+      <div className={cls} role="listitem" data-line={at} data-coach="goal" aria-label={`Line ${at + 1}${stone === 'drop' ? ', the Stone: a classical step' : stone ? ', touched by the Stone' : ''}: ${reading}. ${just}, ${sourceName(line)}. Goal reached.`}>
         <GoalCheck />
         <div className="rowbtn">
           <span className="num goalgutter">
+            {stone && <span className="w8speckbox" aria-hidden="true" dangerouslySetInnerHTML={{ __html: stoneSpeckSvg(13, stone) }} />}
             <span className="goalnum">{at + 1}</span>
             <span className="goallbl">Goal</span>
           </span>

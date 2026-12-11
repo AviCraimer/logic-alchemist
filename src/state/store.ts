@@ -32,13 +32,14 @@ import {
   openSeal,
   openTwin,
   openTwinReusing,
+  openRebis,
   retortRange,
   reusableRetort,
   setActive,
   spendTest,
   stars,
 } from '../core/game';
-import { type PickUse, bondAnchor, bondAnswer, dissolveAnchor, dissolveAnswer, multiplyAnswer, pickOptions, sealAnchor, sealAnswer } from '../core/decoys';
+import { type PickUse, bondAnchor, bondAnswer, rebisAnchor, rebisAnswer, dissolveAnchor, dissolveAnswer, multiplyAnswer, pickOptions, sealAnchor, sealAnswer } from '../core/decoys';
 import { factParts } from '../core/world';
 import {
   type Binding,
@@ -56,17 +57,19 @@ import {
   GRIMOIRE,
   cibationDir,
   isComplete,
-  mirrorRecipe,
+  INVERSIONS,
+  turnsOf,
   shownCard,
   unbind,
 } from '../core/recipes';
 import { parse } from '../core/parse';
-import { wetLines } from '../core/proof';
+import { stoneLines, wetLines } from '../core/proof';
 import { WET_COPY } from '../art/w7Ink';
 import { FORGERIES, type LevelDef, levelById } from '../levels';
 import { DOORS, SPEECH } from '../levels/opus5';
 import { LEVEL_INTRO } from '../levels/opus6';
 import { hasIntro7 } from '../levels/opus7';
+import { PURE_CHALLENGE, hasIntro8, proofPure } from '../levels/opus8';
 import { type CoachFlags, TUTORIAL, type TutorialProgress, emptyTutorial, inCardSeenId, tipsFor, tutorialLiveAtOpen } from '../levels/tutorial';
 
 // ---------------------------------------------------------------- persisted progress
@@ -108,6 +111,13 @@ export interface Progress {
    * `hon.<session>.<mask>` → true (speaks truly) / false (speaks falsely: the Forger). Written only on a win.
    */
   roll?: Record<string, boolean>;
+  /**
+   * Opus 8: levels with a Pure win: the Stone never touched the goal line, or the level's Pure challenge was met
+   * (8.2, 8.8). Written only on a win.
+   */
+  pure?: string[];
+  /** Opus 8: the Liber Mutus shows its words under the plates (the plain-reading toggle) */
+  mutusPlain?: boolean;
 }
 const emptyProgress = (): Progress => ({ v: 1, levels: {}, codex: [], deciphered: [], cardsUsed: [], instrumentsUsed: [], seen: {}, spotsDone: [], tutorial: emptyTutorial() });
 
@@ -283,6 +293,10 @@ interface Store {
   openBondPicker: () => void;
   /** Sublimation: open a mirror pair for the bond (both seals at once, seal forth active) */
   openMirrorWith: (bond: Formula) => void;
+  /** Rebis (Opus 8): open the split picker ("Split on what?") */
+  openRebisPicker: () => void;
+  /** Rebis: open the two retorts, on A and on ¬A */
+  openRebisWith: (a: Formula) => void;
   /** Sublimation: close the mirror pair `pair` (only at full moon): ↔I */
   closeMirrorPair: (pair: number) => void;
   /** Opus 7: Take the oath: the mask's testimony goes on the outer sheet (dry) */
@@ -297,6 +311,8 @@ interface Store {
   useInstrument: (family: string) => void;
   /** a one-off screen was seen */
   markSeen: (what: 'orderFree') => void;
+  /** Opus 8: the Liber Mutus's words under the plates, on or off */
+  setMutusPlain: (on: boolean) => void;
   /** a spotlit element was used or opened: its "new" pulse stops for good */
   markSpot: (id: string) => void;
 
@@ -355,7 +371,7 @@ function newSession(L: LevelDef, tutorial?: TutorialProgress, progress?: Pick<Pr
     forgery: FORGERIES[L.id] ? 'pending' : null,
     doors: DOORS[L.id] ? 'pending' : null,
     // Opus 6's twist and boss, Opus 7's session intros and plates: until the level is first won
-    introCard: (LEVEL_INTRO[L.id] || hasIntro7(L.id)) && !progress?.levels[L.id] ? 'pending' : null,
+    introCard: (LEVEL_INTRO[L.id] || hasIntro7(L.id) || hasIntro8(L.id)) && !progress?.levels[L.id] ? 'pending' : null,
     grimoire: progress ? grimoireFor(L, progress) : [],
     sealNudge: null,
     fired: null,
@@ -388,16 +404,19 @@ function makePicker(s: Session, L: LevelDef, codex: readonly string[], use: Pick
   const depth = cursor(st).scope.length;
   const haveF = have !== undefined ? st.lines[have]!.formula : undefined;
   const anchor =
-    use === 'seal' ? sealAnchor(st.lines, depth) : use === 'bond' ? bondAnchor(st.lines, depth) : use === 'multiply' ? `x|depth:${depth}|line:${have}` : dissolveAnchor(haveF!, side!);
+    use === 'seal' ? sealAnchor(st.lines, depth) : use === 'rebis' ? rebisAnchor(st.lines, depth) : use === 'bond' ? bondAnchor(st.lines, depth) : use === 'multiply' ? `x|depth:${depth}|line:${have}` : dissolveAnchor(haveF!, side!);
   const memoKey = `${use}|${anchor}`;
   let options = s.pickerMemo[memoKey];
   // a speech card's words (5.4): the seal picker lists them first
   const speech = use === 'seal' ? SPEECH[L.id] : undefined;
+  const stoneFirst: Formula | null = use === 'seal' && L.world >= 8 && depth === 0 ? { kind: 'not', arg: L.goal } : null;
   if (!options) {
     const answer =
       use === 'seal'
         ? sealAnswer(L.solution, st.lines, depth, L.goal, eq)
-        : use === 'bond'
+        : use === 'rebis'
+          ? rebisAnswer(L.book, L.goal)
+          : use === 'bond'
           ? bondAnswer(L.solution, st.lines, depth, L.goal, eq)
           : use === 'multiply'
           ? multiplyAnswer(L.solution, st.lines, depth, L.goal, eq)
@@ -419,10 +438,12 @@ function makePicker(s: Session, L: LevelDef, codex: readonly string[], use: Pick
       ...(haveF && use === 'dissolve' ? { have: haveF } : {}),
     }).options;
     if (speech) options = [speech.claim, ...options.filter((o) => !equals(o, speech.claim))].slice(0, options.length);
+    // Opus 8: on the outer sheet the seal picker suggests the bell jar of the goal first (the Stone's pattern)
+    else if (stoneFirst) options = [stoneFirst, ...options.filter((o) => !eq(o, stoneFirst))].slice(0, options.length);
   }
-  const sp = speech ? options.findIndex((o) => equals(o, speech.claim)) : -1;
+  const sp = speech ? options.findIndex((o) => equals(o, speech.claim)) : stoneFirst ? options.findIndex((o) => eq(o, stoneFirst)) : -1;
   return {
-    picker: { use, anchor, options, ...(have !== undefined ? { have, ...(side ? { side } : {}) } : {}), ...(sp >= 0 ? { speech: { index: sp, label: speech!.label } } : {}) },
+    picker: { use, anchor, options, ...(have !== undefined ? { have, ...(side ? { side } : {}) } : {}), ...(sp >= 0 ? { speech: { index: sp, label: speech ? speech.label : STONE_FIRST_LABEL } } : {}) },
     memo: { ...s.pickerMemo, [memoKey]: options },
   };
 }
@@ -434,6 +455,13 @@ export const CIBATION_FLIP: Record<'forth' | 'back', string> = {
   forth: 'Cibation forth: feeding the left flask.',
   back: 'Cibation back: feeding the right flask.',
 };
+/** Opus 8: the Archivist's word when the Stone first touches a line (the designer's STONE_COPY.firstTime) */
+export const STONE_NOTE =
+  'This line took a jar apart with the Stone. Anything that rests on it carries the Stone’s mark too. The proof is still good: the mark only says the Constructors would not sign it.';
+/** Opus 8: the seal picker's label for the bell jar of the goal (offered first on the outer sheet) */
+export const STONE_FIRST_LABEL = 'The bell jar of your goal';
+/** the note when Inversion turns to another of its four shapes to fit the line tapped */
+export const INVERSION_TURN = 'Inversion turned to fit the line.';
 let fireSeq = 0;
 
 export const useStore = create<Store>()(
@@ -464,6 +492,11 @@ export const useStore = create<Store>()(
           feedback = { kind: 'archivist', text: copied ? 'Wet ink: these are only the words. Anything that cites wet ink is wet too, and it never counts.' : WET_COPY.firstTime, at: now() };
           progress.seen = { ...(progress.seen ?? {}), 'note:wetink': true };
         }
+        // Opus 8: the first line the Stone touches brings the Archivist's word on the Stone's mark (once)
+        if (L.world >= 8 && next.lastAdded !== undefined && next.lines.length > current(s).lines.length && stoneLines(next.lines).has(next.lastAdded) && !progress.seen?.['note:stone'] && (!feedback || feedback.kind === 'note')) {
+          feedback = { kind: 'archivist', text: STONE_NOTE, at: now() };
+          progress.seen = { ...(progress.seen ?? {}), 'note:stone': true };
+        }
         if (won) {
           // the level's discoveries become permanent: deciphered signs, top-level facts, this attempt's test results
           progress.deciphered = [...new Set([...progress.deciphered, ...decipheredBy(next)])];
@@ -482,6 +515,9 @@ export const useStore = create<Store>()(
             ...progress.levels,
             [L.id]: { stars: Math.max(prev?.stars ?? 0, st), bestLines: Math.min(prev?.bestLines ?? Infinity, n) },
           };
+          // Opus 8: a Pure win (the Stone never touched the goal line, or the level's Pure challenge met)
+          if (L.world === 8 && (proofPure(next.lines, L.goal, next.orderFree) || PURE_CHALLENGE[L.id]?.met(next.lines)) && !(progress.pure ?? []).includes(L.id))
+            progress.pure = [...(progress.pure ?? []), L.id];
           // a tutorial level is complete once won: its notes do not come back unless replayed
           // (this session keeps showing them, so the win's own note still appears)
           // Opus 7: the masks' cards stop being new once a session is won
@@ -617,7 +653,7 @@ export const useStore = create<Store>()(
           if (!s) return;
           // seal-closing cards (Alembic, Calcination…) take the innermost open seal by themselves: no row to pick
           // Sublimation picks no row either: its bond is chosen in the picker (from the card's MAKE)
-          const picked = id && !closesSeal(id) && id !== 'bondForge' ? 0 : null;
+          const picked = id && !closesSeal(id) && id !== 'bondForge' && id !== 'rebis' ? 0 : null;
           if (id) get().markSpot(`card:${id}`);
           set({ session: { ...s, card: id, binding: id ? emptyBinding(id) : null, picked, makeIndex: null, free: {}, feedback: null, reuseOffer: null } });
         },
@@ -673,14 +709,17 @@ export const useStore = create<Store>()(
           }
           // Precipitation works on either bulb, and Cibation runs either way: when the line fits only the other
           // side, the card turns round by itself (Cibation's switch flips: no fizzle, a short note says so)
+          // (Inversion, Opus 8: one card with four shapes, turns to whichever shape the line fits)
           let flipped: 'forth' | 'back' | null = null;
-          const mirror = mirrorRecipe(card);
-          if (!r.ok && mirror) {
-            const mb = bind(st.lines, cursor(st), { recipe: mirror, bound: binding.bound }, picked, row, eq);
+          let inverted = false;
+          for (const turn of turnsOf(card)) {
+            if (r.ok) break;
+            const mb = bind(st.lines, cursor(st), { recipe: turn, bound: binding.bound }, picked, row, eq);
             if (mb.ok) {
               r = mb;
-              cardNow = mirror;
-              flipped = cibationDir(mirror);
+              cardNow = turn;
+              flipped = cibationDir(turn);
+              inverted = INVERSIONS.includes(turn);
             }
           }
           if (r.ok && card === 'twinRetorts') {
@@ -731,7 +770,9 @@ export const useStore = create<Store>()(
               : `Moved to Retort ${switched.side === 0 ? 'I' : 'II'}: the result uses its lines.`
             : flipped
               ? CIBATION_FLIP[flipped]
-              : null;
+              : inverted
+                ? INVERSION_TURN
+                : null;
           set({ session: { ...s, card: cardNow, binding: r.binding, picked: nextFree === -1 ? null : nextFree, feedback: note ? { kind: 'note', text: note, at: now() } : null } });
           tryFire();
         },
@@ -752,6 +793,7 @@ export const useStore = create<Store>()(
           if (!s || !s.picker) return;
           if (s.picker.use === 'seal') get().openSealWith(f);
           else if (s.picker.use === 'bond') get().openMirrorWith(f);
+          else if (s.picker.use === 'rebis') get().openRebisWith(f);
           else if (s.picker.use === 'multiply') get().chooseFree('tri', f);
           else get().chooseFree('sq', f);
         },
@@ -940,10 +982,14 @@ export const useStore = create<Store>()(
           const p = st.pairs![pair]!;
           const [s1, e1] = retortRange(st.lines, p, 0);
           const [s2, e2] = retortRange(st.lines, p, 1);
-          const binding: Binding = { recipe: 'twinRetorts', bound: [{ kind: 'line', index: p.or }, { kind: 'seal', start: s1, end: e1 }, { kind: 'seal', start: s2, end: e2 }] };
+          // Rebis (Opus 8): a split closes as LEM, with no dumbbell line
+          const cardId: RecipeId = p.split ? 'rebis' : 'twinRetorts';
+          const binding: Binding = p.split
+            ? { recipe: 'rebis', bound: [{ kind: 'seal', start: s1, end: e1 }, { kind: 'seal', start: s2, end: e2 }] }
+            : { recipe: 'twinRetorts', bound: [{ kind: 'line', index: p.or }, { kind: 'seal', start: s1, end: e1 }, { kind: 'seal', start: s2, end: e2 }] };
           const used = get().progress.cardsUsed;
-          if (!used.includes('twinRetorts')) set({ progress: { ...get().progress, cardsUsed: [...used, 'twinRetorts'] } });
-          push(r.state, { panel: null, fired: firedOf('twinRetorts', binding, s, r.state, false) });
+          if (!used.includes(cardId)) set({ progress: { ...get().progress, cardsUsed: [...used, cardId] } });
+          push(r.state, { panel: null, fired: firedOf(cardId, binding, s, r.state, false) });
         },
         answerReuse: (reuse) => {
           const s = get().session;
@@ -964,6 +1010,24 @@ export const useStore = create<Store>()(
           if (!s || s.won) return;
           const { picker, memo } = makePicker(s, levelById(s.levelId)!, get().progress.codex, 'bond');
           set({ session: { ...s, panel: 'choose', picker, pickerMemo: memo } });
+        },
+        openRebisPicker: () => {
+          const s = get().session;
+          if (!s || s.won) return;
+          const { picker, memo } = makePicker(s, levelById(s.levelId)!, get().progress.codex, 'rebis');
+          set({ session: { ...s, panel: 'choose', picker, pickerMemo: memo } });
+        },
+        openRebisWith: (a) => {
+          const s = get().session;
+          if (!s || s.won) return;
+          const r = openRebis(current(s), a);
+          if (!r.ok) {
+            set({ session: { ...s, feedback: { kind: 'note', text: r.reason, at: now() } } });
+            return;
+          }
+          get().markSpot('card:rebis');
+          // the card is put down: the two retorts are on the sheet now (their close bar finishes the work)
+          push(r.state, { panel: null, card: null });
         },
         openMirrorWith: (bond) => {
           const s = get().session;
@@ -994,6 +1058,7 @@ export const useStore = create<Store>()(
           if (!used.includes('bondForge')) set({ progress: { ...get().progress, cardsUsed: [...used, 'bondForge'] } });
           push(r.state, { panel: null, fired: firedOf('bondForge', binding, s, r.state, false) });
         },
+        setMutusPlain: (on) => set({ progress: { ...get().progress, mutusPlain: on } }),
         useInstrument: (family) => {
           const p = get().progress;
           const used = p.instrumentsUsed ?? [];

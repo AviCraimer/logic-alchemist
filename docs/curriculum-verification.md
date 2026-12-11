@@ -13,6 +13,8 @@ Par values and level data are unchanged. The project lead decides what to do wit
 
 **Opus 7 update (12 Dec 2026, Turba Lapidum built):** the Opus 7 rows (old numbering replaced) and 6.5 were re-run with `--only=6.5,7.1,…,7.12 --budget=90000` (547 s; full report in `outputs/claude/dev/opus7/verify-opus7.md`). 12/12 Opus 7 model proofs valid; **no par mismatch**. 7.1, 7.2, 7.3 (par 7, dry lines), 7.8, 7.10, 7.11 OPTIMAL, and 7.5 OPTIMAL at par 11 (re-run alone with `--budget=300000`: 243 s); 7.4, 7.6, 7.7, 7.9, 7.12 INCONCLUSIVE within the 90 s cap (no proof ≤ 9 lines; the curriculum's hand arguments in OPUS-5-7-PROPOSAL.md §Verification cover them). The verifier now models the game: par counts dry lines (wet ink is blotted; provisional), the goal must be dry, testimonies on speech cards are premise-like moves (Take the oath), wet ink is left out (a line citing it is wet), and a Bundle (Recall several) only uses facts known at the start of the level (a fact tested in the attempt is provisional). With that last fix **6.5 is OPTIMAL at par 5** (the 3-line route found before is gone). 7.5's model proof cites one closed seal in two ∨E lines: the game now lets Twin Retorts reuse a closed seal as one retort.
 
+**Opus 8 update (12 Dec 2026, The Philosopher's Stone built):** the curriculum's Opus 8 rewrite (Purification/DNE as the basic rule, 74 levels) replaced the old Opus 8 rows. Re-run with `--only=8.1,…,8.9,B.1 --budget=120000` (625 s; full report in `outputs/claude/dev/opus8/verify-opus8.md`): **10/10 model proofs valid, no shorter proof found, no par mismatch.** 8.1, 8.2, 8.3, 8.7 and 8.9 OPTIMAL; 8.4, 8.5, 8.6, 8.8 and B.1 INCONCLUSIVE within the 120 s cap (lower bounds: no proof ≤ 9, 9, 8, 8, 9 lines). The curriculum's own `parsearch.py` (fast mode, much longer budgets) found **8.4 and 8.5 OPTIMAL** as well (1176 s, 1180 s); 8.6, 8.8 and B.1 rest on the hand arguments in OPUS-8-PROPOSAL.md §Verification. The verifier now knows Purification: when a level has it, ¬¬φ joins the candidate set for every φ, so seals on ¬φ (the Stone's pattern) are searched. The old 8.7's 10-line shortcut (below) no longer applies: the level was split (8.7 The Ouroboros reads ✶Ⅳ; 8.8 The Recipe Unmasked has no decipher).
+
 ## What is checked
 
 **Model-proof validity** (also in `npm test`, so it runs in CI): the whole campaign is replayed in order (`src/verify/validity.ts`).
@@ -96,15 +98,16 @@ Par values and level data are unchanged. The project lead decides what to do wit
 | 7.10 | Plate · The Scratch Test | 5 | valid | **OPTIMAL** | <0.1 s |
 | 7.11 | Session VIII · Denying the Middle | 10 | valid | **OPTIMAL** | 6.7 s |
 | 7.12 | Session IX · The Great Assembly | 18 | valid | INCONCLUSIVE: no proof with ≤ 9 lines (17 not reached) | 90.0 s |
-| 8.1 | The Philosopher's Stone | 4 | valid | **OPTIMAL** | <0.1 s |
-| 8.2 | Rebis | 8 | valid | **OPTIMAL** | <0.1 s |
-| 8.3 | What Burns | 6 | valid | **OPTIMAL** | <0.1 s |
-| 8.4 | Material Implication | 10 | valid | **OPTIMAL** | 12.1 s |
-| 8.5 | Cases on the Middle | 10 | valid | **OPTIMAL** | 13.5 s |
-| 8.6 | De Morgan's Hidden Gate | 13 | valid | INCONCLUSIVE: no proof with ≤ 9 lines (12 not reached) | 300.0 s |
-| 8.7 | The Recipe Unmasked | 15 | valid | **SHORTER FOUND**: 10 lines | 96.3 s |
-| 8.8 | Peirce's Law | 9 | valid | **OPTIMAL** | 0.6 s |
-| B.1 | Dummett's Choice (secret) | 12 | valid | INCONCLUSIVE: no proof with ≤ 10 lines (11 not reached) | 300.0 s |
+| 8.1 | The Philosopher's Stone | 2 | valid | **OPTIMAL** | <0.1 s |
+| 8.2 | What Burns | 7 | valid | **OPTIMAL** | 0.3 s |
+| 8.3 | Rebis | 9 | valid | **OPTIMAL** | 0.9 s |
+| 8.4 | Material Implication | 11 | valid | INCONCLUSIVE: no proof with ≤ 9 lines (10 not reached) | 120.0 s |
+| 8.5 | Cases on the Middle | 11 | valid | INCONCLUSIVE: no proof with ≤ 9 lines (10 not reached) | 120.0 s |
+| 8.6 | De Morgan's Hidden Gate | 14 | valid | INCONCLUSIVE: no proof with ≤ 8 lines (13 not reached) | 120.0 s |
+| 8.7 | The Ouroboros | 6 | valid | **OPTIMAL** | <0.1 s |
+| 8.8 | The Recipe Unmasked | 12 | valid | INCONCLUSIVE: no proof with ≤ 8 lines (11 not reached) | 120.0 s |
+| 8.9 | Peirce's Law | 10 | valid | **OPTIMAL** | 23.8 s |
+| B.1 | Dummett's Choice (secret) | 13 | valid | INCONCLUSIVE: no proof with ≤ 9 lines (12 not reached) | 120.0 s |
 
 ## Shorter proofs found
 
@@ -124,6 +127,8 @@ The goal line depends on a Turba claim (it would be dashed).
 | 6 | ¬ruling(sap, moon) | Sapphire is not ruled by the Moon | X 5 |
 
 ### 8.7 The Recipe Unmasked: 10 lines (par 15)
+
+*Superseded (12 Dec): Opus 8 was rewritten with Purification and old 8.7 was split into 8.7 The Ouroboros and 8.8 The Recipe Unmasked (no decipher), both at par. Kept for the record.*
 
 It skips the planned decipher of ✶Ⅳ: the sign never stands alone on a top-level line.
 

@@ -58,7 +58,14 @@ export type RecipeId =
   | 'philosophersStone'
   | 'descension'
   | 'precipitation'
-  | 'precipitationR';
+  | 'precipitationR'
+  /** Opus 8: Purification (DNE), a basic card; Rebis (LEM) and Inversion (De Morgan, four shapes) are Grimoire cards */
+  | 'purification'
+  | 'rebis'
+  | 'inversion'
+  | 'inversionOr'
+  | 'inversionBack'
+  | 'inversionBackOr';
 
 export interface Recipe {
   readonly id: RecipeId;
@@ -99,7 +106,12 @@ export type ToolIcon =
   /** Opus 6 (src/art/w6Tools.ts): Sublimation, Cibation forth and back */
   | 'sublime'
   | 'cibate'
-  | 'cibateBack';
+  | 'cibateBack'
+  /** Opus 8 (src/art/w8Tools.ts): Purification, Revivification, Rebis, Inversion */
+  | 'purify'
+  | 'revive'
+  | 'rebis'
+  | 'invert';
 
 // ---------------------------------------------------------------- pattern helpers
 const M = (m: Meta): Pattern => ({ kind: 'meta', m });
@@ -248,10 +260,80 @@ export const RECIPES: Record<RecipeId, Recipe> = {
     id: 'philosophersStone',
     rule: 'IP',
     name: 'Revivification',
-    tool: 'negate',
+    tool: 'revive',
     have: [seal(pNot(T), pBot)],
     make: [T],
-    explain: 'If assuming the jarred thing leaves only the Caput Mortuum (⊥), the thing itself must hold.',
+    explain: 'If sealing the bell jar of a thing leaves only the Caput Mortuum (⊥), the thing itself comes back.',
+    note: 'Grimoire: a shortcut you proved in 8.2.',
+    grimoire: true,
+  },
+  purification: {
+    id: 'purification',
+    rule: 'DNE',
+    name: 'Purification',
+    tool: 'purify',
+    have: [line(pNot(pNot(T)))],
+    make: [T],
+    explain: 'Two bell jars, one inside the other: the Stone lifts them both off and gives back the thing itself.',
+    note: 'The one classical card. A line it writes carries the Stone’s mark, and so does every line that uses it.',
+  },
+  rebis: {
+    id: 'rebis',
+    rule: 'LEM',
+    name: 'Rebis',
+    tool: 'rebis',
+    have: [seal(T, Q), seal(pNot(T), Q)],
+    make: [Q],
+    explain: 'A thing or its bell jar: one of them always holds. If both seals reach the same thing, you have it.',
+    note: 'Grimoire: a shortcut you proved in 8.3. Choose what to split on: both seals open at once.',
+    grimoire: true,
+  },
+  inversion: {
+    id: 'inversion',
+    rule: 'DEM',
+    name: 'Inversion',
+    tool: 'invert',
+    have: [line(pNot(pAnd(T, Q)))],
+    make: [pOr(pNot(T), pNot(Q))],
+    explain: 'Turn a bell jar inside out: over a flask it becomes a dumbbell of jars, over a dumbbell a flask of jars, and back.',
+    note: 'Grimoire: a shortcut you proved in 8.6. The card turns to fit the line you tap.',
+    grimoire: true,
+  },
+  inversionOr: {
+    id: 'inversionOr',
+    rule: 'DEM',
+    name: 'Inversion',
+    tool: 'invert',
+    have: [line(pNot(pOr(T, Q)))],
+    make: [pAnd(pNot(T), pNot(Q))],
+    explain: 'Turn a bell jar inside out: over a flask it becomes a dumbbell of jars, over a dumbbell a flask of jars, and back.',
+    note: 'Grimoire: a shortcut you proved in 8.6. The card turns to fit the line you tap.',
+    grimoire: true,
+    shownAs: 'inversion',
+  },
+  inversionBack: {
+    id: 'inversionBack',
+    rule: 'DEM',
+    name: 'Inversion',
+    tool: 'invert',
+    have: [line(pOr(pNot(T), pNot(Q)))],
+    make: [pNot(pAnd(T, Q))],
+    explain: 'Turn a bell jar inside out: over a flask it becomes a dumbbell of jars, over a dumbbell a flask of jars, and back.',
+    note: 'Grimoire: a shortcut you proved in 8.6. The card turns to fit the line you tap.',
+    grimoire: true,
+    shownAs: 'inversion',
+  },
+  inversionBackOr: {
+    id: 'inversionBackOr',
+    rule: 'DEM',
+    name: 'Inversion',
+    tool: 'invert',
+    have: [line(pAnd(pNot(T), pNot(Q)))],
+    make: [pNot(pOr(T, Q))],
+    explain: 'Turn a bell jar inside out: over a flask it becomes a dumbbell of jars, over a dumbbell a flask of jars, and back.',
+    note: 'Grimoire: a shortcut you proved in 8.6. The card turns to fit the line you tap.',
+    grimoire: true,
+    shownAs: 'inversion',
   },
   descension: {
     id: 'descension',
@@ -293,6 +375,10 @@ export const RECIPES: Record<RecipeId, Recipe> = {
 export const GRIMOIRE: readonly { id: RecipeId; earnedIn: string; law: string; rule: string }[] = [
   { id: 'descension', earnedIn: '5.5', law: 'Modus tollens', rule: 'A → B, ¬B ⊢ ¬A' },
   { id: 'precipitation', earnedIn: '5.8', law: 'Disjunctive syllogism', rule: 'A ∨ B, ¬A ⊢ B' },
+  // Opus 8: the Stone's shortcuts (Purification itself is a basic card, not in the Grimoire)
+  { id: 'philosophersStone', earnedIn: '8.2', law: 'Indirect proof', rule: '¬A … ⊥ ⊢ A' },
+  { id: 'rebis', earnedIn: '8.3', law: 'Excluded middle', rule: 'A … B, ¬A … B ⊢ B' },
+  { id: 'inversion', earnedIn: '8.6', law: 'De Morgan’s laws', rule: '¬(A ∧ B) ⊣⊢ ¬A ∨ ¬B, ¬(A ∨ B) ⊣⊢ ¬A ∧ ¬B' },
 ];
 
 /** the card a recipe is shown as in the recipe box (Precipitation used the other way round is still Precipitation) */
@@ -312,6 +398,16 @@ export function mirrorRecipe(id: RecipeId): RecipeId | null {
     default:
       return null;
   }
+}
+
+/** Inversion's four shapes: one card on the rail, which turns to fit the line tapped */
+export const INVERSIONS: readonly RecipeId[] = ['inversion', 'inversionOr', 'inversionBack', 'inversionBackOr'];
+
+/** the other ways round of a card that turns by itself to fit a line (Cibation, Precipitation, Inversion) */
+export function turnsOf(id: RecipeId): RecipeId[] {
+  if (INVERSIONS.includes(id)) return INVERSIONS.filter((x) => x !== id);
+  const m = mirrorRecipe(id);
+  return m ? [m] : [];
 }
 
 /** Cibation's direction: forth feeds the left flask (bondCrossL), back the right one (bondCrossR) */

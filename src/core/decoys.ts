@@ -45,7 +45,8 @@ function shuffle<T>(xs: readonly T[], r: () => number): T[] {
  * seal: what a Hermetic Seal assumes; dissolve: Dissolution's free bulb; multiply: what Multiplication draws from ⊥;
  * bond: the bond Sublimation forges (Opus 6): every option is a twin alembic (↔)
  */
-export type PickUse = 'seal' | 'dissolve' | 'multiply' | 'bond';
+/** rebis: what a Rebis split (Opus 8) is made on: Retort I assumes it, Retort II its bell jar */
+export type PickUse = 'seal' | 'dissolve' | 'multiply' | 'bond' | 'rebis';
 
 export interface PickContext {
   use: PickUse;
@@ -290,6 +291,25 @@ export function multiplyAnswer(model: Proof, sheet: Proof, depth: number, goal: 
 }
 
 /** bond anchor: like a seal's (the mirror opens two seals at the cursor) */
+/**
+ * Rebis (Opus 8): what to split on. A plain fact the book's first recipe or dumbbell turns on (its left side, or the
+ * fact inside its bell jar); else, for a goal that is a dumbbell of recipes, the right side of its first recipe;
+ * else the goal's first fact. A guess at a useful split, never a spoiler of a route: any split is allowed.
+ */
+export function rebisAnswer(book: readonly Formula[], goal: Formula): Formula | null {
+  const plain = (f: Formula): Formula => (f.kind === 'not' ? plain(f.arg) : f);
+  for (const b of book) {
+    const x = b.kind === 'not' ? b.arg : b;
+    if (x.kind === 'imp' || x.kind === 'or' || x.kind === 'and') {
+      const l = plain(x.left);
+      if (l.kind === 'atom' || l.kind === 'sign') return l;
+    }
+  }
+  if (goal.kind === 'or' && goal.left.kind === 'imp') return plain(goal.left.right);
+  return atomsOf(goal)[0] ?? null;
+}
+export const rebisAnchor = (sheet: Proof, depth: number) => `rebis|${sealAnchor(sheet, depth)}`;
+
 export const bondAnchor = (sheet: Proof, depth: number) => `bond|${sealAnchor(sheet, depth)}`;
 
 /** seal anchor: the depth of the new seal and how many seals the sheet has opened so far */

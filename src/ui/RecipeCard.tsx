@@ -12,6 +12,7 @@ import { CARD, layout } from '../art/vessels';
 import { type Fired, current, useStore } from '../state/store';
 import { FormulaArt, PatternArt, ShapeIcon, ToolIcon, patternNode, useDeciphered } from './Art';
 import { GrimoireFrame } from './Opus5Screens';
+import { purifyHow } from './opus8Art';
 
 const SHAPE_CH: Record<Meta, string> = { tri: '△', sq: '□', pent: '⬠', rho: '◊' };
 
@@ -50,6 +51,7 @@ export function RecipeCard({ id, compact = false, onClose, done, closing = false
   const dir = cibationDir(id);
   const setDir = useStore((s) => s.setCibationDir);
   const openBondPicker = useStore((s) => s.openBondPicker);
+  const openRebisPicker = useStore((s) => s.openRebisPicker);
   const session = useStore((s) => s.session);
   const pick = useStore((s) => s.pickIngredient);
   const chooseMake = useStore((s) => s.chooseMake);
@@ -152,7 +154,7 @@ export function RecipeCard({ id, compact = false, onClose, done, closing = false
                 data-coach={`card:slot:${i}`}
                 aria-label={ingredientLabel(ing, i)}
                 onClick={() => (sealCard ? tapSealCard(id) : pick(i))}
-                disabled={session.card !== id || session.won || (id === 'twinRetorts' && i > 0) || id === 'bondForge'}
+                disabled={session.card !== id || session.won || (id === 'twinRetorts' && i > 0) || id === 'bondForge' || id === 'rebis'}
               >
                 {ing.kind === 'line' ? (
                   <PatternArt p={ing.pattern} env={env} maxW={compact ? 150 : 190} maxH={110} />
@@ -214,6 +216,13 @@ export function RecipeCard({ id, compact = false, onClose, done, closing = false
                 <PatternArt p={r.make[0]!} env={env} maxW={150} maxH={100} />
               </button>
             </span>
+          ) : id === 'rebis' && session.card === id && !done ? (
+            // Rebis (Opus 8): choose what to split on; both retorts then open at once, on it and on its bell jar
+            <span className="item">
+              <button type="button" className="slot choose-me" onClick={openRebisPicker} disabled={session.won} aria-label="Choose what to split on: both retorts open at once">
+                <PatternArt p={r.make[0]!} env={env} maxW={150} maxH={100} />
+              </button>
+            </span>
           ) : id === 'dissolution' ? (
             complete && session.card === id && session.makeIndex === null ? (
               // both arrangements, drawn as they will be written: tap the one you want
@@ -268,17 +277,22 @@ export function RecipeCard({ id, compact = false, onClose, done, closing = false
           Tap the bond under MAKE to choose it. Both seals open at once: forth from its left side, back from its right. Each must reach the other’s start.
         </p>
       )}
+      {id === 'rebis' && session.card === id && !session.won && !coach && (
+        <p className="cardhint" aria-live="polite">
+          Tap MAKE and choose what to split on. Two retorts open at once: one on it, one on its bell jar. When both end in the same thing, close both.
+        </p>
+      )}
       {id === 'twinRetorts' && session.card === id && !session.won && !coach && (
         <p className="cardhint" aria-live="polite">
           Tap the dumbbell&nbsp;(∨) line: each of its bulbs starts a retort. Work in both; when their gold seals match, close both.
         </p>
       )}
-      {!sealCard && id !== 'twinRetorts' && id !== 'bondForge' && session.card === id && !complete && fb && !coach && (
+      {!sealCard && id !== 'twinRetorts' && id !== 'bondForge' && id !== 'rebis' && session.card === id && !complete && fb && !coach && (
         <p className="cardhint mismatch" aria-live="polite">
           {mismatchText(fb.why, r.have[fb.ingredient])}
         </p>
       )}
-      {!sealCard && id !== 'twinRetorts' && id !== 'bondForge' && session.card === id && !complete && session.picked !== null && !fb && !coach && (
+      {!sealCard && id !== 'twinRetorts' && id !== 'bondForge' && id !== 'rebis' && session.card === id && !complete && session.picked !== null && !fb && !coach && (
         <p className="cardhint" aria-live="polite">
           {dir && session.picked === 1 ? (
             <>
@@ -318,6 +332,8 @@ function HowToSide({ id, onBack }: { id: RecipeId; onBack: () => void }) {
   const f = useMemo(() => howtoFormulas(h), [id]);
   return (
     <div className="howto" role="group" aria-label={`How ${RECIPES[id].name} works`}>
+      {/* Purification (Opus 8): the designer's picture, the two jars lifted off together (its lift loops gently) */}
+      {id === 'purification' && <span className="art w8how" aria-hidden="true" dangerouslySetInnerHTML={{ __html: purifyHow(160) }} />}
       <p className="cap">
         <b>How it works.</b> {h.caption}
       </p>
@@ -326,7 +342,7 @@ function HowToSide({ id, onBack }: { id: RecipeId; onBack: () => void }) {
           {f.seal ? (
             [f.seal, ...(f.seal2 ? [f.seal2] : [])].map((sl, i) => (
               <span key={i} className="hseal">
-                <span className="hlbl">{f.seal2 ? (i === 0 ? 'forth: assume' : 'back: assume') : 'assume'}</span>
+                <span className="hlbl">{f.seal2 ? (id === 'rebis' ? (i === 0 ? 'Retort I: assume' : 'Retort II: assume') : i === 0 ? 'forth: assume' : 'back: assume') : 'assume'}</span>
                 <FormulaArt f={sl.assume} maxW={110} maxH={f.seal2 ? 40 : 50} labelled={false} />
                 <span className="hlbl">reach</span>
                 <FormulaArt f={sl.reach} maxW={110} maxH={f.seal2 ? 40 : 50} labelled={false} />

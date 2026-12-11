@@ -18,8 +18,8 @@ The single list of open work. Decisions behind each item are in `implementation-
 - [x] ~~5.5: keep par 7, dashed goals~~ — superseded: the Forger level is now 5.4 with a speech card, par 6, no taint in Opus 5.
 
 **Stage 3:**
-- Worlds 6–8: ↔ (Opus 6 done 12 Dec, see below), the review world, and World 8 classical with Purification (DNE) as the basic rule and Revivification as a Grimoire shortcut. The secret level B.1 and the Sealed Doors.
-- 7.5: lower par to 11 (seal reuse allowed). 8.7: redesign the level first (see Waiting on the lead).
+- [x] Worlds 6–8: ↔ (Opus 6 done 12 Dec), the review world (Opus 7 done 12 Dec), and World 8 classical with Purification (DNE) as the basic rule and Revivification as a Grimoire shortcut, the secret level B.1 and the Sealed Doors opening (Opus 8 done 12 Dec; see below).
+- [x] 7.5: lower par to 11 (seal reuse allowed). 8.7: redesigned (the curriculum split it: 8.7 The Ouroboros reads ✶Ⅳ, 8.8 The Recipe Unmasked has no decipher).
 
 **Stage 4:**
 - The merged Alchemist's Notebook: Stones/Codex, Signs, Recipes with the logic pages, and the Cabinet. Finishes, remixes, the 12 Marginalia pages, under-par rewards, sound.
@@ -92,6 +92,31 @@ Levels 7.1–7.12 from the curriculum (`curriculum.json`; the loader no longer s
 8. 7.11's Eagle: the oath button disabled, "Nothing here to weigh".
 Also (developer's choices): session intros and plates show on every entry until the level is first won; the 7.5 reuse is offered as a question when Twin Retorts are bound; a won level's portraits keep their Roll state on replay.
 
+## Opus 8 · The Philosopher's Stone (built 12 Dec, overnight)
+
+Curriculum: the curriculum designer's Opus 8 rewrite (`curriculum/v2_opus8_draft`, OPUS-8-PROPOSAL.md) is adopted as `curriculum/v2` (74 levels, 0 failures, 16/16 signs; backup in `v2_before_opus8`). Exported to `curriculum.json`; Opus 1–7 entries byte-identical and `world.json` unchanged, so no save migration (Opus 8 was never playable; ids 8.2–8.9 changed meaning, see the curriculum's CHANGES.md). Levels 8.1–8.9 and B.1 are playable end to end (store test plays every model proof through the UI at par with 3 stars, Notebook 16/16; real-browser playthrough at 390×844 and 1280×800). Build log: `outputs/claude/dev/opus8/LOG.md`.
+- [x] **Purification** (DNE, ¬¬△ ⊢ △): the one basic classical card, from 8.1 (rail icon, How it works, in-card tip, spotlight). Checker rule `DNE` in `src/core/proof.ts`; the par search knows it (¬¬φ candidates, so seals on ¬φ are in reach).
+- [x] **Grimoire shortcuts:** Revivification (IP, earned in 8.2; closes a seal on a bell jar, also from the seal's close bar), **Rebis** (LEM as cases, earned in 8.3: the card asks "What do you split on?" and opens two retorts at once, A and ¬A, closed like Twin Retorts; rule `LEM`), **Inversion** (De Morgan, earned in 8.6: one card with four shapes that turns to fit the line tapped, like Cibation; rule `DEM`). Earned screens with the designer's emblems; Grimoire page runs (8.3–8.9 Revivification, 8.4–8.6 Rebis, 5.9/5.10 Inversion replays).
+- [x] **Sealed Doors open:** Door I on the win of 8.1 (8.1's intro card *is* the door), Door II on the win of 8.4 (then the Archivist's margin, "One drop is enough"). The Grimoire page marks them open; the level list shows a door badge on 8.1 and 8.4.
+- [x] **The Stone mark (B12):** automatic, spreads like wet ink (`stoneLines` in proof.ts; drops and touched in `src/levels/opus8.ts`), a red speck in the line-number gutter (a cut stone on the classical step itself), the goal box too; the win bar counts the touched lines. **Pure:** a win whose goal line the Stone never touched, or whose Pure challenge is met (8.2 "only one line touched", 8.8 "keep *Lodestone is not ruled by the Moon* free of the Stone"), is recorded (`progress.pure`) and shows a lily in the win bar and the level list.
+- [x] **Liber Mutus:** every Opus 8 book page is a plate: the Book dialog shows the plate engraving and the page as a picture only (the words for screen readers), "Add the plate"; on the sheet the row has a plate frame and no reading under it. A switch, "Words under the plates", shows the words (persisted).
+- [x] Opus 8 seal picker: on the outer sheet it lists **the bell jar of the goal first**, tagged with the Stone.
+- [x] Decipher beats 🜔 (8.1), 🜍Ⅱ (8.2), ☽Ⅳ (8.5), **✶Ⅳ (8.7, The Ouroboros: the goal is the sign, so it cannot be skipped)**, ☿Ⅱ (8.9). 8.3 two-schools discussion card. Win lines (8.1, 8.4, 8.7, 8.9, B.1). Intros 8.1–8.9 and B.1. Opus 8 node emblem.
+- [x] **Finale** after the first win of 8.9: the Stone revealed (the designer's Ouroboros), with the tally (signs, under par, pure proofs) and the secret-shelf hint.
+- [x] **B.1 Dummett's Choice (secret):** hidden from the level list (and from "Next") until every Opus 8 level 8.1–8.9 is finished at par or under; until then the Opus 8 section ends with a bookcase and "One book on the Opus 8 shelf has no title. n/9 at par." It opens on the secret-door intro card.
+- [ ] Challenges other than the two Pure ones are still not judged (challenge tracking, as everywhere).
+- [ ] The mid-proof Stone-mark "spread" animation (`w8spread`) is styled but not triggered.
+- [ ] Rebis splits that the player closes are drawn as two plain closed seals (no folded "closed pair" band as Twin Retorts have).
+
+**Decisions (provisional, lead to confirm; each lives in one place):**
+1. 8.7 The Ouroboros added (74 levels) — the curriculum's open question 1.
+2. The Stone mark is automatic, not a player quiz (open question 2); Pure = the goal line untouched, or the level's Pure challenge met (`proofPure`, `PURE_CHALLENGE` in `src/levels/opus8.ts`).
+3. Rebis is the cases form (A … B, ¬A … B ⟹ B), opened as a split pair (open question 3).
+4. The Liber Mutus title plate carries no author name (open question 4).
+5. B.1 unlock: every Opus 8 level at par or under (open question 5; `secretUnlocked` in `src/levels/opus8.ts`).
+6. 8.8's flask goal: the codex learns only top-level atoms, as before (open question 6: nothing new learned from the flask).
+7. Revivification and Rebis/Inversion are offered in Opus 5–7 replays too (as Descension and Precipitation are): Inversion's 5.9/5.10 replays are the curriculum's own runs.
+
 ## World 3 fixes (Stage 1 details — done 9 Dec)
 
 - [x] **Swap 3.7 and 3.8:** Pelican comes first (3.7), then The Forgery (3.8), because the Forger's cheat is a misuse of Pelican. Already checked in a scratch copy of the curriculum checker: all 70 levels pass and the decipher order is unchanged. Apply in `research/tools/v2/levels.py`, re-export the game data, and move the intros and the forgery screen with the level.
@@ -139,9 +164,9 @@ Settled names (see the Recipe Names doc):
 ## Decided: DNE replaces IP as the classical rule
 
 The lead's call: players should see the classical step on its own. ¬I + DNE derives IP, and IP + ¬I derives DNE, so either can be the primitive.
-- [ ] **Curriculum:** World 8 uses Purification (DNE: from ¬¬A infer A) as its one classical rule. The usual pattern is a seal on ¬A … ⊥, Calcination to make ¬¬A, then Purification to make A. Re-plan the World 8 levels and pars; each former IP step costs one extra line. Revivification (IP) becomes a Grimoire shortcut, earned in the level where the player first proves it.
-- [ ] **Game and design:** the Purification card becomes a basic rule (not Grimoire); Revivification gets the Grimoire border.
-- [ ] Re-run the verifier on World 8 afterwards.
+- [x] **Curriculum:** World 8 uses Purification (DNE: from ¬¬A infer A) as its one classical rule. The usual pattern is a seal on ¬A … ⊥, Calcination to make ¬¬A, then Purification to make A. Re-plan the World 8 levels and pars; each former IP step costs one extra line. Revivification (IP) becomes a Grimoire shortcut, earned in the level where the player first proves it.
+- [x] **Game and design:** the Purification card becomes a basic rule (not Grimoire); Revivification gets the Grimoire border.
+- [x] Re-run the verifier on World 8 afterwards (12 Dec; see `docs/curriculum-verification.md`).
 
 ## Later (when the Grimoire worlds are built): under-par rewards
 
@@ -154,7 +179,7 @@ The lead's call: par stays as it is, computed with basic rules only. Shortcuts d
 - [x] **Par shortcuts found by the verifier: decided.**
   - 5.5: keep par 7. A result that depends on a Forger claim is dashed and doesn't count as solving the level; the game must enforce this (the goal must be reached undashed).
   - 7.5: reusing one closed seal in two Twin Retorts is allowed; lower par from 13 to 11 (Stage 2/3 data change, then re-verify).
-  - 8.7: **redesign the level before building World 8.** The 10-line proof skips the ✶Ⅳ decipher, so the decipher must become required (or the goal reshaped). Don't forget this one.
+  - [x] 8.7: redesigned before building World 8 (split into 8.7 The Ouroboros, whose goal is ✶Ⅳ itself, and 8.8 The Recipe Unmasked, no decipher).
 - [ ] **Relations timing** (tabled until the first worlds are settled).
 
 ## Game: decided, not yet built
@@ -168,7 +193,7 @@ The lead's call: par stays as it is, computed with basic rules only. Shortcuts d
 - [x] Twin Retorts layout: stacked on phones, side by side on wide screens.
 - [x] World 4 playable (4.1–4.9).
 - [x] Opus 5 (5.1–5.10).
-- [ ] Opus 8 (Opus 6 and 7 done).
+- [x] Opus 8 (12 Dec; see the Opus 8 section).
 - [ ] Notebook › Recipes "Laws of the glass" page (for now the order-free tutorial is re-opened from a "Laws of the glass" entry at the foot of the recipe box, in levels from 4.7).
 - [ ] **One book for the Codex and the Notebook** (lead's idea): a single "Alchemist's Notebook" opened from one button, with sections (tabs) for Stones (the Codex pages), Signs (deciphered and still-mysterious symbols, n/16), the Recipes (the recipe box) and the Cabinet. The book is handwritten; the old printed books stay separate. Deciphering a sign also stamps the fact on that stone's page as DEDUCED, with links both ways. Update the design boards to match.
   - **Recipes section adds real logic** (lead's idea): each recipe's page shows its official name (e.g. Projection: *Conditional elimination*, modus ponens, →E), the rule written in standard notation (A → B, A ⊢ B, with the Fitch/forall x layout), a short plain-language explanation of why it is valid, and a line of history or context where there is one (e.g. modus ponens, ex falso quodlibet, De Morgan, Peirce's law; why IP is classical). Grimoire pages also show the derivation that earned the shortcut. Aim for 3–5 short paragraphs per rule at a 12–17 reading level. The text should be written by the curriculum designer and checked by a logician.
@@ -183,5 +208,5 @@ The lead's call: par stays as it is, computed with basic rules only. Shortcuts d
 
 ## Verification
 
-- [ ] Par still unproven for 7.11, 8.6 and B.1: the search timed out. Re-run with a larger budget, or accept par.
+- [ ] Par still unproven by the game's verifier for 8.6, 8.8 and B.1 (Opus 8 rewrite, 120 s cap; 8.4 and 8.5 are OPTIMAL in the curriculum's longer `parsearch.py` runs; 7.11 is OPTIMAL since the Opus 7 run). Re-run with a larger budget, or accept par on the curriculum's hand arguments.
 - [ ] Re-run `npm run verify:curriculum` after n-ary ∧ and the seal/naming changes.

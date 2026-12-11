@@ -1625,3 +1625,159 @@ section.w4retort .row .formula svg { max-width: 100%; height: auto; }
 .w7rollpage .w7rollhead h2 { line-height: 1.1; }
 @media (max-width: 640px) { .w7rollpage .w7rollhead h2 { font-size: 24px; } }
 .w7speech .w7acts details.w7how summary { cursor: pointer; color: var(--muted); font-size: 12.5px; }
+
+/* ==================== Opus 8 design (assets/w8.css, appended verbatim) ==================== */
+/* ==========================================================================
+   Opus 8 "The Philosopher's Stone" (proposed; append to src/styles.css after w5/w6/w7.css)
+   Every class starts with w8. Art: src/art/w8Tools.ts, w8Doors.ts, w8Grimoire.ts, w8Stone.ts.
+   Colour language: red wax = assumption, gold = conclusion, neutral = premises (unchanged).
+   New: the Stone's red #C0392B with a gold rim (the Stone mark: "touched by the Stone"), and the
+   white-silver of the Pure mark (#E8EEF6 / #8FA3BF). Neither marks a line as assumed or concluded.
+   ========================================================================== */
+
+:root {
+  --w8-stone: #c0392b;
+  --w8-stone-d: #6e1410;
+  --w8-pure: #e8eef6;
+  --w8-pure-ink: #8fa3bf;
+  --w8-light: #ffe9b0;
+}
+
+/* --------------------------------------------------------------------------
+   1. Purification card: the "How it works" picture loops its lift gently
+   -------------------------------------------------------------------------- */
+.w8how .w8lift { animation: w8lift 3.2s ease-in-out infinite alternate; transform-box: view-box; }
+.w8how .w8shine { animation: w8shine 3.2s ease-in-out infinite alternate; transform-box: view-box; transform-origin: 122px 72px; }
+@keyframes w8lift { from { transform: translateY(6px); } to { transform: translateY(-3px); } }
+@keyframes w8shine { from { opacity: .45; transform: scale(.9); } to { opacity: 1; transform: scale(1.05); } }
+
+/* --------------------------------------------------------------------------
+   2. A Sealed Door opens (one-off screen after 8.1 and 8.4; sealedDoorOpenSvg state 'opening')
+      Total 2.4 s, once: crack (0.15–0.5) · wax splits and falls (0.5–1.2) · leaf swings in and the
+      light comes up (0.9–1.9) · the gift rises into the doorway (1.6–2.4).
+   -------------------------------------------------------------------------- */
+.w8door.opening g { transform-box: view-box; }
+.w8door.opening .w8crack { opacity: 0; animation: w8crack .75s .15s ease-out forwards; }
+.w8door.opening .w8stamp { animation: w8fadeout .25s .45s ease-in forwards; }
+.w8door.opening .w8waxL { transform-origin: 44px 77px; animation: w8waxL .75s .5s cubic-bezier(.5, 0, .8, .4) forwards; }
+.w8door.opening .w8waxR { transform-origin: 56px 77px; animation: w8waxR .75s .5s cubic-bezier(.5, 0, .8, .4) forwards; }
+.w8door.opening .w8leaf { transform-origin: 16px 72px; animation: w8swing 1s .9s cubic-bezier(.4, 0, .2, 1) forwards; }
+.w8door.opening .w8leafopen { opacity: 0; animation: w8fadein .15s 1.8s linear forwards; }
+.w8door.opening .w8light { opacity: 0; animation: w8fadein 1s .9s ease-out forwards; }
+.w8door.opening .w8gift { opacity: 0; transform-origin: 50px 74px; animation: w8gift .8s 1.6s cubic-bezier(.2, .8, .3, 1.2) forwards; }
+@keyframes w8crack { 0% { opacity: 0; } 20% { opacity: 1; } 30% { opacity: .7; } 45% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes w8fadeout { to { opacity: 0; } }
+@keyframes w8fadein { to { opacity: 1; } }
+@keyframes w8waxL { 0% { transform: none; } 25% { transform: translate(-3px, -1px) rotate(-10deg); } 100% { transform: translate(-12px, 42px) rotate(-40deg) scale(.75); opacity: .9; } }
+@keyframes w8waxR { 0% { transform: none; } 25% { transform: translate(3px, -1px) rotate(10deg); } 100% { transform: translate(12px, 43px) rotate(36deg) scale(.75); opacity: .9; } }
+@keyframes w8swing { 0% { transform: none; } 15% { transform: scaleX(.97); } 100% { transform: scaleX(.14) skewY(4deg); opacity: .2; } }
+@keyframes w8gift { from { opacity: 0; transform: translateY(10px) scale(.85); } to { opacity: 1; transform: none; } }
+
+/* the one-off screen around it (reuses .card / OneOff from Opus 5; .sealeddoor.w5door is the found-door
+   screen, .w8opened is the opening) */
+.w8opened .w5doorpic { filter: drop-shadow(0 0 18px rgba(255, 233, 176, .35)); }
+.w8opened .w5law { color: var(--gold, #f2c46d); }
+.w8opened .w8payoff { font-family: 'IM Fell English', Georgia, serif; font-style: italic; color: #efe3c8; font-size: 1.05rem; margin: .4rem 0; }
+.w8opened .w8gifttext { color: #b3a9c4; font-size: .9rem; }
+.w8opened .w8lawflip { display: inline-flex; align-items: center; gap: .5rem; padding: .3rem .7rem; border-radius: 8px; border: 1px solid #c9a04a; background: rgba(242, 196, 109, .08); }
+.w8opened .w8lawflip s { color: #8e7e9e; text-decoration-thickness: 1.5px; }
+
+/* Grimoire page entry: sealed → open (the entry flashes gold once when first seen open) */
+.w5entry.door.w8open { border-color: #c9a04a; box-shadow: inset 0 0 0 1px rgba(201, 160, 74, .5); }
+.w5entry.door.w8open.w8fresh { animation: w8entry 1.6s ease-out 1; }
+.w5entry.door.w8open .w8was { text-decoration: line-through; opacity: .55; }
+.w5entry.door .w8openchip { display: inline-flex; gap: 4px; align-items: center; font-size: .75rem; color: #5c3f0e; background: #f6dc94; border-radius: 999px; padding: 1px 8px; margin-left: 6px; }
+@keyframes w8entry { 0% { box-shadow: inset 0 0 0 1px rgba(201, 160, 74, .5), 0 0 0 0 rgba(242, 196, 109, .7); } 40% { box-shadow: inset 0 0 0 1px rgba(201, 160, 74, .5), 0 0 0 10px rgba(242, 196, 109, 0); } 100% { box-shadow: inset 0 0 0 1px rgba(201, 160, 74, .5); } }
+
+/* map node of the level that opens a door (8.1, 8.4): a soft gold pulse round the node */
+.w8doornode { position: relative; }
+.w8doornode::after { content: ''; position: absolute; inset: -4px; border-radius: inherit; box-shadow: 0 0 0 2px rgba(242, 196, 109, .6); animation: w8nodepulse 2.4s ease-in-out infinite; pointer-events: none; }
+@keyframes w8nodepulse { 50% { box-shadow: 0 0 0 5px rgba(242, 196, 109, 0); } }
+
+/* --------------------------------------------------------------------------
+   3. Grimoire: the new shortcut cards reuse the Opus 5 frame (.w5clasp/.w5tab/.w5ribbon); the earned
+      screen shows the shortcut's emblem (shortcutEmblemSvg) where Opus 5 shows the Grimoire book
+   -------------------------------------------------------------------------- */
+.w8earned .w8emblem { display: block; margin: 0 auto .4rem; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, .45)); animation: w8emblemin .7s cubic-bezier(.2, .8, .3, 1.2) both; }
+@keyframes w8emblemin { from { opacity: 0; transform: scale(.7) rotate(-8deg); } to { opacity: 1; transform: none; } }
+.w8earned .w8proof { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: .8rem; color: #e2c27a; background: rgba(239, 227, 200, .07); border-radius: 6px; padding: .3rem .6rem; }
+
+/* --------------------------------------------------------------------------
+   4. The Stone mark (a line touched by the Stone) and the Pure mark
+   -------------------------------------------------------------------------- */
+/* the speck sits in the line-number gutter, under the number (the gutter keeps its 24 px width) */
+.row.w8stoned .num, .row.w8plate .num { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.row.w8stoned .num .w8speck { display: block; width: 12px; height: 12px; pointer-events: none; }
+.row.w8stoned .num .w8speck svg { width: 100%; height: 100%; }
+.row.w8stoned .num b { color: #ffb8a6; }
+.row.w8stoned.w8drop .num .w8speck { width: 15px; height: 15px; }
+.goalrow.w8stoned .num.goalgutter .w8speck { display: block; width: 15px; height: 15px; margin-top: 2px; }
+.row.w8stoned.w8spread .num .w8speck { animation: w8speckin .5s cubic-bezier(.2, .8, .3, 1.3) both; }
+@keyframes w8speckin { from { transform: scale(0); opacity: 0; } to { transform: none; opacity: 1; } }
+.w8chipstone { display: inline-flex; align-items: center; gap: 3px; font-size: .72rem; color: #ffcfc2; background: rgba(192, 57, 43, .18); border: 1px solid rgba(192, 57, 43, .55); border-radius: 999px; padding: 0 7px; }
+.w8chippure { display: inline-flex; align-items: center; gap: 4px; font-size: .72rem; color: #e8eef6; background: rgba(143, 163, 191, .16); border: 1px solid rgba(143, 163, 191, .6); border-radius: 999px; padding: 0 7px; }
+.w8purestamp { display: inline-block; animation: w8stampin .45s cubic-bezier(.3, 1.6, .5, 1) both; }
+@keyframes w8stampin { from { transform: scale(1.8) rotate(8deg); opacity: 0; } to { transform: none; opacity: 1; } }
+.w8stonelegend > span { white-space: nowrap; }
+.w8stonelegend > .w8chippure { white-space: normal; }
+.w8stonelegend { display: flex; flex-wrap: wrap; gap: .35rem .6rem; align-items: center; font-size: .78rem; color: #b3a9c4; margin: .2rem 0 .4rem; }
+
+/* --------------------------------------------------------------------------
+   5. The Liber Mutus: book premises are plates (a plate mark round the row; plate number in the gutter)
+   -------------------------------------------------------------------------- */
+.row.w8plate { position: relative; }
+.row.w8plate > .rowbtn { background: linear-gradient(180deg, rgba(239, 227, 200, .055), rgba(239, 227, 200, .02)); border: 1px solid rgba(201, 176, 120, .38); box-shadow: inset 0 0 0 3px rgba(21, 18, 28, .6), inset 0 0 0 4px rgba(201, 176, 120, .22); border-radius: 3px; }
+.row.w8plate .w8platenum { font-family: 'IM Fell English', Georgia, serif; font-size: .72rem; letter-spacing: .06em; color: #c9b078; }
+.row.w8plate .say { visibility: hidden; } /* the silent book: no words until the plain-reading toggle */
+.sheet.plain .row.w8plate .say { visibility: visible; }
+.w8mutusjust { display: inline-flex; align-items: center; gap: 4px; }
+.w8blankplate { display: flex; align-items: center; justify-content: center; gap: .6rem; padding: .5rem; color: #b3a9c4; font-style: italic; }
+
+/* --------------------------------------------------------------------------
+   6. The finale: the Stone revealed after 8.9; the secret door (B.1); the Opus 8 emblem
+   -------------------------------------------------------------------------- */
+.w8finale { text-align: center; }
+.w8finale .w8stoneart { display: block; margin: 0 auto; }
+.w8finale .w8stoneart .w8rays { transform-box: view-box; transform-origin: 100px 100px; animation: w8rays 24s linear infinite; }
+.w8finale .w8stoneart .w8glow { transform-box: view-box; transform-origin: 100px 104px; animation: w8glow 3s ease-in-out infinite alternate; }
+.w8finale .w8stoneart .w8serpent { transform-box: view-box; transform-origin: 100px 100px; animation: w8rays 60s linear infinite reverse; }
+@keyframes w8rays { to { transform: rotate(360deg); } }
+@keyframes w8glow { from { opacity: .7; transform: scale(.96); } to { opacity: 1; transform: scale(1.04); } }
+.w8finale h2 { font-family: 'IM Fell English', Georgia, serif; font-weight: 400; color: #f2c46d; letter-spacing: .02em; }
+.w8finale .w8motto { font-family: 'IM Fell English', Georgia, serif; font-style: italic; color: #efe3c8; }
+.w8finale .w8tally { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; color: #b3a9c4; font-size: .85rem; }
+.w8finale .w8tally b { color: #f3eef8; }
+.w8secret { position: relative; }
+.w8secret.w8ajar .w8seam { animation: w8seam 2.6s ease-in-out infinite; }
+@keyframes w8seam { 50% { opacity: .45; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .w8how .w8lift, .w8how .w8shine, .w8doornode::after, .w8finale .w8stoneart *, .w8secret .w8seam, .w8earned .w8emblem, .row.w8stoned.w8spread .num .w8speck, .w8purestamp { animation: none !important; }
+  /* the door: skip to the end frame, with a short fade on the whole picture */
+  .w8door.opening { animation: w8fadein .3s ease-out both; }
+  .w8door.opening .w8leaf, .w8door.opening .w8wax { display: none; }
+  .w8door.opening .w8light, .w8door.opening .w8gift, .w8door.opening .w8leafopen { animation: none; opacity: 1; transform: none; }
+  .w5entry.door.w8open.w8fresh { animation: none; }
+}
+/* ==================== end of Opus 8 design ==================== */
+
+/* ==================== Opus 8 (game wiring; the designer's block above) ==================== */
+.row .num .w8speckbox { display: contents; }
+.w8mutusbar { display: flex; justify-content: flex-end; margin: -4px 0 6px; }
+.w8mutustoggle { font-size: 12px; }
+.w8bookplate { display: flex; gap: 14px; align-items: center; margin-bottom: 8px; }
+.w8bookplate p { margin: 0 0 8px; }
+@media (max-width: 640px) { .w8bookplate { flex-direction: column; align-items: flex-start; } }
+.w8winstone { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 4px; }
+.w8winstone .art { display: inline-block; }
+.w8chipstone .art, .w8chippure .art { display: inline-flex; }
+.w8purelist { display: inline-block; vertical-align: middle; margin-left: 4px; }
+.w8doorbadge { position: absolute; top: 6px; right: 8px; }
+.levelbtn.w8secretnode { border-color: #c0392b; }
+.w8shelf { display: flex; align-items: center; gap: 10px; margin: 10px 4px 0; }
+.w8intro .w8law { font-family: var(--mono, 'JetBrains Mono', monospace); color: var(--gold, #f2c46d); font-size: 18px; margin: 4px 0; }
+.w8giftcard { display: flex; gap: 8px; align-items: center; }
+.w8finale { max-width: min(520px, calc(100vw - 24px)); }
+.w8finale .art { display: block; }
+.w8splithead .w4headmini { display: inline-flex; align-items: center; }
+.howto .w8how { display: flex; justify-content: center; margin: 0 auto 4px; }

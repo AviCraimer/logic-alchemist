@@ -21,10 +21,10 @@ const RECIPES_FOR_RULE = (rule: string): RecipeId[] =>
   (Object.keys(RECIPES) as RecipeId[]).filter((id) => RECIPES[id].rule === rule);
 
 describe('curriculum data', () => {
-  it('has 73 levels, all loadable (the Opus 7 Turba sessions too); the game plays the playable worlds', () => {
-    expect(RAW_LEVELS).toHaveLength(73);
+  it('has 74 levels, all loadable (the Opus 7 Turba sessions too); the game plays the playable worlds', () => {
+    expect(RAW_LEVELS).toHaveLength(74);
     expect(UNSUPPORTED_LEVELS).toEqual([]);
-    expect(ALL_LEVELS).toHaveLength(73);
+    expect(ALL_LEVELS).toHaveLength(74);
     expect(UNSUPPORTED_LEVELS.every((u) => !PLAYABLE_WORLDS.has(Number(u.id.split('.')[0])))).toBe(true);
     expect(LEVELS.map((l) => l.id)).toEqual(RAW_LEVELS.filter((l) => PLAYABLE_WORLDS.has(l.world)).map((l) => l.id));
     expect(LEVELS.filter((l) => l.world === 4).map((l) => `${l.id} ${l.title}`)).toEqual([

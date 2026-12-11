@@ -96,10 +96,9 @@ describe('honesty facts', () => {
 });
 
 describe('the Opus 7 levels load and are playable', () => {
-  it('no level is skipped any more; Opus 7 is in the level list, 12 levels; Opus 8 is not', () => {
+  it('no level is skipped any more; Opus 7 is in the level list, 12 levels', () => {
     expect(UNSUPPORTED_LEVELS).toEqual([]);
     expect(PLAYABLE_WORLDS.has(7)).toBe(true);
-    expect(PLAYABLE_WORLDS.has(8)).toBe(false);
     expect(LEVELS.filter((l) => l.world === 7).map((l) => l.id)).toEqual(['7.1', '7.2', '7.3', '7.4', '7.5', '7.6', '7.7', '7.8', '7.9', '7.10', '7.11', '7.12']);
   });
 

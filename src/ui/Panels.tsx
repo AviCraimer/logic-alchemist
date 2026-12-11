@@ -6,6 +6,8 @@ import { bundleIconSvg } from '../art/w4Instruments';
 import { caputMortuumSvg } from '../art/caputMortuum';
 import { type Tint, TINTS, discoveryRosetteSvg, fanfareSvg, tintedGlassSvg } from '../art/w5Value';
 import { w6ToolIconSvg } from '../art/w6Tools';
+import { w8ToolIconSvg } from '../art/w8Tools';
+import { stoneGemSvg } from '../art/w8Stone';
 import { darkChamberSvg, qualitiesTokenSvg, type Element as W6Element, type Quality } from '../art/w6Lunar';
 import { forgerMaskIconSvg } from '../art/w5Forger';
 import { SealTileArt } from './SealTileArt';
@@ -26,6 +28,9 @@ import { RECIPES } from '../core/recipes';
 import { hasShowMeHow } from '../levels/tutorial';
 import { newInstruments } from './World4Screens';
 import { prefersReducedMotion } from './fireSequence';
+import { MUTUS_COPY, PURE_CHALLENGE, SECRET_LEVEL, isMutus, proofPure, stoneMarks } from '../levels/opus8';
+import { MutusPlate, MutusToggle, secretShown } from './Opus8Screens';
+import { pureSvg, stoneSpeckSvg } from './opus8Art';
 
 // ---------------------------------------------------------------- modal shell
 export function Modal({ title, onClose, children, wide, closeCoach }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean; closeCoach?: string }) {
@@ -451,8 +456,20 @@ export function BookDialog() {
   const deciphered = useDeciphered();
   const st = current(session);
   const plate = plateOf(L.id);
+  // Opus 8: the Liber Mutus, the silent book: its pages are plates, glass and signs only (the words on request)
+  const mutus = isMutus(L);
+  const plain = useStore((s) => !!s.progress.mutusPlain);
   return (
-    <Modal title={L.world === 3 ? 'Liber de Igne Secreto is open' : plate ? `The plate on the hall wall · ${plate.motto}` : 'An old book is open'} onClose={() => setPanel(null)} wide>
+    <Modal title={L.world === 3 ? 'Liber de Igne Secreto is open' : mutus ? MUTUS_COPY.dialog : plate ? `The plate on the hall wall · ${plate.motto}` : 'An old book is open'} onClose={() => setPanel(null)} wide>
+      {mutus && (
+        <div className="w8bookplate">
+          <MutusPlate L={L} width={window.innerWidth <= 640 ? 150 : 190} />
+          <div>
+            <p className="muted">{MUTUS_COPY.lead}</p>
+            <MutusToggle />
+          </div>
+        </div>
+      )}
       {plate && (
         <div className="w7bookplate">
           <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: platePictureSvg(plate.key, window.innerWidth <= 640 ? 180 : 220) }} />
@@ -466,7 +483,7 @@ export function BookDialog() {
           </p>
         </div>
       )}
-      <p className="muted">Each page you add becomes a line on your sheet. Pages always go on the outermost sheet: if a seal is open, the page lands just above it.</p>
+      {!mutus && <p className="muted">Each page you add becomes a line on your sheet. Pages always go on the outermost sheet: if a seal is open, the page lands just above it.</p>}
       <ul className="factlist book">
         {L.book.map((f) => {
           const added = st.lines.some((l) => l.source.kind === 'book' && equals(l.formula, f));
@@ -476,9 +493,10 @@ export function BookDialog() {
                 {/* on phones the page is stacked, so its picture shrinks to the dialog's width instead of being cut off */}
                 <FormulaArt f={f} maxW={window.innerWidth <= 640 ? Math.max(200, window.innerWidth - 100) : 380} />
               </span>
-              <span className="grow">{readFormula(f, deciphered)}</span>
+              {/* the silent book: no words under its plates unless asked (screen readers still hear the line) */}
+              {mutus && !plain ? <span className="grow sr-only">{readFormula(f, deciphered)}</span> : <span className="grow">{readFormula(f, deciphered)}</span>}
               <button type="button" className="btn small" disabled={added} onClick={() => addPage(f)}>
-                {added ? 'on the sheet' : 'Add the premise'}
+                {added ? 'on the sheet' : mutus ? 'Add the plate' : 'Add the premise'}
               </button>
             </li>
           );
@@ -493,6 +511,9 @@ export function BookDialog() {
     </Modal>
   );
 }
+
+/** the picker's first-option tag: the Forger's mask (5.4) or, in Opus 8, the Stone (the bell jar of the goal) */
+const SPEECH_TAG_ICON = (world: number) => (world >= 8 ? stoneGemSvg(16) : forgerMaskIconSvg(16, '#c9a04a'));
 
 // ---------------------------------------------------------------- the proposition picker (Hermetic Seal and Dissolution)
 /**
@@ -527,17 +548,19 @@ export function PropositionPicker() {
   const multiply = picker.use === 'multiply';
   // Sublimation: the bond to forge; confirming opens the mirror pair (two seals, lines N and N+1)
   const bond = picker.use === 'bond';
+  // Rebis (Opus 8): what to split on; confirming opens two retorts, on it and on its bell jar (lines N and N+1)
+  const rebis = picker.use === 'rebis';
   const lineNo = cursor(st).at + 1;
   const have = picker.have !== undefined ? st.lines[picker.have]!.formula : null;
   const pick = sel !== null ? picker.options[sel]! : null;
   const made: Formula | null = pick
-    ? seal || multiply || bond
+    ? seal || multiply || bond || rebis
       ? pick
       : picker.side === 'left'
         ? { kind: 'or', left: pick, right: have! }
         : { kind: 'or', left: have!, right: pick }
     : null;
-  const title = bond ? 'Which bond will you forge?' : seal ? 'What do you seal in the flask?' : multiply ? 'What do you draw from the Caput Mortuum?' : 'What goes in the other bulb?';
+  const title = rebis ? 'What do you split on?' : bond ? 'Which bond will you forge?' : seal ? 'What do you seal in the flask?' : multiply ? 'What do you draw from the Caput Mortuum?' : 'What goes in the other bulb?';
   const onKeyOpts = (e: ReactKeyboardEvent) => {
     const n = picker.options.length;
     const cur = sel ?? -1;
@@ -562,13 +585,15 @@ export function PropositionPicker() {
           <span
             className="art"
             dangerouslySetInnerHTML={{
-              __html: bond ? w6ToolIconSvg('sublime', 56, '#C9D3E6') : multiply ? caputMortuumSvg(60) : pickerHeadSvg(seal ? 'seal' : 'dissolve', 60, { free: picker.side ?? 'right' }),
+              __html: rebis ? w8ToolIconSvg('rebis', 56, '#C9D3E6') : bond ? w6ToolIconSvg('sublime', 56, '#C9D3E6') : multiply ? caputMortuumSvg(60) : pickerHeadSvg(seal ? 'seal' : 'dissolve', 60, { free: picker.side ?? 'right' }),
             }}
           />
           <div className="grow">
             <h2 id="w4pick-title">{title}</h2>
             <p className="w4pick-sub">
-              {bond
+              {rebis
+                ? 'A thing or its bell jar: one of them always holds. Two retorts open at once: Retort I seals your choice, Retort II its bell jar.'
+                : bond
                 ? 'Two seals open at once, each the other’s mirror: forth assumes the left side and must reach the right, back the other way round.'
                 : seal
                 ? 'Inside the seal you may use it as if it were true. Nothing made inside can leave until a recipe closes the seal.'
@@ -582,7 +607,12 @@ export function PropositionPicker() {
           </button>
         </div>
         <div className="w4pick-for">
-          {bond ? (
+          {rebis ? (
+            <>
+              <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: w8ToolIconSvg('rebis', 22, '#C9D3E6') }} />
+              <span>{cursor(st).scope.length > 0 ? 'Opens two retorts inside the open seal' : 'Opens two retorts at the bottom of your sheet'}</span>
+            </>
+          ) : bond ? (
             <>
               <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: w6ToolIconSvg('sublime', 22, '#C9D3E6') }} />
               <span>{cursor(st).scope.length > 0 ? 'Opens a mirror pair inside the open seal' : 'Opens a mirror pair at the bottom of your sheet'}</span>
@@ -620,7 +650,7 @@ export function PropositionPicker() {
             >
               {picker.speech?.index === i && (
                 <span className="w5src speechtag">
-                  <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: forgerMaskIconSvg(16, '#c9a04a') }} />
+                  <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: SPEECH_TAG_ICON(levelById(session.levelId)!.world) }} />
                   {picker.speech.label}
                 </span>
               )}
@@ -634,9 +664,9 @@ export function PropositionPicker() {
         </div>
         <div className={`w4preview ${made ? 'on' : ''}`} aria-live="polite">
           <span className="w4lbl">
-            {bond ? `Lines ${lineNo}–${lineNo + 1}` : `Line ${lineNo}`}
+            {bond || rebis ? `Lines ${lineNo}–${lineNo + 1}` : `Line ${lineNo}`}
             <br />
-            {bond ? 'open on' : 'will be'}
+            {bond || rebis ? 'open on' : 'will be'}
           </span>
           {made ? (
             <>
@@ -644,11 +674,11 @@ export function PropositionPicker() {
                 <FormulaArt f={made} maxH={64} maxW={220} labelled={false} />
               </span>
               <span className="w4say">
-                {read(made)} <span className="muted">· {bond ? 'two seals: forth from its left side, back from its right' : seal ? 'AS · Hermetic Seal, a new seal opens' : multiply ? `X ${picker.have! + 1} · Multiplication` : `∨I ${picker.have! + 1}`}</span>
+                {read(made)} <span className="muted">· {rebis ? 'two retorts: on it, and on its bell jar' : bond ? 'two seals: forth from its left side, back from its right' : seal ? 'AS · Hermetic Seal, a new seal opens' : multiply ? `X ${picker.have! + 1} · Multiplication` : `∨I ${picker.have! + 1}`}</span>
               </span>
             </>
           ) : (
-            <span className="w4say">{bond ? 'Pick the bond.' : seal ? 'Pick what to seal.' : multiply ? 'Pick what comes out.' : 'Pick what goes in.'} Nothing is written until you confirm.</span>
+            <span className="w4say">{rebis ? 'Pick what to split on.' : bond ? 'Pick the bond.' : seal ? 'Pick what to seal.' : multiply ? 'Pick what comes out.' : 'Pick what goes in.'} Nothing is written until you confirm.</span>
           )}
         </div>
         <div className="w4pick-actions">
@@ -657,7 +687,7 @@ export function PropositionPicker() {
             Cancel
           </button>
           <button type="button" className="btn primary" disabled={!pick} onClick={() => pick && confirm(pick)}>
-            {bond ? 'Open the mirror' : seal ? 'Seal it' : multiply ? 'Draw it out' : 'Pour it in'}
+            {rebis ? 'Split on it' : bond ? 'Open the mirror' : seal ? 'Seal it' : multiply ? 'Draw it out' : 'Pour it in'}
           </button>
         </div>
       </div>
@@ -724,7 +754,11 @@ export function WinOverlay() {
   const hinted = session.hintTier > 0;
   const got = stars(true, lines, L.par, hinted);
   const idx = LEVELS.findIndex((l) => l.id === L.id);
-  const next = LEVELS[idx + 1];
+  // B.1 (the secret level) is next only once it has been found
+  const next = LEVELS.slice(idx + 1).find((l) => l.id !== SECRET_LEVEL || secretShown(progress));
+  // Opus 8: the Stone's mark on the finished sheet, and the Pure challenges (8.2, 8.8)
+  const marks = L.world >= 8 ? stoneMarks(current(session).lines) : null;
+  const pureNow = L.world >= 8 && (proofPure(current(session).lines, L.goal, current(session).orderFree) || !!PURE_CHALLENGE[L.id]?.met(current(session).lines));
   const deciphered = useDeciphered();
   return (
     <div className="winbar" role="region" aria-label="Level complete">
@@ -747,6 +781,24 @@ export function WinOverlay() {
           {lines > L.par ? ' · can you do it in fewer?' : hinted ? ' · replay without a hint for three stars' : lines < L.par ? '!' : ''}
           {progress.levels[L.id] && progress.levels[L.id]!.stars > got ? ` · best: ${progress.levels[L.id]!.stars}★` : ''}
         </span>
+        {marks && (
+          <span className="w8winstone">
+            {marks.touched.size > 0 && (
+              <span className="w8chipstone">
+                <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: stoneSpeckSvg(12, 'drop') }} />
+                {marks.touched.size === 1 ? 'one line' : `${marks.touched.size} lines`} touched by the Stone
+              </span>
+            )}
+            {pureNow ? (
+              <span className="w8chippure" title={PURE_CHALLENGE[L.id]?.text}>
+                <span className="art w8purestamp" aria-hidden="true" dangerouslySetInnerHTML={{ __html: pureSvg(18) }} />
+                {PURE_CHALLENGE[L.id] ? 'Pure: challenge met' : 'Pure: the Stone never touched your goal'}
+              </span>
+            ) : PURE_CHALLENGE[L.id] ? (
+              <span className="muted small">Challenge · {PURE_CHALLENGE[L.id]!.text}</span>
+            ) : null}
+          </span>
+        )}
         {wet > 0 && (
           <div className="w7blotbar" role="status">
             <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: wetBlotSvg('source', 22) }} />

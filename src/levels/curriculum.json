@@ -5332,13 +5332,13 @@
   "title": "The Philosopher's Stone",
   "role": "I",
   "goal": "@salt1",
-  "par": 4,
+  "par": 2,
   "tests": [],
   "supply": 0,
-  "new": "Revivification (IP): classical logic; unlocks DNE",
-  "novelty": "The Sealed Door opens. Decipher 🜔 = Sapphire's principle is salt",
+  "new": "Purification (DNE): the one classical rule. Sealed Door I (5.6) opens: this level is its law",
+  "novelty": "The first plate of the Liber Mutus. Decipher 🜔 = Sapphire's principle is salt",
   "star": "—",
-  "hint": "Seal the opposite of the goal.",
+  "hint": "Two jars, one inside the other. Purify.",
   "keep": [],
   "given": [],
   "book": [
@@ -5361,29 +5361,11 @@
     "cites": []
    },
    {
-    "d": 1,
-    "f": "~@salt1",
-    "rule": "AS",
-    "cites": []
-   },
-   {
-    "d": 1,
-    "f": "#",
-    "rule": "~E",
-    "cites": [
-     2,
-     1
-    ]
-   },
-   {
     "d": 0,
     "f": "@salt1",
-    "rule": "IP",
+    "rule": "DNE",
     "cites": [
-     [
-      2,
-      3
-     ]
+     1
     ]
    }
   ]
@@ -5391,15 +5373,100 @@
  {
   "id": "8.2",
   "world": 8,
+  "title": "What Burns",
+  "role": "P",
+  "goal": "@sulphur1",
+  "par": 7,
+  "tests": [],
+  "supply": 0,
+  "new": "The Stone's pattern: seal the bell jar of the goal, let it rot, Calcination makes a double jar, Purification finishes. Earns Revivification (IP) for the Grimoire",
+  "novelty": "Decipher 🜍Ⅱ = Pyrite's principle is sulphur, first seen in Opus 4",
+  "star": "Pure: finish with only one line touched by the Stone",
+  "hint": "Seal \"not 🜍Ⅱ\" and let it rot.",
+  "keep": [],
+  "given": [],
+  "book": [
+   "~@sulphur1 > ~pyr.fire"
+  ],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [
+   "@sulphur1"
+  ],
+  "materials": [
+   "pyr"
+  ],
+  "proof": [
+   {
+    "d": 0,
+    "f": "~@sulphur1 > ~pyr.fire",
+    "rule": "BOOK",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "pyr.fire",
+    "rule": "RECALL",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "~@sulphur1",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "~pyr.fire",
+    "rule": ">E",
+    "cites": [
+     1,
+     3
+    ]
+   },
+   {
+    "d": 1,
+    "f": "#",
+    "rule": "~E",
+    "cites": [
+     4,
+     2
+    ]
+   },
+   {
+    "d": 0,
+    "f": "~~@sulphur1",
+    "rule": "~I",
+    "cites": [
+     [
+      3,
+      5
+     ]
+    ]
+   },
+   {
+    "d": 0,
+    "f": "@sulphur1",
+    "rule": "DNE",
+    "cites": [
+     6
+    ]
+   }
+  ]
+ },
+ {
+  "id": "8.3",
+  "world": 8,
   "title": "Rebis",
   "role": "P",
   "goal": "@mercury1 + ~@mercury1",
-  "par": 8,
+  "par": 9,
   "tests": [],
   "supply": 0,
-  "new": "Excluded middle; unlocks LEM (Rebis)",
-  "novelty": "The seal from Session VIII (7.11), lifted out of the Peacock's oath, closes with Revivification instead",
-  "star": "Spot the changed line",
+  "new": "Excluded middle; earns Rebis (LEM). Discussion card: the two schools",
+  "novelty": "Session VIII's seal (7.11), lifted out of the Peacock's oath: the same seven lines, then two more",
+  "star": "Grimoire run in 8 lines (Revivification)",
   "hint": "You have done this before… almost.",
   "keep": [],
   "given": [],
@@ -5471,90 +5538,21 @@
    },
    {
     "d": 0,
-    "f": "@mercury1 + ~@mercury1",
-    "rule": "IP",
+    "f": "~~(@mercury1 + ~@mercury1)",
+    "rule": "~I",
     "cites": [
      [
       1,
       7
      ]
     ]
-   }
-  ]
- },
- {
-  "id": "8.3",
-  "world": 8,
-  "title": "What Burns",
-  "role": "P",
-  "goal": "@sulphur1",
-  "par": 6,
-  "tests": [],
-  "supply": 0,
-  "new": "—",
-  "novelty": "Decipher 🜍Ⅱ = Pyrite's principle is sulphur, first seen in Opus 4",
-  "star": "Pure: mark the only classical line",
-  "hint": "Seal \"not 🜍Ⅱ\" and let it rot.",
-  "keep": [],
-  "given": [],
-  "book": [
-   "~@sulphur1 > ~pyr.fire"
-  ],
-  "claims": [],
-  "unlockBefore": [],
-  "unlockAfter": [],
-  "deciphers": [
-   "@sulphur1"
-  ],
-  "materials": [
-   "pyr"
-  ],
-  "proof": [
-   {
-    "d": 0,
-    "f": "~@sulphur1 > ~pyr.fire",
-    "rule": "BOOK",
-    "cites": []
    },
    {
     "d": 0,
-    "f": "pyr.fire",
-    "rule": "RECALL",
-    "cites": []
-   },
-   {
-    "d": 1,
-    "f": "~@sulphur1",
-    "rule": "AS",
-    "cites": []
-   },
-   {
-    "d": 1,
-    "f": "~pyr.fire",
-    "rule": ">E",
+    "f": "@mercury1 + ~@mercury1",
+    "rule": "DNE",
     "cites": [
-     1,
-     3
-    ]
-   },
-   {
-    "d": 1,
-    "f": "#",
-    "rule": "~E",
-    "cites": [
-     2,
-     4
-    ]
-   },
-   {
-    "d": 0,
-    "f": "@sulphur1",
-    "rule": "IP",
-    "cites": [
-     [
-      3,
-      5
-     ]
+     8
     ]
    }
   ]
@@ -5565,13 +5563,13 @@
   "title": "Material Implication",
   "role": "P",
   "goal": "~@star4 + lod.lustrous",
-  "par": 10,
+  "par": 11,
   "tests": [],
   "supply": 0,
-  "new": "First Lodestone",
-  "novelty": "The second Sealed Door (7.8) opens",
-  "star": "Grimoire run in 7 lines (LEM)",
-  "hint": "Revive ✶Ⅳ first, then dissolve.",
+  "new": "First Lodestone. Sealed Door II (7.8) opens. Archivist's margin: one drop is enough (Glivenko)",
+  "novelty": "All the work inside the seal is the Constructors' own; the Stone is needed only on the last line",
+  "star": "Grimoire run in 7 lines (Rebis)",
+  "hint": "Seal the bell jar of the goal. Inside, seal ✶Ⅳ.",
   "keep": [],
   "given": [],
   "book": [
@@ -5599,16 +5597,25 @@
    },
    {
     "d": 2,
-    "f": "~@star4",
+    "f": "@star4",
     "rule": "AS",
     "cites": []
+   },
+   {
+    "d": 2,
+    "f": "lod.lustrous",
+    "rule": ">E",
+    "cites": [
+     1,
+     3
+    ]
    },
    {
     "d": 2,
     "f": "~@star4 + lod.lustrous",
     "rule": "+I",
     "cites": [
-     3
+     4
     ]
    },
    {
@@ -5616,28 +5623,19 @@
     "f": "#",
     "rule": "~E",
     "cites": [
-     4,
+     5,
      2
     ]
    },
    {
     "d": 1,
-    "f": "@star4",
-    "rule": "IP",
+    "f": "~@star4",
+    "rule": "~I",
     "cites": [
      [
       3,
-      5
+      6
      ]
-    ]
-   },
-   {
-    "d": 1,
-    "f": "lod.lustrous",
-    "rule": ">E",
-    "cites": [
-     1,
-     6
     ]
    },
    {
@@ -5659,13 +5657,21 @@
    },
    {
     "d": 0,
-    "f": "~@star4 + lod.lustrous",
-    "rule": "IP",
+    "f": "~~(~@star4 + lod.lustrous)",
+    "rule": "~I",
     "cites": [
      [
       2,
       9
      ]
+    ]
+   },
+   {
+    "d": 0,
+    "f": "~@star4 + lod.lustrous",
+    "rule": "DNE",
+    "cites": [
+     10
     ]
    }
   ]
@@ -5676,12 +5682,12 @@
   "title": "Cases on the Middle",
   "role": "T",
   "goal": "@moon3",
-  "par": 10,
+  "par": 11,
   "tests": [],
   "supply": 0,
   "new": "—",
   "novelty": "Decipher ☽Ⅳ = Silver is ruled by the Moon without ever burnishing it (no instruments in the library)",
-  "star": "Grimoire run in 7 lines (LEM)",
+  "star": "Grimoire run in 7 lines (Rebis)",
   "hint": "Either it is lustrous or it is not. Both give ☽.",
   "keep": [],
   "given": [],
@@ -5772,13 +5778,21 @@
    },
    {
     "d": 0,
-    "f": "@moon3",
-    "rule": "IP",
+    "f": "~~@moon3",
+    "rule": "~I",
     "cites": [
      [
       3,
       9
      ]
+    ]
+   },
+   {
+    "d": 0,
+    "f": "@moon3",
+    "rule": "DNE",
+    "cites": [
+     10
     ]
    }
   ]
@@ -5789,13 +5803,13 @@
   "title": "De Morgan's Hidden Gate",
   "role": "P",
   "goal": "~@star4 + ~lod.moon",
-  "par": 13,
+  "par": 14,
   "tests": [],
   "supply": 0,
-  "new": "De Morgan (4th, classical form); unlocks DeM",
-  "novelty": "Three revivifications in one proof",
-  "star": "Par",
-  "hint": "Revive ✶Ⅳ, then revive the other, then collide.",
+  "new": "De Morgan (4th, classical form); earns Inversion (all four De Morgan shapes)",
+  "novelty": "Three seals deep, and still one drop of the Stone, at the end",
+  "star": "Grimoire run in 10 lines (Rebis)",
+  "hint": "Seal the bell jar of the goal. Then seal ✶Ⅳ, then the Moon.",
   "keep": [],
   "given": [],
   "book": [
@@ -5823,43 +5837,44 @@
    },
    {
     "d": 2,
-    "f": "~@star4",
+    "f": "@star4",
     "rule": "AS",
     "cites": []
    },
    {
-    "d": 2,
-    "f": "~@star4 + ~lod.moon",
-    "rule": "+I",
+    "d": 3,
+    "f": "lod.moon",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 3,
+    "f": "@star4 & lod.moon",
+    "rule": "&I",
     "cites": [
-     3
+     3,
+     4
     ]
    },
    {
-    "d": 2,
+    "d": 3,
     "f": "#",
     "rule": "~E",
     "cites": [
-     4,
-     2
-    ]
-   },
-   {
-    "d": 1,
-    "f": "@star4",
-    "rule": "IP",
-    "cites": [
-     [
-      3,
-      5
-     ]
+     5,
+     1
     ]
    },
    {
     "d": 2,
     "f": "~lod.moon",
-    "rule": "AS",
-    "cites": []
+    "rule": "~I",
+    "cites": [
+     [
+      4,
+      6
+     ]
+    ]
    },
    {
     "d": 2,
@@ -5880,21 +5895,20 @@
    },
    {
     "d": 1,
-    "f": "lod.moon",
-    "rule": "IP",
+    "f": "~@star4",
+    "rule": "~I",
     "cites": [
      [
-      7,
+      3,
       9
      ]
     ]
    },
    {
     "d": 1,
-    "f": "@star4 & lod.moon",
-    "rule": "&I",
+    "f": "~@star4 + ~lod.moon",
+    "rule": "+I",
     "cites": [
-     6,
      10
     ]
    },
@@ -5904,18 +5918,26 @@
     "rule": "~E",
     "cites": [
      11,
-     1
+     2
     ]
    },
    {
     "d": 0,
-    "f": "~@star4 + ~lod.moon",
-    "rule": "IP",
+    "f": "~~(~@star4 + ~lod.moon)",
+    "rule": "~I",
     "cites": [
      [
       2,
       12
      ]
+    ]
+   },
+   {
+    "d": 0,
+    "f": "~@star4 + ~lod.moon",
+    "rule": "DNE",
+    "cites": [
+     13
     ]
    }
   ]
@@ -5923,20 +5945,20 @@
  {
   "id": "8.7",
   "world": 8,
-  "title": "The Recipe Unmasked",
+  "title": "The Ouroboros",
   "role": "T",
-  "goal": "@star4 & ~lod.moon",
-  "par": 15,
+  "goal": "@star4",
+  "par": 6,
   "tests": [],
   "supply": 0,
-  "new": "—",
-  "novelty": "Decipher ✶Ⅳ = Lodestone is ruled by the fixed stars (line 8). Half the proof needs no classical step",
-  "star": "Pure: the ¬ half uses no IP",
-  "hint": "Revive ✶Ⅳ; refute the Moon the ordinary way.",
+  "new": "A page made only of one sign: the serpent that eats its tail (consequentia mirabilis)",
+  "novelty": "Decipher ✶Ⅳ = Lodestone is ruled by the fixed stars, seen in 8.4 and 8.6",
+  "star": "Grimoire run in 5 lines (Revivification)",
+  "hint": "Feed the serpent its own tail.",
   "keep": [],
   "given": [],
   "book": [
-   "~(@star4 > lod.moon)"
+   "~@star4 > @star4"
   ],
   "claims": [],
   "unlockBefore": [],
@@ -5950,7 +5972,7 @@
   "proof": [
    {
     "d": 0,
-    "f": "~(@star4 > lod.moon)",
+    "f": "~@star4 > @star4",
     "rule": "BOOK",
     "cites": []
    },
@@ -5961,13 +5983,16 @@
     "cites": []
    },
    {
-    "d": 2,
+    "d": 1,
     "f": "@star4",
-    "rule": "AS",
-    "cites": []
+    "rule": ">E",
+    "cites": [
+     1,
+     2
+    ]
    },
    {
-    "d": 2,
+    "d": 1,
     "f": "#",
     "rule": "~E",
     "cites": [
@@ -5976,102 +6001,22 @@
     ]
    },
    {
-    "d": 2,
-    "f": "lod.moon",
-    "rule": "X",
-    "cites": [
-     4
-    ]
-   },
-   {
-    "d": 1,
-    "f": "@star4 > lod.moon",
-    "rule": ">I",
-    "cites": [
-     [
-      3,
-      5
-     ]
-    ]
-   },
-   {
-    "d": 1,
-    "f": "#",
-    "rule": "~E",
-    "cites": [
-     6,
-     1
-    ]
-   },
-   {
     "d": 0,
-    "f": "@star4",
-    "rule": "IP",
-    "cites": [
-     [
-      2,
-      7
-     ]
-    ]
-   },
-   {
-    "d": 1,
-    "f": "lod.moon",
-    "rule": "AS",
-    "cites": []
-   },
-   {
-    "d": 2,
-    "f": "@star4",
-    "rule": "AS",
-    "cites": []
-   },
-   {
-    "d": 2,
-    "f": "lod.moon",
-    "rule": "R",
-    "cites": [
-     9
-    ]
-   },
-   {
-    "d": 1,
-    "f": "@star4 > lod.moon",
-    "rule": ">I",
-    "cites": [
-     [
-      10,
-      11
-     ]
-    ]
-   },
-   {
-    "d": 1,
-    "f": "#",
-    "rule": "~E",
-    "cites": [
-     12,
-     1
-    ]
-   },
-   {
-    "d": 0,
-    "f": "~lod.moon",
+    "f": "~~@star4",
     "rule": "~I",
     "cites": [
      [
-      9,
-      13
+      2,
+      4
      ]
     ]
    },
    {
     "d": 0,
-    "f": "@star4 & ~lod.moon",
-    "rule": "&I",
+    "f": "@star4",
+    "rule": "DNE",
     "cites": [
-     8,
-     14
+     5
     ]
    }
   ]
@@ -6079,10 +6024,138 @@
  {
   "id": "8.8",
   "world": 8,
+  "title": "The Recipe Unmasked",
+  "role": "T",
+  "goal": "lod.black & ~lod.moon",
+  "par": 12,
+  "tests": [],
+  "supply": 0,
+  "new": "Purification inside a seal: two drops, one within the other",
+  "novelty": "A crossed-out recipe has a true left flask and a false right one. The Moon half needs no Stone at all; the Pure route shows it, at a cost",
+  "star": "Pure: keep \"Lodestone is not ruled by the Moon\" free of the Stone (16 lines)",
+  "hint": "Seal the bell jar of the goal. To rebuild the recipe, you will need the Stone once more inside.",
+  "keep": [],
+  "given": [],
+  "book": [
+   "~(lod.black > lod.moon)"
+  ],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [],
+  "materials": [
+   "lod"
+  ],
+  "proof": [
+   {
+    "d": 0,
+    "f": "~(lod.black > lod.moon)",
+    "rule": "BOOK",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "~(lod.black & ~lod.moon)",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 2,
+    "f": "lod.black",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 3,
+    "f": "~lod.moon",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 3,
+    "f": "lod.black & ~lod.moon",
+    "rule": "&I",
+    "cites": [
+     3,
+     4
+    ]
+   },
+   {
+    "d": 3,
+    "f": "#",
+    "rule": "~E",
+    "cites": [
+     5,
+     2
+    ]
+   },
+   {
+    "d": 2,
+    "f": "~~lod.moon",
+    "rule": "~I",
+    "cites": [
+     [
+      4,
+      6
+     ]
+    ]
+   },
+   {
+    "d": 2,
+    "f": "lod.moon",
+    "rule": "DNE",
+    "cites": [
+     7
+    ]
+   },
+   {
+    "d": 1,
+    "f": "lod.black > lod.moon",
+    "rule": ">I",
+    "cites": [
+     [
+      3,
+      8
+     ]
+    ]
+   },
+   {
+    "d": 1,
+    "f": "#",
+    "rule": "~E",
+    "cites": [
+     9,
+     1
+    ]
+   },
+   {
+    "d": 0,
+    "f": "~~(lod.black & ~lod.moon)",
+    "rule": "~I",
+    "cites": [
+     [
+      2,
+      10
+     ]
+    ]
+   },
+   {
+    "d": 0,
+    "f": "lod.black & ~lod.moon",
+    "rule": "DNE",
+    "cites": [
+     11
+    ]
+   }
+  ]
+ },
+ {
+  "id": "8.9",
+  "world": 8,
   "title": "Peirce's Law",
   "role": "B",
   "goal": "@mercury1",
-  "par": 9,
+  "par": 10,
   "tests": [],
   "supply": 0,
   "new": "Finale",
@@ -6170,13 +6243,21 @@
    },
    {
     "d": 0,
-    "f": "@mercury1",
-    "rule": "IP",
+    "f": "~~@mercury1",
+    "rule": "~I",
     "cites": [
      [
       2,
       8
      ]
+    ]
+   },
+   {
+    "d": 0,
+    "f": "@mercury1",
+    "rule": "DNE",
+    "cites": [
+     9
     ]
    }
   ]
@@ -6187,10 +6268,10 @@
   "title": "Dummett's Choice (secret)",
   "role": "S",
   "goal": "(gol.sulphur > sil.mercury) + (sil.mercury > gol.sulphur)",
-  "par": 12,
+  "par": 13,
   "tests": [],
   "supply": 0,
-  "new": "Secret: all Opus 8 par stars",
+  "new": "Secret: all Opus 8 levels at par or under",
   "novelty": "\"Of any two recipes, one of them works.\" Surprising and classical",
   "star": "Par",
   "hint": "Seal the refusal. Inside, seal the second recipe's input.",
@@ -6298,13 +6379,21 @@
    },
    {
     "d": 0,
-    "f": "(gol.sulphur > sil.mercury) + (sil.mercury > gol.sulphur)",
-    "rule": "IP",
+    "f": "~~((gol.sulphur > sil.mercury) + (sil.mercury > gol.sulphur))",
+    "rule": "~I",
     "cites": [
      [
       1,
       11
      ]
+    ]
+   },
+   {
+    "d": 0,
+    "f": "(gol.sulphur > sil.mercury) + (sil.mercury > gol.sulphur)",
+    "rule": "DNE",
+    "cites": [
+     12
     ]
    }
   ]
