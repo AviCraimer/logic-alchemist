@@ -2,21 +2,22 @@ import { useCallback, useMemo } from 'react';
 import { levelById } from '../levels';
 import type { Formula } from '../core/formula';
 import { key } from '../core/formula';
-import type { Env, Meta, Pattern } from '../core/recipes';
+import { type Env, type Meta, type Pattern, instantiate } from '../core/recipes';
 import { readFormula } from '../core/world';
 import { speciesSvg, tagSvg } from '../art/materials';
 import { THEME, f1, glyphPath } from '../art/svg';
 import { CARD, type Node, SHEET, type Style, layout, nodeOf, shapeMarkup } from '../art/vessels';
-import { useStore } from '../state/store';
+import { decipheredNow, useStore } from '../state/store';
 
 /** inline SVG markup produced by our own generators (never user input) */
-function Svg({ markup, className }: { markup: string; className?: string }) {
-  return <span className={className ?? 'art'} dangerouslySetInnerHTML={{ __html: markup }} />;
+function Svg({ markup, className, reading }: { markup: string; className?: string; reading?: string }) {
+  return <span className={className ?? 'art'} data-reading={reading} dangerouslySetInnerHTML={{ __html: markup }} />;
 }
 
+/** signs that read as deciphered: the notebook, plus any deciphered on the sheet in this attempt (kept once the level is won) */
 export function useDeciphered(): ReadonlySet<string> {
-  const d = useStore((s) => s.progress.deciphered);
-  return useMemo(() => new Set(d), [d]);
+  const d = useStore((s) => decipheredNow(s.progress, s.session).join(','));
+  return useMemo(() => new Set(d ? d.split(',') : []), [d]);
 }
 
 /** order-free ∧ in the level being played (from 4.7): n-ary flasks and list readings */
@@ -32,7 +33,7 @@ export function useRead(): (f: Formula) => string {
 }
 
 /** a node drawn at natural size, optionally scaled down to fit maxW / maxH */
-export function NodeArt({ node, style, label, maxW, maxH, cacheKey }: { node: Node; style: Style; label?: string; maxW?: number; maxH?: number; cacheKey: string }) {
+export function NodeArt({ node, style, label, maxW, maxH, cacheKey, reading }: { node: Node; style: Style; label?: string; maxW?: number; maxH?: number; cacheKey: string; reading?: string }) {
   const markup = useMemo(() => {
     const b = layout(node, style);
     const k = Math.min(1, maxW ? maxW / b.w : 1, maxH ? maxH / b.h : 1);
@@ -42,7 +43,8 @@ export function NodeArt({ node, style, label, maxW, maxH, cacheKey }: { node: No
     return `<svg width="${Math.ceil(W * k)}" height="${Math.ceil(H * k)}" viewBox="0 0 ${W} ${H}" ${a} style="display:block;overflow:visible">${b.draw(0, 0)}</svg>`;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cacheKey, maxW, maxH, label]);
-  return <Svg markup={markup} />;
+  // data-reading: the text the reading overlay shows on a long press or hover (ReadingTip)
+  return <Svg markup={markup} reading={reading} />;
 }
 
 /** a formula on the dark proof sheet; facts never shrink below the sheet unit unless maxW forces it */
@@ -51,11 +53,13 @@ export function FormulaArt({ f, unit, maxW, maxH, labelled = true, flat }: { f: 
   const levelFlat = useOrderFree();
   const isFlat = flat ?? levelFlat;
   const style: Style = { ...SHEET, unit: unit ?? SHEET.unit, deciphered };
+  const reading = readFormula(f, deciphered, true, { flat: isFlat });
   return (
     <NodeArt
       node={nodeOf(f, isFlat)}
       style={style}
-      label={labelled ? readFormula(f, deciphered, true, { flat: isFlat }) : undefined}
+      reading={reading}
+      label={labelled ? reading : undefined}
       maxW={maxW}
       maxH={maxH}
       cacheKey={`${key(f)}|${style.unit}|${[...deciphered].join(',')}|${isFlat ? 'n' : 'b'}`}
@@ -87,10 +91,13 @@ export function PatternArt({ p, env, maxW, maxH, label, choose }: { p: Pattern; 
   const envKey = Object.entries(env)
     .map(([m, f]) => `${m}=${f ? key(f) : ''}`)
     .join(';');
+  // a pattern whose blanks are all bound reads as the proposition it stands for
+  const whole = (choose ?? []).some((m) => !env[m]) ? null : instantiate(p, env);
   return (
     <NodeArt
       node={patternNode(p, env, THEME.TEAL, choose, flat)}
       style={style}
+      reading={whole ? readFormula(whole, deciphered, true, { flat }) : undefined}
       label={label}
       maxW={maxW}
       maxH={maxH}
@@ -107,8 +114,8 @@ export function Species({ k, size, label }: { k: string; size: number; label?: s
   return <Svg markup={speciesSvg(k, size, label)} />;
 }
 
-export function Tag({ family, value, size, label }: { family: string; value: string; size: number; label?: string }) {
-  return <Svg markup={tagSvg(family, value, size, label)} />;
+export function Tag({ family, value, size, label, reading }: { family: string; value: string; size: number; label?: string; reading?: string }) {
+  return <Svg markup={tagSvg(family, value, size, label)} reading={reading} />;
 }
 
 export function Glyph({ kind, size = 20, color = THEME.GOLD, sw = 3.4 }: { kind: string; size?: number; color?: string; sw?: number }) {

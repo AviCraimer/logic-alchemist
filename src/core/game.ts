@@ -294,13 +294,27 @@ export function isSolved(s: GameState, goal: Formula): boolean {
 export const lineCount = (s: GameState) => s.lines.length;
 
 /**
- * Stars depend on the line count only: three at par (or under), one above it.
- * Hints never cost stars (lead, 10 Dec): a player can always replay a level after reading one.
+ * Stars (lead, 10 Dec, second rule):
+ *  - 3: at par (or under) with no hint used;
+ *  - 2: at par (or under) with a hint, or exactly one line over par (hint or not);
+ *  - 1: two or more lines over par (hint or not).
+ * So a hint only ever turns three stars into two.
+ * A hint is any tier taken in the attempt (Session.hintTier > 0). The best result per level is kept.
  * A level's optional challenge (LevelDef.challenge, e.g. "No hints") never lowers these base stars.
  */
-export function stars(solved: boolean, lines: number, par: number): 0 | 1 | 3 {
+export function stars(solved: boolean, lines: number, par: number, hinted = false): 0 | 1 | 2 | 3 {
   if (!solved) return 0;
-  return lines > par ? 1 : 3;
+  const over = lines - par;
+  if (over <= 0) return hinted ? 2 : 3;
+  return over === 1 ? 2 : 1;
+}
+
+/** why the stars are what they are, for the win bar: "at par", "one over par", "at par, with a hint"… */
+export function starsWhy(lines: number, par: number, hinted: boolean): string {
+  const over = lines - par;
+  const where = over < 0 ? 'under par' : over === 0 ? 'at par' : over === 1 ? 'one over par' : `${over} over par`;
+  // over par the hint changes nothing, so it is not given as a reason
+  return hinted && over <= 0 ? `${where}, with a hint` : where;
 }
 
 /** Signs that stand alone on a top-level line: deciphered. */

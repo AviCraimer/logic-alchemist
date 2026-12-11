@@ -368,12 +368,9 @@ describe('skip, replay and memory', () => {
   });
 });
 
-describe('hints never cost stars', () => {
-  it('every hint tier, Show me how, and still three stars at par', () => {
+describe('hints and stars', () => {
+  it('Show me how alone keeps three stars; any hint tier caps the attempt at two', () => {
     S().openLevel('1.2');
-    S().takeHint();
-    S().takeHint();
-    S().takeHint();
     S().replayTutorial('1.2');
     test('sap');
     test('rub');
@@ -381,7 +378,18 @@ describe('hints never cost stars', () => {
     S().clickRow(0);
     S().clickRow(1);
     expect(S().progress.levels['1.2']!.stars).toBe(3);
-    expect(stars(true, 3, 3)).toBe(3);
+    S().resetProgress();
+    S().openLevel('1.2');
+    S().takeHint();
+    S().takeHint();
+    S().takeHint();
+    test('sap');
+    test('rub');
+    S().selectCard('conjunction');
+    S().clickRow(0);
+    S().clickRow(1);
+    expect(S().progress.levels['1.2']!.stars).toBe(2);
+    expect(stars(true, 3, 3, true)).toBe(2);
   });
 });
 
@@ -541,11 +549,14 @@ describe('on screen', () => {
     expect(c2.querySelector('.sheet .empty')).toBeNull();
   });
 
-  it('the Hint panel: free, with Show me how in a level with notes', () => {
+  it('the Hint panel: says what a hint costs before one is taken, with Show me how in a level with notes', () => {
     const c = mount('2.1');
-    act(() => S().setPanel('hint'));
-    expect(c.textContent).toContain('Hints are free: they never cost a star');
-    expect(c.textContent).not.toMatch(/third star/);
+    fireEvent.click(c.querySelector('[data-coach="top:hint"]')!);
+    expect(S().session!.panel).toBe('hint');
+    expect(S().session!.hintTier).toBe(0); // opening the panel is not a hint
+    expect(c.textContent).toContain('Using a hint caps this attempt at two stars. You can always replay the level.');
+    act(() => S().takeHint());
+    expect(c.textContent).toContain('A hint is used: this attempt can earn up to two stars.');
     fireEvent.click(c.querySelector('.showmehow')!);
     expect(S().session!.panel).toBeNull();
   });

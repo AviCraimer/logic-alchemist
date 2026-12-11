@@ -15,6 +15,7 @@ import { SHEET, type Style, nodeOf, svgFor } from '../art/vessels';
 import { type LinkState, closedPairChainSvg, twinSourceBracketSvg, conclusionSealSvg, dumbbellBulbs, linkStateFor, retortSvg, retortTagSvg, taggedOrSvg, twinLinkSvg } from '../art/w4Retorts';
 import { TWIN_CAPTION, type Tilt, twinBalanceSvg, twinFigureLabel, twinState, twinStatusText, twinTilt } from '../art/w4Gauge';
 import { current, useStore } from '../state/store';
+import { readFormula } from '../core/world';
 import { FormulaArt, ToolIcon, useDeciphered, useOrderFree, useRead } from './Art';
 import { prefersReducedMotion } from './fireSequence';
 
@@ -31,8 +32,8 @@ function useArt(f: Formula | null, unit = SHEET.unit): { markup: string; w: numb
   }, [f ? key(f) : '', unit, deciphered, flat]);
 }
 
-function Svg({ markup, className }: { markup: string; className?: string }) {
-  return <span className={className ?? 'art'} dangerouslySetInnerHTML={{ __html: markup }} />;
+function Svg({ markup, className, reading }: { markup: string; className?: string; reading?: string }) {
+  return <span className={className ?? 'art'} data-reading={reading} dangerouslySetInnerHTML={{ __html: markup }} />;
 }
 
 /** the pair a line opens: index of the open pair whose Retort I starts at line i */
@@ -268,7 +269,7 @@ export function TwinPairOpen({ pair, index, depth, renderRange }: { pair: TwinPa
         <span className="grow" aria-hidden="true">
           {state === 'match' ? (
             <>
-              Both retorts end in {art1 && <Svg markup={scaled(art1, 30)} />}
+              Both retorts end in {art1 && <Svg markup={scaled(art1, 30)} reading={reads[0]} />}
               <b>{reads[0]}</b>
             </>
           ) : state === 'empty' ? (
@@ -277,7 +278,7 @@ export function TwinPairOpen({ pair, index, depth, renderRange }: { pair: TwinPa
             <>
               {art1 ? (
                 <>
-                  Retort I ends in <Svg markup={scaled(art1, 30)} />
+                  Retort I ends in <Svg markup={scaled(art1, 30)} reading={reads[0]} />
                   <b>{reads[0]}</b>
                 </>
               ) : (
@@ -286,7 +287,7 @@ export function TwinPairOpen({ pair, index, depth, renderRange }: { pair: TwinPa
               <span className="sep">·</span>
               {art2 ? (
                 <>
-                  Retort II ends in <Svg markup={scaled(art2, 30)} />
+                  Retort II ends in <Svg markup={scaled(art2, 30)} reading={reads[1]} />
                   <b>{reads[1]}</b>
                 </>
               ) : (
@@ -317,6 +318,7 @@ function TwinHead({ orLine, active, closed }: { orLine: number; active?: 1 | 2; 
   const deciphered = useDeciphered();
   const flat = useOrderFree();
   const f = current(session).lines[orLine]!.formula;
+  const read = useRead();
   const mini = useMemo(() => {
     const st: Style = { ...SHEET, deciphered };
     const node = nodeOf(f, flat);
@@ -331,7 +333,7 @@ function TwinHead({ orLine, active, closed }: { orLine: number; active?: 1 | 2; 
         <b>Twin Retorts on line {orLine + 1}</b>
         <span className="w4headmore">{closed ? ' · closed: both ended in the same thing' : ' · each retort starts with one bulb of it'}</span>
       </span>
-      {!closed && <span className="w4headmini" dangerouslySetInnerHTML={{ __html: mini }} />}
+      {!closed && <span className="w4headmini" data-reading={read(f)} dangerouslySetInnerHTML={{ __html: mini }} />}
     </div>
   );
 }
@@ -344,7 +346,8 @@ export function TwinPairClosed({ pair, depth, renderRange }: { pair: ClosedPair;
   const [open, setOpen] = useState<[boolean, boolean]>([false, false]);
   const concl = lines[pair.r1[1]]!.formula;
   const sealArt = useArt(concl);
-  const seal = useMemo(() => (sealArt ? conclusionSealSvg({ content: sealArt, n: 1, ry: 22, maxRx: 52, locked: true }) : ''), [sealArt]);
+  const concR = read(concl);
+  const seal = useMemo(() => (sealArt ? conclusionSealSvg({ content: sealArt, n: 1, ry: 22, maxRx: 52, locked: true, reading: concR }) : ''), [sealArt, concR]);
   const band = (side: 0 | 1) => {
     const [a, b] = side === 0 ? pair.r1 : pair.r2;
     const n = (side + 1) as 1 | 2;
@@ -413,7 +416,7 @@ export function TaggedOrArt({ f, active }: { f: Formula; active: 1 | 2 }) {
     if (node.t !== 'or') return svgFor(node, st).markup;
     return taggedOrSvg(svgFor(node, st), dumbbellBulbs(node, st), { active });
   }, [key(f), deciphered, flat, active]);
-  return <Svg markup={markup} />;
+  return <Svg markup={markup} reading={readFormula(f, deciphered, true, { flat })} />;
 }
 
 /** the note under the ∨ line's reading, and the chip on its edge on narrow screens */

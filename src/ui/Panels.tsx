@@ -4,11 +4,11 @@ import { cursor } from '../core/game';
 import { pickTickSvg, pickerHeadSvg } from '../art/w4Picker';
 import { bundleIconSvg } from '../art/w4Instruments';
 import { SealTileArt } from './SealTileArt';
-import { stars, strategyHint } from '../core/game';
+import { stars, starsWhy, strategyHint } from '../core/game';
 import { FAMILY_NAME, type Family, INSTRUMENT, MATERIAL_NAME, type MaterialKey, SIGNS, atomFromKey, factParts, genericTest, readFormula } from '../core/world';
 import { FORGERIES, levelById, LEVELS } from '../levels';
 import { checkProof, justificationText } from '../core/proof';
-import { current, recallable, useStore } from '../state/store';
+import { current, decipheredNow, recallable, unwrittenResults, useStore } from '../state/store';
 import { FormulaArt, InstrIcon, Species, Star, Tag, useDeciphered, useRead } from './Art';
 import { sourceName } from './ProofSheet';
 import { mismatchText } from './RecipeCard';
@@ -58,7 +58,12 @@ export function TestDialog({ initial }: { initial?: MaterialKey }) {
   const useInstrument = useStore((s) => s.useInstrument);
   const used = useStore((s) => s.progress.instrumentsUsed);
   const [mat, setMat] = useState<MaterialKey | null>(initial ?? (L.materials.length === 1 ? (L.materials[0] as MaterialKey) : null));
-  const [result, setResult] = useState<{ fam: Family; fact: Formula | null } | null>(null);
+  // this attempt's results not yet on the sheet: opening the dialog on that stone shows its result again
+  const unwritten = unwrittenResults(session);
+  const [result, setResult] = useState<{ fam: Family; fact: Formula | null; again?: boolean } | null>(() => {
+    const u = unwritten.find((t) => materialOf(t.fact) === mat);
+    return u ? { fam: u.family as Family, fact: u.fact, again: true } : null;
+  });
   const left = L.supply - current(session).supplyUsed;
   const close = () => setPanel(null);
   // the tutorial's steps follow what the dialog shows (not persisted)
@@ -71,7 +76,7 @@ export function TestDialog({ initial }: { initial?: MaterialKey }) {
     if (!runTest()) return;
     useInstrument(fam);
     const fact = genericTest(mat, fam);
-    if (fact) record(fact);
+    if (fact) record(fact, fam);
     setResult({ fam, fact });
   };
   return (
@@ -81,16 +86,19 @@ export function TestDialog({ initial }: { initial?: MaterialKey }) {
       ) : result ? (
         result.fact ? (
           <div className="discovery">
-            <span className="kicker">New fact discovered</span>
+            <span className="kicker">{result.again ? 'Your test result' : 'New fact discovered'}</span>
             <FormulaArt f={result.fact} unit={70} />
             <span className="big">{readFormula(result.fact)}</span>
-            <span className="muted">Saved to {MATERIAL_NAME[mat!]}’s page in your codex.</span>
+            <span className="muted">
+              {result.again ? 'Tested in this attempt, not yet on your sheet. ' : ''}It joins {MATERIAL_NAME[materialOf(result.fact) ?? mat!]}’s page in your codex when you
+              complete this level.
+            </span>
             <div className="btnrow">
               <button type="button" className="btn primary" data-coach="test:add" onClick={() => addResult(result.fact!, result.fam)}>
                 Add as line {current(session).lines.length + 1}
               </button>
-              <button type="button" className="btn" onClick={() => setResult(null)} disabled={left <= 0}>
-                Keep testing
+              <button type="button" className="btn" onClick={() => setResult(null)} disabled={!result.again && left <= 0}>
+                {result.again ? 'Back' : 'Keep testing'}
               </button>
             </div>
             {equals(result.fact, L.goal) && <span className="goalnote">This is your goal.</span>}
@@ -112,6 +120,28 @@ export function TestDialog({ initial }: { initial?: MaterialKey }) {
           <p className="muted">
             Tests left in this level: <b>{left}</b>. A test uses one of your <b>tests left</b>, even if you don’t add its result as a line.
           </p>
+          {unwritten.length > 0 && (
+            <>
+              <h3>Tested, not yet on your sheet</h3>
+              <ul className="factlist">
+                {unwritten.map((t) => {
+                  const p = factParts(t.fact.kind === 'not' ? t.fact.arg : t.fact)!;
+                  return (
+                    <li key={key(t.fact)}>
+                      <Tag family={p.family} value={p.value} size={36} reading={readFormula(t.fact)} />
+                      <span className="grow">
+                        <b>{readFormula(t.fact)}</b>
+                        <span className="muted small">{FAMILY_NAME[p.family]} · this attempt</span>
+                      </span>
+                      <button type="button" className="btn small" onClick={() => addResult(t.fact, t.family)}>
+                        + Add as line
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </>
+          )}
           <h3>1 · A material on the bench</h3>
           <div className="choices">
             {L.materials.map((m, i) => (
@@ -168,6 +198,8 @@ export function RecallDialog({ initial }: { initial?: MaterialKey }) {
   // several facts about one stone at once (from 4.7): the facts in the order ticked, left to right
   const [ticked, setTicked] = useState<Formula[]>([]);
   const facts = known.filter((f) => factParts(f.kind === 'not' ? f.arg : f)?.material === mat);
+  // this attempt's test results are not Recall facts yet; their results stay addable from the Test dialog
+  const pendingHere = unwrittenResults(session).some((t) => materialOf(t.fact) === mat && !known.some((k) => equals(k, t.fact)));
   const fam = (f: Formula) => factParts(f.kind === 'not' ? f.arg : f)!.family;
   const multi = L.multiRecall;
   const toggle = (f: Formula) => setTicked((t) => (t.some((g) => equals(g, f)) ? t.filter((g) => !equals(g, f)) : [...t, f]));
@@ -181,7 +213,7 @@ export function RecallDialog({ initial }: { initial?: MaterialKey }) {
           Tick one fact to add it as a line, or several facts about one stone to pour them into <b style={{ color: 'var(--txt)' }}>one flask</b>.
         </p>
       ) : (
-        <p className="muted">Add a fact you found earlier. It costs no test and is justified as “Recall”. Facts carry over between levels: a material always has the same properties.</p>
+        <p className="muted">Add a fact you found earlier. It costs no test and is justified as “Recall”. What you find in a level carries over once you complete it: a material always has the same properties.</p>
       )}
       <div className="choices" role="tablist" aria-label="Materials">
         {mats.map((m) => (
@@ -209,6 +241,14 @@ export function RecallDialog({ initial }: { initial?: MaterialKey }) {
       <div className={multi ? 'w4bundle' : undefined}>
       <ul className="factlist">
         {facts.length === 0 && <li className="muted">Nothing known about {MATERIAL_NAME[mat as MaterialKey]} yet.</li>}
+        {pendingHere && (
+          <li className="muted small">
+            You tested {MATERIAL_NAME[mat as MaterialKey]} in this attempt: that result is a known fact once you complete the level.{' '}
+            <button type="button" className="btn small" onClick={() => setPanel('test')}>
+              See the test result
+            </button>
+          </li>
+        )}
         {facts.map((f) => {
           const p = factParts(f.kind === 'not' ? f.arg : f)!;
           if (multi) {
@@ -217,7 +257,7 @@ export function RecallDialog({ initial }: { initial?: MaterialKey }) {
               <li key={key(f)}>
                 <button type="button" className="w4fact" role="checkbox" aria-checked={on} onClick={() => toggle(f)}>
                   <span className="w4box" dangerouslySetInnerHTML={{ __html: on ? CHECK_SVG : '' }} />
-                  <Tag family={p.family} value={p.value} size={36} />
+                  <Tag family={p.family} value={p.value} size={36} reading={readFormula(f, deciphered)} />
                   <span className="grow">
                     <b>{readFormula(f, deciphered)}</b>
                     <span className="muted small">{FAMILY_NAME[p.family]} · known</span>
@@ -228,7 +268,7 @@ export function RecallDialog({ initial }: { initial?: MaterialKey }) {
           }
           return (
             <li key={key(f)}>
-              <Tag family={p.family} value={p.value} size={36} />
+              <Tag family={p.family} value={p.value} size={36} reading={readFormula(f, deciphered)} />
               <span className="grow">
                 <b>{readFormula(f, deciphered)}</b>
                 <span className="muted small">{FAMILY_NAME[p.family]}</span>
@@ -280,6 +320,8 @@ export function RecallDialog({ initial }: { initial?: MaterialKey }) {
     </Modal>
   );
 }
+
+const materialOf = (f: Formula) => factParts(f.kind === 'not' ? f.arg : f)?.material as MaterialKey | undefined;
 
 const CHECK_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.6L10 17.4L19 7.4" fill="none" stroke="#1a140a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
@@ -468,7 +510,9 @@ export function HintPanel() {
   const replay = useStore((s) => s.replayTutorial);
   return (
     <Modal title="Hints" onClose={() => setPanel(null)}>
-      <p className="muted small">Hints are free: they never cost a star, and you can replay any level.</p>
+      <p className="muted small">
+        {t === 0 ? 'Using a hint caps this attempt at two stars. You can always replay the level.' : 'A hint is used: this attempt can earn up to two stars. You can always replay the level.'}
+      </p>
       {hasShowMeHow(L) && (
         <button type="button" className="btn showmehow" onClick={() => replay(L.id)}>
           Show me how <span className="muted small">· the Archivist’s notes for this level</span>
@@ -509,7 +553,8 @@ export function WinOverlay() {
   const undo = useStore((s) => s.undo);
   const L = levelById(session.levelId)!;
   const lines = current(session).lines.length;
-  const got = stars(true, lines, L.par);
+  const hinted = session.hintTier > 0;
+  const got = stars(true, lines, L.par, hinted);
   const idx = LEVELS.findIndex((l) => l.id === L.id);
   const next = LEVELS[idx + 1];
   const deciphered = useDeciphered();
@@ -524,7 +569,9 @@ export function WinOverlay() {
         <b className="wintitle">Goal reached: {readFormula(L.goal, deciphered)}</b>
         <span className="muted">
           {lines} {lines === 1 ? 'line' : 'lines'} · par {L.par}
-          {lines > L.par ? ' · can you do it in fewer?' : lines < L.par ? ' · under par!' : ' · at par'}
+          {' · '}
+          {starsWhy(lines, L.par, hinted)}
+          {lines > L.par ? ' · can you do it in fewer?' : hinted ? ' · replay without a hint for three stars' : lines < L.par ? '!' : ''}
           {progress.levels[L.id] && progress.levels[L.id]!.stars > got ? ` · best: ${progress.levels[L.id]!.stars}★` : ''}
         </span>
       </div>
@@ -551,7 +598,7 @@ export function Toast() {
   const fb = useStore((s) => s.session?.feedback);
   const sessionCard = useStore((s) => s.session?.card);
   const dismiss = useStore((s) => s.dismissFeedback);
-  const notebook = useStore((s) => s.progress.deciphered.filter((k) => k in SIGNS).length);
+  const notebook = useStore((s) => decipheredNow(s.progress, s.session ?? null).filter((k) => k in SIGNS).length);
   useEffect(() => {
     if (!fb || fb.kind === 'mismatch') return;
     const t = setTimeout(dismiss, fb.kind === 'note' ? 3500 : 9000);

@@ -58,8 +58,12 @@ export interface LevelProgress {
 export interface Progress {
   v: 1;
   levels: Record<string, LevelProgress>;
-  /** facts (ASCII keys) the player has found: tested or deduced at the top level */
+  /**
+   * facts (ASCII keys) the player has found: tested or deduced at the top level. Written only when a
+   * level is won: until then a level's discoveries are provisional (Session.tested, and the sheet itself).
+   */
   codex: string[];
+  /** signs deciphered: also written only when the level that deciphers them is won */
   deciphered: string[];
   cardsUsed: RecipeId[];
   /** instruments (test families) used at least once: a new instrument glints until then */
@@ -152,6 +156,34 @@ export interface Session {
   coachLive: boolean;
   /** what the Test dialog shows, for the tutorial's steps (not persisted; only read while the dialog is open) */
   coachFlags: CoachFlags;
+  /**
+   * test results found in this attempt (provisional: Recall does not offer them in this level). `at` is the
+   * history index of the state the test was spent in: Undo past it hides the result, and a new move from
+   * before it drops it. They go into the codex, with the top-level facts on the sheet, when the level is won.
+   */
+  tested: TestedFact[];
+}
+
+export interface TestedFact {
+  fact: Formula;
+  family: string;
+  at: number;
+}
+
+/** this attempt's test results that still stand (not undone) */
+export const liveTested = (s: Session): TestedFact[] => s.tested.filter((t) => t.at <= s.index);
+
+/** this attempt's test results that are not on the sheet as a Test line: the Test dialog offers them again */
+export function unwrittenResults(s: Session): TestedFact[] {
+  const lines = current(s).lines;
+  return liveTested(s).filter((t) => !lines.some((l) => l.source.kind === 'test' && equals(l.formula, t.fact)));
+}
+
+/** signs that read as deciphered now: the notebook, plus signs deciphered on the sheet in this attempt */
+export function decipheredNow(progress: Progress, s: Session | null): string[] {
+  if (!s) return progress.deciphered;
+  const extra = decipheredBy(current(s)).filter((k) => !progress.deciphered.includes(k));
+  return extra.length ? [...progress.deciphered, ...extra] : progress.deciphered;
 }
 
 interface Store {
@@ -176,7 +208,8 @@ interface Store {
 
   runTest: () => boolean;
   addTestResult: (fact: Formula, family: string) => void;
-  recordFact: (fact: Formula) => void;
+  /** a test result found in this attempt (provisional until the level is won) */
+  recordFact: (fact: Formula, family?: string) => void;
   recall: (fact: Formula, family: string) => void;
   addBookPage: (f: Formula) => void;
   openSealWith: (f: Formula) => void;
@@ -250,6 +283,7 @@ function newSession(L: LevelDef, tutorial?: TutorialProgress): Session {
     switched: null,
     coachLive: tutorialLiveAtOpen(L.id, tutorial),
     coachFlags: {},
+    tested: [],
   };
 }
 
@@ -309,20 +343,22 @@ export const useStore = create<Store>()(
         const history = [...s.history.slice(0, s.index + 1), next];
         const progress = { ...get().progress };
         let feedback: Feedback | null = extra.feedback ?? null;
-        // decipher: a sign alone on a top-level line
+        // results from undone moves go with them
+        const tested = (extra.tested ?? s.tested).filter((t) => t.at <= s.index);
+        // decipher: a sign alone on a top-level line (the fanfare plays now; the notebook keeps it once the level is won)
+        const before = decipheredBy(current(s));
         for (const sign of decipheredBy(next)) {
-          if (!progress.deciphered.includes(sign)) {
-            progress.deciphered = [...progress.deciphered, sign];
-            feedback = { kind: 'decipher', sign, at: now() };
-          }
+          if (!progress.deciphered.includes(sign) && !before.includes(sign)) feedback = { kind: 'decipher', sign, at: now() };
         }
-        // codex: top-level facts
-        const codex = new Set(progress.codex);
-        for (const f of factsLearned(next)) codex.add(key(f));
-        progress.codex = [...codex];
         const won = isSolved(next, L.goal);
         if (won) {
-          const st = stars(true, next.lines.length, L.par);
+          // the level's discoveries become permanent: deciphered signs, top-level facts, this attempt's test results
+          progress.deciphered = [...new Set([...progress.deciphered, ...decipheredBy(next)])];
+          const codex = new Set(progress.codex);
+          for (const f of factsLearned(next)) codex.add(key(f));
+          for (const t of tested) codex.add(key(t.fact));
+          progress.codex = [...codex];
+          const st = stars(true, next.lines.length, L.par, s.hintTier > 0);
           const prev = progress.levels[L.id];
           progress.levels = {
             ...progress.levels,
@@ -355,6 +391,7 @@ export const useStore = create<Store>()(
             fired,
             picker: null,
             switched: extra.switched ?? null,
+            tested,
           },
         });
       };
@@ -554,19 +591,22 @@ export const useStore = create<Store>()(
             return false;
           }
           const history = [...s.history.slice(0, s.index + 1), r.state];
-          set({ session: { ...s, history, index: history.length - 1, fired: null } });
+          set({ session: { ...s, history, index: history.length - 1, fired: null, tested: s.tested.filter((t) => t.at <= s.index) } });
           return true;
         },
         addTestResult: (fact, family) => {
-          const s = get().session;
-          if (!s) return;
-          get().recordFact(fact);
+          if (!get().session) return;
+          get().recordFact(fact, family);
+          const s = get().session!;
           push(addTestLine(current(s), fact, family), { panel: null });
         },
-        recordFact: (fact) => {
-          const p = get().progress;
-          const k = key(fact);
-          if (!p.codex.includes(k)) set({ progress: { ...p, codex: [...p.codex, k] } });
+        recordFact: (fact, family) => {
+          // provisional: held in the session until the level is won (Recall does not offer it in this attempt)
+          const s = get().session;
+          if (!s) return;
+          if (liveTested(s).some((t) => equals(t.fact, fact))) return;
+          const fam = family ?? factParts(fact.kind === 'not' ? fact.arg : fact)?.family ?? '';
+          set({ session: { ...s, tested: [...s.tested.filter((t) => t.at <= s.index), { fact, family: fam, at: s.index }] } });
         },
         recall: (fact, family) => {
           const s = get().session;

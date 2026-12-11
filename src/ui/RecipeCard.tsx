@@ -4,7 +4,7 @@ import { CoachDock, CoachText } from './Coach';
 import { eqFor, key } from '../core/formula';
 import { cursor } from '../core/game';
 import { RULE_LABEL } from '../core/proof';
-import { type Ingredient, META_NAME, type Meta, type Mismatch, type Pattern, RECIPES, type RecipeId, autoSealBind, closesSeal, innermostOpenSeal, envOf, freeMetas, isComplete, metasOf, separationChoices } from '../core/recipes';
+import { type Ingredient, META_NAME, type Meta, type Mismatch, type Pattern, RECIPES, type RecipeId, autoSealBind, closesSeal, innermostOpenSeal, envOf, freeMetas, instantiate, isComplete, metasOf, separationChoices } from '../core/recipes';
 import { readFormula } from '../core/world';
 import { THEME, blob, f1 } from '../art/svg';
 import { CARD, layout } from '../art/vessels';
@@ -358,5 +358,9 @@ function SealedFlask({ ing, env }: { ing: Extract<Ingredient, { kind: 'seal' }>;
     const k = Math.min(1, 170 / W, 170 / h);
     return `<svg width="${Math.ceil(W * k)}" height="${Math.ceil(h * k)}" viewBox="0 0 ${Math.ceil(W)} ${Math.ceil(h)}" role="img" aria-label="A sealed flask: assume, then reach" style="display:block;overflow:visible">${svg}${labels}</svg>`;
   }, [JSON.stringify(ing), Object.entries(env).map(([m, f]) => `${m}=${f ? key(f as never) : ''}`).join(';'), [...deciphered].join(',')]);
-  return <span className="art" dangerouslySetInnerHTML={{ __html: markup }} />;
+  // bound: the overlay reads the seal it stands for
+  const a = instantiate(ing.assume, env as never);
+  const b = instantiate(ing.reach, env as never);
+  const reading = a && b ? `A seal: assume ${readFormula(a, deciphered)}, reach ${readFormula(b, deciphered)}` : undefined;
+  return <span className="art" data-reading={reading} dangerouslySetInnerHTML={{ __html: markup }} />;
 }

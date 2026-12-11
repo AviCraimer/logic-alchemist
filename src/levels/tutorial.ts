@@ -172,16 +172,18 @@ export const TUTORIAL: Record<string, LevelTutorial> = {
         n: 5,
         anchor: 'win:stars',
         ack: 'Got it',
-        text: 'Line 1 matches the goal: **proved**. **Par** is the fewest lines the page needs; meet it for all three stars.',
+        text: 'Line 1 matches the goal: **proved**. **Par** is the fewest lines the page needs; meet it without a hint for all three stars.',
         show: (c) => c.s.won && c.idle,
         done: (c) => c.acked('1.1/proved'),
       },
-      // rescue: the test was spent but its result not written down (the dialog was closed on the result)
+      // rescue: the test was spent but its result not written down (the dialog was closed on the result).
+      // A level's discoveries join the codex only when it is won, so the result is not a Recall fact yet:
+      // tapping the citrine reopens the Test dialog on the unwritten result.
       {
         id: '1.1/recall',
         rescue: true,
         anchor: 'bench:cit',
-        text: 'Your test found it, and the fact is in your codex. Tap the **citrine** and add what you know as a line.',
+        text: 'Your test found it, but it isn’t on your sheet yet. Tap the **citrine** to see the result again and add it as a line.',
         show: (c) => lines(c) === 0 && c.st.supplyUsed >= c.L.supply && c.s.panel === null,
         done: (c) => lines(c) > 0,
       },

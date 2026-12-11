@@ -228,6 +228,8 @@ export interface SealOpts {
   button?: string;
   /** the last line's index (0-based, as ProofSheet data-line), written as data-line on a button seal */
   line?: number;
+  /** the content's reading in words: written as data-reading on a filled seal (the reading overlay shows it) */
+  reading?: string;
 }
 
 /** an accessible name for a seal button: "Retort I ends in line 6: <reading>. Show line" */
@@ -352,6 +354,8 @@ function inner(c: FormulaArt): string {
   return c.markup.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
 }
 
+const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+
 export function conclusionSealMarkup(cx: number, cy: number, o: SealOpts): { markup: string; rx: number; ry: number } {
   const style = o.style ?? SEAL_STYLE_DEFAULT;
   const g = sealFit(o);
@@ -390,7 +394,8 @@ export function conclusionSealMarkup(cx: number, cy: number, o: SealOpts): { mar
     out += `<path class="w4seal-focus" d="${stadiumPath(cx, cy, rx + 6, ry + 6)}" fill="none" stroke="${THEME.TXT}" stroke-width="2" stroke-dasharray="4 3"/>`;
     btn = ` role="button" tabindex="0" aria-label="${o.button.replace(/"/g, '&quot;')}"${o.line !== undefined ? ` data-line="${o.line}"` : ''}`;
   }
-  return { markup: `<g class="w4seal full w4seal-${style}${lit ? ' lit' : ''}${o.locked ? ' locked' : ''}${o.button ? ' w4sealbtn' : ''}" data-retort="${o.n}"${btn}>${out}</g>`, rx, ry };
+  const rd = o.reading ? ` data-reading="${esc(o.reading)}"` : '';
+  return { markup: `<g class="w4seal full w4seal-${style}${lit ? ' lit' : ''}${o.locked ? ' locked' : ''}${o.button ? ' w4sealbtn' : ''}" data-retort="${o.n}"${btn}${rd}>${out}</g>`, rx, ry };
 }
 
 export function conclusionSealSvg(o: SealOpts & { label?: string }): string {
@@ -409,8 +414,8 @@ export interface SealButton {
   line: number;
   reading: string;
 }
-export function btnOpts(c: FormulaArt | null | undefined, b: SealButton | null | undefined, n: 1 | 2): Pick<SealOpts, 'button' | 'line'> {
-  return c && b ? { line: b.line, button: sealButtonLabel(n, b.line + 1, b.reading) } : {};
+export function btnOpts(c: FormulaArt | null | undefined, b: SealButton | null | undefined, n: 1 | 2): Pick<SealOpts, 'button' | 'line' | 'reading'> {
+  return c && b ? { line: b.line, button: sealButtonLabel(n, b.line + 1, b.reading), reading: b.reading } : {};
 }
 /**
  * The figure's role: role="img" as before, or role="group" (same aria-label) when a seal in it is a button,

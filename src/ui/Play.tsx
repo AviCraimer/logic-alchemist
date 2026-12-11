@@ -1,10 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { Formula } from '../core/formula';
 import { RULE_LABEL } from '../core/proof';
 import { RECIPES, type RecipeId, closesSeal } from '../core/recipes';
 import { MATERIAL_NAME, type MaterialKey, factParts } from '../core/world';
 import { LEVELS, WORLD_TITLE, levelById } from '../levels';
 import { INTROS } from '../levels/intros';
-import { current, recallable, useStore } from '../state/store';
+import { current, recallable, unwrittenResults, useStore } from '../state/store';
 import { FormulaArt, InstrIcon, Species, Star, ToolIcon } from './Art';
 import { BookDialog, ForgeryScreen, HintPanel, PropositionPicker, RecallDialog, TestDialog, Toast, WinOverlay } from './Panels';
 import { OrderFreeTutorial, UnlockBanner, newInstruments, unlockCopy } from './World4Screens';
@@ -182,9 +183,7 @@ export function Play() {
           <Logo size={30} />
           <span>Logic Alchemist</span>
         </button>
-        <span className="crumb">
-          Opus {L.world} · {WORLD_TITLE[L.world]} <span className="sep">/</span> <b>{L.id} {L.title}</b>
-        </span>
+        <Crumb L={L} />
         <span className="spacer" />
         <span className="linecount">
           {st.lines.length} {st.lines.length === 1 ? 'line' : 'lines'} · par {L.par}
@@ -193,7 +192,8 @@ export function Play() {
           type="button"
           data-coach="top:hint"
           className={`btn iconic ${mismatches >= 3 && session.hintTier === 0 ? 'pulse' : ''}`}
-          onClick={() => (session.hintTier === 0 ? s.takeHint() : s.setPanel('hint'))}
+          // the panel opens first, so its note on stars is read before a hint is taken
+          onClick={() => s.setPanel('hint')}
           aria-label={`Hint${session.hintTier > 0 ? `, ${session.hintTier} of 3 used` : ''}`}
         >
           <span className="ico" aria-hidden="true">?</span>
@@ -360,8 +360,11 @@ export function Play() {
                   className="benchcard"
                   onClick={() => {
                     setBenchMat(m as MaterialKey);
-                    const knowsIt = recallable(L, s.progress.codex).some((f) => factParts(f.kind === 'not' ? f.arg : f)?.material === m);
-                    s.setPanel(!knowsIt && L.tests.length > 0 && left > 0 ? 'test' : 'recall');
+                    const about = (f: Formula) => factParts(f.kind === 'not' ? f.arg : f)?.material === m;
+                    const knowsIt = recallable(L, s.progress.codex).some(about);
+                    // a result tested in this attempt but not yet written: the Test dialog shows it again
+                    const pending = unwrittenResults(session).some((t) => about(t.fact));
+                    s.setPanel(pending || (!knowsIt && L.tests.length > 0 && left > 0) ? 'test' : 'recall');
                   }}
                   aria-label={`${MATERIAL_NAME[m as MaterialKey]}: show known facts`}
                 >
@@ -427,6 +430,50 @@ export function RecallIcon({ size = 26, color = '#F3EEF8' }: { size?: number; co
       <path d="M17 28C21 18 30 9 42 4C38 14 29 23 19 27Z" fill="#F2C46D" fillOpacity=".25" stroke="#F2C46D" strokeWidth="2.2" strokeLinejoin="round" />
       <path d="M17 28L42 4M14 33L17 28" fill="none" stroke="#F2C46D" strokeWidth="2" strokeLinecap="round" />
     </svg>
+  );
+}
+
+/**
+ * The breadcrumb takes the room the top bar leaves. It shows "Opus 4 · Of Sulphur, Salt or Mercury / 4.3 Twin
+ * Retorts" when it fits (the Opus title cut with an ellipsis, but never shorter than CRUMB_WORLD_MIN em), then
+ * "Opus 4 / 4.3 Twin Retorts", then the level alone, cut with an ellipsis only when even that does not fit.
+ */
+const CRUMB_WORLD_MIN = 7;
+export function crumbMode(avail: number, w: { n: number; world: number; sep: number; level: number; em: number }): 'full' | 'short' | 'level' {
+  const core = w.n + w.sep + w.level;
+  if (core + Math.min(w.world, CRUMB_WORLD_MIN * w.em) <= avail) return 'full';
+  if (core <= avail) return 'short';
+  return 'level';
+}
+
+function Crumb({ L }: { L: LevelDef }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [mode, setMode] = useState<'full' | 'short' | 'level'>('full');
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const measure = () => {
+      // the parts keep their content width as scrollWidth even when folded to max-width 0
+      const q = (sel: string) => el.querySelector<HTMLElement>(sel)?.scrollWidth ?? 0;
+      const em = parseFloat(getComputedStyle(el).fontSize) || 14.5;
+      if (!el.clientWidth) return;
+      setMode(crumbMode(el.clientWidth, { n: q('.crumbn'), world: q('.crumbworld'), sep: q('.sep'), level: q('b'), em }));
+    };
+    measure();
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;
+    ro?.observe(el);
+    void document.fonts?.ready.then(measure);
+    return () => ro?.disconnect();
+  }, [L.id]);
+  return (
+    <span className={`crumb ${mode}`} ref={ref} title={`Opus ${L.world} · ${WORLD_TITLE[L.world]} / ${L.id} ${L.title}`}>
+      <span className="crumbn">Opus {L.world}</span>
+      <span className="crumbworld">{`\u00a0· ${WORLD_TITLE[L.world]}`}</span>
+      <span className="sep">{'\u00a0/\u00a0'}</span>
+      <b>
+        {L.id} {L.title}
+      </b>
+    </span>
   );
 }
 

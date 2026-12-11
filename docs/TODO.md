@@ -107,6 +107,12 @@ The lead's call: par stays as it is, computed with basic rules only. Shortcuts d
 - [ ] Recipe-box art, binding-overlay animation, sound.
 - [ ] Challenge tracking (challenge text is hidden in the win bar until then).
 
+## Level-design notes
+
+- A level's discoveries (test results, top-level facts, deciphered signs) join the codex only when the level is won; until then Recall does not offer them, and Restart, Undo past the discovery or leaving the level drops them. A result tested but not written down stays addable as a Test line from the Test dialog in that attempt.
+- A one-test choice only bites on the first playthrough: a won level's discoveries are permanent, so replays can recall them.
+- [ ] **6.5 before World 6 is built:** its model proof Keep-tests two Salamander facts and bundles them with Recall in the same level, which provisional discoveries no longer allow (the par search models this too: `keepTestable` bundle parts in `src/verify/search.ts`). Either let the multi-fact Recall tick this attempt's unwritten test results, or redesign 6.5 (and then drop `keepTestable` from the search).
+
 ## Verification
 
 - [ ] Par still unproven for 7.11, 8.6 and B.1: the search timed out. Re-run with a larger budget, or accept par.

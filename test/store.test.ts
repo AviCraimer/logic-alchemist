@@ -8,7 +8,7 @@ import { current, recallable, useStore } from '../src/state/store';
 import { levelById } from '../src/levels';
 import { type Formula, conjunctsOf, equals, show } from '../src/core/formula';
 import { genericTest } from '../src/core/world';
-import { stars } from '../src/core/game';
+import { stars, starsWhy } from '../src/core/game';
 import { parseC } from '../src/levels';
 
 const S = () => useStore.getState();
@@ -99,24 +99,62 @@ describe('playing through the store', () => {
     expect(S().progress.levels['3.6']!.stars).toBe(3);
   });
 
-  it('hints never cost a star (lead decision): all three tiers, still three stars at par', () => {
+  it('a hint caps the attempt at two stars; the best result per level is kept', () => {
     S().openLevel('1.1');
     S().takeHint();
+    expect(S().session!.hintTier).toBe(1);
+    S().runTest();
+    S().addTestResult(genericTest('cit', 'colour')!, 'colour');
+    expect(S().progress.levels['1.1']!.stars).toBe(2);
+    // Restart keeps the hint used in this session (a restart does not wash it out)
+    S().restart();
+    expect(S().session!.hintTier).toBe(1);
+    // a replay without a hint earns three, and three stays the best after a worse attempt
+    S().openLevel('1.1');
+    S().runTest();
+    S().addTestResult(genericTest('cit', 'colour')!, 'colour');
+    expect(S().progress.levels['1.1']!.stars).toBe(3);
+    S().openLevel('1.1');
     S().takeHint();
-    S().takeHint();
-    expect(S().session!.hintTier).toBe(3);
     S().runTest();
     S().addTestResult(genericTest('cit', 'colour')!, 'colour');
     expect(S().progress.levels['1.1']!.stars).toBe(3);
   });
 
-  it('stars depend on the line count only', () => {
-    expect(stars(true, 3, 3)).toBe(3);
-    expect(stars(true, 2, 3)).toBe(3);
-    expect(stars(true, 4, 3)).toBe(1);
+  it('opening the Hint panel is free: only taking a hint counts', () => {
+    S().openLevel('1.1');
+    S().setPanel('hint');
+    expect(S().session!.hintTier).toBe(0);
+    S().setPanel(null);
+    S().runTest();
+    S().addTestResult(genericTest('cit', 'colour')!, 'colour');
+    expect(S().progress.levels['1.1']!.stars).toBe(3);
+  });
+
+  it('the star table: par, par + 1, par + 2, with and without a hint', () => {
+    // no hint
+    expect(stars(true, 2, 3)).toBe(3); // under par
+    expect(stars(true, 3, 3)).toBe(3); // at par
+    expect(stars(true, 4, 3)).toBe(2); // one over
+    expect(stars(true, 5, 3)).toBe(1); // two over
+    // with a hint
+    expect(stars(true, 2, 3, true)).toBe(2);
+    expect(stars(true, 3, 3, true)).toBe(2);
+    expect(stars(true, 4, 3, true)).toBe(2); // one over: two, hint or not
+    expect(stars(true, 5, 3, true)).toBe(1);
+    // unsolved
     expect(stars(false, 1, 3)).toBe(0);
-    // the function no longer takes a hints argument at all
-    expect(stars.length).toBe(3);
+    expect(stars(false, 1, 3, true)).toBe(0);
+  });
+
+  it('the win bar says why', () => {
+    expect(starsWhy(3, 3, false)).toBe('at par');
+    expect(starsWhy(4, 3, false)).toBe('one over par');
+    expect(starsWhy(5, 3, false)).toBe('2 over par');
+    expect(starsWhy(6, 3, true)).toBe('3 over par'); // over par the hint is not the reason
+    expect(starsWhy(4, 3, true)).toBe('one over par');
+    expect(starsWhy(2, 3, false)).toBe('under par');
+    expect(starsWhy(3, 3, true)).toBe('at par, with a hint');
   });
 });
 
