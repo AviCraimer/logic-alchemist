@@ -61,3 +61,19 @@ tools/         export-curriculum.py (regenerates src/levels/curriculum.json)
 Every model solution in the curriculum (all 70 levels, not just Stage 1) is checked in
 CI by the TypeScript checker and replayed through the recipe-card binding engine, so
 each level is known to be solvable by clicking cards and rows.
+
+## Licence
+
+Logic Alchemist © 2026 Avi Craimer is licensed under
+[Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International](https://creativecommons.org/licenses/by-nc-sa/4.0/)
+(CC BY-NC-SA 4.0). This covers the code, the curriculum, the art and the text. The full
+licence is in [LICENSE](LICENSE).
+
+- **Free to use** for any non-commercial purpose, including classrooms, schools, home
+  schooling and private play.
+- **Free to remix** (change it, translate it, build on it) as long as you credit the original
+  (Logic Alchemist by Avi Craimer, with a link to this repository) and release your version
+  under the same licence.
+- **Commercial use** (selling it, or using it in a paid product or service) needs separate
+  permission. Teachers and tutors who are unsure whether their use counts as commercial are
+  welcome to ask by opening an issue on this repository.
