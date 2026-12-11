@@ -380,17 +380,17 @@ export function tag(family: string, value: string, cx: number, cy: number, s: nu
       c = [cx, cy - r * 0.14];
       er = r * 0.62;
     } else {
-      // a HORIZONTAL golden rhombus (width / height = φ), lying like the wind it holds
-      const hh = r / 1.618;
-      shape = [[cx - r, cy], [cx, cy - hh], [cx + r, cy], [cx, cy + hh]];
-      er = r * 0.38;
+      // a flat-topped (wide) hexagon: the most room for the wind, and unlike the old pointy-top red field
+      const hh = r * 0.866;
+      shape = [[cx - r, cy], [cx - r / 2, cy - hh], [cx + r / 2, cy - hh], [cx + r, cy], [cx + r / 2, cy + hh], [cx - r / 2, cy + hh]];
+      er = r * 0.5;
       c = [cx - er * 0.12, cy + er * 0.02]; // the wind strokes reach further right than left
     }
     // a light tan rim, so the shape itself (the element's sign) reads on the dark sheet and in greyscale
     out += `<polygon points="${pts(shape)}" fill="${ELEMENT_FIELD}" stroke="${ELEMENT_RIM}" stroke-width="${f1(sw * 1.3)}" stroke-linejoin="round"/>`;
     out += emblem(value, c[0], c[1], er, ELEMENTS[value] ?? '#fff');
-    // the eyelet: the top of the shape (for air, the rhombus's upper vertex, lower than the others)
-    eye = value === 'air' ? [cx, cy - r / 1.618] : [cx, top];
+    // the eyelet: the top of the shape (for air, the middle of the hexagon's top edge, a little lower)
+    eye = value === 'air' ? [cx, cy - r * 0.866] : [cx, top];
   } else if (family === 'fineness') {
     const w = s * 0.78;
     const h = s;

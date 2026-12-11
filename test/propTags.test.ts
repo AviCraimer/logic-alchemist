@@ -14,14 +14,16 @@ const near = (a: readonly number[], b: readonly number[]) => {
 const polys = (m: string) => [...m.matchAll(/<polygon points="([^"]+)"/g)].map((x) => x[1]!.trim().split(/\s+/).length);
 
 describe('property tags: eye points unchanged (facts still tie on)', () => {
-  it('element: the top of every shape, where the hexagon’s top vertex was (air: its rhombus’s upper vertex)', () => {
+  it('element: the top of every shape, where the hexagon’s top vertex was (air: the middle of its hexagon’s top edge)', () => {
     for (const v of ['fire', 'water', 'earth']) near(tag('element', v, CX, CY, S)[1], [CX, CY - S * 0.5]);
-    near(tag('element', 'air', CX, CY, S)[1], [CX, CY - (S * 0.5) / 1.618]);
+    near(tag('element', 'air', CX, CY, S)[1], [CX, CY - S * 0.5 * 0.866]);
   });
-  it('air: the eye is a vertex of the rhombus, so the cord ties onto the tag’s edge', () => {
+  it('air: the eye is on the hexagon’s top edge, so the cord ties onto the tag’s edge', () => {
     const [m, eye] = tag('element', 'air', CX, CY, S);
     const pts = /<polygon points="([^"]+)"/.exec(m)![1]!.trim().split(/\s+/).map((p) => p.split(',').map(Number));
-    expect(pts.some(([x, y]) => Math.abs(x! - eye[0]) < 0.06 && Math.abs(y! - eye[1]) < 0.06)).toBe(true);
+    const topY = Math.min(...pts.map((q) => q[1]!));
+    expect(eye[1]).toBeCloseTo(topY, 1);
+    expect(pts.filter((q) => Math.abs(q[1]! - topY) < 0.06).length).toBe(2); // flat top
     // in a fact the eye stays inside the fact's box (the cord never runs off the tile)
     const f = fact('cit', 'element', 'air', 0, 0, 66, 55);
     const cord = /<path d="M([\d.]+) ([\d.]+)Q[\d.]+ [\d.]+ ([\d.]+) ([\d.]+)" fill="none" stroke="#D9CBA8"/.exec(f)!;
@@ -55,9 +57,9 @@ describe('property tags: the new pictures', () => {
     expect(tag('colour', 'black', CX, CY, S)[0]).toContain('stroke="#9A93A8"');
     expect(tag('colour', 'yellow', CX, CY, S)[0]).not.toContain('#9A93A8');
   });
-  it('elements: up triangle, down triangle, square, rhombus on one umber field (no red)', () => {
+  it('elements: up triangle, down triangle, square, flat-top hexagon on one umber field (no red)', () => {
     const shape = (v: string) => polys(tag('element', v, CX, CY, S)[0])[0];
-    expect([shape('fire'), shape('water'), shape('earth'), shape('air')]).toEqual([3, 3, 4, 4]);
+    expect([shape('fire'), shape('water'), shape('earth'), shape('air')]).toEqual([3, 3, 4, 6]);
     for (const v of FAMILY_VALUES.element) {
       const m = tag('element', v, CX, CY, S)[0];
       expect(m).toContain('#5A4330');
@@ -67,11 +69,11 @@ describe('property tags: the new pictures', () => {
     const ys = (v: string) => /<polygon points="([^"]+)"/.exec(tag('element', v, CX, CY, S)[0])![1]!.trim().split(/\s+/).map((p) => Number(p.split(',')[1]));
     expect(ys('fire').filter((y) => y < CY).length).toBe(1);
     expect(ys('water').filter((y) => y < CY).length).toBe(2);
-    // the air rhombus is golden and horizontal: width / height = φ
+    // the air hexagon is wide (flat top), not the old pointy-top hexagon
     const air = /<polygon points="([^"]+)"/.exec(tag('element', 'air', CX, CY, S)[0])![1]!.trim().split(/\s+/).map((p) => p.split(',').map(Number));
-    const w = air[2]![0]! - air[0]![0]!;
-    const h = air[3]![1]! - air[1]![1]!;
-    expect(w / h).toBeCloseTo(1.618, 1);
+    const w = Math.max(...air.map((q) => q[0]!)) - Math.min(...air.map((q) => q[0]!));
+    const h = Math.max(...air.map((q) => q[1]!)) - Math.min(...air.map((q) => q[1]!));
+    expect(w / h).toBeCloseTo(2 / Math.sqrt(3), 2);
   });
   it('fineness: only filled chevrons, one per grade, pointing up', () => {
     const count = { base: 1, middling: 2, fine: 3 } as Record<string, number>;
