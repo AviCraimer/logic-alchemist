@@ -173,7 +173,7 @@ export function Play() {
           <span>Logic Alchemist</span>
         </button>
         <span className="crumb">
-          World {L.world} · {WORLD_TITLE[L.world]} <span className="sep">/</span> <b>{L.id} {L.title}</b>
+          Opus {L.world} · {WORLD_TITLE[L.world]} <span className="sep">/</span> <b>{L.id} {L.title}</b>
         </span>
         <span className="spacer" />
         <span className="linecount">
@@ -419,13 +419,13 @@ export function LevelSelect() {
         <Logo size={64} />
         <div>
           <h1>Logic Alchemist</h1>
-          <p className="muted">Worlds 1–4. Experiment on stones, combine what you find with recipe cards, and prove the goal.</p>
+          <p className="muted">Opus 1 to Opus 4. Experiment on stones, combine what you find with recipe cards, and prove the goal.</p>
         </div>
       </header>
       {worlds.map((w) => (
         <section key={w} className="world">
           <h2>
-            World {w} · {WORLD_TITLE[w]}
+            Opus {w} · {WORLD_TITLE[w]}
           </h2>
           <div className="levelgrid">
             {LEVELS_BY_WORLD(w).map((L) => {
