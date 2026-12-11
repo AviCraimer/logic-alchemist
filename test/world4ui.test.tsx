@@ -223,3 +223,26 @@ describe('Dissolution side choice (regression: card preview and written line agr
     });
   }
 });
+
+describe('Dissolution picker cancel (regression)', () => {
+  it('cancelling the picker goes back to choosing a side, and choosing again reopens the picker', () => {
+    S().openLevel('4.5');
+    S().addBookPage(parseC('eme.water > eme.base'));
+    mount();
+    act(() => {
+      S().selectCard('dissolution');
+      S().clickRow(0);
+    });
+    const first = div.querySelectorAll<HTMLButtonElement>('.card .slot.choose-me');
+    act(() => first[1]!.click());
+    expect(S().session!.panel).toBe('choose');
+    act(() => S().setPanel(null));
+    expect(S().session!.makeIndex).toBeNull();
+    expect(S().session!.picker).toBeNull();
+    const again = div.querySelectorAll<HTMLButtonElement>('.card .slot.choose-me');
+    expect(again).toHaveLength(2);
+    act(() => again[0]!.click());
+    expect(S().session!.panel).toBe('choose');
+    expect(S().session!.picker?.side).toBe('right');
+  });
+});

@@ -300,7 +300,7 @@ export const useStore = create<Store>()(
         progress.codex = [...codex];
         const won = isSolved(next, L.goal);
         if (won) {
-          const st = stars(true, next.lines.length, L.par, s.hintTier > 0);
+          const st = stars(true, next.lines.length, L.par);
           const prev = progress.levels[L.id];
           progress.levels = {
             ...progress.levels,
@@ -402,7 +402,10 @@ export const useStore = create<Store>()(
             set({ session: { ...s, panel, sealNudge: null, picker, pickerMemo: memo } });
             return;
           }
-          set({ session: { ...s, panel, ...(panel === null ? { picker: null } : {}) } });
+          // closing Dissolution's picker without a choice takes the card back to "pick a side", so tapping an
+          // arrangement reopens the picker (otherwise the card sat at a half-filled dumbbell with no way back)
+          const backToSides = panel === null && s.panel === 'choose' && s.card === 'dissolution' ? { makeIndex: null, free: {} } : {};
+          set({ session: { ...s, panel, ...backToSides, ...(panel === null ? { picker: null } : {}) } });
         },
         takeHint: () => {
           const s = get().session;
