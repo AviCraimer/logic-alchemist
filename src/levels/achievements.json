@@ -1,0 +1,213 @@
+{
+ "two-roads": {
+  "name": "Two Roads to One Inn",
+  "group": "Opus 1 · The Bench",
+  "hidden": false,
+  "text": "Win Mirror (1.4) by both of its par routes: once with a test, once without.",
+  "condition": "exists WinRecord(level='1.4', solidLines<=4, 'TEST' in rules) and WinRecord(level='1.4', solidLines<=4, 'TEST' not in rules)",
+  "route": "4 lines: given, Separation ×2, Conjunction (no test)",
+  "verified": "feats.py two-roads",
+  "records": "rules per win"
+ },
+ "long-way-round": {
+  "name": "The Long Way Round",
+  "group": "Opus 1 · The Bench",
+  "hidden": true,
+  "text": "Win Two Roads (1.6) through the nested flask on line 1.",
+  "condition": "WinRecord(level='1.6', citesLine1=true)",
+  "route": "6 lines (par 5): separate line 1 twice for lustre, once for fire",
+  "verified": "feats.py long-way-round",
+  "records": "which premises a winning proof cites"
+ },
+ "fools-gold": {
+  "name": "Fool's Gold",
+  "group": "Opus 2 · The Workshop",
+  "hidden": true,
+  "text": "In Fool's Gold (2.4), hear the Archivist explain affirming the consequent, then win at par anyway.",
+  "condition": "in one attempt of 2.4: a mismatch of kind 'affirm-consequent' (the existing 2.4 trigger), and that attempt is won with solidLines<=par",
+  "route": "par 6 (model proof) after the mismatch",
+  "verified": "n/a (UI event)",
+  "records": "mismatch events per attempt (kind)"
+ },
+ "tabula-rasa": {
+  "name": "Tabula Rasa",
+  "group": "Opus 2–6 · Instruments over memory",
+  "hidden": false,
+  "text": "Win Recipe That Makes Recipes (2.5), The Library Opens (3.1) and Mirror of the Moon (6.2) without a single Recall: every fact from an instrument.",
+  "condition": "for each L in ['2.5','3.1','6.2']: exists WinRecord(level=L, recalls=0, bundles=0)",
+  "route": "2.5: 5 lines (two tests) · 3.1: 3 lines (Athanor) · 6.2: 3 lines (prism), all at par",
+  "verified": "feats.py tabula-rasa/*",
+  "records": "recalls per win"
+ },
+ "reading-ahead": {
+  "name": "Reading Ahead",
+  "group": "Opus 3 · The Library",
+  "hidden": true,
+  "text": "Read a sign on an earlier level than the one built for it, from the volume.",
+  "condition": "exists sign s: decipheredAt[s] is a level before s's own decipher level (curriculum.json `deciphers`)",
+  "route": "e.g. ☽Ⅰ in Reagents (3.4): add page 3.k, burnish the amethyst, Project: 8 lines (par 5)",
+  "verified": "feats.py reading-ahead",
+  "records": "the level where each sign was first deciphered",
+  "note": "Only if the lead keeps early deciphers (open question 2). The eager-reader table in VOLUMES-PROPOSAL.md lists every early read."
+ },
+ "by-hand": {
+  "name": "By Hand",
+  "group": "Opus 4 · The Three Principles",
+  "hidden": false,
+  "text": "Win The Gathered Flask (4.7) without recalling several facts at once: three Recalls and two Conjunctions.",
+  "condition": "WinRecord(level='4.7', bundles=0)",
+  "route": "7 lines (par 3)",
+  "verified": "feats.py by-hand",
+  "records": "recall-several uses per win"
+ },
+ "every-door": {
+  "name": "Every Door",
+  "group": "Opus 5 · Caput Corvi",
+  "hidden": true,
+  "text": "In Three Doors (5.7), open both wrong doors and study their counter-examples, then win through the right one.",
+  "condition": "doorPicks['5.7'] contains both wrong doors (in any attempts) and exists WinRecord(level='5.7')",
+  "route": "—",
+  "verified": "n/a (UI event)",
+  "records": "door picks in 5.7"
+ },
+ "seven-glasses": {
+  "name": "Seven Glasses",
+  "group": "Opus 5–7 · Instruments",
+  "hidden": false,
+  "text": "Hold up all seven tinted glasses (yellow, red, blue, green, violet, white, black) on winning attempts.",
+  "condition": "the set of colour values of value tests made in won attempts = all 7 colours",
+  "route": "7+ attempts: value colour tests are offered on 5.1, 5.5, 5.8, 7.2, 7.7 and 7.12 (one per attempt)",
+  "verified": "by inspection of `tests` in curriculum.json",
+  "records": "value-glass colour per test (extend instrumentsUsed)"
+ },
+ "raven-revisited": {
+  "name": "The Raven Revisited",
+  "group": "Opus 5 · Caput Corvi",
+  "hidden": false,
+  "text": "After earning Inversion, replay De Morgan's Gate (5.9) and De Morgan's Shield (5.10) in two lines each.",
+  "condition": "WinRecord(level='5.9', solidLines=2, 'inversion*' in grimoire) and WinRecord(level='5.10', solidLines=2, 'inversion*' in grimoire)",
+  "route": "2 lines each (par 10)",
+  "verified": "stars.py REPLAYS",
+  "records": "grimoire cards per win"
+ },
+ "descent-without-fire": {
+  "name": "Descent without Fire",
+  "group": "Opus 6 · Speculum Lunae",
+  "hidden": false,
+  "text": "Win Negation Bond (6.7) at par without Calcination: let Descension do the work in both halves.",
+  "condition": "WinRecord(level='6.7', solidLines<=12, 'calcination' not in rules)",
+  "route": "12 lines = par: in each seal, build the converse recipe with an Alembic, then Descension",
+  "verified": "feats.py descent-without-fire",
+  "records": "rules per win"
+ },
+ "blotted-page": {
+  "name": "The Blotted Page",
+  "group": "Opus 7 · Turba",
+  "hidden": true,
+  "text": "Win Wet Ink (7.3) at par with more wet ink on the sheet than the Lion put there.",
+  "condition": "WinRecord(level='7.3', dashed>=2, solidLines<=7)",
+  "route": "7 solid lines (par 7) + 2 dashed: e.g. flask the wet words with the yellow, then finish as usual",
+  "verified": "feats.py blotted-page",
+  "records": "dashed lines per win"
+ },
+ "full-roll": {
+  "name": "The Full Roll",
+  "group": "Opus 7 · Turba",
+  "hidden": false,
+  "text": "In The Great Assembly (7.12), settle all four masks on one winning sheet: the Dragon and the Unicorn false, the Stag and the Lion true.",
+  "condition": "WinRecord(level='7.12') whose topLevel contains ¬Dragon, ¬Unicorn, Stag, Lion (session s9)",
+  "route": "23 lines (par 18): take the Lion's oath; unmask the Unicorn outright; the Lion follows by Cibation",
+  "verified": "feats.py full-roll",
+  "records": "top-level lines per win"
+ },
+ "one-drop": {
+  "name": "One Drop",
+  "group": "Opus 8 · The Stone",
+  "hidden": true,
+  "text": "Win The Recipe Unmasked (8.8) with a single Purification, on the very last line.",
+  "condition": "WinRecord(level='8.8', dne=1, stoneMarked=[last line], grimoire=[])",
+  "route": "19 lines (par 12): seal the jar of the goal, refute the Moon, then the black, rebuild the recipe from the dead head; Calcination, Purification. Glivenko: one drop is always enough",
+  "verified": "feats.py one-drop",
+  "records": "Purification lines and Stone marks per win"
+ },
+ "two-schools": {
+  "name": "Two Schools",
+  "group": "Opus 8 · The Stone",
+  "hidden": false,
+  "text": "Win Cases on the Middle (8.5) twice: once with Purification and no Grimoire, once with Rebis.",
+  "condition": "WinRecord(level='8.5', grimoire=[], dne>=1) and WinRecord(level='8.5', 'rebis' in grimoire)",
+  "route": "11 lines (par) and 7 lines (Rebis)",
+  "verified": "model proof + stars.py 8.5",
+  "records": "grimoire cards per win"
+ },
+ "whole-grimoire": {
+  "name": "The Whole Grimoire",
+  "group": "Grimoire",
+  "hidden": false,
+  "text": "Use each of the five Grimoire cards in a winning proof: Descension, Precipitation, Revivification, Rebis, Inversion.",
+  "condition": "union of grimoire over all WinRecords ⊇ {descension, precipitation, philosophersStone, rebis, inversion}",
+  "route": "e.g. 5.7, 5.8, 8.7, 8.4, 5.9 replay",
+  "verified": "stars.py",
+  "records": "grimoire cards per win"
+ },
+ "economy-of-the-stone": {
+  "name": "Economy of the Stone",
+  "group": "Grimoire",
+  "hidden": false,
+  "text": "Win every level that has a Grimoire shortcut under par.",
+  "condition": "for each L in [5.7, 5.8, 7.6, 7.7, 7.9, 7.12, 8.3, 8.4, 8.5, 8.6, 8.7, 8.8, 8.9, B.1]: exists WinRecord(level=L, solidLines<par)",
+  "route": "stars.py: 4, 3, 8, 11, 9, 16, 8, 7, 7, 10, 5, 10, 9, 12 lines",
+  "verified": "stars.py",
+  "records": "under-par wins (already recorded)"
+ },
+ "ex-libris": {
+  "name": "Ex Libris",
+  "group": "The Library",
+  "hidden": false,
+  "text": "Copy every page of all six volumes onto a winning sheet, even the pages no recipe needs.",
+  "condition": "union of pages over all WinRecords = all page ids in volumes.json",
+  "route": "each page is true and may be added on any level of its Opus (an unused line costs only par)",
+  "verified": "make_json.py (every page true; every page belongs to an Opus with levels)",
+  "records": "page ids added per win"
+ },
+ "another-page": {
+  "name": "Another Page",
+  "group": "The Library",
+  "hidden": false,
+  "text": "Win The Chain (3.5) through a page its book hint does not show.",
+  "condition": "WinRecord(level='3.5', pages ⊄ hints['3.5'])",
+  "route": "7 lines (par 6): 3.6's page 3.i (fire ∧ yellow → ☉Ⅰ) inside the seal on the file",
+  "verified": "feats.py another-page",
+  "records": "page ids added per win"
+ },
+ "untitled-book": {
+  "name": "The Untitled Book",
+  "group": "Secrets",
+  "hidden": true,
+  "text": "Find the book with no title on the Opus 8 shelf.",
+  "condition": "B.1 unlocked (all of 8.1–8.9 at par or under)",
+  "route": "—",
+  "verified": "existing unlock rule",
+  "records": "existing"
+ },
+ "dummetts-choice": {
+  "name": "Dummett's Choice",
+  "group": "Secrets",
+  "hidden": true,
+  "text": "Win Dummett's Choice (B.1) at par.",
+  "condition": "WinRecord(level='B.1', solidLines<=13)",
+  "route": "13 lines",
+  "verified": "run.py",
+  "records": "existing"
+ },
+ "magnum-opus": {
+  "name": "Magnum Opus",
+  "group": "Completion",
+  "hidden": false,
+  "text": "Three stars on every level of the eight Opera.",
+  "condition": "stars=3 on every level 1.1–8.9",
+  "route": "—",
+  "verified": "—",
+  "records": "existing"
+ }
+}

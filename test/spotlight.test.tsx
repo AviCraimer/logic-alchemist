@@ -87,15 +87,15 @@ describe('what a level introduces, from the data', () => {
 });
 
 describe('the spotlight on screen', () => {
-  it('1.1: the Test button pulses strongly, with a NEW tag and ", new" in its name; nothing else does', () => {
+  it('1.1: the stone on the bench (its tests) pulses strongly, with a NEW tag and ", new" in its name; nothing else does', () => {
     const c = open('1.1');
     const lit = spots(c);
     expect(lit).toHaveLength(1);
     const test = lit[0]!;
-    expect(test.classList.contains('testbtn')).toBe(true);
+    expect(test.classList.contains('stonetile')).toBe(true);
     expect(test.classList.contains('spot-first')).toBe(true);
     expect(test.classList.contains('still')).toBe(false);
-    expect(test.getAttribute('aria-label')).toMatch(/^Run test, \d+ left, new$/);
+    expect(test.getAttribute('aria-label')).toBe('Citrine: test it, new');
     expect(test.querySelector('.spottag')!.textContent).toBe('NEW');
     expect(test.querySelector('.spottag')!.getAttribute('aria-hidden')).toBe('true');
     // never a proof row, and focus stays put
@@ -131,16 +131,16 @@ describe('the spotlight on screen', () => {
     expect(S().progress.spotsDone).toContain('card:separation');
   });
 
-  it('2.1: the Test button (the Athanor) strongly, the Projection card gently', () => {
+  it('2.1: the stone (the Athanor is new) strongly, the Projection card gently', () => {
     const c = open('2.1');
     expect(spots(c)).toHaveLength(2);
-    expect(c.querySelector('.testbtn')!.className).toMatch(/\bspot spot-first\b/);
+    expect(c.querySelector('.stonetile')!.className).toMatch(/\bspot spot-first\b/);
     const proj = c.querySelector('.railbtn.card-projection')!;
     expect(proj.classList.contains('spot')).toBe(true);
     expect(proj.classList.contains('spot-first')).toBe(false);
   });
 
-  it('2.1: the Test button stops once the new instrument has been used; the new instrument is lit in the dialog until then', () => {
+  it('2.1: the stone’s spotlight stops once the new instrument has been used; the new instrument is lit in the dialog until then', () => {
     const c = open('2.1');
     act(() => S().setPanel('test'));
     const inst = [...c.querySelectorAll<HTMLElement>('.instbtn')];
@@ -149,8 +149,8 @@ describe('the spotlight on screen', () => {
     expect(athanor.getAttribute('aria-label')).toMatch(/, new$/);
     expect(inst.find((b) => b.textContent!.includes('Prism'))!.classList.contains('spot')).toBe(false);
     act(() => S().useInstrument('element'));
-    expect(c.querySelector('.testbtn')!.classList.contains('spot')).toBe(false);
-    expect(c.querySelector('.testbtn')!.getAttribute('aria-label')).not.toMatch(/new/);
+    expect(c.querySelector('.stonetile')!.classList.contains('spot')).toBe(false);
+    expect(c.querySelector('.stonetile')!.getAttribute('aria-label')).not.toMatch(/new/);
   });
 
   it('3.3: the Hermetic Seal tile on the bench, until a seal is opened', () => {
@@ -170,11 +170,11 @@ describe('the spotlight on screen', () => {
     expect(c.querySelector('.sealtile')!.classList.contains('spot')).toBe(false);
   });
 
-  it('4.7: Recall (several facts) strongly and Laws of the glass gently; the law stops once opened', () => {
+  it('4.7: the stone (Recall several facts) strongly and Laws of the glass gently; the law stops once opened', () => {
     const c = open('4.7');
-    const recall = c.querySelector<HTMLElement>('.recallbtn')!;
+    const recall = c.querySelector<HTMLElement>('.stonetile')!;
     expect(recall.className).toMatch(/\bspot spot-first\b/);
-    expect(recall.getAttribute('aria-label')).toBe('Recall several facts, new');
+    expect(recall.getAttribute('aria-label')).toMatch(/: test it or recall what you know, new$/);
     const law = c.querySelector<HTMLElement>('.lawbtn')!;
     expect(law.classList.contains('spot')).toBe(true);
     fireEvent.click(law);
@@ -220,7 +220,7 @@ describe('the spotlight on screen', () => {
   it('reduced motion: a still ring and the NEW tag, no pulse', () => {
     reduced = true;
     const c = open('1.1');
-    const test = c.querySelector<HTMLElement>('.testbtn')!;
+    const test = c.querySelector<HTMLElement>('.stonetile')!;
     expect(test.className).toMatch(/\bspot spot-first still\b/);
     expect(test.querySelector('.spottag')).not.toBeNull();
   });

@@ -132,6 +132,9 @@ const RULE_MAP: Record<string, RuleId> = {
   DNE: 'DNE',
   LEM: 'LEM',
   DEM: 'DEM',
+  // Grimoire shortcuts (no model proof uses them; the feats' and Grimoire routes do)
+  MT: 'MT',
+  DS: 'DS',
   '<>I': 'iffI',
   '<>E': 'iffE',
 };

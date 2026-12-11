@@ -13,6 +13,7 @@ import { type GameState, cursor, goalOnlyWet, twinMatches, lineCount, nextModelL
 import { FAMILY_NAME, type Family, MASK_READ, honestyOf, mentionsHonesty, readFormula } from '../core/world';
 import { levelById } from '../levels';
 import { GIVEN_SOURCE } from '../levels/opus5';
+import { BookJust } from './Library';
 import { activeSpots, spotAnnouncement } from '../levels/whatsNew';
 import { current, sessionCards, useStore } from '../state/store';
 import { FormulaArt, Lock, ToolIcon, useDeciphered, useRead } from './Art';
@@ -41,7 +42,7 @@ export function sourceName(l: Line, levelId?: string): string {
     case 'claim':
       return `${MASK_READ[l.source.mask] ?? 'the scribe'} · copied`;
     case 'book':
-      return 'old book';
+      return 'book';
     case 'test':
       return 'experiment';
     case 'recall':
@@ -384,7 +385,8 @@ function Row({
   const name = sourceName(line, session.levelId);
   const nameIcon =
     mutusRow ? mutusIcon(14) : turba && (line.source.kind === 'oath' || name.startsWith('testimony')) ? oathIconSvg(14, '#c9a04a') : turba && name === 'ruling' ? rulingIconSvg(14, '#9cc7a8') : null;
-  const shownName = mutusRow ? `Liber Mutus · plate ${plateNumeral(session.levelId)}` : line.source.kind === 'claim' && index < current(session).locked ? MASK_READ[line.source.mask] ?? name : name;
+  // a book page names its page in the button below the row (BookJust: "Tria Prima · p. 7"), not here
+  const shownName = mutusRow ? `Liber Mutus · plate ${plateNumeral(session.levelId)}` : line.source.kind === 'book' ? '' : line.source.kind === 'claim' && index < current(session).locked ? MASK_READ[line.source.mask] ?? name : name;
   const cls = [
     'row',
     line.source.kind === 'assume' ? 'w4as' : '',
@@ -478,6 +480,8 @@ function Row({
         </span>
       </button>
       {orActive && <SourceChip />}
+      {/* a page from the level's book: "Tria Prima · p. 7" reopens the book at that page (LIBRARY-DESIGN §4.4) */}
+      {line.source.kind === 'book' && !mutusRow && <BookJust levelId={session.levelId} f={line.formula} />}
       {closed && fb && (
         <span className="waxlock" aria-hidden="true">
           <Lock size={14} color="#F6E7C8" />

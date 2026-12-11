@@ -118,6 +118,7 @@ export function ThreeDoors({ L }: { L: LevelDef }) {
   const deciphered = useDeciphered();
   const doors = DOORS[L.id]!;
   const [chosen, setChosen] = useState<number | null>(null);
+  const pickDoor = useStore((s) => s.pickDoor);
   const ref = useModalFocus();
   const valid = (f: Formula) => equals(f, L.goal);
   const ce = useMemo(() => (chosen !== null && !valid(doors[chosen]!) ? counterExample(L.book, doors[chosen]!) : null), [chosen]);
@@ -150,7 +151,10 @@ export function ThreeDoors({ L }: { L: LevelDef }) {
               aria-checked={chosen === i}
               aria-label={`Door ${['I', 'II', 'III'][i]}: ${readFormula(d, deciphered)}`}
               className={`w5doorbtn door ${state(i)} ${chosen === i ? 'picked' : ''} ${i === 0 ? 'autofocus' : ''}`}
-              onClick={() => setChosen(i)}
+              onClick={() => {
+                setChosen(i);
+                pickDoor(L.id, i);
+              }}
             >
               <span className="w5doorart" style={{ width: dw, height: dw * 1.4 }}>
                 <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: threeDoorSvg(state(i), dw) }} />
@@ -428,7 +432,7 @@ export function SealedDoorArt({ size }: { size: number }) {
 
 // ---------------------------------------------------------------- the Grimoire page
 /** the challenge runs a Grimoire shortcut makes possible (lines with the shortcut; par stays as it is) */
-const RUNS: Partial<Record<RecipeId, { level: string; lines: number; replay?: boolean }[]>> = {
+export const RUNS: Partial<Record<RecipeId, { level: string; lines: number; replay?: boolean }[]>> = {
   descension: [{ level: '5.7', lines: 4 }],
   precipitation: [
     { level: '5.8', lines: 3, replay: true },
@@ -442,8 +446,16 @@ const RUNS: Partial<Record<RecipeId, { level: string; lines: number; replay?: bo
   ...(RUNS_8 as Partial<Record<RecipeId, { level: string; lines: number; replay?: boolean }[]>>),
 };
 
-export function GrimoirePage({ onClose }: { onClose: () => void }) {
+/**
+ * The Grimoire (the Library's challenge and record book). `focus`: a shortcut whose page is brought into view (the
+ * Notebook's Grimoire Recipes link there). Each challenge run is a link that opens its level (store goToLevel).
+ */
+export function GrimoirePage({ onClose, focus }: { onClose: () => void; focus?: RecipeId }) {
   const progress = useStore((s) => s.progress);
+  const goToLevel = useStore((s) => s.goToLevel);
+  useEffect(() => {
+    if (focus) document.getElementById(`grimoire-${focus}`)?.scrollIntoView?.({ block: 'start' });
+  }, [focus]);
   const setOff = useStore((s) => s.setGrimoireOff);
   const ref = useModalFocus(onClose);
   const doors = SEALED_DOORS.filter((d) => progress.levels[d.after] || progress.seen?.[`door:${d.id}`]);
@@ -482,7 +494,7 @@ export function GrimoirePage({ onClose }: { onClose: () => void }) {
                 </div>
               );
             return (
-              <div key={g.id} className="w5entry grimoireentry earned">
+              <div key={g.id} id={`grimoire-${g.id}`} className={`w5entry grimoireentry earned ${focus === g.id ? 'focused' : ''}`}>
                 <h3>
                   <ToolIcon k={r.tool} size={28} color="#2a1f17" /> {r.name} <span className="tag">{RULE_NAME[g.id]}</span>
                 </h3>
@@ -498,7 +510,16 @@ export function GrimoirePage({ onClose }: { onClose: () => void }) {
                     const best = via ?? undefined;
                     const done = via !== null;
                     return (
-                      <div key={run.level} className="w5run">
+                      <button
+                        key={run.level}
+                        type="button"
+                        className="w5run w5runlink"
+                        aria-label={`Play ${L.id} ${L.title}${done ? `: under par, ${best} lines` : `: ${run.lines} lines with ${r.name}, par ${L.par}`}`}
+                        onClick={() => {
+                          onClose();
+                          goToLevel(run.level);
+                        }}
+                      >
                         <span className="grow">
                           {L.id} {L.title}
                           {run.replay ? ' (replay)' : ''}
@@ -511,7 +532,7 @@ export function GrimoirePage({ onClose }: { onClose: () => void }) {
                         ) : (
                           <span className="muted small">try it</span>
                         )}
-                      </div>
+                      </button>
                     );
                   })}
                 </div>
@@ -578,14 +599,14 @@ export function UnderParStamp({ size, lines, par }: { size: number; lines?: numb
 export const freshKey = (doorId: string) => `grimoire:open:${doorId}`;
 
 /** every shortcut that lists a level among its challenge runs, with that run's lines */
-function listedRuns(level: string): { id: RecipeId; lines: number }[] {
+export function listedRuns(level: string): { id: RecipeId; lines: number }[] {
   return (Object.entries(RUNS) as [RecipeId, { level: string; lines: number }[]][]).flatMap(([id, rs]) => rs.filter((r) => r.level === level).map((r) => ({ id, lines: r.lines })));
 }
 
-const RULE_NAME: Partial<Record<RecipeId, string>> = { descension: 'MT', precipitation: 'DS', philosophersStone: 'IP', rebis: 'LEM', inversion: 'DeM' };
+export const RULE_NAME: Partial<Record<RecipeId, string>> = { descension: 'MT', precipitation: 'DS', philosophersStone: 'IP', rebis: 'LEM', inversion: 'DeM' };
 
 /** a challenge run is listed once its level is won or is the next to play (no spoilers of later Opera) */
-function reached(id: string, p: Progress): boolean {
+export function reached(id: string, p: Progress): boolean {
   if (p.levels[id]) return true;
   const i = LEVELS.findIndex((l) => l.id === id);
   return i <= 0 || !!p.levels[LEVELS[i - 1]!.id];

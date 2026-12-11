@@ -117,6 +117,23 @@ Curriculum: the curriculum designer's Opus 8 rewrite (`curriculum/v2_opus8_draft
 6. 8.8's flask goal: the codex learns only top-level atoms, as before (open question 6: nothing new learned from the flask).
 7. Revivification and Rebis/Inversion are offered in Opus 5–7 replays too (as Descension and Precipitation are): Inversion's 5.9/5.10 replays are the curriculum's own runs.
 
+## The Library (curriculum's volumes, feats and recipes adopted 11 Dec, M6)
+
+- [x] Volumes from the curriculum's `volumes.json` (one per Opus 3–8; 51 pages, 15 of them thematic; one leaf per page with its own prose; plates from the level that uses the page). `VOLUMES_PROVISIONAL` is false.
+- [x] Feats from `achievements.json`: 21 feats, 8 hidden, every one judged at the win (plus retro judges where an old save can decide: Economy of the Stone, The Untitled Book, Dummett's Choice, Magnum Opus). Event marks kept in `progress.featMarks` (tinted glasses, 5.7's doors, page and early-reading marks, Tabula Rasa levels, routes).
+- [x] Recipes from `recipes.json` via `fromCurriculum`; the Hermetic Seal and Caput Mortuum (not recipe cards) still get Notebook entries.
+- [x] Level changes from the curriculum: 3.6 (par 3 → 5), 3.11, 4.4 and 4.6 (their pages are givens now), 4.5, 4.9, 5.7 (the doors speak of salt), 8.4 / 8.6 (lodestone, earth), 8.8 (the page is a given), 8.7 / 8.9 novelty. Save v7: stars and wins kept for every changed level; 3.6's best rises to the new par.
+
+**Decisions (confirmed by the lead, 11 Dec — no longer provisional):**
+- Premises come only from the current Opus's volume (the whole volume, not just the level's pages).
+- Early deciphers are allowed (reading a sign in a volume before its level), with the hidden feat "Reading Ahead".
+- 4.4, 4.6 and 8.8: their pages become givens; 3.6's par goes from 3 to 5.
+- The book hint on a level that needs no page says "No page is needed here." and costs no star.
+- Thematic pages stay inert (readable, addable, never needed).
+
+**Open:**
+- [ ] Volume titles differ: the curriculum names v4 *De Tribus Principiis*, v5 *Caput Corvi*, v6 *Speculum Lunae*, v7 *Emblemata Turbae*; the designer's shelf art (`src/art/libShelf.ts`, not ours to edit) names them *Liber Trium Principiorum*, *Liber Corvi*, *Tabula Smaragdina*, *Tabulae Aulae* (and the bench tile of v4 reads *Tria Prima*). The game shows the designer's titles; designer and curriculum to agree.
+
 ## World 3 fixes (Stage 1 details — done 9 Dec)
 
 - [x] **Swap 3.7 and 3.8:** Pelican comes first (3.7), then The Forgery (3.8), because the Forger's cheat is a misuse of Pelican. Already checked in a scratch copy of the curriculum checker: all 70 levels pass and the decipher order is unchanged. Apply in `research/tools/v2/levels.py`, re-export the game data, and move the intros and the forgery screen with the level.
@@ -208,11 +225,11 @@ The lead's call: par stays as it is, computed with basic rules only. Shortcuts d
 
 ## Verification
 
-- [ ] Par still unproven by the game's verifier for 8.6, 8.8 and B.1 (Opus 8 rewrite, 120 s cap; 8.4 and 8.5 are OPTIMAL in the curriculum's longer `parsearch.py` runs; 7.11 is OPTIMAL since the Opus 7 run). Re-run with a larger budget, or accept par on the curriculum's hand arguments.
-- [ ] Re-run `npm run verify:curriculum` after n-ary ∧ and the seal/naming changes.
+- [x] Re-ran `npm run verify:curriculum` with the whole-volume premises (11 Dec, M6; 4594 s, 60 s per level and 300 s for the 13 hard levels): 74/74 valid, **no shorter proof**, 51 OPTIMAL, 23 INCONCLUSIVE with lower bounds (see `docs/curriculum-verification.md`).
+- [ ] Par is unproven by the game's own search, with the whole volume, for 4.5, 4.8, 4.9, 5.9, 5.10, 6.7–6.9, 7.4–7.9, 7.11, 7.12, 8.3–8.6, 8.8, 8.9 and B.1. The curriculum checker and the earlier own-page runs cover most of them. A long overnight run (e.g. `--budget=1800000`), or a search that prunes inert or thematic pages, would close the gap.
 
 ## Future idea (lead, Dec 11): later books unlock under-par replays
 Not a priority yet. A page in a later Opus's volume could let the player beat par on an earlier level when replaying it, giving another reason to read the Library and replay levels. Needs:
-- a rule for which volumes a replay may draw premises from (today, provisionally, only the level's own Opus volume);
+- a rule for which volumes a replay may draw premises from (today, as the lead confirmed for play, only the level's own Opus volume);
 - curriculum work choosing such pages on purpose and verifying the new routes, without making the first playthrough easier;
 - a way to surface these routes, e.g. as Grimoire-style "Where it beats par" entries or as feats.

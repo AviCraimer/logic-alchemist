@@ -151,12 +151,14 @@ describe('the Hermetic Seal tile on the bench', () => {
     expect(tile()).toBeNull();
   });
 
-  it('is the left-most bench tile, and the recipe box has no Hermetic Seal card', () => {
+  it('is the bench tile after the Book (the bench: Book · Hermetic Seal · speakers · stones), and the recipe box has no Hermetic Seal card', () => {
     S().openLevel('3.3');
     mount();
     const t = tile()!;
     expect(t).not.toBeNull();
-    expect(t.closest('.benchgrid')!.firstElementChild).toBe(t);
+    const tiles = [...t.closest('.benchgrid')!.children];
+    expect(tiles[0]!.classList.contains('booktile')).toBe(true);
+    expect(tiles[1]).toBe(t);
     expect(t.classList.contains('benchcard')).toBe(true);
     const rail = div.querySelector('nav.recipes')!;
     expect(rail.textContent).not.toContain('Hermetic Seal');

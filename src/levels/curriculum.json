@@ -888,6 +888,10 @@
      2
     ]
    }
+  ],
+  "volume": 3,
+  "hintPages": [
+   "3.a"
   ]
  },
  {
@@ -939,7 +943,9 @@
      ]
     ]
    }
-  ]
+  ],
+  "volume": 3,
+  "hintPages": []
  },
  {
   "id": "3.3",
@@ -1007,6 +1013,10 @@
      ]
     ]
    }
+  ],
+  "volume": 3,
+  "hintPages": [
+   "3.b"
   ]
  },
  {
@@ -1023,16 +1033,14 @@
   ],
   "supply": 1,
   "new": "The Level-screen board's example, with Emerald in place of Citrine (Citrine's fineness is already known by now)",
-  "novelty": "Spaced review of →E with Recall; the open book offers a useless premise",
+  "novelty": "Spaced review of →E with Recall; the whole volume is open, and none of its pages is needed",
   "star": "Use no tests",
   "hint": "Both ingredients are already in your codex.",
   "keep": [],
   "given": [
    "ame.fire > eme.fine"
   ],
-  "book": [
-   "cit.fire > cit.fine"
-  ],
+  "book": [],
   "claims": [],
   "unlockBefore": [],
   "unlockAfter": [],
@@ -1078,7 +1086,9 @@
      4
     ]
    }
-  ]
+  ],
+  "volume": 3,
+  "hintPages": []
  },
  {
   "id": "3.5",
@@ -1154,6 +1164,11 @@
      ]
     ]
    }
+  ],
+  "volume": 3,
+  "hintPages": [
+   "3.g",
+   "3.h"
   ]
  },
  {
@@ -1162,7 +1177,7 @@
   "title": "Deciphered!",
   "role": "T",
   "goal": "@sun1",
-  "par": 3,
+  "par": 5,
   "tests": [
    "element"
   ],
@@ -1174,7 +1189,7 @@
   "keep": [],
   "given": [],
   "book": [
-   "cit.fire > @sun1"
+   "(cit.fire & cit.yellow) > @sun1"
   ],
   "claims": [],
   "unlockBefore": [],
@@ -1190,7 +1205,7 @@
   "proof": [
    {
     "d": 0,
-    "f": "cit.fire > @sun1",
+    "f": "(cit.fire & cit.yellow) > @sun1",
     "rule": "BOOK",
     "cites": []
    },
@@ -1202,13 +1217,32 @@
    },
    {
     "d": 0,
+    "f": "cit.yellow",
+    "rule": "RECALL",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "cit.fire & cit.yellow",
+    "rule": "&I",
+    "cites": [
+     2,
+     3
+    ]
+   },
+   {
+    "d": 0,
     "f": "@sun1",
     "rule": ">E",
     "cites": [
      1,
-     2
+     4
     ]
    }
+  ],
+  "volume": 3,
+  "hintPages": [
+   "3.i"
   ]
  },
  {
@@ -1267,7 +1301,9 @@
      ]
     ]
    }
-  ]
+  ],
+  "volume": 3,
+  "hintPages": []
  },
  {
   "id": "3.8",
@@ -1320,6 +1356,10 @@
      2
     ]
    }
+  ],
+  "volume": 3,
+  "hintPages": [
+   "3.k"
   ]
  },
  {
@@ -1389,7 +1429,9 @@
      ]
     ]
    }
-  ]
+  ],
+  "volume": 3,
+  "hintPages": []
  },
  {
   "id": "3.10",
@@ -1475,6 +1517,10 @@
      ]
     ]
    }
+  ],
+  "volume": 3,
+  "hintPages": [
+   "3.e"
   ]
  },
  {
@@ -1482,7 +1528,7 @@
   "world": 3,
   "title": "Frege's Engine",
   "role": "B",
-  "goal": "(rub.fire > rub.red) > (rub.fire > rub.hard)",
+  "goal": "(gol.fire > gol.yellow) > (gol.fire > gol.lustrous)",
   "par": 8,
   "tests": [],
   "supply": 0,
@@ -1493,7 +1539,7 @@
   "keep": [],
   "given": [],
   "book": [
-   "rub.fire > (rub.red > rub.hard)"
+   "gol.fire > (gol.yellow > gol.lustrous)"
   ],
   "claims": [],
   "unlockBefore": [],
@@ -1502,30 +1548,30 @@
   ],
   "deciphers": [],
   "materials": [
-   "rub"
+   "gol"
   ],
   "proof": [
    {
     "d": 0,
-    "f": "rub.fire > (rub.red > rub.hard)",
+    "f": "gol.fire > (gol.yellow > gol.lustrous)",
     "rule": "BOOK",
     "cites": []
    },
    {
     "d": 1,
-    "f": "rub.fire > rub.red",
+    "f": "gol.fire > gol.yellow",
     "rule": "AS",
     "cites": []
    },
    {
     "d": 2,
-    "f": "rub.fire",
+    "f": "gol.fire",
     "rule": "AS",
     "cites": []
    },
    {
     "d": 2,
-    "f": "rub.red",
+    "f": "gol.yellow",
     "rule": ">E",
     "cites": [
      2,
@@ -1534,7 +1580,7 @@
    },
    {
     "d": 2,
-    "f": "rub.red > rub.hard",
+    "f": "gol.yellow > gol.lustrous",
     "rule": ">E",
     "cites": [
      1,
@@ -1543,7 +1589,7 @@
    },
    {
     "d": 2,
-    "f": "rub.hard",
+    "f": "gol.lustrous",
     "rule": ">E",
     "cites": [
      5,
@@ -1552,7 +1598,7 @@
    },
    {
     "d": 1,
-    "f": "rub.fire > rub.hard",
+    "f": "gol.fire > gol.lustrous",
     "rule": ">I",
     "cites": [
      [
@@ -1563,7 +1609,7 @@
    },
    {
     "d": 0,
-    "f": "(rub.fire > rub.red) > (rub.fire > rub.hard)",
+    "f": "(gol.fire > gol.yellow) > (gol.fire > gol.lustrous)",
     "rule": ">I",
     "cites": [
      [
@@ -1572,6 +1618,10 @@
      ]
     ]
    }
+  ],
+  "volume": 3,
+  "hintPages": [
+   "3.f"
   ]
  },
  {
@@ -1614,7 +1664,9 @@
      1
     ]
    }
-  ]
+  ],
+  "volume": 4,
+  "hintPages": []
  },
  {
   "id": "4.2",
@@ -1656,7 +1708,9 @@
      1
     ]
    }
-  ]
+  ],
+  "volume": 4,
+  "hintPages": []
  },
  {
   "id": "4.3",
@@ -1752,6 +1806,12 @@
      ]
     ]
    }
+  ],
+  "volume": 4,
+  "hintPages": [
+   "4.f",
+   "4.g",
+   "4.h"
   ]
  },
  {
@@ -1762,8 +1822,8 @@
   "goal": "gol.yellow",
   "par": 6,
   "tests": [
-   "element",
-   "fineness"
+   "fineness",
+   "lustre"
   ],
   "supply": 1,
   "new": "—",
@@ -1771,10 +1831,10 @@
   "star": "Use no tests",
   "hint": "What do both sides have in common?",
   "keep": [],
-  "given": [],
-  "book": [
+  "given": [
    "(gol.yellow & gol.fire) + (gol.yellow & gol.nail)"
   ],
+  "book": [],
   "claims": [],
   "unlockBefore": [],
   "unlockAfter": [],
@@ -1786,7 +1846,7 @@
    {
     "d": 0,
     "f": "(gol.yellow & gol.fire) + (gol.yellow & gol.nail)",
-    "rule": "BOOK",
+    "rule": "GIVEN",
     "cites": []
    },
    {
@@ -1833,7 +1893,9 @@
      ]
     ]
    }
-  ]
+  ],
+  "volume": 4,
+  "hintPages": []
  },
  {
   "id": "4.5",
@@ -1851,9 +1913,9 @@
   "keep": [],
   "given": [],
   "book": [
-   "eme.earth + eme.water",
-   "eme.earth > @star2",
-   "eme.water > eme.base"
+   "eme.salt + eme.sulphur",
+   "eme.salt > @star2",
+   "eme.sulphur > eme.base"
   ],
   "claims": [],
   "unlockBefore": [],
@@ -1865,25 +1927,25 @@
   "proof": [
    {
     "d": 0,
-    "f": "eme.earth + eme.water",
+    "f": "eme.salt + eme.sulphur",
     "rule": "BOOK",
     "cites": []
    },
    {
     "d": 0,
-    "f": "eme.earth > @star2",
+    "f": "eme.salt > @star2",
     "rule": "BOOK",
     "cites": []
    },
    {
     "d": 0,
-    "f": "eme.water > eme.base",
+    "f": "eme.sulphur > eme.base",
     "rule": "BOOK",
     "cites": []
    },
    {
     "d": 1,
-    "f": "eme.earth",
+    "f": "eme.salt",
     "rule": "AS",
     "cites": []
    },
@@ -1906,7 +1968,7 @@
    },
    {
     "d": 1,
-    "f": "eme.water",
+    "f": "eme.sulphur",
     "rule": "AS",
     "cites": []
    },
@@ -1943,6 +2005,12 @@
      ]
     ]
    }
+  ],
+  "volume": 4,
+  "hintPages": [
+   "4.c",
+   "4.d",
+   "4.e"
   ]
  },
  {
@@ -1959,10 +2027,10 @@
   "star": "Par, no hints",
   "hint": "Take everything out first, then build the new flask from the inside: middling-grade and fire-aligned, then red.",
   "keep": [],
-  "given": [],
-  "book": [
+  "given": [
    "(sal.red & sal.fire) & sal.middling"
   ],
+  "book": [],
   "claims": [],
   "unlockBefore": [],
   "unlockAfter": [
@@ -1977,7 +2045,7 @@
    {
     "d": 0,
     "f": "(sal.red & sal.fire) & sal.middling",
-    "rule": "BOOK",
+    "rule": "GIVEN",
     "cites": []
    },
    {
@@ -2030,7 +2098,9 @@
      4
     ]
    }
-  ]
+  ],
+  "volume": 4,
+  "hintPages": []
  },
  {
   "id": "4.7",
@@ -2082,6 +2152,10 @@
      2
     ]
    }
+  ],
+  "volume": 4,
+  "hintPages": [
+   "4.j"
   ]
  },
  {
@@ -2194,6 +2268,10 @@
      ]
     ]
    }
+  ],
+  "volume": 4,
+  "hintPages": [
+   "4.a"
   ]
  },
  {
@@ -2201,7 +2279,7 @@
   "world": 4,
   "title": "The Nested Dumbbell",
   "role": "B",
-  "goal": "@sulphur0 + (@sulphur1 + sal.glows)",
+  "goal": "@sulphur0 + (@sulphur1 + sal.lustrous)",
   "par": 12,
   "tests": [],
   "supply": 0,
@@ -2212,7 +2290,7 @@
   "keep": [],
   "given": [],
   "book": [
-   "(@sulphur0 + @sulphur1) + sal.glows"
+   "(@sulphur0 + @sulphur1) + sal.lustrous"
   ],
   "claims": [],
   "unlockBefore": [],
@@ -2225,7 +2303,7 @@
   "proof": [
    {
     "d": 0,
-    "f": "(@sulphur0 + @sulphur1) + sal.glows",
+    "f": "(@sulphur0 + @sulphur1) + sal.lustrous",
     "rule": "BOOK",
     "cites": []
    },
@@ -2243,7 +2321,7 @@
    },
    {
     "d": 2,
-    "f": "@sulphur0 + (@sulphur1 + sal.glows)",
+    "f": "@sulphur0 + (@sulphur1 + sal.lustrous)",
     "rule": "+I",
     "cites": [
      3
@@ -2257,7 +2335,7 @@
    },
    {
     "d": 2,
-    "f": "@sulphur1 + sal.glows",
+    "f": "@sulphur1 + sal.lustrous",
     "rule": "+I",
     "cites": [
      5
@@ -2265,7 +2343,7 @@
    },
    {
     "d": 2,
-    "f": "@sulphur0 + (@sulphur1 + sal.glows)",
+    "f": "@sulphur0 + (@sulphur1 + sal.lustrous)",
     "rule": "+I",
     "cites": [
      6
@@ -2273,7 +2351,7 @@
    },
    {
     "d": 1,
-    "f": "@sulphur0 + (@sulphur1 + sal.glows)",
+    "f": "@sulphur0 + (@sulphur1 + sal.lustrous)",
     "rule": "+E",
     "cites": [
      2,
@@ -2289,13 +2367,13 @@
    },
    {
     "d": 1,
-    "f": "sal.glows",
+    "f": "sal.lustrous",
     "rule": "AS",
     "cites": []
    },
    {
     "d": 1,
-    "f": "@sulphur1 + sal.glows",
+    "f": "@sulphur1 + sal.lustrous",
     "rule": "+I",
     "cites": [
      9
@@ -2303,7 +2381,7 @@
    },
    {
     "d": 1,
-    "f": "@sulphur0 + (@sulphur1 + sal.glows)",
+    "f": "@sulphur0 + (@sulphur1 + sal.lustrous)",
     "rule": "+I",
     "cites": [
      10
@@ -2311,7 +2389,7 @@
    },
    {
     "d": 0,
-    "f": "@sulphur0 + (@sulphur1 + sal.glows)",
+    "f": "@sulphur0 + (@sulphur1 + sal.lustrous)",
     "rule": "+E",
     "cites": [
      1,
@@ -2325,6 +2403,10 @@
      ]
     ]
    }
+  ],
+  "volume": 4,
+  "hintPages": [
+   "4.i"
   ]
  },
  {
@@ -2361,7 +2443,9 @@
     "rule": "VTEST",
     "cites": []
    }
-  ]
+  ],
+  "volume": 5,
+  "hintPages": []
  },
  {
   "id": "5.2",
@@ -2419,7 +2503,9 @@
      ]
     ]
    }
-  ]
+  ],
+  "volume": 5,
+  "hintPages": []
  },
  {
   "id": "5.3",
@@ -2485,7 +2571,9 @@
      ]
     ]
    }
-  ]
+  ],
+  "volume": 5,
+  "hintPages": []
  },
  {
   "id": "5.4",
@@ -2560,7 +2648,9 @@
      ]
     ]
    }
-  ]
+  ],
+  "volume": 5,
+  "hintPages": []
  },
  {
   "id": "5.5",
@@ -2637,6 +2727,10 @@
      ]
     ]
    }
+  ],
+  "volume": 5,
+  "hintPages": [
+   "5.a"
   ]
  },
  {
@@ -2695,25 +2789,27 @@
      ]
     ]
    }
-  ]
+  ],
+  "volume": 5,
+  "hintPages": []
  },
  {
   "id": "5.7",
   "world": 5,
   "title": "Three Doors",
   "role": "T",
-  "goal": "~@star2 > ~eme.green",
+  "goal": "~@star2 > ~eme.salt",
   "par": 7,
   "tests": [],
   "supply": 0,
   "new": "Contraposition (Calcination inside an Alembic); choose the valid goal",
-  "novelty": "Doors: ✶Ⅰ → green, ¬green → ¬✶Ⅰ, ¬✶Ⅰ → ¬green. A wrong door shows a counter-example (imagined stones). ✶Ⅰ is still unread",
+  "novelty": "Doors: ✶Ⅰ → salt, ¬salt → ¬✶Ⅰ, ¬✶Ⅰ → ¬salt (Library: the page is 4.5's; no longer \"green\", which the codex knows and which would read ✶Ⅰ at once; principles have no instrument). A wrong door shows a counter-example (imagined stones). ✶Ⅰ is still unread",
   "star": "Grimoire run in 4 lines (Descension)",
   "hint": "Only one door follows from the page. Outer seal: no ✶Ⅰ.",
   "keep": [],
   "given": [],
   "book": [
-   "eme.green > @star2"
+   "eme.salt > @star2"
   ],
   "claims": [],
   "unlockBefore": [],
@@ -2725,7 +2821,7 @@
   "proof": [
    {
     "d": 0,
-    "f": "eme.green > @star2",
+    "f": "eme.salt > @star2",
     "rule": "BOOK",
     "cites": []
    },
@@ -2737,7 +2833,7 @@
    },
    {
     "d": 2,
-    "f": "eme.green",
+    "f": "eme.salt",
     "rule": "AS",
     "cites": []
    },
@@ -2761,7 +2857,7 @@
    },
    {
     "d": 1,
-    "f": "~eme.green",
+    "f": "~eme.salt",
     "rule": "~I",
     "cites": [
      [
@@ -2772,7 +2868,7 @@
    },
    {
     "d": 0,
-    "f": "~@star2 > ~eme.green",
+    "f": "~@star2 > ~eme.salt",
     "rule": ">I",
     "cites": [
      [
@@ -2781,6 +2877,10 @@
      ]
     ]
    }
+  ],
+  "volume": 5,
+  "hintPages": [
+   "5.c"
   ]
  },
  {
@@ -2878,6 +2978,10 @@
      ]
     ]
    }
+  ],
+  "volume": 5,
+  "hintPages": [
+   "5.d"
   ]
  },
  {
@@ -2989,7 +3093,9 @@
      9
     ]
    }
-  ]
+  ],
+  "volume": 5,
+  "hintPages": []
  },
  {
   "id": "5.10",
@@ -3104,7 +3210,9 @@
      ]
     ]
    }
-  ]
+  ],
+  "volume": 5,
+  "hintPages": []
  },
  {
   "id": "6.1",
@@ -3155,6 +3263,10 @@
      2
     ]
    }
+  ],
+  "volume": 6,
+  "hintPages": [
+   "6.a"
   ]
  },
  {
@@ -3208,6 +3320,10 @@
      2
     ]
    }
+  ],
+  "volume": 6,
+  "hintPages": [
+   "6.e"
   ]
  },
  {
@@ -3294,7 +3410,9 @@
      ]
     ]
    }
-  ]
+  ],
+  "volume": 6,
+  "hintPages": []
  },
  {
   "id": "6.4",
@@ -3347,6 +3465,10 @@
      2
     ]
    }
+  ],
+  "volume": 6,
+  "hintPages": [
+   "6.g"
   ]
  },
  {
@@ -3416,6 +3538,10 @@
      4
     ]
    }
+  ],
+  "volume": 6,
+  "hintPages": [
+   "6.h"
   ]
  },
  {
@@ -3468,6 +3594,10 @@
      2
     ]
    }
+  ],
+  "volume": 6,
+  "hintPages": [
+   "6.f"
   ]
  },
  {
@@ -3599,6 +3729,10 @@
      ]
     ]
    }
+  ],
+  "volume": 6,
+  "hintPages": [
+   "6.d"
   ]
  },
  {
@@ -3695,7 +3829,9 @@
      ]
     ]
    }
-  ]
+  ],
+  "volume": 6,
+  "hintPages": []
  },
  {
   "id": "6.9",
@@ -3905,7 +4041,9 @@
      ]
     ]
    }
-  ]
+  ],
+  "volume": 6,
+  "hintPages": []
  },
  {
   "id": "7.1",
@@ -3959,7 +4097,9 @@
   "speech": {
    "lion": "Ruby is red.",
    "eagle": "Ruby is blue."
-  }
+  },
+  "volume": 7,
+  "hintPages": []
  },
  {
   "id": "7.2",
@@ -4041,7 +4181,9 @@
   "speech": {
    "lion": "Ruby is fire-aligned.",
    "eagle": "Ruby is blue, as blue as the sea."
-  }
+  },
+  "volume": 7,
+  "hintPages": []
  },
  {
   "id": "7.3",
@@ -4138,7 +4280,9 @@
   },
   "dashed": [
    1
-  ]
+  ],
+  "volume": 7,
+  "hintPages": []
  },
  {
   "id": "7.4",
@@ -4271,7 +4415,9 @@
   "speech": {
    "lion": "If Ruby is fire-aligned and red, then ✶Ⅱ.",
    "peacock": "Ruby yields to the nail."
-  }
+  },
+  "volume": 7,
+  "hintPages": []
  },
  {
   "id": "7.5",
@@ -4396,6 +4542,10 @@
      ]
     ]
    }
+  ],
+  "volume": 7,
+  "hintPages": [
+   "7.a"
   ]
  },
  {
@@ -4521,7 +4671,9 @@
   "speech": {
    "swan": "Selenite is lustrous, or it shines in the dark: one or the other!",
    "toad": "Selenite is white."
-  }
+  },
+  "volume": 7,
+  "hintPages": []
  },
  {
   "id": "7.7",
@@ -4694,7 +4846,9 @@
    "swan": "Either ✶Ⅲ, or Sapphire is red.",
    "toad": "Sapphire is red.",
    "stag": "Sapphire is blue."
-  }
+  },
+  "volume": 7,
+  "hintPages": []
  },
  {
   "id": "7.8",
@@ -4798,6 +4952,10 @@
      ]
     ]
    }
+  ],
+  "volume": 7,
+  "hintPages": [
+   "7.b"
   ]
  },
  {
@@ -4951,7 +5109,9 @@
   "speech": {
    "swan": "Either Sapphire is red, or the Stag speaks truly.",
    "stag": "☽Ⅳ."
-  }
+  },
+  "volume": 7,
+  "hintPages": []
  },
  {
   "id": "7.10",
@@ -5018,7 +5178,9 @@
      4
     ]
    }
-  ]
+  ],
+  "volume": 7,
+  "hintPages": []
  },
  {
   "id": "7.11",
@@ -5135,7 +5297,9 @@
   "speech": {
    "peacock": "Neither ☿Ⅱ, nor its bell jar!",
    "eagle": "The Peacock will say anything."
-  }
+  },
+  "volume": 7,
+  "hintPages": []
  },
  {
   "id": "7.12",
@@ -5324,7 +5488,9 @@
    "unicorn": "The Dragon speaks truly.",
    "stag": "Gold is ruled by the Sun.",
    "lion": "The Unicorn speaks falsely."
-  }
+  },
+  "volume": 7,
+  "hintPages": []
  },
  {
   "id": "8.1",
@@ -5368,6 +5534,10 @@
      1
     ]
    }
+  ],
+  "volume": 8,
+  "hintPages": [
+   "8.a"
   ]
  },
  {
@@ -5453,6 +5623,10 @@
      6
     ]
    }
+  ],
+  "volume": 8,
+  "hintPages": [
+   "8.b"
   ]
  },
  {
@@ -5555,25 +5729,27 @@
      8
     ]
    }
-  ]
+  ],
+  "volume": 8,
+  "hintPages": []
  },
  {
   "id": "8.4",
   "world": 8,
   "title": "Material Implication",
   "role": "P",
-  "goal": "~@star4 + lod.lustrous",
+  "goal": "~lod.earth + lod.lustrous",
   "par": 11,
   "tests": [],
   "supply": 0,
   "new": "First Lodestone. Sealed Door II (7.8) opens. Archivist's margin: one drop is enough (Glivenko)",
   "novelty": "All the work inside the seal is the Constructors' own; the Stone is needed only on the last line",
   "star": "Grimoire run in 7 lines (Rebis)",
-  "hint": "Seal the bell jar of the goal. Inside, seal ✶Ⅳ.",
+  "hint": "Seal the bell jar of the goal. Inside, seal \"Lodestone is earth-aligned\".",
   "keep": [],
   "given": [],
   "book": [
-   "@star4 > lod.lustrous"
+   "lod.earth > lod.lustrous"
   ],
   "claims": [],
   "unlockBefore": [],
@@ -5585,19 +5761,19 @@
   "proof": [
    {
     "d": 0,
-    "f": "@star4 > lod.lustrous",
+    "f": "lod.earth > lod.lustrous",
     "rule": "BOOK",
     "cites": []
    },
    {
     "d": 1,
-    "f": "~(~@star4 + lod.lustrous)",
+    "f": "~(~lod.earth + lod.lustrous)",
     "rule": "AS",
     "cites": []
    },
    {
     "d": 2,
-    "f": "@star4",
+    "f": "lod.earth",
     "rule": "AS",
     "cites": []
    },
@@ -5612,7 +5788,7 @@
    },
    {
     "d": 2,
-    "f": "~@star4 + lod.lustrous",
+    "f": "~lod.earth + lod.lustrous",
     "rule": "+I",
     "cites": [
      4
@@ -5629,7 +5805,7 @@
    },
    {
     "d": 1,
-    "f": "~@star4",
+    "f": "~lod.earth",
     "rule": "~I",
     "cites": [
      [
@@ -5640,7 +5816,7 @@
    },
    {
     "d": 1,
-    "f": "~@star4 + lod.lustrous",
+    "f": "~lod.earth + lod.lustrous",
     "rule": "+I",
     "cites": [
      7
@@ -5657,7 +5833,7 @@
    },
    {
     "d": 0,
-    "f": "~~(~@star4 + lod.lustrous)",
+    "f": "~~(~lod.earth + lod.lustrous)",
     "rule": "~I",
     "cites": [
      [
@@ -5668,12 +5844,16 @@
    },
    {
     "d": 0,
-    "f": "~@star4 + lod.lustrous",
+    "f": "~lod.earth + lod.lustrous",
     "rule": "DNE",
     "cites": [
      10
     ]
    }
+  ],
+  "volume": 8,
+  "hintPages": [
+   "8.c"
   ]
  },
  {
@@ -5795,6 +5975,11 @@
      10
     ]
    }
+  ],
+  "volume": 8,
+  "hintPages": [
+   "8.d",
+   "8.e"
   ]
  },
  {
@@ -5802,18 +5987,18 @@
   "world": 8,
   "title": "De Morgan's Hidden Gate",
   "role": "P",
-  "goal": "~@star4 + ~lod.moon",
+  "goal": "~lod.earth + ~lod.sun",
   "par": 14,
   "tests": [],
   "supply": 0,
   "new": "De Morgan (4th, classical form); earns Inversion (all four De Morgan shapes)",
   "novelty": "Three seals deep, and still one drop of the Stone, at the end",
   "star": "Grimoire run in 10 lines (Rebis)",
-  "hint": "Seal the bell jar of the goal. Then seal ✶Ⅳ, then the Moon.",
+  "hint": "Seal the bell jar of the goal. Then seal the earth, then the Sun.",
   "keep": [],
   "given": [],
   "book": [
-   "~(@star4 & lod.moon)"
+   "~(lod.earth & lod.sun)"
   ],
   "claims": [],
   "unlockBefore": [],
@@ -5825,31 +6010,31 @@
   "proof": [
    {
     "d": 0,
-    "f": "~(@star4 & lod.moon)",
+    "f": "~(lod.earth & lod.sun)",
     "rule": "BOOK",
     "cites": []
    },
    {
     "d": 1,
-    "f": "~(~@star4 + ~lod.moon)",
+    "f": "~(~lod.earth + ~lod.sun)",
     "rule": "AS",
     "cites": []
    },
    {
     "d": 2,
-    "f": "@star4",
+    "f": "lod.earth",
     "rule": "AS",
     "cites": []
    },
    {
     "d": 3,
-    "f": "lod.moon",
+    "f": "lod.sun",
     "rule": "AS",
     "cites": []
    },
    {
     "d": 3,
-    "f": "@star4 & lod.moon",
+    "f": "lod.earth & lod.sun",
     "rule": "&I",
     "cites": [
      3,
@@ -5867,7 +6052,7 @@
    },
    {
     "d": 2,
-    "f": "~lod.moon",
+    "f": "~lod.sun",
     "rule": "~I",
     "cites": [
      [
@@ -5878,7 +6063,7 @@
    },
    {
     "d": 2,
-    "f": "~@star4 + ~lod.moon",
+    "f": "~lod.earth + ~lod.sun",
     "rule": "+I",
     "cites": [
      7
@@ -5895,7 +6080,7 @@
    },
    {
     "d": 1,
-    "f": "~@star4",
+    "f": "~lod.earth",
     "rule": "~I",
     "cites": [
      [
@@ -5906,7 +6091,7 @@
    },
    {
     "d": 1,
-    "f": "~@star4 + ~lod.moon",
+    "f": "~lod.earth + ~lod.sun",
     "rule": "+I",
     "cites": [
      10
@@ -5923,7 +6108,7 @@
    },
    {
     "d": 0,
-    "f": "~~(~@star4 + ~lod.moon)",
+    "f": "~~(~lod.earth + ~lod.sun)",
     "rule": "~I",
     "cites": [
      [
@@ -5934,12 +6119,16 @@
    },
    {
     "d": 0,
-    "f": "~@star4 + ~lod.moon",
+    "f": "~lod.earth + ~lod.sun",
     "rule": "DNE",
     "cites": [
      13
     ]
    }
+  ],
+  "volume": 8,
+  "hintPages": [
+   "8.f"
   ]
  },
  {
@@ -5952,7 +6141,7 @@
   "tests": [],
   "supply": 0,
   "new": "A page made only of one sign: the serpent that eats its tail (consequentia mirabilis)",
-  "novelty": "Decipher ✶Ⅳ = Lodestone is ruled by the fixed stars, seen in 8.4 and 8.6",
+  "novelty": "Decipher ✶Ⅳ = Lodestone is ruled by the fixed stars, first seen on this plate (Library: 8.4 and 8.6 no longer carry it)",
   "star": "Grimoire run in 5 lines (Revivification)",
   "hint": "Feed the serpent its own tail.",
   "keep": [],
@@ -6019,6 +6208,10 @@
      5
     ]
    }
+  ],
+  "volume": 8,
+  "hintPages": [
+   "8.g"
   ]
  },
  {
@@ -6035,10 +6228,10 @@
   "star": "Pure: keep \"Lodestone is not ruled by the Moon\" free of the Stone (16 lines)",
   "hint": "Seal the bell jar of the goal. To rebuild the recipe, you will need the Stone once more inside.",
   "keep": [],
-  "given": [],
-  "book": [
+  "given": [
    "~(lod.black > lod.moon)"
   ],
+  "book": [],
   "claims": [],
   "unlockBefore": [],
   "unlockAfter": [],
@@ -6050,7 +6243,7 @@
    {
     "d": 0,
     "f": "~(lod.black > lod.moon)",
-    "rule": "BOOK",
+    "rule": "GIVEN",
     "cites": []
    },
    {
@@ -6147,7 +6340,9 @@
      11
     ]
    }
-  ]
+  ],
+  "volume": 8,
+  "hintPages": []
  },
  {
   "id": "8.9",
@@ -6159,7 +6354,7 @@
   "tests": [],
   "supply": 0,
   "new": "Finale",
-  "novelty": "The last sign: ☿Ⅱ = Quicksilver's principle is mercury. Notebook 16/16",
+  "novelty": "The last sign: ☿Ⅱ = Quicksilver's principle is mercury, seen in 7.11 and 8.3. Notebook 16/16",
   "star": "No hints",
   "hint": "Seal \"not ☿Ⅱ\". Build the alembic from the dead head.",
   "keep": [],
@@ -6260,6 +6455,10 @@
      9
     ]
    }
+  ],
+  "volume": 8,
+  "hintPages": [
+   "8.h"
   ]
  },
  {
@@ -6396,6 +6595,8 @@
      12
     ]
    }
-  ]
+  ],
+  "volume": 8,
+  "hintPages": []
  }
 ]

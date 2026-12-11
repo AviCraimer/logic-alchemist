@@ -56,12 +56,11 @@ describe('order-free ∧', () => {
     expect(current(S().session!).orderFree).toBeFalsy();
   });
 
-  it('4.6 Solve et Coagula is strict: the book line is not the goal, Pelican cannot finish it', () => {
+  it('4.6 Solve et Coagula is strict: the given flask is not the goal, Pelican cannot finish it', () => {
     const L = levelById('4.6')!;
     expect(L.title).toBe('Solve et Coagula');
     expect(L.par).toBe(7);
-    S().openLevel('4.6');
-    S().addBookPage(L.book[0]!);
+    S().openLevel('4.6'); // (the flask is a given now: line 1)
     S().selectCard('pelican');
     S().clickRow(0);
     expect(S().session!.won).toBe(false);
@@ -130,8 +129,8 @@ describe('Twin Retorts', () => {
     start();
     const st = current(S().session!);
     expect(lines().map((l) => l.depth)).toEqual([0, 0, 0, 1, 1]);
-    expect(key(lines()[3]!.formula)).toBe(key(f('eme.earth')));
-    expect(key(lines()[4]!.formula)).toBe(key(f('eme.water')));
+    expect(key(lines()[3]!.formula)).toBe(key(f('eme.salt')));
+    expect(key(lines()[4]!.formula)).toBe(key(f('eme.sulphur')));
     expect(st.pairs).toHaveLength(1);
     expect(st.pairs![0]!.active).toBe(0);
     expect(cursor(st)).toEqual({ at: 4, scope: [3] });
@@ -166,7 +165,7 @@ describe('Twin Retorts', () => {
     S().setActiveRetort(0, 1);
     S().selectCard('projection');
     S().clickRow(1);
-    S().clickRow(3); // eme.earth is Retort I's start: out of reach from Retort II
+    S().clickRow(3); // eme.salt is Retort I's start: out of reach from Retort II
     const st = current(S().session!);
     expect(st.pairs![0]!.active).toBe(0);
     expect(lines()[4]!.depth).toBe(1);
@@ -176,7 +175,7 @@ describe('Twin Retorts', () => {
 
   it('a recalled fact goes above both retorts', () => {
     S().openLevel('4.4');
-    S().addBookPage(levelById('4.4')!.book[0]!);
+    // (the Library, Dec 11: 4.4's dumbbell is a given now: line 1)
     S().selectCard('twinRetorts');
     S().clickRow(0);
     S().setActiveRetort(0, 1);
@@ -188,7 +187,7 @@ describe('Twin Retorts', () => {
 
   it('closes on a match, below both retorts, and undo reopens the pair', () => {
     S().openLevel('4.4');
-    S().addBookPage(levelById('4.4')!.book[0]!);
+    // (the Library, Dec 11: 4.4's dumbbell is a given now: line 1)
     S().selectCard('twinRetorts');
     S().clickRow(0);
     for (const [side, row] of [[0, 1], [1, 3]] as const) {

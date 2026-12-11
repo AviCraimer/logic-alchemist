@@ -411,7 +411,6 @@ export const rollVisible = (p: Progress) => SESSIONS.some((s) => !!p.levels[s.id
 
 /** the Roll of the Assembly: a Notebook page, one row per session; a slot fills only once proved on a winning sheet */
 export function RollPage({ onClose }: { onClose: () => void }) {
-  const progress = useStore((s) => s.progress);
   const ref = useFocus(onClose);
   return (
     <div className="scrim" onClick={onClose}>
@@ -426,47 +425,58 @@ export function RollPage({ onClose }: { onClose: () => void }) {
             ✕
           </button>
         </header>
-        <div className="w7legend" aria-hidden="true">
-          <span>
-            <Html html={honestyFactSvg('lion', 18)} /> speaks truly: a Sage
-          </span>
-          <span>
-            <Html html={honestyFactSvg('lion', 14, { negated: true })} /> speaks falsely: the Forger
-          </span>
-          <span>
-            <Html html={rollSlotSvg('lion', 'unknown', 22)} /> not proved
-          </span>
-        </div>
-        <div className="w7roll">
-          {SESSIONS.map((s) => {
-            const sat = !!progress.levels[s.id];
-            const numeral = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'][s.n];
-            const L = levelById(s.id);
-            return (
-              <div key={s.id} className={`w7rs ${sat ? '' : 'locked'}`}>
-                <span className="w7rsn">
-                  Session {numeral}
-                  <small>{s.title}</small>
-                </span>
-                {sat && L ? (
-                  <span className="w7slots">
-                    {sessionMasks(L).map((m) => {
-                      const v = progress.roll?.[`hon.s${s.n}.${m}`];
-                      return <RollSlot key={m} session={numeral!} mask={m} state={v === true ? 'truly' : v === false ? 'falsely' : 'unknown'} />;
-                    })}
-                  </span>
-                ) : (
-                  <span className="muted small">The Assembly has not sat yet.</span>
-                )}
-              </div>
-            );
-          })}
-        </div>
-        <p className="muted small">
-          The Forger changes masks between sessions: a Lion that was honest in Session I can be the Forger later. Each session is its own page of the Roll.
-        </p>
+        <RollContent />
+
       </div>
     </div>
+  );
+}
+
+/** the Roll's contents (the Notebook's Roll tab from 7.1, and the Roll page) */
+export function RollContent() {
+  const progress = useStore((s) => s.progress);
+  return (
+    <>
+  <div className="w7legend" aria-hidden="true">
+    <span>
+      <Html html={honestyFactSvg('lion', 18)} /> speaks truly: a Sage
+    </span>
+    <span>
+      <Html html={honestyFactSvg('lion', 14, { negated: true })} /> speaks falsely: the Forger
+    </span>
+    <span>
+      <Html html={rollSlotSvg('lion', 'unknown', 22)} /> not proved
+    </span>
+  </div>
+  <div className="w7roll">
+    {SESSIONS.map((s) => {
+      const sat = !!progress.levels[s.id];
+      const numeral = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'][s.n];
+      const L = levelById(s.id);
+      return (
+        <div key={s.id} className={`w7rs ${sat ? '' : 'locked'}`}>
+          <span className="w7rsn">
+            Session {numeral}
+            <small>{s.title}</small>
+          </span>
+          {sat && L ? (
+            <span className="w7slots">
+              {sessionMasks(L).map((m) => {
+                const v = progress.roll?.[`hon.s${s.n}.${m}`];
+                return <RollSlot key={m} session={numeral!} mask={m} state={v === true ? 'truly' : v === false ? 'falsely' : 'unknown'} />;
+              })}
+            </span>
+          ) : (
+            <span className="muted small">The Assembly has not sat yet.</span>
+          )}
+        </div>
+      );
+    })}
+  </div>
+  <p className="muted small">
+    The Forger changes masks between sessions: a Lion that was honest in Session I can be the Forger later. Each session is its own page of the Roll.
+  </p>
+    </>
   );
 }
 

@@ -39,7 +39,8 @@ export const SPEECH: Record<string, Speech> = {
 // ---------------------------------------------------------------- Three Doors (5.7)
 /** the three goals offered before the level starts; exactly one (the level's goal) follows from the book */
 export const DOORS: Record<string, Formula[]> = {
-  '5.7': ['@star2 > eme.green', '~eme.green > ~@star2', '~@star2 > ~eme.green'].map(parseC),
+  // the Library (Dec 11): the page is about the emerald's principle (salt), which no instrument reads
+  '5.7': ['@star2 > eme.salt', '~eme.salt > ~@star2', '~@star2 > ~eme.salt'].map(parseC),
 };
 
 /**

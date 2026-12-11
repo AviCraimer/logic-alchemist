@@ -308,7 +308,7 @@ describe('the Grimoire', () => {
     S().selectCard('descension');
     S().clickRow(0);
     S().clickRow(1);
-    expect(equals(lines()[2]!.formula, P('~eme.green'))).toBe(true);
+    expect(equals(lines()[2]!.formula, P('~eme.salt'))).toBe(true);
     expect(lines()[2]!.source).toMatchObject({ kind: 'rule', rule: 'MT' });
     S().closeSealWith('alembic');
     expect(S().session!.won).toBe(true);
@@ -320,7 +320,9 @@ describe('the Grimoire', () => {
     mount();
     act(() => useStore.setState({ session: { ...S().session!, fired: null } }));
     expect(div!.querySelector('.winbar .underparstamp')).not.toBeNull();
-    // the Grimoire card has its own border in the recipe box
+    // the Grimoire card has its own border in the recipe box (on phones, under the Grimoire tab)
+    expect(div!.querySelector('.railbtn.card-descension')).toBeNull();
+    click(div!.querySelector('.librailtab.libgrimtab'));
     expect(div!.querySelector('.railbtn.card-descension.grimoirecard')).not.toBeNull();
   });
 
@@ -382,13 +384,17 @@ describe('the Grimoire', () => {
     S().openLevel('5.7');
     S().setDoors('done');
     mount();
+    click(div!.querySelector('.librailtab.libgrimtab'));
     const link = div!.querySelector<HTMLButtonElement>('.grimoirelink');
     expect(link).not.toBeNull();
     click(link);
-    const page = div!.querySelector('.grimoirepage')!;
-    expect(page.textContent).toContain('Descension');
-    expect(page.textContent).toContain('¬¬A ⊢ A');
-    expect(page.textContent).toContain('? ? ?'); // Precipitation not earned yet
+    // the Grimoire is a book in the Library now: its first spread, Descension and Precipitation's page not yet written
+    const page = () => div!.querySelector('.lib-grimoire')!;
+    expect(page().textContent).toContain('Descension');
+    click(page().querySelector('[aria-label="A page not yet written"]'));
+    expect(page().textContent).toContain('? ? ?'); // Precipitation not earned yet
+    click(page().querySelector('[aria-label="The Sealed Doors"]'));
+    expect(page().textContent).toContain('¬¬A ⊢ A');
   });
 });
 

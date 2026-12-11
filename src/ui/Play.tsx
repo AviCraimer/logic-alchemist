@@ -1,16 +1,15 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { Formula } from '../core/formula';
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { RULE_LABEL } from '../core/proof';
 import { RECIPES, type RecipeId, closesSeal, shownCard } from '../core/recipes';
-import { MATERIAL_NAME, type MaterialKey, factParts } from '../core/world';
+import { MATERIAL_NAME, type MaterialKey } from '../core/world';
 import { LEVELS, WORLD_TITLE, levelById } from '../levels';
 import { INTROS } from '../levels/intros';
-import { current, recallable, sessionCards, unwrittenResults, useStore } from '../state/store';
+import { current, sessionCards, useStore } from '../state/store';
 import { DOORS, SPEECH } from '../levels/opus5';
-import { AfterWinScreen, GrimoirePage, SpeechCard, ThreeDoors, UnderParStamp, grimoireVisible, owedScreen } from './Opus5Screens';
+import { AfterWinScreen, SpeechCard, ThreeDoors, UnderParStamp, grimoireVisible, owedScreen } from './Opus5Screens';
 import { BossEmblem, LevelIntro } from './Opus6Screens';
 import { BOSS_LEVEL, LEVEL_INTRO } from '../levels/opus6';
-import { Intro7, ReuseRetort, RollPage, TurbaCards, rollVisible } from './Opus7Screens';
+import { Intro7, ReuseRetort, TurbaCards } from './Opus7Screens';
 import { crumbTitle, hasIntro7 } from '../levels/opus7';
 import { Intro8, MutusToggle, SecretShelf, SecretTile, secretShown } from './Opus8Screens';
 import { MUTUS_COPY, SECRET_LEVEL, hasIntro8, isMutus, plateNumeral, stoneMarks } from '../levels/opus8';
@@ -21,7 +20,7 @@ import { grimoireEmblemSvg } from '../art/w5Grimoire';
 import { forgerMaskIconSvg } from '../art/w5Forger';
 import { valueTestIconSvg } from '../art/w5Value';
 import { FormulaArt, InstrIcon, Species, Star, ToolIcon } from './Art';
-import { BookDialog, ForgeryScreen, HintPanel, PropositionPicker, RecallDialog, TestDialog, Toast, WinOverlay } from './Panels';
+import { ForgeryScreen, HintPanel, PropositionPicker, RecallDialog, TestDialog, Toast, WinOverlay } from './Panels';
 import { OrderFreeTutorial, UnlockBanner, newInstruments, unlockCopy } from './World4Screens';
 import { nextModelLine } from '../core/game';
 import type { LevelDef } from '../levels';
@@ -30,6 +29,25 @@ import { fullyVisible, prefersReducedMotion, useFireSequence } from './fireSeque
 import { type Spot, type SpotId, activeSpots, recallShown } from '../levels/whatsNew';
 import { type CoachAnchor, coachFor } from '../levels/tutorial';
 import { CoachLayer, inCard } from './Coach';
+import { BookTile, BookToastView, Discovery, LibraryButton, LibraryScreen, LibrarySelectButton } from './Library';
+import { volumeBook } from '../levels/library';
+import { railTabIconSvg } from '../art/libOrnaments';
+
+/**
+ * The recipe box's Recipe box / Grimoire toggle (lead, Dec 11; LIBRARY-DESIGN §7): two tabs, the Grimoire tab only
+ * once a shortcut is earned. Phones: at the bottom, above the card row. Wide: at the top of the rail (the designer:
+ * stacked, the Grimoire would sit below the fold). One flag per layout, so either can change without touching the rail.
+ */
+export const RAIL_GRIMOIRE_TABS = { narrow: true, wide: true };
+/** the tab last chosen in each level (LIBRARY-DESIGN §7: remembered per level, for this visit) */
+const RAIL_TAB_MEMORY = new Map<string, 'box' | 'grimoire'>();
+
+/** the discovery moment owed (a book just joined the shelf), when nothing else is on screen */
+function useAnnounce(blocked: boolean): ReactNode {
+  const book = useStore((s) => s.progress.library?.announce?.[0] ?? null);
+  const open = useStore((s) => s.libraryView !== null);
+  return book && !blocked && !open ? <Discovery book={book} /> : null;
+}
 
 /** the game's logo: a gold wedge (∧) in a ring, the same as the favicon */
 function Logo({ size }: { size: number }) {
@@ -145,8 +163,6 @@ export function Play() {
         })()
       : null;
   const [lawOpen, setLawOpen] = useState(false);
-  const [grimoireOpen, setGrimoireOpen] = useState(false);
-  const [rollOpen, setRollOpen] = useState(false);
   // Opus 7: the masks' speech cards (Take the oath / Copy the words); the tier-2 hint points at an oath to take
   const turba = L.world === 7 && L.speech.length > 0;
   const pointOath = nextModel?.source.kind === 'oath' ? nextModel.source.mask : null;
@@ -157,6 +173,20 @@ export function Play() {
   const speech = SPEECH[L.id];
   // phones: the speech card above the sheet can be hidden; the topbar chip brings it back
   const [speechHidden, setSpeechHidden] = useState(false);
+  // the Recipe box / Grimoire tabs (RAIL_GRIMOIRE_TABS): a Grimoire card picked up shows its tab
+  const tabbed = (narrow ? RAIL_GRIMOIRE_TABS.narrow : RAIL_GRIMOIRE_TABS.wide) && session.grimoire.length > 0;
+  const [railTab, setRailTabRaw] = useState<'box' | 'grimoire'>(() => RAIL_TAB_MEMORY.get(L.id) ?? 'box');
+  const setRailTab = (t: 'box' | 'grimoire') => {
+    RAIL_TAB_MEMORY.set(L.id, t);
+    setRailTabRaw(t);
+  };
+  useEffect(() => setRailTabRaw(RAIL_TAB_MEMORY.get(L.id) ?? 'box'), [L.id]);
+  // a Grimoire card in hand, or one the hint points at, shows its tab
+  const heldGrim = !!session.card && session.grimoire.includes(shownCard(session.card));
+  const pointedGrim = !!pointerCard && session.grimoire.includes(pointerCard);
+  const tabNow: 'box' | 'grimoire' = !tabbed ? 'box' : heldGrim || pointedGrim ? 'grimoire' : railTab;
+  const book = volumeBook(L.world);
+  const library = useStore((st) => st.libraryView !== null);
 
   // spotlight: what this level newly introduces pulses gold until it is used or opened (src/levels/whatsNew.ts)
   const [still] = useState(prefersReducedMotion);
@@ -165,6 +195,7 @@ export function Play() {
   // the Archivist's note (src/levels/tutorial.ts): one voice at a time, so while it shows, every
   // spotlight but its anchor's goes still and loses its NEW pill (design §5.3)
   const coach = coachFor(L, session, s.progress, seqv.phase === 'idle');
+  const announce = useAnnounce(session.won || session.panel !== null || session.introCard === 'pending' || session.doors === 'pending' || session.forgery === 'pending' || session.forgery === 'spotted');
   const coachAnchor: CoachAnchor | 'intro' | null = coach ? (coach.kind === 'intro' ? 'intro' : coach.anchor) : null;
   const quiet = (at: CoachAnchor) => coachAnchor !== null && coachAnchor !== at;
   const spotCls = (sp: Spot | undefined, at: CoachAnchor) =>
@@ -177,6 +208,7 @@ export function Play() {
     ) : null;
   const testSpot = spotOf('test', 'value');
   const recallSpot = spotOf('recall', 'multiRecall');
+  const stoneSpot = testSpot ?? recallSpot;
   const bookSpot = spotOf('book');
   const sealSpot = spotOf('seal');
   const lawSpot = spotOf('laws');
@@ -282,9 +314,12 @@ export function Play() {
   return (
     <div className={`play ${session.won ? 'won' : ''}`} style={{ ['--sheet-h' as string]: `${sheetH}px`, ['--bar-h' as string]: `${barH}px` }}>
       <header className="topbar">
-        <button type="button" className="brand" onClick={s.toLevelSelect} aria-label="Back to the level list">
+        <button type="button" className="brand levelsback" onClick={s.toLevelSelect} aria-label="Back to the level list">
+          <span className="lvarrow" aria-hidden="true">
+            ◀
+          </span>
           <Logo size={30} />
-          <span>Logic Alchemist</span>
+          <span>Levels</span>
         </button>
         <Crumb L={L} />
         <span className="spacer" />
@@ -292,17 +327,8 @@ export function Play() {
           {dry} {dry === 1 ? 'line' : 'lines'}
           {wet > 0 && <span className="w7wetcount"> · +{wet} wet</span>} · par {L.par}
         </span>
-        <button
-          type="button"
-          data-coach="top:hint"
-          className={`btn iconic ${mismatches >= 3 && session.hintTier === 0 ? 'pulse' : ''}`}
-          // the panel opens first, so its note on stars is read before a hint is taken
-          onClick={() => s.setPanel('hint')}
-          aria-label={`Hint${session.hintTier > 0 ? `, ${session.hintTier} of 3 used` : ''}`}
-        >
-          <span className="ico" aria-hidden="true">?</span>
-          <span className="lbl">Hint{session.hintTier > 0 ? ` (${session.hintTier}/3)` : ''}</span>
-        </button>
+        {/* the top bar never changes the proof (lead, Dec 11): ◀ Levels · Undo, Redo, Restart | Hint, Library. Test, Recall, the book and the speakers are on the bench. */}
+        <span className="libgroup">
         <button type="button" className="btn iconic moveicon" data-coach="top:undo" onClick={s.undo} disabled={session.index === 0} aria-keyshortcuts="Control+Z" aria-label="Undo" title="Undo (Ctrl+Z)">
           <span className="ico" aria-hidden="true">↶</span>
           <span className="lbl">Undo</span>
@@ -315,70 +341,47 @@ export function Play() {
           <span className="ico" aria-hidden="true">⟲</span>
           <span className="lbl">Restart</span>
         </button>
-        <span className="movesep" aria-hidden="true" />
-        {L.tests.length > 0 && (
+        </span>
+        <span className="libsep" aria-hidden="true" />
+        <span className="libgroup">
           <button
             type="button"
-            data-coach="top:test"
-            className={`btn move testbtn${spotCls(testSpot, 'top:test')}`}
-            onClick={() => s.setPanel('test')}
-            disabled={session.won}
-            aria-label={`Run test, ${left} left${testNew ? ', new' : ''}`}
+            data-coach="top:hint"
+            className={`btn iconic ${mismatches >= 3 && session.hintTier === 0 ? 'pulse' : ''}`}
+            // the panel opens first, so its note on stars is read before a hint is taken
+            onClick={() => s.setPanel('hint')}
+            aria-label={`Hint${session.hintTier > 0 ? `, ${session.hintTier} of 3 used` : ''}`}
           >
-            {L.valueTests ? (
-              <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: valueTestIconSvg(22, '#F2C46D') }} />
-            ) : (
-              <InstrIcon k={L.tests[0]!} size={22} color="#F2C46D" />
-            )}
-            <span>Test</span>
-            <span className="count">{left}</span>
-            {testSpot ? newTag(testSpot, 'top:test') : testNew && <span className="newdot" aria-hidden="true" />}
+            <span className="ico" aria-hidden="true">?</span>
+            <span className="lbl">Hint{session.hintTier > 0 ? ` (${session.hintTier}/3)` : ''}</span>
           </button>
-        )}
-        {recallShown(L) && (
-          <button
-            type="button"
-            data-coach="top:recall"
-            className={`btn move recallbtn${spotCls(recallSpot, 'top:recall')}`}
-            onClick={() => s.setPanel('recall')}
-            disabled={session.won}
-            aria-label={`Recall${recallSpot?.id === 'multiRecall' ? ' several facts' : ''}${recallSpot ? ', new' : ''}`}
-          >
-            <RecallIcon size={22} />
-            <span>Recall</span>
-            {newTag(recallSpot, 'top:recall')}
-          </button>
-        )}
-        {speech && narrow && speechHidden && (
-          <button type="button" className="btn move w5chip" onClick={() => setSpeechHidden(false)} aria-label="Show the Forger’s words">
-            <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: forgerMaskIconSvg(22, '#c9a04a') }} />
-            <span>Forger</span>
-          </button>
-        )}
-        {L.book.length > 0 && (
-          <button
-            type="button"
-            data-coach="top:book"
-            className={`btn move bookbtn${spotCls(bookSpot, 'top:book')}`}
-            onClick={() => s.setPanel('book')}
-            disabled={session.won}
-            aria-label={`Old book${bookSpot ? ', new' : ''}`}
-          >
-            <InstrIcon k="book" size={22} color="#E2C27A" />
-            <span>Book</span>
-            {newTag(bookSpot, 'top:book')}
-          </button>
-        )}
+          {/* the Library always opens the shelf: the level's own book is on the bench (the top bar never changes the proof) */}
+          <LibraryButton phone={width <= 640} onOpen={() => s.openLibrary({ book: null })} />
+        </span>
       </header>
 
       <div className="body" ref={bodyRef}>
-        <nav className={`rail recipes ${narrow ? 'recipebar' : ''}`} aria-label="Recipe box" ref={barRef}>
-          <span className="railhead">Recipe box</span>
-          {L.cards.length === 0 && <span className="muted small pad">No recipe cards in this level yet.</span>}
-          {cards.map((id, k) => {
+        <nav className={`rail recipes ${narrow ? 'recipebar' : ''}${tabbed && narrow ? ' libtabbed' : ''}`} aria-label="Recipe box" ref={barRef}>
+          {tabbed ? (
+            <div className="librailtabs" role="tablist" aria-label="Recipe cards">
+              <button type="button" role="tab" aria-selected={tabNow === 'box'} className="librailtab" onClick={() => setRailTab('box')}>
+                <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: railTabIconSvg('box', 16, tabNow === 'box' ? '#F3EEF8' : '#B3A9C4') }} />
+                Recipe box <span className="libn">{L.cards.filter((c) => shownCard(c) === c).length}</span>
+              </button>
+              <button type="button" role="tab" aria-selected={tabNow === 'grimoire'} className="librailtab libgrimtab w5grimtab" onClick={() => setRailTab('grimoire')}>
+                <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: railTabIconSvg('grimoire', 16, '#C9A04A') }} />
+                Grimoire <span className="libn">{session.grimoire.length}</span>
+              </button>
+            </div>
+          ) : (
+            <span className="railhead">Recipe box</span>
+          )}
+          <div className={tabbed && narrow ? `librailcards${tabNow === 'grimoire' ? ' libgrimcards' : ''}` : 'librailplain'}>
+          {L.cards.length === 0 && tabNow === 'box' && <span className="muted small pad">No recipe cards in this level yet.</span>}
+          {cards.filter((id) => !tabbed || (tabNow === 'grimoire') === !!RECIPES[id].grimoire).map((id, k, shown) => {
             const r = RECIPES[id];
             const head =
-              r.grimoire && !(k > 0 && RECIPES[cards[k - 1]!].grimoire) ? (
+              r.grimoire && !tabbed && !(k > 0 && RECIPES[shown[k - 1]!].grimoire) ? (
                 <span className="railhead w5grimhead" key="grimhead">
                   <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: grimoireEmblemSvg(18) }} />
                   Grimoire
@@ -410,7 +413,7 @@ export function Play() {
               </button>,
             ];
           })}
-          {L.orderFree && (
+          {L.orderFree && tabNow === 'box' && (
             <button
               type="button"
               data-coach="rail:laws"
@@ -425,16 +428,17 @@ export function Play() {
               {newTag(lawSpot, 'rail:laws')}
             </button>
           )}
-          {L.world === 7 && (
-            <button type="button" className="railbtn lawbtn rolllink" onClick={() => setRollOpen(true)} aria-label="Open the Roll of the Assembly">
+          {L.world === 7 && tabNow === 'box' && (
+            <button type="button" className="railbtn lawbtn rolllink" onClick={() => s.openLibrary({ book: 'notebook', section: 'roll' })} aria-label="Open the Roll of the Assembly">
               <span className="grow small muted">Roll of the Assembly · who was unmasked</span>
             </button>
           )}
-          {L.world >= 5 && grimoireVisible(s.progress) && (
-            <button type="button" className="railbtn lawbtn grimoirelink" onClick={() => setGrimoireOpen(true)} aria-label="Open the Grimoire">
+          {L.world >= 5 && grimoireVisible(s.progress) && (!tabbed || tabNow === 'grimoire') && (
+            <button type="button" className="railbtn lawbtn grimoirelink" onClick={() => s.openLibrary({ book: 'grimoire' })} aria-label="Open the Grimoire">
               <span className="grow small muted">Grimoire · shortcuts and Sealed Doors</span>
             </button>
           )}
+          </div>
         </nav>
 
         <main className="main">
@@ -465,6 +469,7 @@ export function Play() {
         </main>
 
         <aside className="side" aria-label="Bench and recipe card">
+          {!narrow && <BookToastView phone={false} />}
           {speech && !narrow && <SpeechCard speech={speech} onSeal={session.won ? undefined : () => s.setPanel('seal')} />}
           {turba && !narrow && <TurbaCards L={L} point={pointOath} />}
           {!narrow && (
@@ -494,9 +499,28 @@ export function Play() {
           <section className="bench" data-coach="bench">
             <div className="benchhead">
               <h2>On the bench</h2>
-              <span className="muted small">tests left: <b>{left}</b></span>
+              {L.tests.length > 0 && (
+                <span className={`benchtests${testSpot ? ' spotchip' : ''}`} aria-label={`${left} ${left === 1 ? 'test' : 'tests'} left`}>
+                  {L.valueTests ? (
+                    <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: valueTestIconSvg(16, '#F2C46D') }} />
+                  ) : (
+                    <InstrIcon k={L.tests[0]!} size={16} color="#F2C46D" />
+                  )}
+                  tests left: <b>{left}</b>
+                </span>
+              )}
             </div>
+            {/* the bench, left to right, each only when present: Book · Hermetic Seal · Forger / the Assembly · the stones */}
             <div className="benchgrid">
+              {book && (
+                <BookTile
+                  book={book}
+                  spot={spotCls(bookSpot, 'bench:book')}
+                  tag={newTag(bookSpot, 'bench:book')}
+                  marked={session.bookHint}
+                  onOpen={() => s.setPanel('book')}
+                />
+              )}
               {sealMove && (
                 <button
                   ref={sealTileRef}
@@ -512,26 +536,51 @@ export function Play() {
                   <span>Hermetic Seal</span>
                 </button>
               )}
-              {L.materials.map((m) => (
+              {(speech || turba) && (
                 <button
-                  key={m}
                   type="button"
-                  data-coach={`bench:${m}`}
-                  className="benchcard"
+                  data-coach="bench:speaker"
+                  className="benchcard speakertile"
                   onClick={() => {
-                    setBenchMat(m as MaterialKey);
-                    const about = (f: Formula) => factParts(f.kind === 'not' ? f.arg : f)?.material === m;
-                    const knowsIt = recallable(L, s.progress.codex).some(about);
-                    // a result tested in this attempt but not yet written: the Test dialog shows it again
-                    const pending = unwrittenResults(session).some((t) => about(t.fact));
-                    s.setPanel(pending || (!knowsIt && L.tests.length > 0 && left > 0) ? 'test' : 'recall');
+                    // the speech card is the entry's own (Seal his words; Take the oath; Copy the words): bring it into view
+                    if (speech && speechHidden) setSpeechHidden(false);
+                    window.requestAnimationFrame(() => {
+                      const el = document.querySelector<HTMLElement>('[data-coach="speech"]');
+                      el?.scrollIntoView?.({ block: 'nearest' });
+                      el?.classList.remove('benchcalled');
+                      void el?.offsetWidth;
+                      el?.classList.add('benchcalled');
+                    });
                   }}
-                  aria-label={`${MATERIAL_NAME[m as MaterialKey]}: show known facts`}
+                  aria-label={speech ? `${speech.speaker}: his words` : 'The Assembly: the masks’ words and testimonies'}
                 >
-                  <Species k={m} size={52} />
-                  <span>{MATERIAL_NAME[m as MaterialKey]}</span>
+                  <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: speech ? forgerMaskIconSvg(48, '#c9a04a') : assemblyEmblemSvg(48) }} />
+                  <span>{speech ? speech.speaker : 'The Assembly'}</span>
                 </button>
-              ))}
+              )}
+              {L.materials.map((m, i) => {
+                // the first stone carries the spotlight of what a stone newly offers (an instrument, Recall, tinted glass)
+                const sp = i === 0 ? stoneSpot : undefined;
+                return (
+                  <button
+                    key={m}
+                    type="button"
+                    data-coach={`bench:${m}`}
+                    className={`benchcard stonetile${spotCls(sp, 'bench:stone')}`}
+                    onClick={() => {
+                      setBenchMat(m as MaterialKey);
+                      // one dialog: the stone's tests and its known facts (a result not yet written shows first)
+                      s.setPanel('test');
+                    }}
+                    aria-label={`${MATERIAL_NAME[m as MaterialKey]}: test it${recallShown(L) ? ' or recall what you know' : ''}${sp ? ', new' : ''}`}
+                  >
+                    {i === 0 && <span className="coachbox" data-coach="bench:stone" aria-hidden="true" />}
+                    {sp ? newTag(sp, 'bench:stone') : i === 0 && testNew && <span className="newdot benchdot" aria-hidden="true" />}
+                    <Species k={m} size={52} />
+                    <span>{MATERIAL_NAME[m as MaterialKey]}</span>
+                  </button>
+                );
+              })}
             </div>
           </section>
         </aside>
@@ -551,19 +600,19 @@ export function Play() {
       {/* a winning card is put down first and the goal box celebrates, then the win bar rises */}
       {session.won && seqv.phase === 'idle' && <WinDock L={L} />}
       {lawOpen && <OrderFreeTutorial mode="review" onDone={() => setLawOpen(false)} />}
-      {grimoireOpen && <GrimoirePage onClose={() => setGrimoireOpen(false)} />}
       {session.doors === 'pending' && DOORS[L.id] && <ThreeDoors L={L} />}
       {session.introCard === 'pending' && LEVEL_INTRO[L.id] && <LevelIntro L={L} />}
       {session.introCard === 'pending' && hasIntro7(L.id) && <Intro7 L={L} />}
       {session.introCard === 'pending' && hasIntro8(L.id) && <Intro8 L={L} />}
       {session.reuseOffer && <ReuseRetort />}
-      {rollOpen && <RollPage onClose={() => setRollOpen(false)} />}
       <Toast />
       <CoachLayer view={coach} narrow={narrow} />
       {session.forgery === 'pending' || session.forgery === 'spotted' ? <ForgeryScreen /> : null}
       {session.panel === 'test' && <TestDialog initial={benchMat} />}
       {session.panel === 'recall' && <RecallDialog initial={benchMat} />}
-      {session.panel === 'book' && <BookDialog />}
+      {narrow && <BookToastView phone />}
+      {library && <LibraryScreen />}
+      {announce}
       {(session.panel === 'seal' || session.panel === 'choose') && session.picker && <PropositionPicker key={session.picker.anchor} />}
       {session.panel === 'hint' && <HintPanel />}
     </div>
@@ -654,12 +703,12 @@ export function LevelSelect() {
   const reset = useStore((s) => s.resetProgress);
   const markSeen = useStore((s) => s.markSeen);
   const replay = useStore((s) => s.replayTutorial);
+  const library = useStore((s) => s.libraryView !== null);
+  const announce = progress.library?.announce?.[0] ?? null;
   const worlds = [...new Set(LEVELS.map((l) => l.world))];
   // B.1 (Opus 8's secret level) is hidden until every Opus 8 level is at par or under (or it was won already)
   const secret = secretShown(progress);
   const listed = (L: LevelDef) => L.id !== SECRET_LEVEL || secret;
-  const [grimoireOpen, setGrimoireOpen] = useState(false);
-  const [rollOpen, setRollOpen] = useState(false);
   // where to go next: "Start here" on a fresh profile, then "Continue" on the first level without stars
   const fresh = Object.keys(progress.levels).length === 0;
   const nextId = LEVELS.find((l) => !progress.levels[l.id] && (l.id !== SECRET_LEVEL || secretShown(progress)))?.id;
@@ -679,19 +728,13 @@ export function LevelSelect() {
         <div>
           <h1>Logic Alchemist</h1>
           <p className="muted">Test and prove to discover the truth of the stones</p>
-          <button type="button" className="howtoplay" onClick={() => replay('opus1')}>
-            How to play (replay the tutorial)
-          </button>
-          {grimoireVisible(progress) && (
-            <button type="button" className="howtoplay" onClick={() => setGrimoireOpen(true)}>
-              Grimoire (shortcuts and Sealed Doors)
+          {/* LIBRARY-DESIGN §1: the Library (the Grimoire and the Roll are in it now) and How to play */}
+          <nav className="libselectnav" aria-label="Your books and help">
+            <LibrarySelectButton />
+            <button type="button" className="btn howtoplay" onClick={() => replay('opus1')} aria-label="How to play (replay the tutorial)">
+              How to play
             </button>
-          )}
-          {rollVisible(progress) && (
-            <button type="button" className="howtoplay" onClick={() => setRollOpen(true)}>
-              Roll of the Assembly (who was unmasked)
-            </button>
-          )}
+          </nav>
         </div>
       </header>
       {worlds.map((w) => (
@@ -758,8 +801,8 @@ export function LevelSelect() {
         </section>
       ))}
       {owed && <OrderFreeTutorial mode="reward" onDone={() => markSeen('orderFree')} />}
-      {grimoireOpen && <GrimoirePage onClose={() => setGrimoireOpen(false)} />}
-      {rollOpen && <RollPage onClose={() => setRollOpen(false)} />}
+      {library && <LibraryScreen />}
+      {announce && !library && !owed && <Discovery book={announce} />}
       <footer className="selectfoot">
         <span className="muted small">All levels are open for play-testing. Progress is saved in this browser.</span>
         <button

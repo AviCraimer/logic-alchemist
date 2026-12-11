@@ -348,10 +348,10 @@ describe('skip, replay and memory', () => {
     expect(S().progress.levels['1.1']!.stars).toBe(3);
   });
 
-  it('progress is persisted (version 4)', () => {
+  it('progress is persisted (version 7, the curriculum’s Library)', () => {
     S().coachAck('1.1/intro');
     const raw = JSON.parse(localStorage.getItem('logic-alchemist')!);
-    expect(raw.version).toBe(4);
+    expect(raw.version).toBe(7);
     expect(raw.state.progress.tutorial.acked).toContain('1.1/intro');
   });
 
@@ -406,7 +406,7 @@ describe('hints and stars', () => {
 describe('later new moves: one slip on the first spotlit control, one in the card the first time it opens', () => {
   it('2.1: the Athanor first, then Projection, then the in-card note; No more tips stops them', () => {
     S().openLevel('2.1');
-    expect(view()).toMatchObject({ kind: 'tip', id: 'spot:test', anchor: 'top:test', foot: 'tips' });
+    expect(view()).toMatchObject({ kind: 'tip', id: 'spot:test', anchor: 'bench:stone', foot: 'tips' });
     S().useInstrument('element');
     expect(view()).toMatchObject({ id: 'spot:card:projection', anchor: 'rail:projection' });
     S().selectCard('projection');
@@ -511,8 +511,8 @@ describe('on screen', () => {
     const c = mount('1.1');
     expect(document.body.querySelector('.coach-intro h2')!.textContent).toBe('Welcome to the workshop');
     expect(document.activeElement).toBe(document.body);
-    // one voice: the Test button's spot goes still, without its NEW pill
-    const t = c.querySelector('.testbtn')!;
+    // one voice: the stone's spot goes still, without its NEW pill
+    const t = c.querySelector('.stonetile')!;
     expect(t.className).toMatch(/\bspot\b.*\bstill\b/);
     expect(t.querySelector('.spottag')).toBeNull();
     fireEvent.click(document.body.querySelector('.coach-intro .go')!);

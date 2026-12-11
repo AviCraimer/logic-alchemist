@@ -51,11 +51,13 @@ export function NodeArt({ node, style, label, maxW, maxH, cacheKey, reading }: {
 }
 
 /** a formula on the dark proof sheet; facts never shrink below the sheet unit unless maxW forces it */
-export function FormulaArt({ f, unit, maxW, maxH, labelled = true, flat }: { f: Formula; unit?: number; maxW?: number; maxH?: number; labelled?: boolean; flat?: boolean }) {
+export function FormulaArt({ f, unit, maxW, maxH, labelled = true, flat, card }: { f: Formula; unit?: number; maxW?: number; maxH?: number; labelled?: boolean; flat?: boolean; card?: boolean }) {
   const deciphered = useDeciphered();
   const levelFlat = useOrderFree();
   const isFlat = flat ?? levelFlat;
-  const style: Style = { ...SHEET, unit: unit ?? SHEET.unit, deciphered };
+  // card: ink glass on parchment (the old books' light pages); otherwise the dark sheet's glass
+  const base = card ? CARD : SHEET;
+  const style: Style = { ...base, unit: unit ?? base.unit, deciphered };
   const reading = readFormula(f, deciphered, true, { flat: isFlat });
   return (
     <NodeArt
@@ -65,7 +67,7 @@ export function FormulaArt({ f, unit, maxW, maxH, labelled = true, flat }: { f: 
       label={labelled ? reading : undefined}
       maxW={maxW}
       maxH={maxH}
-      cacheKey={`${key(f)}|${style.unit}|${[...deciphered].join(',')}|${isFlat ? 'n' : 'b'}`}
+      cacheKey={`${key(f)}|${style.unit}|${[...deciphered].join(',')}|${isFlat ? 'n' : 'b'}|${card ? 'c' : 's'}`}
     />
   );
 }

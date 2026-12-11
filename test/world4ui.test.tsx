@@ -101,7 +101,7 @@ describe('the Twin Retorts pair on the sheet', () => {
 
   it('a matched pair closes from the bar and folds into two bands', () => {
     S().openLevel('4.4');
-    S().addBookPage(levelById('4.4')!.book[0]!);
+    // (the Library, Dec 11: 4.4's dumbbell is a given now: line 1)
     S().selectCard('twinRetorts');
     S().clickRow(0);
     for (const [side, r] of [[0, 1], [1, 3]] as const) {
@@ -127,7 +127,7 @@ describe('the Twin Retorts pair on the sheet', () => {
 describe('n-ary flasks and readings follow the level', () => {
   it('4.6 draws the book line as nested binary flasks; 4.7 draws three facts in one flask', () => {
     S().openLevel('4.6');
-    S().addBookPage(levelById('4.6')!.book[0]!);
+    // (the Library, Dec 11: 4.6's flask is a given now: line 1)
     mount();
     expect(row(0).textContent).toContain('(Salamander stone is red and Salamander stone is fire-aligned) and');
     act(() => root.unmount());
@@ -142,8 +142,7 @@ describe('n-ary flasks and readings follow the level', () => {
 describe('the order-free tutorial', () => {
   function win46() {
     S().openLevel('4.6');
-    const L = levelById('4.6')!;
-    S().addBookPage(L.book[0]!);
+    // (the Library, Dec 11: 4.6's flask is a given now: line 1)
     const sep = (r: number, k: number) => {
       S().selectCard('separation');
       S().clickRow(r);
@@ -203,7 +202,7 @@ describe('Dissolution side choice (regression: card preview and written line agr
   for (const side of ['left', 'right'] as const) {
     it(`writes the free choice in the ${side} bulb when that arrangement is tapped`, () => {
       S().openLevel('4.5');
-      S().addBookPage(parseC('eme.water > eme.base'));
+      S().addBookPage(parseC('eme.sulphur > eme.base'));
       mount();
       act(() => {
         S().selectCard('dissolution');
@@ -227,7 +226,7 @@ describe('Dissolution side choice (regression: card preview and written line agr
 describe('Dissolution picker cancel (regression)', () => {
   it('cancelling the picker goes back to choosing a side, and choosing again reopens the picker', () => {
     S().openLevel('4.5');
-    S().addBookPage(parseC('eme.water > eme.base'));
+    S().addBookPage(parseC('eme.sulphur > eme.base'));
     mount();
     act(() => {
       S().selectCard('dissolution');

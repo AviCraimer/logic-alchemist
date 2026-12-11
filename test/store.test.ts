@@ -83,17 +83,24 @@ describe('playing through the store', () => {
     expect(S().session!.feedback).toMatchObject({ kind: 'archivist' });
   });
 
-  it('3.6 Deciphered!: recall, project, decipher the sign', () => {
+  it('3.6 Deciphered!: recall twice, conjoin, project, decipher the sign (the Library: par 5)', () => {
     const L = levelById('3.6')!;
+    expect(L.par).toBe(5);
     S().openLevel('3.6');
     S().addBookPage(L.book[0]!);
     const fire = recallable(L, S().progress.codex).find((f) => equals(f, parseC('cit.fire')))!;
+    const yellow = recallable(L, S().progress.codex).find((f) => equals(f, parseC('cit.yellow')))!;
     expect(fire).toBeDefined();
     S().recall(fire, 'element');
+    S().recall(yellow, 'colour');
+    S().selectCard('conjunction');
+    S().pickIngredient(0);
+    S().clickRow(1);
+    S().clickRow(2);
     S().selectCard('projection');
     S().pickIngredient(0);
     S().clickRow(0);
-    S().clickRow(1);
+    S().clickRow(3);
     expect(S().session!.won).toBe(true);
     expect(S().progress.deciphered).toContain('sun1');
     expect(S().progress.levels['3.6']!.stars).toBe(3);

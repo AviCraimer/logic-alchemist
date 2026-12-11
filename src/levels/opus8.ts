@@ -27,7 +27,8 @@ export const INTROS_8: Record<string, string> = {
   '8.5': 'Silver and its Moon, and no burnisher in the library. Two pages cover both ways its lustre could fall.',
   '8.6': 'The page jars a flask of two facts. Opus 5’s gates stopped short of this one; the Stone goes through.',
   '8.7': 'A page with a single sign, written twice: if not ✶Ⅳ, then ✶Ⅳ. The serpent eats its tail.',
-  '8.8': 'The silent book crosses out a recipe about lodestone. A broken recipe still says something. What?',
+  // the Library (Dec 11): the crossed-out recipe is a given now (its plate is no longer a page of the volume)
+  '8.8': 'A crossed-out recipe about lodestone is on your sheet. A broken recipe still says something. What?',
   '8.9': 'The last plate: a recipe that feeds on its own conclusion, and the last sign in the Notebook.',
   'B.1': 'A blank page, and two recipes about gold and silver. “Of any two recipes, one of them works.”',
 };

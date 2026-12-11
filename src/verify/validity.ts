@@ -18,6 +18,7 @@
  * Pure: no Node APIs. Used by the CI tests and by scripts/verify-curriculum.ts.
  */
 import { type Formula, conjunctsOf, eqFor, equals, show } from '../core/formula';
+import { premisePages } from '../levels/volumes';
 import { checkProof, dryLineCount, proves } from '../core/proof';
 import { RECIPES, type RecipeId } from '../core/recipes';
 import { type Family, VALUE_FAMILY, factParts, truth } from '../core/world';
@@ -116,7 +117,7 @@ export function checkLevel(L: LevelDef, raw: RawLevel, unlocks: Unlocks): LevelV
   // 3. world: premises (a wet-ink claim may be true or false: it is only words)
   for (const g of L.givens) if (!truthOf(g)) add('world', `Given premise is false in the world: ${show(g)}`);
   for (const o of raw.oath ?? []) if (!truthOf(parseC(o))) add('world', `Testimony is false in the world: ${o}`);
-  for (const b of L.book) if (!truthOf(b)) add('world', `Book page is false in the world: ${show(b)}`);
+  for (const b of premisePages(L)) if (!truthOf(b)) add('world', `Book page is false in the world: ${show(b)}`);
   if (!truthOf(L.goal) && !(L.goal.kind === 'bot' && raw.claims.length > 0)) add('world', `Goal is false in the world: ${show(L.goal)}`);
 
   // Keep testing: results recorded in the codex without a line; they cost supply
@@ -152,7 +153,7 @@ export function checkLevel(L: LevelDef, raw: RawLevel, unlocks: Unlocks): LevelV
         if (!(raw.oath ?? []).some((o) => equals(parseC(o), f))) add('sources', `Not a testimony of this session: ${show(f)}`, n);
         break;
       case 'BOOK':
-        if (!L.book.some((b) => equals(b, f))) add('sources', `Not a page of this level's book: ${show(f)}`, n);
+        if (!premisePages(L).some((b) => equals(b, f))) add('sources', `Not a page of this Opus's volume: ${show(f)}`, n);
         if (ln.depth !== 0) add('sources', 'Book page inside a seal (book pages are top level only).', n);
         break;
       case 'TEST':

@@ -8,6 +8,8 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { leafIndexOf, volumeOf } from '../src/levels/volumes';
+import { readFormula as readFormulaW } from '../src/core/world';
 import { type Formula, equals, show } from '../src/core/formula';
 import { type Line, checkProof, proves, stoneLines } from '../src/core/proof';
 import { GRIMOIRE, RECIPES, type RecipeId, bind, emptyBinding, fire, shownCard, turnsOf } from '../src/core/recipes';
@@ -16,7 +18,7 @@ import { INTROS } from '../src/levels/intros';
 import { HOWTO } from '../src/levels/tutorial';
 import { whatsNew } from '../src/levels/whatsNew';
 import { OPUS8_MAIN, PURE_CHALLENGE, SECRET_LEVEL, atParCount, proofPure, secretUnlocked, stoneMarks } from '../src/levels/opus8';
-import { STONE_FIRST_LABEL, current, earnedGrimoire, grimoireFor, grimoireUsed, migrateProgress, recallable, underParVia, useStore } from '../src/state/store';
+import { STONE_FIRST_LABEL, current, decipheredNow, earnedGrimoire, grimoireFor, grimoireUsed, migrateProgress, recallable, underParVia, useStore } from '../src/state/store';
 import { LevelSelect, Play } from '../src/ui/Play';
 import { owedScreen } from '../src/ui/Opus5Screens';
 import { secretShown } from '../src/ui/Opus8Screens';
@@ -162,13 +164,14 @@ describe('the checker: DNE, LEM, DeM', () => {
 
   it('the Grimoire routes of the curriculum (stars.py) check, prove their goals and are under par', () => {
     const routes: [string, string, number][] = [
-      ['8.4', `@star4 > lod.lustrous ; BOOK
-|@star4 ; AS
+      // the Library (Dec 11): 8.4's page is about the lodestone's element now (curriculum stars.py)
+      ['8.4', `lod.earth > lod.lustrous ; BOOK
+|lod.earth ; AS
 |lod.lustrous ; >E ; 1,2
-|~@star4 + lod.lustrous ; +I ; 3
-|~@star4 ; AS
-|~@star4 + lod.lustrous ; +I ; 5
-~@star4 + lod.lustrous ; LEM ; 2-4,5-6`, 7],
+|~lod.earth + lod.lustrous ; +I ; 3
+|~lod.earth ; AS
+|~lod.earth + lod.lustrous ; +I ; 5
+~lod.earth + lod.lustrous ; LEM ; 2-4,5-6`, 7],
       ['8.7', `~@star4 > @star4 ; BOOK
 |~@star4 ; AS
 |@star4 ; >E ; 1,2
@@ -253,7 +256,9 @@ describe('8.1 The Philosopher’s Stone', () => {
     expect(S().progress.seen?.['dooropen:door1']).toBe(true);
     expect(div!.querySelector('.winbar')).not.toBeNull();
     click(div!.querySelector('.grimoirelink'));
-    const page = div!.querySelector('.grimoirepage')!;
+    // the Grimoire book: its Sealed Doors page
+    click(div!.querySelector('.lib-grimoire [aria-label="The Sealed Doors"]'));
+    const page = div!.querySelector('.lib-grimoire')!;
     expect(page.querySelector('.w8open')?.textContent).toContain('Opened in 8.1');
   });
 
@@ -385,15 +390,16 @@ describe('Rebis in the UI', () => {
     S().openLevel('8.4');
     S().addBookPage(levelById('8.4')!.book[0]!);
     mount();
+    click(div!.querySelector('.librailtab.libgrimtab')); // phones: the Grimoire tab of the recipe box
     click(div!.querySelector('.railbtn.card-rebis'));
     click(div!.querySelector('.card .make .slot.choose-me'));
     expect(text()).toContain('What do you split on?');
-    const opt = [...div!.querySelectorAll('.w4opt')].find((b) => b.querySelector('.w4say')?.textContent === '✶Ⅳ');
+    const opt = [...div!.querySelectorAll('.w4opt')].find((b) => b.querySelector('.w4say')?.textContent === 'Lodestone is earth-aligned');
     expect(opt).toBeTruthy();
     click(opt);
     click(button('Split on it'));
     expect(lines().map((l) => l.source.kind)).toEqual(['book', 'assume', 'assume']);
-    expect(equals(lines()[2]!.formula, P('~@star4'))).toBe(true);
+    expect(equals(lines()[2]!.formula, P('~lod.earth'))).toBe(true);
     expect(div!.querySelector('.w8splithead')).not.toBeNull();
   });
 });
@@ -438,11 +444,14 @@ describe('8.4 Material Implication', () => {
   it('the Liber Mutus: the plate is a picture, its words only on request', () => {
     S().openLevel('8.4');
     S().setPanel('book');
+    act(() => S().openLibrary({ book: 'v8', page: leafIndexOf(volumeOf(8)!, levelById('8.4')!.book[0]!) }));
     mount();
-    expect(text()).toContain('The Liber Mutus is open');
-    const item = div!.querySelector('.factlist.book li')!;
+    // the level's book opens in the Library: the Liber Mutus, words hidden under its plates
+    expect(div!.querySelector('.libbook.lib-v8')?.getAttribute('aria-label')).toMatch(/^Liber Mutus/);
+    const item = div!.querySelector('.libpassage')!;
     expect(item.querySelector('.sr-only')).not.toBeNull();
-    click(button('Add the plate'));
+    click([...div!.querySelectorAll<HTMLButtonElement>('.libaddbtn')].find((b) => b.closest('.libpassage')?.getAttribute('aria-label') === readFormulaW(levelById('8.4')!.book[0]!, new Set(decipheredNow(S().progress, S().session)))));
+    act(() => S().closeLibrary());
     const row = div!.querySelector('.sheet .row[data-line="0"]')!;
     expect(row.classList.contains('w8plate')).toBe(true);
     expect(row.textContent).toContain('Liber Mutus');
@@ -611,11 +620,12 @@ const unmount = () => {
   root = undefined;
   div!.remove();
 };
-const openGrimoire = () => click(button('Grimoire (shortcuts and Sealed Doors)'));
-/** the Grimoire page's run row of a level under a shortcut */
+/** the Grimoire book in the Library (from the level list), at a page: a shortcut's, or the Sealed Doors */
+const openGrimoire = (section: string = 'doors') => act(() => S().openLibrary({ book: 'grimoire', section }));
+/** the Grimoire's "Where it beats par" tile of a level under a shortcut */
 const runRow = (shortcut: RecipeId, level: string) => {
-  const entry = [...div!.querySelectorAll('.grimoirepage .grimoireentry.earned')].find((e) => e.querySelector('h3')?.textContent?.includes(RECIPES[shortcut].name));
-  return [...(entry?.querySelectorAll('.w5run') ?? [])].find((r) => r.textContent?.startsWith(`${level} `));
+  const entry = [...div!.querySelectorAll('.lib-grimoire .grimoireentry.earned')].find((e) => e.querySelector('h3')?.textContent?.includes(RECIPES[shortcut].name));
+  return [...(entry?.querySelectorAll('.liblevel') ?? [])].find((r) => r.textContent?.startsWith(`${level} `));
 };
 
 describe('Opus 8 polish: the Grimoire page', () => {
@@ -623,21 +633,21 @@ describe('Opus 8 polish: the Grimoire page', () => {
     won(['5.6']);
     mount('select');
     openGrimoire();
-    expect(div!.querySelector('.grimoirepage .door')).not.toBeNull();
-    expect(div!.querySelector('.grimoirepage .w8fresh')).toBeNull();
+    expect(div!.querySelector('.lib-grimoire .door')).not.toBeNull();
+    expect(div!.querySelector('.lib-grimoire .w8fresh')).toBeNull();
     expect(S().progress.seen?.['grimoire:open:door1']).toBeUndefined();
     unmount();
     won(['8.1']);
     mount('select');
     openGrimoire();
-    const entry = div!.querySelector('.grimoirepage .door.w8open')!;
+    const entry = div!.querySelector('.lib-grimoire .door.w8open')!;
     expect(entry.classList.contains('w8fresh')).toBe(true);
     expect(S().progress.seen?.['grimoire:open:door1']).toBe(true);
     unmount();
     mount('select');
     openGrimoire();
-    expect(div!.querySelector('.grimoirepage .door.w8open')).not.toBeNull();
-    expect(div!.querySelector('.grimoirepage .w8fresh')).toBeNull();
+    expect(div!.querySelector('.lib-grimoire .door.w8open')).not.toBeNull();
+    expect(div!.querySelector('.lib-grimoire .w8fresh')).toBeNull();
   });
 
   it('an under-par stamp shows only under the shortcut the run used (8.5 with Rebis: not under Revivification)', () => {
@@ -647,12 +657,13 @@ describe('Opus 8 polish: the Grimoire page', () => {
     expect(S().progress.underParBy?.['8.5']).toEqual({ rebis: 7 });
     act(() => useStore.setState({ session: null }));
     mount('select');
-    openGrimoire();
-    expect(runRow('rebis', '8.5')!.querySelector('[aria-label="under par"]')).not.toBeNull();
+    openGrimoire('rebis');
+    expect(runRow('rebis', '8.5')!.querySelector('.libstamp')).not.toBeNull();
     expect(runRow('rebis', '8.5')!.textContent).toContain('7 lines');
+    openGrimoire('philosophersStone'); // (phones show one page at a time)
     const revive = runRow('philosophersStone', '8.5')!;
-    expect(revive.querySelector('[aria-label="under par"]')).toBeNull();
-    expect(revive.textContent).toContain('try it');
+    expect(revive.querySelector('.libstamp')).toBeNull();
+    expect(revive.textContent).toContain('Play it');
   });
 
   it('the shortcuts a sheet used are read from its dry lines', () => {

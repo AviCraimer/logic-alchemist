@@ -327,7 +327,7 @@ export function RecipeCard({ id, compact = false, onClose, done, closing = false
 }
 
 /** the back of the card: a worked example with real facts from an earlier level (never the current answer) */
-function HowToSide({ id, onBack }: { id: RecipeId; onBack: () => void }) {
+export function HowToSide({ id, onBack }: { id: RecipeId; onBack: () => void }) {
   const h = HOWTO[id]!;
   const f = useMemo(() => howtoFormulas(h), [id]);
   return (

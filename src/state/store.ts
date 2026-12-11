@@ -70,6 +70,12 @@ import { DOORS, SPEECH } from '../levels/opus5';
 import { LEVEL_INTRO } from '../levels/opus6';
 import { hasIntro7 } from '../levels/opus7';
 import { PURE_CHALLENGE, hasIntro8, proofPure } from '../levels/opus8';
+import { type LibraryProgress, type NotebookTabId, type AuraProofs, type WinRecord, type BookId, addAuraProof, addWin, announced, brightestStone, discoverBooks, emptyLibrary, itemsOf, markSeen, openBook, openTab, shelf, today, volumeBook, winRecord } from '../levels/library';
+import { ACHIEVEMENTS, judgeRetro, judgeWin, marksOfWin } from '../levels/achievements';
+import { AURA_COPY, auraLevel } from '../levels/aura';
+import { hintPages, premisePages } from '../levels/volumes';
+import { SEALED_DOORS } from '../levels/opus5';
+import { MATERIAL_NAME, type MaterialKey } from '../core/world';
 import { type CoachFlags, TUTORIAL, type TutorialProgress, emptyTutorial, inCardSeenId, tipsFor, tutorialLiveAtOpen } from '../levels/tutorial';
 
 // ---------------------------------------------------------------- persisted progress
@@ -124,8 +130,43 @@ export interface Progress {
    * before this field: see underParVia; '?' keeps such an older under-par best, shortcut unknown). Written only on a win.
    */
   underParBy?: Record<string, Partial<Record<RecipeId | '?', number>>>;
+  /** (v5) the Library: books found and the pages of each already seen (src/levels/library.ts) */
+  library?: LibraryProgress;
+  /**
+   * (v6) the Notebook's aura (its name: AURA_NAME, src/levels/aura.ts): material → the distinct winning proofs it is in (`level#proofKey`; the same proof
+   * won again is not counted twice; replays another way are). Its level (I–V): auraLevel.
+   */
+  auraProofs?: AuraProofs;
+  /** (v5) achievements earned: id → the day (YYYY-MM-DD) */
+  achievements?: Record<string, string>;
+  /** (v5) per level, the newest few distinct winning routes (compact), for route-based achievements */
+  wins?: Record<string, WinRecord[]>;
+  /**
+   * (v7) feat tokens that span several wins (src/levels/achievements.ts): 'roads:test', 'tabula:2.5', 'glass:blue',
+   * 'door:5.7:0', 'raven:5.9', 'schools:rebis', 'grim:descension', 'page:3.a', 'read:<sign>:<level>'
+   */
+  featMarks?: string[];
 }
-const emptyProgress = (): Progress => ({ v: 1, levels: {}, codex: [], deciphered: [], cardsUsed: [], instrumentsUsed: [], seen: {}, spotsDone: [], tutorial: emptyTutorial() });
+const emptyProgress = (): Progress => ({
+  v: 1,
+  levels: {},
+  codex: [],
+  deciphered: [],
+  cardsUsed: [],
+  instrumentsUsed: [],
+  seen: {},
+  spotsDone: [],
+  tutorial: emptyTutorial(),
+  library: emptyLibrary(),
+  auraProofs: {},
+  achievements: {},
+  wins: {},
+});
+
+/** the Grimoire has something to show: a shortcut earned or a Sealed Door found (the Library shelves it from then) */
+export function grimoireFound(p: Pick<Progress, 'levels'>): boolean {
+  return GRIMOIRE.some((g) => p.levels[g.earnedIn]) || SEALED_DOORS.some((d) => p.levels[d.after]);
+}
 
 // ---------------------------------------------------------------- session
 export type Feedback =
@@ -174,6 +215,14 @@ export interface Session {
   history: GameState[];
   index: number;
   hintTier: 0 | 1 | 2 | 3;
+  /** the book hint was taken (its needed pages are marked): it caps the attempt at two stars, like any hint */
+  bookHint: boolean;
+  /** the toast after closing the level's book with pages added */
+  bookToast?: BookToast | null;
+  /** the colours held up through a tinted glass in this attempt (the feat Seven Glasses) */
+  glasses?: string[];
+  /** what this win added to the Notebook (a stone's new aura level, feats earned): one line each on the win card */
+  libNews?: string[];
   card: RecipeId | null;
   binding: Binding | null;
   picked: number | null;
@@ -222,6 +271,27 @@ export interface Session {
   reuseOffer?: { or: number; side: 0 | 1; seal: [number, number] } | null;
 }
 
+/** any hint taken in this attempt (a tier, or the book hint): the attempt can earn at most two stars */
+export const hintUsed = (s: Pick<Session, 'hintTier' | 'bookHint'>): boolean => s.hintTier > 0 || !!s.bookHint;
+
+/** what the Library shows: the shelf, or one book open (a volume, the Notebook on a section, the Grimoire) */
+export interface LibraryView {
+  book: BookId | null;
+  /** the leaf to open at (0-based; a volume or the Grimoire); default: where the book was last left */
+  page?: number;
+  /** the Notebook's tab, or the Grimoire shortcut to open at (a recipe id) */
+  section?: string;
+}
+
+/** after "Back to the sheet": the status toast ("3 pages from Tria Prima are on your sheet") */
+export interface BookToast {
+  book: BookId;
+  n: number;
+  /** the leaf (0-based) of the first page added, for the toast's words */
+  page: number;
+  at: number;
+}
+
 export interface TestedFact {
   fact: Formula;
   family: string;
@@ -248,6 +318,8 @@ interface Store {
   progress: Progress;
   session: Session | null;
   screen: 'select' | 'play';
+  /** the Library, open over either screen (not saved) */
+  libraryView: LibraryView | null;
 
   openLevel: (id: string) => void;
   toLevelSelect: () => void;
@@ -256,6 +328,29 @@ interface Store {
   redo: () => void;
   setPanel: (p: Panel) => void;
   takeHint: () => void;
+  /** the book hint: the pages this level needs are marked in its volume (costs the third star, like any hint) */
+  takeBookHint: () => void;
+  /** open the Library (on the shelf, or on one book) / close it */
+  openLibrary: (view?: LibraryView) => void;
+  /** close the Library; from the level's own book with pages added, the toast says so */
+  closeLibrary: (added?: { book: BookId; n: number; page: number }) => void;
+  /** a book was opened: it is no longer a new book (the Grimoire's shortcuts are seen with it) */
+  markBookRead: (book: BookId) => void;
+  /** a Notebook tab was opened: its new items are seen */
+  seeTab: (tab: NotebookTabId) => void;
+  /** one "New pages" slip was opened */
+  seeItem: (book: BookId, id: string) => void;
+  /** the page a book was left at */
+  setLastPage: (book: BookId, page: number) => void;
+  /** a book's discovery moment was shown (Later or Open it) */
+  dismissAnnounce: (book: BookId) => void;
+  dismissBookToast: () => void;
+  /** a tinted glass was held up (value tests, from 5.1): its colour, for the feat Seven Glasses */
+  noteGlass: (colour: string) => void;
+  /** a door was opened in the Three Doors (5.7), right or wrong: the feat Every Door remembers it */
+  pickDoor: (level: string, door: number) => void;
+  /** go to a level from anywhere (the Library, the Grimoire's challenge runs, an achievement): closes the Library and opens it */
+  goToLevel: (id: string) => void;
 
   selectCard: (id: RecipeId | null) => void;
   pickIngredient: (i: number) => void;
@@ -364,6 +459,7 @@ function newSession(L: LevelDef, tutorial?: TutorialProgress, progress?: Pick<Pr
     history: [initialState({ givens: L.givens, scaffoldAssume: L.scaffoldAssume, orderFree: L.orderFree, claims: L.claims })],
     index: 0,
     hintTier: 0,
+    bookHint: false,
     card: null,
     binding: null,
     picked: null,
@@ -470,6 +566,18 @@ export const STONE_FIRST_LABEL = 'The bell jar of your goal';
 export const INVERSION_TURN = 'Inversion turned to fit the line.';
 let fireSeq = 0;
 
+/*
+ * Tables the save migration reads. They stand above the store: the store hydrates (and migrates) while it is
+ * created, so a table declared below it would still be uninitialised then, the migration would throw and the
+ * player's saved progress would be dropped.
+ */
+/** v1 → v2: the →I card was 'hermeticSeal' (now the Alembic card) and ¬I was 'caputMortuum' (now Calcination) */
+const RENAMED_CARDS: Record<string, RecipeId> = { hermeticSeal: 'alembic', caputMortuum: 'calcination' };
+/** v2 → v3: a new 4.6 (Solve et Coagula) was inserted, so the old 4.6–4.8 are now 4.7–4.9 */
+const RENUMBERED_V3: Record<string, string> = { '4.6': '4.7', '4.7': '4.8', '4.8': '4.9' };
+/** levels whose par changed with the curriculum's Library (Dec 11): the old par, the new */
+export const PAR_CHANGED_V7: Record<string, { from: number; to: number }> = { '3.6': { from: 3, to: 5 } };
+
 export const useStore = create<Store>()(
   persist(
     (set, get) => {
@@ -492,6 +600,7 @@ export const useStore = create<Store>()(
           if (!progress.deciphered.includes(sign) && !before.includes(sign)) feedback = { kind: 'decipher', sign, at: now() };
         }
         const won = isSolved(next, L.goal);
+        const libNews: string[] = [];
         // Opus 7: the first wet line the player writes brings the Archivist's word on wet ink (once)
         if (next.lastAdded !== undefined && next.lines.length > current(s).lines.length && wetLines(next.lines).has(next.lastAdded) && !progress.seen?.['note:wetink'] && (!feedback || feedback.kind === 'note')) {
           const copied = next.lines[next.lastAdded]!.source.kind === 'claim';
@@ -515,7 +624,7 @@ export const useStore = create<Store>()(
           if (Object.keys(roll).length) progress.roll = { ...(progress.roll ?? {}), ...roll };
           // par counts dry lines only (Opus 7: wet ink is blotted; provisional, lead to confirm)
           const n = lineCount(next);
-          const st = stars(true, n, L.par, s.hintTier > 0);
+          const st = stars(true, n, L.par, hintUsed(s));
           const prev = progress.levels[L.id];
           progress.levels = {
             ...progress.levels,
@@ -537,6 +646,41 @@ export const useStore = create<Store>()(
           if (L.world === 7 && !(progress.spotsDone ?? []).includes('speech')) progress.spotsDone = [...(progress.spotsDone ?? []), 'speech'];
           const t = progress.tutorial ?? emptyTutorial();
           if (TUTORIAL[L.id] && !t.levels.includes(L.id)) progress.tutorial = { ...t, levels: [...t.levels, L.id] };
+          // the Library: the Grimoire joins the shelf (its discovery moment is owed), the aura, the route, feats
+          progress.library = discoverBooks(progress.library, progress.levels, { grimoire: grimoireFound(progress) });
+          if (!s.won) {
+            const day = today();
+            const win = winRecord(next.lines, { onOffer: sessionCards(L, s), hint: s.hintTier, bookHint: s.bookHint, day });
+            const before = progress.auraProofs ?? {};
+            progress.auraProofs = addAuraProof(before, L.id, next.lines, progress.deciphered);
+            for (const [m, keys] of Object.entries(progress.auraProofs) as [MaterialKey, string[]][]) {
+              const lv = auraLevel(keys.length);
+              if (lv > auraLevel(before[m]?.length ?? 0)) libNews.push(`${AURA_COPY.ascends}: ${AURA_COPY.ascendBody(MATERIAL_NAME[m], lv)}`);
+            }
+            progress.wins = { ...(progress.wins ?? {}), [L.id]: addWin(progress.wins?.[L.id], win) };
+            // feat tokens of this win (achievements.ts): routes, glasses held up, pages copied, signs first read here
+            const newlyRead = progress.deciphered.filter((k) => !get().progress.deciphered.includes(k));
+            const marks = new Set([...(progress.featMarks ?? []), ...marksOfWin(L, win, next.lines, { glasses: s.glasses ?? [], newlyRead })]);
+            progress.featMarks = [...marks];
+            const had = progress.achievements ?? {};
+            progress.achievements = judgeWin(
+              had,
+              {
+                level: L,
+                win,
+                lines: next.lines,
+                wins: progress.wins,
+                levels: progress.levels,
+                deciphered: progress.deciphered,
+                books: shelf(progress),
+                brightest: brightestStone(progress.auraProofs)?.n ?? 0,
+                marks,
+                affirmNote: s.archivistSeen.includes('ac'),
+              },
+              day,
+            );
+            for (const a of ACHIEVEMENTS) if (progress.achievements[a.id] && !had[a.id]) libNews.push(`Feat: ${a.title}`);
+          }
         }
         const card = extra.card !== undefined ? extra.card : s.card;
         // the move that completes the level gets its show too, card or not: the goal box becomes the line
@@ -556,6 +700,7 @@ export const useStore = create<Store>()(
             free: {},
             feedback,
             won,
+            ...(won && !s.won ? { libNews } : {}),
             sealNudge: null,
             fired,
             picker: null,
@@ -606,11 +751,15 @@ export const useStore = create<Store>()(
         progress: emptyProgress(),
         session: null,
         screen: 'select',
+        libraryView: null,
 
         openLevel: (id) => {
           const L = levelById(id);
           if (!L) return;
-          set({ session: newSession(L, get().progress.tutorial, get().progress), screen: 'play' });
+          const p = get().progress;
+          // entering an Opus puts its old book on the Library's shelf
+          const library = discoverBooks(p.library, p.levels, { opened: L.world, grimoire: grimoireFound(p) });
+          set({ session: newSession(L, p.tutorial, p), screen: 'play', ...(library !== p.library ? { progress: { ...p, library } } : {}) });
           rememberOpenLevel(id);
         },
         toLevelSelect: () => {
@@ -622,7 +771,7 @@ export const useStore = create<Store>()(
           if (!s) return;
           const fresh = newSession(levelById(s.levelId)!, undefined, get().progress);
           // a restart keeps the screens already passed (the Forger's proof, the Three Doors) and the Grimoire of the attempt
-          set({ session: { ...fresh, hintTier: s.hintTier, forgery: s.forgery, doors: s.doors, introCard: s.introCard, grimoire: s.grimoire, fired: null, coachLive: s.coachLive } });
+          set({ session: { ...fresh, hintTier: s.hintTier, bookHint: s.bookHint, forgery: s.forgery, doors: s.doors, introCard: s.introCard, grimoire: s.grimoire, fired: null, coachLive: s.coachLive } });
         },
         undo: () => {
           const s = get().session;
@@ -639,6 +788,12 @@ export const useStore = create<Store>()(
         setPanel: (panel) => {
           const s = get().session;
           if (!s) return;
+          // the level's book is read in the Library (src/ui/Library.tsx): it opens at the page last read
+          if (panel === 'book') {
+            const b = volumeBook(levelById(s.levelId)!.world);
+            if (b) set({ libraryView: { book: b }, session: { ...s, panel: null } });
+            return;
+          }
           if (panel === 'seal') {
             const { picker, memo } = makePicker(s, levelById(s.levelId)!, get().progress.codex, 'seal');
             set({ session: { ...s, panel, sealNudge: null, picker, pickerMemo: memo } });
@@ -659,6 +814,62 @@ export const useStore = create<Store>()(
           const s = get().session;
           if (!s || s.hintTier >= 3) return;
           set({ session: { ...s, hintTier: (s.hintTier + 1) as 1 | 2 | 3, panel: 'hint' } });
+        },
+        takeBookHint: () => {
+          const s = get().session;
+          if (!s || s.bookHint) return;
+          // a level that needs no page: the book hint says so and costs nothing (lead, Dec 11)
+          if (hintPages(s.levelId).length === 0) return;
+          set({ session: { ...s, bookHint: true } });
+        },
+        openLibrary: (view) => set({ libraryView: view ?? { book: null } }),
+        closeLibrary: (added) => {
+          const s = get().session;
+          set({ libraryView: null, ...(added && added.n > 0 && s ? { session: { ...s, bookToast: { ...added, at: now() } } } : {}) });
+        },
+        markBookRead: (book) => {
+          const p = get().progress;
+          const library = openBook(p, book);
+          if (library !== p.library) set({ progress: { ...p, library } });
+        },
+        seeTab: (tab) => {
+          const p = get().progress;
+          const library = openTab(p, tab);
+          if (library !== p.library) set({ progress: { ...p, library } });
+        },
+        seeItem: (book, id) => {
+          const p = get().progress;
+          const library = markSeen(p, book, [id]);
+          if (library !== p.library) set({ progress: { ...p, library } });
+        },
+        setLastPage: (book, page) => {
+          const p = get().progress;
+          const lib = p.library ?? emptyLibrary();
+          if (lib.last?.[book] === page) return;
+          set({ progress: { ...p, library: { ...lib, last: { ...(lib.last ?? {}), [book]: page } } } });
+        },
+        dismissAnnounce: (book) => {
+          const p = get().progress;
+          if (!p.library?.announce?.includes(book)) return;
+          set({ progress: { ...p, library: announced(p.library, book) } });
+        },
+        noteGlass: (colour) => {
+          const s = get().session;
+          if (s && !(s.glasses ?? []).includes(colour)) set({ session: { ...s, glasses: [...(s.glasses ?? []), colour] } });
+        },
+        pickDoor: (level, door) => {
+          const p = get().progress;
+          const m = `door:${level}:${door}`;
+          if (!(p.featMarks ?? []).includes(m)) set({ progress: { ...p, featMarks: [...(p.featMarks ?? []), m] } });
+        },
+        dismissBookToast: () => {
+          const s = get().session;
+          if (s?.bookToast) set({ session: { ...s, bookToast: null } });
+        },
+        goToLevel: (id) => {
+          if (!levelById(id)) return;
+          set({ libraryView: null });
+          get().openLevel(id);
         },
 
         selectCard: (id) => {
@@ -856,6 +1067,12 @@ export const useStore = create<Store>()(
         addBookPage: (f) => {
           const s = get().session;
           if (!s) return;
+          const L = levelById(s.levelId)!;
+          // pages come from this Opus's volume only (provisional: the lead may open other volumes later)
+          if (!premisePages(L).some((b) => equals(b, f))) {
+            set({ session: { ...s, feedback: { kind: 'note', text: 'That page is not in this Opus’s book.', at: now() } } });
+            return;
+          }
           const r = addBook(current(s), f, 'old book');
           if (!r.ok) {
             set({ session: { ...s, feedback: { kind: 'note', text: r.reason, at: now() } } });
@@ -939,7 +1156,7 @@ export const useStore = create<Store>()(
         },
         resetProgress: () => {
           rememberOpenLevel(null);
-          set({ progress: emptyProgress(), session: null, screen: 'select' });
+          set({ progress: emptyProgress(), session: null, screen: 'select', libraryView: null });
         },
         setForgery: (forgery) => {
           const s = get().session;
@@ -1145,7 +1362,7 @@ export const useStore = create<Store>()(
     },
     {
       name: 'logic-alchemist',
-      version: 4,
+      version: 7,
       partialize: (s) => ({ progress: s.progress }),
       migrate: (persisted, version) => migrateProgress(persisted, version) as never,
     },
@@ -1211,9 +1428,6 @@ export function underParVia(p: Pick<Progress, 'levels' | 'underParBy'>, id: Reci
  * Saved-progress migration. v1 → v2: the →I card was 'hermeticSeal' (now the
  * Alembic card; Hermetic Seal is a bench move) and ¬I was 'caputMortuum' (now Calcination).
  */
-const RENAMED_CARDS: Record<string, RecipeId> = { hermeticSeal: 'alembic', caputMortuum: 'calcination' };
-/** v2 → v3: a new 4.6 (Solve et Coagula) was inserted, so the old 4.6–4.8 are now 4.7–4.9 */
-const RENUMBERED_V3: Record<string, string> = { '4.6': '4.7', '4.7': '4.8', '4.8': '4.9' };
 export function migrateProgress(persisted: unknown, version: number): { progress: Progress } {
   const p = (persisted as { progress?: Partial<Progress> } | null)?.progress;
   if (!p) return { progress: emptyProgress() };
@@ -1229,6 +1443,8 @@ export function migrateProgress(persisted: unknown, version: number): { progress
   }
   if (version < 4) progress.tutorial = migrateTutorial(progress);
   else progress.tutorial = { ...emptyTutorial(), ...(p.tutorial ?? {}) };
+  if (version < 6) Object.assign(progress, migrateLibrary(progress, p as Record<string, unknown>));
+  if (version < 7) Object.assign(progress, migrateCurriculumLibrary(progress));
   return { progress };
 }
 
@@ -1245,6 +1461,56 @@ export function migrateTutorial(p: Progress): TutorialProgress {
   }
   t.tipsSeen = [...(p.cardsUsed ?? []).map((id) => inCardSeenId(`card:${id}`)), ...((p.spotsDone ?? []).includes('seal') ? [inCardSeenId('seal')] : [])];
   return t;
+}
+
+/**
+ * v4/v5 → v6: the Library.
+ *  - Books found: the Notebook, the old book of every Opus with a level won, the Grimoire if it has anything to show.
+ *    No discovery moments for them (the player met these books before the Library existed); each old book and the
+ *    Grimoire is a "new book" slip until opened. What the Notebook already held (stones, signs, recipes, feats) is
+ *    not new. (A v5 save's 'vol:N' books become 'vN'.)
+ *  - The aura: one proof per level already won (its model proof: the save never kept the player's own; provisional).
+ *    A v5 save's aura counts are kept as that many anonymous proofs.
+ *  - Feats: those the stars alone can tell. Win records are kept (v5) or start empty.
+ */
+export function migrateLibrary(p: Progress, raw: Record<string, unknown> = {}): Pick<Progress, 'library' | 'auraProofs' | 'achievements' | 'wins'> {
+  let auraProofs: AuraProofs = {};
+  const aura = raw.aura as Partial<Record<MaterialKey, number>> | undefined;
+  if (aura) for (const [m, n] of Object.entries(aura) as [MaterialKey, number][]) auraProofs[m] = Array.from({ length: n }, (_, i) => `legacy#${i}`);
+  else
+    for (const id of Object.keys(p.levels)) {
+      const L = levelById(id);
+      if (L) auraProofs = addAuraProof(auraProofs, id, L.solution, p.deciphered);
+    }
+  // v5's books: 'vol:N' → 'vN' (seen lists dropped: the new items are counted differently)
+  const oldBooks = Object.keys((raw.library as LibraryProgress | undefined)?.books ?? {}).flatMap((b) => (b.startsWith('vol:') ? [`v${b.slice(4)}` as BookId] : []));
+  let library = discoverBooks(emptyLibrary(), p.levels, { grimoire: grimoireFound(p), announce: false });
+  for (const b of oldBooks) library = discoverBooks(library, {}, { opened: Number(b.slice(1)), announce: false });
+  const achievements = judgeRetro(p.achievements ?? {}, p.levels, today());
+  const held = itemsOf({ ...p, auraProofs, achievements, library });
+  library = markSeen({ ...p, library }, 'notebook', held.filter((i) => i.book === 'notebook').map((i) => i.id));
+  // the Grimoire's shortcuts were seen on its old page: only the book itself is new (until opened)
+  if (library.books.grimoire) library = { ...library, books: { ...library.books, grimoire: held.filter((i) => i.book === 'grimoire').map((i) => i.id) } };
+  return { library, auraProofs, achievements, wins: p.wins ?? {} };
+}
+
+/**
+ * v6 → v7: the curriculum's Library (volumes, feats). Level ids are unchanged; stars and wins are kept (a goal or a
+ * page that changed does not take back a star). A best line count under a raised par was the old par: it becomes the
+ * new par (no false under-par stamp, and its old under-par record goes). The provisional feats give way to the
+ * curriculum's 21: ids the file no longer has are dropped, and those the stars alone decide are judged now.
+ */
+export function migrateCurriculumLibrary(p: Progress): Pick<Progress, 'levels' | 'achievements'> & Partial<Pick<Progress, 'underParBy'>> {
+  const levels = { ...p.levels };
+  const underParBy = { ...(p.underParBy ?? {}) };
+  for (const [id, { to }] of Object.entries(PAR_CHANGED_V7)) {
+    const lp = levels[id];
+    if (lp && lp.bestLines < to) levels[id] = { ...lp, bestLines: to };
+    delete underParBy[id];
+  }
+  const known = new Set(ACHIEVEMENTS.map((a) => a.id));
+  const kept = Object.fromEntries(Object.entries(p.achievements ?? {}).filter(([id]) => known.has(id)));
+  return { levels, ...(p.underParBy ? { underParBy } : {}), achievements: judgeRetro(kept, levels, today()) };
 }
 
 /** the facts a player can Recall in a level: the campaign's knowledge at the start, plus their own codex */

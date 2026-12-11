@@ -1,0 +1,656 @@
+{
+ "volumes": [
+  {
+   "opus": 3,
+   "title": "Liber de Igne Secreto",
+   "voice": "The Book of the Secret Fire: a fire-worker's recipes, terse and confident; every page is an \"if … then …\". Its last pages turn to the first signs.",
+   "pages": [
+    {
+     "id": "3.a",
+     "formula": "rub.fire > rub.fine",
+     "text": "Ruby that holds the fire is of the finest grade.",
+     "reading": "Ruby is fire-aligned → Ruby is fine-grade",
+     "role": "level",
+     "usedBy": [
+      "3.1"
+     ]
+    },
+    {
+     "id": "3.b",
+     "formula": "gol.fire > gol.fine",
+     "text": "Gold that holds the fire is of the finest grade.",
+     "reading": "Gold is fire-aligned → Gold is fine-grade",
+     "role": "level",
+     "usedBy": [
+      "3.3"
+     ]
+    },
+    {
+     "id": "3.c",
+     "formula": "cit.fire > cit.fine",
+     "text": "Citrine that holds the fire is of the finest grade.",
+     "reading": "Citrine is fire-aligned → Citrine is fine-grade",
+     "role": "thematic",
+     "usedBy": []
+    },
+    {
+     "id": "3.d",
+     "formula": "pyr.fire > pyr.yellow",
+     "text": "Pyrite that holds the fire shows yellow.",
+     "reading": "Pyrite is fire-aligned → Pyrite is yellow",
+     "role": "thematic",
+     "usedBy": []
+    },
+    {
+     "id": "3.e",
+     "formula": "(gol.yellow & gol.lustrous) > gol.fine",
+     "text": "Yellow gold that gleams is fine gold.",
+     "reading": "(Gold is yellow ∧ Gold is lustrous) → Gold is fine-grade",
+     "role": "level",
+     "usedBy": [
+      "3.10"
+     ]
+    },
+    {
+     "id": "3.f",
+     "formula": "gol.fire > (gol.yellow > gol.lustrous)",
+     "text": "If gold holds the fire, then: if it is yellow, it gleams.",
+     "reading": "Gold is fire-aligned → (Gold is yellow → Gold is lustrous)",
+     "role": "level",
+     "usedBy": [
+      "3.11"
+     ]
+    },
+    {
+     "id": "3.g",
+     "formula": "cit.file > cit.lustrous",
+     "text": "Citrine that yields to the file still gleams.",
+     "reading": "Citrine yields to the file → Citrine is lustrous",
+     "role": "level",
+     "usedBy": [
+      "3.5"
+     ]
+    },
+    {
+     "id": "3.h",
+     "formula": "cit.lustrous > @sun1",
+     "text": "If citrine gleams, ☉Ⅰ.",
+     "reading": "Citrine is lustrous → ☉Ⅰ",
+     "role": "level",
+     "usedBy": [
+      "3.5"
+     ]
+    },
+    {
+     "id": "3.i",
+     "formula": "(cit.fire & cit.yellow) > @sun1",
+     "text": "If citrine holds the fire and shows yellow, ☉Ⅰ.",
+     "reading": "(Citrine is fire-aligned ∧ Citrine is yellow) → ☉Ⅰ",
+     "role": "level",
+     "usedBy": [
+      "3.6"
+     ]
+    },
+    {
+     "id": "3.j",
+     "formula": "@sun1 > cit.fire",
+     "text": "If ☉Ⅰ, citrine holds the fire.",
+     "reading": "☉Ⅰ → Citrine is fire-aligned",
+     "role": "thematic",
+     "usedBy": []
+    },
+    {
+     "id": "3.k",
+     "formula": "ame.lustrous > @moon0",
+     "text": "If amethyst gleams, ☽Ⅰ.",
+     "reading": "Amethyst is lustrous → ☽Ⅰ",
+     "role": "level",
+     "usedBy": [
+      "3.8"
+     ]
+    }
+   ]
+  },
+  {
+   "opus": 4,
+   "title": "De Tribus Principiis",
+   "voice": "On the Three Principles (salt, sulphur, mercury): a book of choices. Its author never commits: every page offers two ways (\"either … or …\"), and the reader must follow both.",
+   "pages": [
+    {
+     "id": "4.a",
+     "formula": "gol.lustrous & (gol.fire + gol.water)",
+     "text": "Gold gleams, and it holds either the fire or the water.",
+     "reading": "Gold is lustrous ∧ (Gold is fire-aligned ∨ Gold is water-aligned)",
+     "role": "level",
+     "usedBy": [
+      "4.8"
+     ]
+    },
+    {
+     "id": "4.b",
+     "formula": "gol.nail + gol.hard",
+     "text": "Gold yields to the nail, or it resists the file: one of the two extremes.",
+     "reading": "Gold yields to the nail ∨ Gold resists the file",
+     "role": "thematic",
+     "usedBy": []
+    },
+    {
+     "id": "4.c",
+     "formula": "eme.salt + eme.sulphur",
+     "text": "Emerald has salt for its principle, or sulphur.",
+     "reading": "Emerald has salt as its principle ∨ Emerald has sulphur as its principle",
+     "role": "level",
+     "usedBy": [
+      "4.5"
+     ]
+    },
+    {
+     "id": "4.d",
+     "formula": "eme.salt > @star2",
+     "text": "If emerald has salt for its principle, ✶Ⅰ.",
+     "reading": "Emerald has salt as its principle → ✶Ⅰ",
+     "role": "level",
+     "usedBy": [
+      "4.5"
+     ]
+    },
+    {
+     "id": "4.e",
+     "formula": "eme.sulphur > eme.base",
+     "text": "If emerald has sulphur for its principle, it is base.",
+     "reading": "Emerald has sulphur as its principle → Emerald is base-grade",
+     "role": "level",
+     "usedBy": [
+      "4.5"
+     ]
+    },
+    {
+     "id": "4.f",
+     "formula": "@sulphur0 + sal.glows",
+     "text": "Either 🜍Ⅰ, or the salamander stone shines in the dark.",
+     "reading": "🜍Ⅰ ∨ Salamander stone shines in the dark",
+     "role": "level",
+     "usedBy": [
+      "4.3"
+     ]
+    },
+    {
+     "id": "4.g",
+     "formula": "@sulphur0 > @sun3",
+     "text": "If 🜍Ⅰ, then ☉Ⅱ.",
+     "reading": "🜍Ⅰ → ☉Ⅱ",
+     "role": "level",
+     "usedBy": [
+      "4.3"
+     ]
+    },
+    {
+     "id": "4.h",
+     "formula": "sal.glows > @sun3",
+     "text": "If the salamander stone shines in the dark, ☉Ⅱ.",
+     "reading": "Salamander stone shines in the dark → ☉Ⅱ",
+     "role": "level",
+     "usedBy": [
+      "4.3"
+     ]
+    },
+    {
+     "id": "4.i",
+     "formula": "(@sulphur0 + @sulphur1) + sal.lustrous",
+     "text": "Either 🜍Ⅰ or 🜍Ⅱ; or else the salamander stone gleams.",
+     "reading": "(🜍Ⅰ ∨ 🜍Ⅱ) ∨ Salamander stone is lustrous",
+     "role": "level",
+     "usedBy": [
+      "4.9"
+     ]
+    },
+    {
+     "id": "4.j",
+     "formula": "(cit.yellow & cit.sun & cit.fire) > @mercury0",
+     "text": "When citrine is yellow, under the Sun and fiery, all at once: ☿Ⅰ.",
+     "reading": "((Citrine is yellow ∧ Citrine is ruled by the Sun) ∧ Citrine is fire-aligned) → ☿Ⅰ",
+     "role": "level",
+     "usedBy": [
+      "4.7"
+     ]
+    },
+    {
+     "id": "4.k",
+     "formula": "@mercury0 + @sulphur0",
+     "text": "Either ☿Ⅰ or 🜍Ⅰ: no principle stands alone.",
+     "reading": "☿Ⅰ ∨ 🜍Ⅰ",
+     "role": "thematic",
+     "usedBy": []
+    },
+    {
+     "id": "4.l",
+     "formula": "(sap.blue & sap.water) + (sap.blue & sap.earth)",
+     "text": "Sapphire is blue and of the water, or blue and of the earth: in either case, blue.",
+     "reading": "(Sapphire is blue ∧ Sapphire is water-aligned) ∨ (Sapphire is blue ∧ Sapphire is earth-aligned)",
+     "role": "thematic",
+     "usedBy": []
+    },
+    {
+     "id": "4.m",
+     "formula": "sal.red + sal.white",
+     "text": "The salamander stone is red, or it is white.",
+     "reading": "Salamander stone is red ∨ Salamander stone is white",
+     "role": "thematic",
+     "usedBy": []
+    }
+   ]
+  },
+  {
+   "opus": 5,
+   "title": "Caput Corvi",
+   "voice": "The Raven's Head: a black book of refusals, written by someone who has seen too many forgeries. Half its pages say what a stone is not; one is a trap.",
+   "pages": [
+    {
+     "id": "5.a",
+     "formula": "pyr.moon > pyr.white",
+     "text": "Pyrite under the Moon would be white.",
+     "reading": "Pyrite is ruled by the Moon → Pyrite is white",
+     "role": "level",
+     "usedBy": [
+      "5.5"
+     ]
+    },
+    {
+     "id": "5.b",
+     "formula": "pyr.white > pyr.moon",
+     "text": "White pyrite would be under the Moon.",
+     "reading": "Pyrite is white → Pyrite is ruled by the Moon",
+     "role": "thematic",
+     "usedBy": []
+    },
+    {
+     "id": "5.c",
+     "formula": "eme.salt > @star2",
+     "text": "If emerald has salt for its principle, ✶Ⅰ.",
+     "reading": "Emerald has salt as its principle → ✶Ⅰ",
+     "role": "level",
+     "usedBy": [
+      "5.7"
+     ]
+    },
+    {
+     "id": "5.d",
+     "formula": "eme.blue + @star2",
+     "text": "Emerald is blue, or ✶Ⅰ.",
+     "reading": "Emerald is blue ∨ ✶Ⅰ",
+     "role": "level",
+     "usedBy": [
+      "5.8"
+     ]
+    },
+    {
+     "id": "5.e",
+     "formula": "~(cit.blue & cit.yellow)",
+     "text": "No citrine is both blue and yellow.",
+     "reading": "¬(Citrine is blue ∧ Citrine is yellow)",
+     "role": "thematic",
+     "usedBy": []
+    },
+    {
+     "id": "5.f",
+     "formula": "~sel.sun > ~sel.glows",
+     "text": "Selenite that is not under the Sun does not shine in the dark.",
+     "reading": "Selenite is not ruled by the Sun → Selenite does not shine in the dark",
+     "role": "thematic",
+     "usedBy": []
+    }
+   ]
+  },
+  {
+   "opus": 6,
+   "title": "Speculum Lunae",
+   "voice": "The Mirror of the Moon, a commentary on the Emerald Tablet: \"as above, so below\". Every page is a twin alembic, a bond that runs both ways.",
+   "pages": [
+    {
+     "id": "6.a",
+     "formula": "roc.water <> (roc.cold & roc.wet)",
+     "text": "Rock crystal is of the water exactly when it is cold and wet.",
+     "reading": "Rock crystal is water-aligned ↔ (Rock crystal is cold ∧ Rock crystal is wet)",
+     "role": "level",
+     "usedBy": [
+      "6.1"
+     ]
+    },
+    {
+     "id": "6.b",
+     "formula": "sap.water <> (sap.cold & sap.wet)",
+     "text": "Sapphire is of the water exactly when it is cold and wet.",
+     "reading": "Sapphire is water-aligned ↔ (Sapphire is cold ∧ Sapphire is wet)",
+     "role": "thematic",
+     "usedBy": []
+    },
+    {
+     "id": "6.c",
+     "formula": "cit.fire <> (cit.hot & cit.dry)",
+     "text": "Citrine is of the fire exactly when it is hot and dry.",
+     "reading": "Citrine is fire-aligned ↔ (Citrine is hot ∧ Citrine is dry)",
+     "role": "thematic",
+     "usedBy": []
+    },
+    {
+     "id": "6.d",
+     "formula": "gol.water <> gol.cold",
+     "text": "Gold is of the water exactly when it is cold.",
+     "reading": "Gold is water-aligned ↔ Gold is cold",
+     "role": "level",
+     "usedBy": [
+      "6.7"
+     ]
+    },
+    {
+     "id": "6.e",
+     "formula": "@moon1 <> sel.white",
+     "text": "☽Ⅱ exactly when selenite is white.",
+     "reading": "☽Ⅱ ↔ Selenite is white",
+     "role": "level",
+     "usedBy": [
+      "6.2"
+     ]
+    },
+    {
+     "id": "6.f",
+     "formula": "sel.moon <> @moon2",
+     "text": "Selenite is under the Moon exactly when ☽Ⅲ.",
+     "reading": "Selenite is ruled by the Moon ↔ ☽Ⅲ",
+     "role": "level",
+     "usedBy": [
+      "6.6"
+     ]
+    },
+    {
+     "id": "6.g",
+     "formula": "bol.glows <> @sun4",
+     "text": "The Bologna stone shines in the dark exactly when ☉Ⅲ.",
+     "reading": "Bologna stone shines in the dark ↔ ☉Ⅲ",
+     "role": "level",
+     "usedBy": [
+      "6.4"
+     ]
+    },
+    {
+     "id": "6.h",
+     "formula": "(sal.glows & sal.red) <> @sulphur0",
+     "text": "The salamander stone shines in the dark and is red, exactly when 🜍Ⅰ.",
+     "reading": "(Salamander stone shines in the dark ∧ Salamander stone is red) ↔ 🜍Ⅰ",
+     "role": "level",
+     "usedBy": [
+      "6.5"
+     ]
+    }
+   ]
+  },
+  {
+   "opus": 7,
+   "title": "Emblemata Turbae",
+   "voice": "The Emblems of the Assembly: the book the plates on the hall wall were cut from. Each emblem has a motto, a picture and a verse; it never names a mask.",
+   "pages": [
+    {
+     "id": "7.a",
+     "formula": "(@moon3 + sil.white) & (@moon3 + sil.lustrous)",
+     "text": "Motto: \"Silver or the Moon, twice over.\" Either ☽Ⅳ or silver is white; and either ☽Ⅳ or silver gleams.",
+     "reading": "(☽Ⅳ ∨ Silver is white) ∧ (☽Ⅳ ∨ Silver is lustrous)",
+     "role": "level",
+     "usedBy": [
+      "7.5"
+     ]
+    },
+    {
+     "id": "7.b",
+     "formula": "~pyr.fine + @sulphur1",
+     "text": "Motto: \"The shadow of the base.\" Pyrite is not fine, or 🜍Ⅱ.",
+     "reading": "Pyrite is not fine-grade ∨ 🜍Ⅱ",
+     "role": "level",
+     "usedBy": [
+      "7.8"
+     ]
+    },
+    {
+     "id": "7.c",
+     "formula": "(cit.yellow & gol.yellow) + @moon3",
+     "text": "Motto: \"Two suns.\" Citrine and gold are both yellow, or ☽Ⅳ.",
+     "reading": "(Citrine is yellow ∧ Gold is yellow) ∨ ☽Ⅳ",
+     "role": "thematic",
+     "usedBy": []
+    },
+    {
+     "id": "7.d",
+     "formula": "~(@sulphur1 & pyr.white)",
+     "text": "Motto: \"No white sulphur.\" Not both 🜍Ⅱ and white pyrite.",
+     "reading": "¬(🜍Ⅱ ∧ Pyrite is white)",
+     "role": "thematic",
+     "usedBy": []
+    }
+   ]
+  },
+  {
+   "opus": 8,
+   "title": "Liber Mutus",
+   "voice": "The Silent Book: plates only, glass and signs, no words (the words appear under the plates only if the reader asks). Two plates are blank.",
+   "pages": [
+    {
+     "id": "8.a",
+     "formula": "~~@salt1",
+     "text": "A double jar over 🜔.",
+     "reading": "¬¬(🜔)",
+     "role": "level",
+     "usedBy": [
+      "8.1"
+     ]
+    },
+    {
+     "id": "8.b",
+     "formula": "~@sulphur1 > ~pyr.fire",
+     "text": "An alembic: a jar over 🜍Ⅱ distils into a jar over fiery pyrite.",
+     "reading": "¬🜍Ⅱ → Pyrite is not fire-aligned",
+     "role": "level",
+     "usedBy": [
+      "8.2"
+     ]
+    },
+    {
+     "id": "8.c",
+     "formula": "lod.earth > lod.lustrous",
+     "text": "An alembic: earthy lodestone distils into gleaming lodestone.",
+     "reading": "Lodestone is earth-aligned → Lodestone is lustrous",
+     "role": "level",
+     "usedBy": [
+      "8.4"
+     ]
+    },
+    {
+     "id": "8.d",
+     "formula": "sil.lustrous > @moon3",
+     "text": "An alembic: gleaming silver distils into ☽Ⅳ.",
+     "reading": "Silver is lustrous → ☽Ⅳ",
+     "role": "level",
+     "usedBy": [
+      "8.5"
+     ]
+    },
+    {
+     "id": "8.e",
+     "formula": "~sil.lustrous > @moon3",
+     "text": "An alembic: a jar over gleaming silver also distils into ☽Ⅳ.",
+     "reading": "Silver is not lustrous → ☽Ⅳ",
+     "role": "level",
+     "usedBy": [
+      "8.5"
+     ]
+    },
+    {
+     "id": "8.f",
+     "formula": "~(lod.earth & lod.sun)",
+     "text": "A jar over a flask holding earthy lodestone and lodestone under the Sun.",
+     "reading": "¬(Lodestone is earth-aligned ∧ Lodestone is ruled by the Sun)",
+     "role": "level",
+     "usedBy": [
+      "8.6"
+     ]
+    },
+    {
+     "id": "8.g",
+     "formula": "~@star4 > @star4",
+     "text": "The serpent: a jar over ✶Ⅳ distils into ✶Ⅳ.",
+     "reading": "¬✶Ⅳ → ✶Ⅳ",
+     "role": "level",
+     "usedBy": [
+      "8.7"
+     ]
+    },
+    {
+     "id": "8.h",
+     "formula": "(@mercury1 > mer.fire) > @mercury1",
+     "text": "An alembic whose left flask is itself an alembic: ☿Ⅱ into fiery quicksilver; it distils into ☿Ⅱ.",
+     "reading": "(☿Ⅱ → Quicksilver is fire-aligned) → ☿Ⅱ",
+     "role": "level",
+     "usedBy": [
+      "8.9"
+     ]
+    },
+    {
+     "id": "8.i",
+     "formula": "~(@salt1 & ~@salt1)",
+     "text": "A jar over a flask holding 🜔 and its own jar.",
+     "reading": "¬(🜔 ∧ ¬🜔)",
+     "role": "thematic",
+     "usedBy": []
+    }
+   ]
+  }
+ ],
+ "hints": {
+  "3.1": [
+   "3.a"
+  ],
+  "3.2": [],
+  "3.3": [
+   "3.b"
+  ],
+  "3.4": [],
+  "3.5": [
+   "3.g",
+   "3.h"
+  ],
+  "3.6": [
+   "3.i"
+  ],
+  "3.7": [],
+  "3.8": [
+   "3.k"
+  ],
+  "3.9": [],
+  "3.10": [
+   "3.e"
+  ],
+  "3.11": [
+   "3.f"
+  ],
+  "4.1": [],
+  "4.2": [],
+  "4.3": [
+   "4.f",
+   "4.g",
+   "4.h"
+  ],
+  "4.4": [],
+  "4.5": [
+   "4.c",
+   "4.d",
+   "4.e"
+  ],
+  "4.6": [],
+  "4.7": [
+   "4.j"
+  ],
+  "4.8": [
+   "4.a"
+  ],
+  "4.9": [
+   "4.i"
+  ],
+  "5.1": [],
+  "5.2": [],
+  "5.3": [],
+  "5.4": [],
+  "5.5": [
+   "5.a"
+  ],
+  "5.6": [],
+  "5.7": [
+   "5.c"
+  ],
+  "5.8": [
+   "5.d"
+  ],
+  "5.9": [],
+  "5.10": [],
+  "6.1": [
+   "6.a"
+  ],
+  "6.2": [
+   "6.e"
+  ],
+  "6.3": [],
+  "6.4": [
+   "6.g"
+  ],
+  "6.5": [
+   "6.h"
+  ],
+  "6.6": [
+   "6.f"
+  ],
+  "6.7": [
+   "6.d"
+  ],
+  "6.8": [],
+  "6.9": [],
+  "7.1": [],
+  "7.2": [],
+  "7.3": [],
+  "7.4": [],
+  "7.5": [
+   "7.a"
+  ],
+  "7.6": [],
+  "7.7": [],
+  "7.8": [
+   "7.b"
+  ],
+  "7.9": [],
+  "7.10": [],
+  "7.11": [],
+  "7.12": [],
+  "8.1": [
+   "8.a"
+  ],
+  "8.2": [
+   "8.b"
+  ],
+  "8.3": [],
+  "8.4": [
+   "8.c"
+  ],
+  "8.5": [
+   "8.d",
+   "8.e"
+  ],
+  "8.6": [
+   "8.f"
+  ],
+  "8.7": [
+   "8.g"
+  ],
+  "8.8": [],
+  "8.9": [
+   "8.h"
+  ],
+  "B.1": []
+ },
+ "rule": "A level may add pages only from its own Opus volume (provisional); earlier volumes stay readable in the library."
+}

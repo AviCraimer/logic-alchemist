@@ -1,5 +1,5 @@
 import { type KeyboardEvent as ReactKeyboardEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { type Formula, atomsOf, equals, key } from '../core/formula';
+import { type Formula, equals, key } from '../core/formula';
 import { cursor } from '../core/game';
 import { pickTickSvg, pickerHeadSvg } from '../art/w4Picker';
 import { bundleIconSvg } from '../art/w4Instruments';
@@ -13,23 +13,23 @@ import { forgerMaskIconSvg } from '../art/w5Forger';
 import { SealTileArt } from './SealTileArt';
 import { lineCount, stars, starsWhy, strategyHint, wetCount } from '../core/game';
 import { WET_COPY, wetBlotSvg } from '../art/w7Ink';
-import { plateOf, shortTitle } from '../levels/opus7';
-import { platePictureSvg } from '../art/w7Plates';
+import { shortTitle } from '../levels/opus7';
 import { FAMILY_NAME, FAMILY_VALUES, type Family, INSTRUMENT, MATERIAL_NAME, type MaterialKey, SIGNS, UNARY, atomFromKey, factParts, genericTest, readFormula, truth } from '../core/world';
 import { FORGERIES, levelById, LEVELS } from '../levels';
 import { WIN_LINES } from '../levels/opus5';
 import { UnderParStamp } from './Opus5Screens';
 import { checkProof, justificationText } from '../core/proof';
-import { current, decipheredNow, recallable, unwrittenResults, useStore } from '../state/store';
+import { current, decipheredNow, hintUsed, recallable, unwrittenResults, useStore } from '../state/store';
 import { FormulaArt, InstrIcon, Species, Star, Tag, useDeciphered, useRead } from './Art';
 import { sourceName } from './ProofSheet';
 import { mismatchText } from './RecipeCard';
 import { RECIPES } from '../core/recipes';
 import { hasShowMeHow } from '../levels/tutorial';
 import { newInstruments } from './World4Screens';
+import { recallShown } from '../levels/whatsNew';
 import { prefersReducedMotion } from './fireSequence';
-import { MUTUS_COPY, PURE_CHALLENGE, SECRET_LEVEL, isMutus, proofPure, stoneMarks } from '../levels/opus8';
-import { MutusPlate, MutusToggle, secretShown } from './Opus8Screens';
+import { PURE_CHALLENGE, SECRET_LEVEL, proofPure, stoneMarks } from '../levels/opus8';
+import { secretShown } from './Opus8Screens';
 import { pureSvg, stoneSpeckSvg } from './opus8Art';
 
 // ---------------------------------------------------------------- modal shell
@@ -62,31 +62,59 @@ export function Modal({ title, onClose, children, wide, closeCoach }: { title: s
   );
 }
 
-// ---------------------------------------------------------------- Test (experiment, mode 1)
-export function TestDialog({ initial }: { initial?: MaterialKey }) {
+// ---------------------------------------------------------------- a stone on the bench: its tests and its known facts
+/**
+ * One dialog per stone (lead, Dec 11: everything that puts a line on the sheet lives on the bench). Tapping a stone
+ * opens it: the instruments (always listed, with the tests left) and the facts already known about it (Recall, and
+ * several at once from 4.7). A test's result replaces the lists until it is added or put back. `focus`: the section
+ * brought into view first ('recall' from an old Recall entry point).
+ */
+export function StoneDialog({ initial, focus = 'test' }: { initial?: MaterialKey; focus?: 'test' | 'recall' }) {
   const session = useStore((s) => s.session)!;
   const L = levelById(session.levelId)!;
+  const codex = useStore((s) => s.progress.codex);
   const setPanel = useStore((s) => s.setPanel);
   const runTest = useStore((s) => s.runTest);
   const addResult = useStore((s) => s.addTestResult);
   const record = useStore((s) => s.recordFact);
   const useInstrument = useStore((s) => s.useInstrument);
   const used = useStore((s) => s.progress.instrumentsUsed);
-  const [mat, setMat] = useState<MaterialKey | null>(initial ?? (L.materials.length === 1 ? (L.materials[0] as MaterialKey) : null));
+  const recall = useStore((s) => s.recall);
+  const recallMany = useStore((s) => s.recallMany);
+  const markSpot = useStore((s) => s.markSpot);
+  const noteGlass = useStore((s) => s.noteGlass);
+  const deciphered = useDeciphered();
+  const read = useRead();
+  const known = recallable(L, codex);
+  const canRecall = recallShown(L);
+  // the bench's stones, then (Recall only) any other stone whose facts are known
+  const bench = L.materials as MaterialKey[];
+  const others = canRecall ? ([...new Set(known.map((f) => materialOf(f)).filter(Boolean))] as MaterialKey[]).filter((m) => !bench.includes(m)) : [];
+    const [mat, setMatRaw] = useState<MaterialKey | null>(initial ?? (bench.length === 1 ? bench[0]! : (bench[0] ?? null)));
   // this attempt's results not yet on the sheet: opening the dialog on that stone shows its result again
   const unwritten = unwrittenResults(session);
   const [result, setResult] = useState<{ fam: Family; fact: Formula | null; again?: boolean; value?: boolean } | null>(() => {
     const u = unwritten.find((t) => materialOf(t.fact) === mat);
     return u ? { fam: u.family as Family, fact: u.fact, again: true } : null;
   });
+  // several facts about one stone at once (from 4.7): the facts in the order ticked, left to right
+  const [ticked, setTicked] = useState<Formula[]>([]);
+  const setMat = (m: MaterialKey) => {
+    setMatRaw(m);
+    setTicked([]); // one stone only: switching stones clears the ticks
+  };
   const left = L.supply - current(session).supplyUsed;
+  const onBench = !!mat && bench.includes(mat);
   const close = () => setPanel(null);
   // the tutorial's steps follow what the dialog shows (not persisted)
   const setCoachFlags = useStore((s) => s.setCoachFlags);
   useEffect(() => {
     setCoachFlags({ testResult: !!result, ...(mat ? { material: mat } : {}) });
   }, [result, mat]);
-  const markSpot = useStore((s) => s.markSpot);
+  const factsRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (focus === 'recall') factsRef.current?.scrollIntoView?.({ block: 'nearest' });
+  }, []);
   const run = (fam: Family) => {
     if (!mat) return;
     if (!runTest()) return;
@@ -101,16 +129,25 @@ export function TestDialog({ initial }: { initial?: MaterialKey }) {
     if (!runTest()) return;
     useInstrument(fam);
     markSpot('value');
+    if (fam === 'colour') noteGlass(value);
     const asked = atomFromKey(`${mat}.${value}`);
     const fact: Formula = truth(asked) ? asked : { kind: 'not', arg: asked };
     record(fact, fam);
     setResult({ fam, fact, value: true });
   };
+  const facts = known.filter((f) => materialOf(f) === mat);
+  // this attempt's test results are not Recall facts yet; their results stay addable from the list above
+  const pendingHere = unwritten.some((t) => materialOf(t.fact) === mat && !known.some((k) => equals(k, t.fact)));
+  const fam = (f: Formula) => factParts(f.kind === 'not' ? f.arg : f)!.family;
+  const multi = L.multiRecall;
+  const toggle = (f: Formula) => setTicked((t) => (t.some((g) => equals(g, f)) ? t.filter((g) => !equals(g, f)) : [...t, f]));
+  const lineNo = current(session).lines.length + 1;
+  const flask: Formula | null = ticked.length >= 2 ? ticked.slice(1).reduce<Formula>((a, g) => ({ kind: 'and', left: a, right: g }), ticked[0]!) : null;
+  const families = ticked.map((f) => FAMILY_NAME[fam(f)]).join(' · ');
+  const title = mat ? MATERIAL_NAME[mat] : 'The bench';
   return (
-    <Modal title="Run a test" onClose={close} closeCoach="test:close">
-      {L.tests.length === 0 ? (
-        <p className="muted">No instruments on this bench. Everything you need is already in your codex or on the sheet.</p>
-      ) : result ? (
+    <Modal title={title} onClose={close} closeCoach="test:close">
+      {result ? (
         result.fact ? (
           <div className={`discovery ${result.again ? '' : 'fresh'} ${L.valueTests ? (result.fact.kind === 'not' ? 'w5no' : 'w5yes') : ''}`}>
             <span className="kicker">
@@ -144,8 +181,8 @@ export function TestDialog({ initial }: { initial?: MaterialKey }) {
               <button type="button" className="btn primary" data-coach="test:add" onClick={() => addResult(result.fact!, result.fam, result.value)}>
                 Add as line {current(session).lines.length + 1}
               </button>
-              <button type="button" className="btn" onClick={() => setResult(null)} disabled={!result.again && left <= 0}>
-                {result.again ? 'Back' : 'Keep testing'}
+              <button type="button" className="btn" onClick={() => setResult(null)}>
+                {result.again ? 'Back' : 'Back to the stone'}
               </button>
             </div>
             {equals(result.fact, L.goal) && <span className="goalnote">This is your goal.</span>}
@@ -171,9 +208,25 @@ export function TestDialog({ initial }: { initial?: MaterialKey }) {
         )
       ) : (
         <>
-          <p className="muted">
-            Tests left in this level: <b>{left}</b>. A test uses one of your <b>tests left</b>, even if you don’t add its result as a line.
-          </p>
+          {bench.length > 1 && (
+            <div className="choices stonetabs" role="tablist" aria-label="Stones">
+              {bench.map((m, i) => (
+                <button
+                  key={m}
+                  type="button"
+                  role="tab"
+                  data-coach={i === 0 ? 'test:material' : undefined}
+                  className={`matbtn ${mat === m ? 'on' : ''} ${bench.includes(m) ? '' : 'offbench'}`}
+                  onClick={() => setMat(m)}
+                  aria-selected={mat === m}
+                  aria-label={`${MATERIAL_NAME[m]}${bench.includes(m) ? '' : ': not on the bench (known facts only)'}`}
+                >
+                  <Species k={m} size={40} />
+                  <span>{MATERIAL_NAME[m]}</span>
+                </button>
+              ))}
+            </div>
+          )}
           {unwritten.length > 0 && (
             <>
               <h3>Tested, not yet on your sheet</h3>
@@ -196,213 +249,178 @@ export function TestDialog({ initial }: { initial?: MaterialKey }) {
               </ul>
             </>
           )}
-          <h3>1 · A material on the bench</h3>
-          <div className="choices">
-            {L.materials.map((m, i) => (
-              <button key={m} type="button" data-coach={i === 0 ? 'test:material' : undefined} className={`matbtn ${mat === m ? 'on' : ''}`} onClick={() => setMat(m as MaterialKey)} aria-pressed={mat === m}>
-                <Species k={m} size={52} />
-                <span>{MATERIAL_NAME[m as MaterialKey]}</span>
-              </button>
-            ))}
-          </div>
-          <h3>2 · An instrument</h3>
-          {L.valueTests && <p className="muted small valuelede">Read the stone, or hold it up to one exact value: a tinted glass answers yes, or no under the bell jar.</p>}
-          <div className="choices col">
-            {L.tests.map((fam, i) => (
-              <div key={fam} className={L.valueTests ? 'instgroup' : 'instsolo'}>
-              <button
-                key={fam}
-                type="button"
-                data-coach={i === 0 ? 'test:instrument' : undefined}
-                className={`instbtn${newInstruments(L, used).includes(fam) ? ` spot${prefersReducedMotion() ? ' still' : ''}` : ''}`}
-                disabled={!mat || left <= 0}
-                onClick={() => run(fam)}
-                aria-label={`${INSTRUMENT[fam]}: tests ${FAMILY_NAME[fam]}${newInstruments(L, used).includes(fam) ? ', new' : ''}`}
-              >
-                {fam === 'light' ? (
-                  <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: darkChamberSvg(40, { stone: mat ?? 'bol' }) }} />
-                ) : (
-                  <InstrIcon k={fam} size={30} color="#F2C46D" />
-                )}
-                <span className="grow">
-                  <b>{INSTRUMENT[fam]}</b>
-                  <span className="muted small">tests {FAMILY_NAME[fam]}</span>
-                </span>
-                {newInstruments(L, used).includes(fam) && (
-                  <span className="spottag" aria-hidden="true">
-                    NEW
-                  </span>
-                )}
-              </button>
-              {L.valueTests && (
-                <div className="valuechips" role="group" aria-label={`${INSTRUMENT[fam]}: ask one exact value`} data-coach={i === 0 ? 'test:value' : undefined}>
-                  {FAMILY_VALUES[fam].map((v) => (
-                    <button
-                      key={v}
-                      type="button"
-                      className="valuechip"
-                      disabled={!mat || left <= 0}
-                      onClick={() => runValue(fam, v)}
-                      aria-label={`Ask: is ${mat ? MATERIAL_NAME[mat] : 'the stone'} ${valueWord(fam, v)}?`}
-                    >
-                      {fam === 'colour' && (TINTS as readonly string[]).includes(v) ? (
-                        <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: tintedGlassSvg(v as Tint, 34) }} />
-                      ) : (
-                        <Tag family={fam} value={v} size={28} />
+          {/* the tests: ALWAYS listed (lead), however much is known */}
+          <section className="stonesection stonetests" aria-label="Test it">
+            <h3>
+              Test it <span className="muted small">· {L.tests.length === 0 ? 'no instruments on this bench' : `${left} ${left === 1 ? 'test' : 'tests'} left`}</span>
+            </h3>
+            {L.tests.length === 0 ? null : (
+              <>
+                <p className="muted small">A test uses one of your <b>tests left</b>, even if you don’t add its result as a line.{!onBench && mat ? ` ${MATERIAL_NAME[mat]} is not on the bench: it can’t be tested here.` : ''}</p>
+                {L.valueTests && <p className="muted small valuelede">Read the stone, or hold it up to one exact value: a tinted glass answers yes, or no under the bell jar.</p>}
+                <div className="choices col">
+                  {L.tests.map((f, i) => (
+                    <div key={f} className={L.valueTests ? 'instgroup' : 'instsolo'}>
+                      <button
+                        type="button"
+                        data-coach={i === 0 ? 'test:instrument' : undefined}
+                        className={`instbtn${newInstruments(L, used).includes(f) ? ` spot${prefersReducedMotion() ? ' still' : ''}` : ''}`}
+                        disabled={!onBench || left <= 0}
+                        onClick={() => run(f)}
+                        aria-label={`${INSTRUMENT[f]}: tests ${FAMILY_NAME[f]}${newInstruments(L, used).includes(f) ? ', new' : ''}`}
+                      >
+                        {f === 'light' ? (
+                          <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: darkChamberSvg(40, { stone: mat ?? 'bol' }) }} />
+                        ) : (
+                          <InstrIcon k={f} size={30} color="#F2C46D" />
+                        )}
+                        <span className="grow">
+                          <b>{INSTRUMENT[f]}</b>
+                          <span className="muted small">tests {FAMILY_NAME[f]}</span>
+                        </span>
+                        {newInstruments(L, used).includes(f) && (
+                          <span className="spottag" aria-hidden="true">
+                            NEW
+                          </span>
+                        )}
+                      </button>
+                      {L.valueTests && (
+                        <div className="valuechips" role="group" aria-label={`${INSTRUMENT[f]}: ask one exact value`} data-coach={i === 0 ? 'test:value' : undefined}>
+                          {FAMILY_VALUES[f].map((v) => (
+                            <button
+                              key={v}
+                              type="button"
+                              className="valuechip"
+                              disabled={!onBench || left <= 0}
+                              onClick={() => runValue(f, v)}
+                              aria-label={`Ask: is ${mat ? MATERIAL_NAME[mat] : 'the stone'} ${valueWord(f, v)}?`}
+                            >
+                              {f === 'colour' && (TINTS as readonly string[]).includes(v) ? (
+                                <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: tintedGlassSvg(v as Tint, 34) }} />
+                              ) : (
+                                <Tag family={f} value={v} size={28} />
+                              )}
+                              <span>{valueWord(f, v)}?</span>
+                            </button>
+                          ))}
+                        </div>
                       )}
-                      <span>{valueWord(fam, v)}?</span>
-                    </button>
+                    </div>
                   ))}
                 </div>
-              )}
+                {left <= 0 && <p className="muted small">No tests left in this level.</p>}
+              </>
+            )}
+          </section>
+          {canRecall && mat && (
+            <section className="stonesection stonefacts" aria-label="Known facts" ref={factsRef}>
+              <h3>
+                Known facts <span className="muted small">· Recall: {multi ? 'tick one, or several to pour into one flask' : 'costs no test'}</span>
+              </h3>
+              <div className={multi ? 'w4bundle' : undefined}>
+                <ul className="factlist">
+                  {facts.length === 0 && <li className="muted">Nothing known about {MATERIAL_NAME[mat]} yet.</li>}
+                  {pendingHere && <li className="muted small">You tested {MATERIAL_NAME[mat]} in this attempt: that result is a known fact once you complete the level.</li>}
+                  {facts.map((f) => {
+                    const p = factParts(f.kind === 'not' ? f.arg : f)!;
+                    if (multi) {
+                      const on = ticked.some((g) => equals(g, f));
+                      return (
+                        <li key={key(f)}>
+                          <button type="button" className="w4fact" role="checkbox" aria-checked={on} onClick={() => toggle(f)}>
+                            <span className="w4box" dangerouslySetInnerHTML={{ __html: on ? CHECK_SVG : '' }} />
+                            <Tag family={p.family} value={p.value} size={36} reading={readFormula(f, deciphered)} />
+                            <span className="grow">
+                              <b>{readFormula(f, deciphered)}</b>
+                              <span className="muted small">{FAMILY_NAME[p.family]} · known</span>
+                            </span>
+                          </button>
+                        </li>
+                      );
+                    }
+                    return (
+                      <li key={key(f)}>
+                        <Tag family={p.family} value={p.value} size={36} reading={readFormula(f, deciphered)} />
+                        <span className="grow">
+                          <b>{readFormula(f, deciphered)}</b>
+                          <span className="muted small">{FAMILY_NAME[p.family]}</span>
+                        </span>
+                        <button type="button" className="btn small" onClick={() => recall(f, p.family)}>
+                          + Add as line
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
               </div>
-            ))}
-          </div>
+              <QualitiesPanel mat={mat} known={known} />
+              {others.length > 0 && (
+                <details className="otherstones" open={!onBench}>
+                  <summary>Other stones you know ({others.length})</summary>
+                  <div className="choices stonetabs small" role="tablist" aria-label="Other stones you know">
+                    {others.map((m) => (
+                      <button
+                        key={m}
+                        type="button"
+                        role="tab"
+                        className={`matbtn offbench ${mat === m ? 'on' : ''}`}
+                        onClick={() => setMat(m)}
+                        aria-selected={mat === m}
+                        aria-label={`${MATERIAL_NAME[m]}: not on the bench (known facts only)`}
+                      >
+                        <Species k={m} size={28} />
+                        <span>{MATERIAL_NAME[m]}</span>
+                      </button>
+                    ))}
+                  </div>
+                </details>
+              )}
+              {multi && ticked.length > 0 && (
+                <div className="w4bundlefoot">
+                  {flask && (
+                    <div className="w4preview on">
+                      <span className="w4lbl">
+                        Line {lineNo}
+                        <br />
+                        will be
+                      </span>
+                      <span key={key(flask)}>
+                        <FormulaArt f={flask} maxH={70} maxW={240} labelled={false} />
+                      </span>
+                      <span className="w4say">
+                        {read(flask)}
+                        <span className="muted"> · Recalled facts: {families}</span>
+                      </span>
+                    </div>
+                  )}
+                  <div className="w4row">
+                    <span className="count">{ticked.length} ticked</span>
+                    <button type="button" className="btn" onClick={() => setTicked([])}>
+                      Clear
+                    </button>
+                    {ticked.length === 1 ? (
+                      <button type="button" className="btn primary" onClick={() => recall(ticked[0]!, fam(ticked[0]!))}>
+                        Add as line
+                      </button>
+                    ) : (
+                      <button type="button" className="btn primary" onClick={() => recallMany(ticked, ticked.map(fam))}>
+                        <span dangerouslySetInnerHTML={{ __html: bundleIconSvg(20, '#1a140a') }} />
+                        Add as one flask (∧)
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+            </section>
+          )}
         </>
       )}
     </Modal>
   );
 }
-
-// ---------------------------------------------------------------- Recall (known-facts popover)
-export function RecallDialog({ initial }: { initial?: MaterialKey }) {
-  const session = useStore((s) => s.session)!;
-  const codex = useStore((s) => s.progress.codex);
-  const L = levelById(session.levelId)!;
-  const setPanel = useStore((s) => s.setPanel);
-  const recall = useStore((s) => s.recall);
-  const recallMany = useStore((s) => s.recallMany);
-  const deciphered = useDeciphered();
-  const read = useRead();
-  const known = recallable(L, codex);
-  const mats = [...new Set([...L.materials, ...known.map((f) => factParts(f.kind === 'not' ? f.arg : f)?.material).filter(Boolean) as string[]])];
-  const [mat, setMat] = useState<string>(initial ?? L.materials[0] ?? mats[0] ?? 'cit');
-  // several facts about one stone at once (from 4.7): the facts in the order ticked, left to right
-  const [ticked, setTicked] = useState<Formula[]>([]);
-  const facts = known.filter((f) => factParts(f.kind === 'not' ? f.arg : f)?.material === mat);
-  // this attempt's test results are not Recall facts yet; their results stay addable from the Test dialog
-  const pendingHere = unwrittenResults(session).some((t) => materialOf(t.fact) === mat && !known.some((k) => equals(k, t.fact)));
-  const fam = (f: Formula) => factParts(f.kind === 'not' ? f.arg : f)!.family;
-  const multi = L.multiRecall;
-  const toggle = (f: Formula) => setTicked((t) => (t.some((g) => equals(g, f)) ? t.filter((g) => !equals(g, f)) : [...t, f]));
-  const lineNo = current(session).lines.length + 1;
-  const flask: Formula | null = ticked.length >= 2 ? ticked.slice(1).reduce<Formula>((a, g) => ({ kind: 'and', left: a, right: g }), ticked[0]!) : null;
-  const families = ticked.map((f) => FAMILY_NAME[fam(f)]).join(' · ');
-  return (
-    <Modal title={multi ? 'Recall known facts' : 'Recall a known fact'} onClose={() => setPanel(null)}>
-      {multi ? (
-        <p className="muted">
-          Tick one fact to add it as a line, or several facts about one stone to pour them into <b style={{ color: 'var(--txt)' }}>one flask</b>.
-        </p>
-      ) : (
-        <p className="muted">Add a fact you found earlier. It costs no test and is justified as “Recall”. What you find in a level carries over once you complete it: a material always has the same properties.</p>
-      )}
-      <div className="choices" role="tablist" aria-label="Materials">
-        {mats.map((m) => (
-          <button
-            key={m}
-            type="button"
-            role="tab"
-            aria-selected={mat === m}
-            className={`matbtn ${mat === m ? 'on' : ''}`}
-            onClick={() => {
-              setMat(m);
-              setTicked([]); // one stone only: switching stones clears the ticks
-            }}
-          >
-            <Species k={m} size={40} />
-            <span>{MATERIAL_NAME[m as MaterialKey]}</span>
-          </button>
-        ))}
-      </div>
-      {L.tests.length > 0 && current(session).supplyUsed < L.supply && (
-        <button type="button" className="btn small" onClick={() => setPanel('test')}>
-          Run a test instead
-        </button>
-      )}
-      <div className={multi ? 'w4bundle' : undefined}>
-      <ul className="factlist">
-        {facts.length === 0 && <li className="muted">Nothing known about {MATERIAL_NAME[mat as MaterialKey]} yet.</li>}
-        {pendingHere && (
-          <li className="muted small">
-            You tested {MATERIAL_NAME[mat as MaterialKey]} in this attempt: that result is a known fact once you complete the level.{' '}
-            <button type="button" className="btn small" onClick={() => setPanel('test')}>
-              See the test result
-            </button>
-          </li>
-        )}
-        {facts.map((f) => {
-          const p = factParts(f.kind === 'not' ? f.arg : f)!;
-          if (multi) {
-            const on = ticked.some((g) => equals(g, f));
-            return (
-              <li key={key(f)}>
-                <button type="button" className="w4fact" role="checkbox" aria-checked={on} onClick={() => toggle(f)}>
-                  <span className="w4box" dangerouslySetInnerHTML={{ __html: on ? CHECK_SVG : '' }} />
-                  <Tag family={p.family} value={p.value} size={36} reading={readFormula(f, deciphered)} />
-                  <span className="grow">
-                    <b>{readFormula(f, deciphered)}</b>
-                    <span className="muted small">{FAMILY_NAME[p.family]} · known</span>
-                  </span>
-                </button>
-              </li>
-            );
-          }
-          return (
-            <li key={key(f)}>
-              <Tag family={p.family} value={p.value} size={36} reading={readFormula(f, deciphered)} />
-              <span className="grow">
-                <b>{readFormula(f, deciphered)}</b>
-                <span className="muted small">{FAMILY_NAME[p.family]}</span>
-              </span>
-              <button type="button" className="btn small" onClick={() => recall(f, p.family)}>
-                + Add as line
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-      </div>
-      <QualitiesPanel mat={mat} known={known} />
-      {multi && ticked.length > 0 && (
-        <div className="w4bundlefoot">
-          {flask && (
-            <div className="w4preview on">
-              <span className="w4lbl">
-                Line {lineNo}
-                <br />
-                will be
-              </span>
-              <span key={key(flask)}>
-                <FormulaArt f={flask} maxH={70} maxW={240} labelled={false} />
-              </span>
-              <span className="w4say">
-                {read(flask)}
-                <span className="muted"> · Recalled facts: {families}</span>
-              </span>
-            </div>
-          )}
-          <div className="w4row">
-            <span className="count">{ticked.length} ticked</span>
-            <button type="button" className="btn" onClick={() => setTicked([])}>
-              Clear
-            </button>
-            {ticked.length === 1 ? (
-              <button type="button" className="btn primary" onClick={() => recall(ticked[0]!, fam(ticked[0]!))}>
-                Add as line
-              </button>
-            ) : (
-              <button type="button" className="btn primary" onClick={() => recallMany(ticked, ticked.map(fam))}>
-                <span dangerouslySetInnerHTML={{ __html: bundleIconSvg(20, '#1a140a') }} />
-                Add as one flask (∧)
-              </button>
-            )}
-          </div>
-        </div>
-      )}
-    </Modal>
-  );
-}
+/** the old entry points: both open the stone's dialog (the tests first, or its known facts) */
+export const TestDialog = ({ initial }: { initial?: MaterialKey }) => <StoneDialog initial={initial} focus="test" />;
+export const RecallDialog = ({ initial }: { initial?: MaterialKey }) => <StoneDialog initial={initial} focus="recall" />;
 
 const materialOf = (f: Formula) => factParts(f.kind === 'not' ? f.arg : f)?.material as MaterialKey | undefined;
 
@@ -447,70 +465,7 @@ function valueWord(fam: Family, v: string): string {
 
 const CHECK_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.6L10 17.4L19 7.4" fill="none" stroke="#1a140a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
-// ---------------------------------------------------------------- Old book
-export function BookDialog() {
-  const session = useStore((s) => s.session)!;
-  const L = levelById(session.levelId)!;
-  const setPanel = useStore((s) => s.setPanel);
-  const addPage = useStore((s) => s.addBookPage);
-  const deciphered = useDeciphered();
-  const st = current(session);
-  const plate = plateOf(L.id);
-  // Opus 8: the Liber Mutus, the silent book: its pages are plates, glass and signs only (the words on request)
-  const mutus = isMutus(L);
-  const plain = useStore((s) => !!s.progress.mutusPlain);
-  return (
-    <Modal title={L.world === 3 ? 'Liber de Igne Secreto is open' : mutus ? MUTUS_COPY.dialog : plate ? `The plate on the hall wall · ${plate.motto}` : 'An old book is open'} onClose={() => setPanel(null)} wide>
-      {mutus && (
-        <div className="w8bookplate">
-          <MutusPlate L={L} width={window.innerWidth <= 640 ? 150 : 190} />
-          <div>
-            <p className="muted">{MUTUS_COPY.lead}</p>
-            <MutusToggle />
-          </div>
-        </div>
-      )}
-      {plate && (
-        <div className="w7bookplate">
-          <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: platePictureSvg(plate.key, window.innerWidth <= 640 ? 180 : 220) }} />
-          <p className="w7verse">
-            {plate.verse.map((v) => (
-              <span key={v}>
-                {v}
-                <br />
-              </span>
-            ))}
-          </p>
-        </div>
-      )}
-      {!mutus && <p className="muted">Each page you add becomes a line on your sheet. Pages always go on the outermost sheet: if a seal is open, the page lands just above it.</p>}
-      <ul className="factlist book">
-        {L.book.map((f) => {
-          const added = st.lines.some((l) => l.source.kind === 'book' && equals(l.formula, f));
-          return (
-            <li key={key(f)}>
-              <span className="wide">
-                {/* on phones the page is stacked, so its picture shrinks to the dialog's width instead of being cut off */}
-                <FormulaArt f={f} maxW={window.innerWidth <= 640 ? Math.max(200, window.innerWidth - 100) : 380} />
-              </span>
-              {/* the silent book: no words under its plates unless asked (screen readers still hear the line) */}
-              {mutus && !plain ? <span className="grow sr-only">{readFormula(f, deciphered)}</span> : <span className="grow">{readFormula(f, deciphered)}</span>}
-              <button type="button" className="btn small" disabled={added} onClick={() => addPage(f)}>
-                {added ? 'on the sheet' : mutus ? 'Add the plate' : 'Add the premise'}
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-      {L.book.some((f) => atomsOf(f).some((a) => a.kind === 'sign' && !deciphered.has(a.key))) && (
-        <p className="muted small">
-          Symbols like {L.book.flatMap((f) => atomsOf(f)).filter((a) => a.kind === 'sign').map((a) => (a.kind === 'sign' ? SIGNS[a.key]!.glyph : '')).join(' ')} are
-          undeciphered statements. Get one alone on a line, outside every seal, to read it.
-        </p>
-      )}
-    </Modal>
-  );
-}
+// the old book panel (BookDialog) is in src/ui/Library.tsx: a level reads its Opus's whole volume
 
 /** the picker's first-option tag: the Forger's mask (5.4) or, in Opus 8, the Stone (the bell jar of the goal) */
 const SPEECH_TAG_ICON = (world: number) => (world >= 8 ? stoneGemSvg(16) : forgerMaskIconSvg(16, '#c9a04a'));
@@ -707,7 +662,7 @@ export function HintPanel() {
   return (
     <Modal title="Hints" onClose={() => setPanel(null)}>
       <p className="muted small">
-        {t === 0 ? 'Using a hint caps this attempt at two stars. You can always replay the level.' : 'A hint is used: this attempt can earn up to two stars. You can always replay the level.'}
+        {!hintUsed(session) ? 'Using a hint caps this attempt at two stars. You can always replay the level.' : 'A hint is used: this attempt can earn up to two stars. You can always replay the level.'}
       </p>
       {hasShowMeHow(L) && (
         <button type="button" className="btn showmehow" onClick={() => replay(L.id)}>
@@ -751,7 +706,7 @@ export function WinOverlay() {
   // par counts dry lines only (Opus 7: the wet ink is blotted from the finished sheet)
   const lines = lineCount(current(session));
   const wet = wetCount(current(session));
-  const hinted = session.hintTier > 0;
+  const hinted = hintUsed(session);
   const got = stars(true, lines, L.par, hinted);
   const idx = LEVELS.findIndex((l) => l.id === L.id);
   // B.1 (the secret level) is next only once it has been found
@@ -774,6 +729,17 @@ export function WinOverlay() {
           {lines < L.par && <UnderParStamp size={56} lines={lines} par={L.par} />}
         </b>
         {WIN_LINES[L.id] && <i className="winline">{WIN_LINES[L.id]}</i>}
+        {/* what the win added to the Notebook (a stone's aura deepened, a feat earned): one line each */}
+        {(session.libNews ?? []).map((t) => {
+          // "Perfection Ascends: Emerald is Infused", "Feat: First Proof": the title, then its line
+          const [title, ...rest] = t.split(': ');
+          return (
+            <span key={t} className="libwinnews small">
+              <b>{title}</b>
+              {rest.length ? ` · ${rest.join(': ')}` : ''}
+            </span>
+          );
+        })}
         <span className="muted">
           {lines} {lines === 1 ? 'line' : 'lines'} · par {L.par}
           {' · '}

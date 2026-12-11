@@ -5,7 +5,8 @@
  *
  * Moves: Test (generic: the true positive value; value tests from World 5: the
  * true A or ¬A), Recall (facts the campaign knows at the start of the level),
- * Bundle (∧ of known facts about one material, nested left) and book pages, all
+ * Bundle (∧ of known facts about one material, nested left) and book pages (every page of the level's Opus
+ * volume, src/levels/volumes.ts: the player may add any of them), all
  * of which go on the outermost sheet (made inside a seal, they are inserted above
  * the outermost open seal), the rules on the level's recipe cards, Pelican (R), opening a
  * seal (an assumption line), and ending a seal (free; forall x lets any later
@@ -44,6 +45,7 @@ import { RECIPES } from '../core/recipes';
 import { type Family, factParts, truth } from '../core/world';
 import type { LevelDef } from '../levels';
 import type { Unlocks } from './validity';
+import { premisePages } from '../levels/volumes';
 
 // ---------------------------------------------------------------- interning
 interface Node {
@@ -101,14 +103,18 @@ interface Setup {
 
 const NEG_CARDS = ['annihilation', 'ashes', 'calcination', 'philosophersStone'] as const;
 
-export function setupLevel(L: LevelDef, unlocks: Unlocks): Setup {
+/**
+ * `book`: the pages the level may add (default: its whole Opus volume, src/levels/volumes.ts, so every page of the
+ * volume is an optional premise; pass the level's own pages to search as before the Library).
+ */
+export function setupLevel(L: LevelDef, unlocks: Unlocks, book: readonly Formula[] = premisePages(L)): Setup {
   const U = new Universe(L.orderFree ? orderFreeKey : key);
   const negs = NEG_CARDS.some((c) => L.cards.includes(c));
   const base: Formula[] = [];
   // Opus 7: the testimonies waiting on speech cards (Take the oath) are premise-like moves too. Wet ink (claims,
   // Copy the words) never helps: a line citing it is wet, and par counts dry lines and needs a dry goal.
   const oaths = L.speech.filter((sp) => sp.testimony && !sp.given).map((sp) => ({ f: sp.testimony!, mask: sp.mask }));
-  for (const f of [...L.givens, ...L.book, ...oaths.map((o) => o.f), L.goal]) for (const s of subformulas(f)) if (!base.some((g) => equals(g, s))) base.push(s);
+  for (const f of [...L.givens, ...book, ...oaths.map((o) => o.f), L.goal]) for (const s of subformulas(f)) if (!base.some((g) => equals(g, s))) base.push(s);
   for (const f of base) U.add(f);
   if (negs) {
     for (const f of base) if (f.kind !== 'bot') U.add({ kind: 'not', arg: f });
@@ -149,7 +155,7 @@ export function setupLevel(L: LevelDef, unlocks: Unlocks): Setup {
         premiseMoves.push({ id: U.id(node.f)!, source: { kind: 'recalls', props: parts.map((p) => (p.kind === 'not' ? p.arg : p).kind === 'atom' ? ((p.kind === 'not' ? p.arg : p) as { pred: string }).pred : '?') }, cost: parts.filter((p) => !known(p)).length });
     }
   }
-  const bookMoves = L.book.map((b) => U.id(b)!);
+  const bookMoves = book.map((b) => U.id(b)!);
   const oathMoves = oaths.map((o) => ({ id: U.id(o.f)!, mask: o.mask }));
 
   // assumptions that some rule could discharge into C
@@ -216,13 +222,15 @@ export interface SearchOptions {
   noPrune?: boolean;
   /** search up to this many lines instead of par - 1 (tests) */
   maxLines?: number;
+  /** the book pages on offer (default: the level's whole Opus volume) */
+  book?: readonly Formula[];
 }
 
 export function searchShortest(L: LevelDef, unlocks: Unlocks, budgetMs: number, now: () => number = () => Date.now(), opts: SearchOptions = {}): SearchOutcome {
   const P = !opts.noPrune;
   const limit = opts.maxLines ?? L.par - 1;
   const t0 = now();
-  const S = setupLevel(L, unlocks);
+  const S = setupLevel(L, unlocks, opts.book);
   const U = S.U;
   const N = U.nodes;
   const OF = !!L.orderFree;

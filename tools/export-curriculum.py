@@ -3,6 +3,7 @@
 Usage: python3 export-curriculum.py <curriculum tools/v2 dir> <levels.json> [<world.json>]
 Runs the curriculum's own checker first; refuses to export a failing level.
 Opus 7 extras (oath, speech, dashed) are exported when present; the game skips levels it cannot play yet.
+The Library: `volume` (the Opus of the level's volume) and `hintPages` (the book hint) for Opus 3–8 and B.1.
 """
 import sys, json
 sys.path.insert(0, sys.argv[1])
@@ -25,6 +26,10 @@ for L in LV.L:
     if L.get('oath'): keep['oath'] = L['oath']
     if L.get('speech'): keep['speech'] = L['speech']
     if L.get('_dashed'): keep['dashed'] = L['_dashed']
+    # The Library (v2 with volumes.py): the Opus whose volume the level reads from, and the page ids its book hint marks
+    # (the pages its model proof adds; the checker fails if they differ from its own `book` list). Pages: volumes.json.
+    if L.get('volume'): keep['volume'] = L['volume']
+    if L.get('volume'): keep['hintPages'] = list(L.get('_hint', []))
     out.append(keep)
 json.dump(out, open(sys.argv[2], 'w'), ensure_ascii=False, indent=1)
 print(len(out), 'levels')

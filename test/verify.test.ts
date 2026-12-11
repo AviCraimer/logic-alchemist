@@ -5,7 +5,8 @@
 import { describe, expect, it } from 'vitest';
 import { checkProof } from '../src/core/proof';
 import { ALL_LEVELS, RAW_LEVELS, parseC } from '../src/levels';
-import { searchShortest } from '../src/verify/search';
+import { searchShortest, setupLevel } from '../src/verify/search';
+import { volumeFor } from '../src/levels/volumes';
 import { checkLevel, unlocksByLevel } from '../src/verify/validity';
 
 const U = unlocksByLevel();
@@ -13,20 +14,39 @@ const SMALL = ALL_LEVELS.filter((l) => l.par <= 8);
 
 describe('par search', () => {
   it.each(SMALL.map((l) => [l.id, l] as const))('%s: pruned and unpruned search agree', (_, L) => {
-    const a = searchShortest(L, U.get(L.id)!, 20000);
-    const b = searchShortest(L, U.get(L.id)!, 20000, undefined, { noPrune: true });
+    // the pruning cross-check runs on the level's own pages (the whole-volume search is npm run verify:curriculum's)
+    const a = searchShortest(L, U.get(L.id)!, 20000, undefined, { book: L.book });
+    const b = searchShortest(L, U.get(L.id)!, 20000, undefined, { noPrune: true, book: L.book });
     expect(a.kind).not.toBe('inconclusive');
     expect(b.kind).toBe(a.kind);
     if (a.kind === 'shorter' && b.kind === 'shorter') expect(a.lines.length).toBe(b.lines.length);
   });
 
   it.each(SMALL.map((l) => [l.id, l] as const))('%s: searching up to par finds a proof of at most par lines', (_, L) => {
-    const r = searchShortest(L, U.get(L.id)!, 20000, undefined, { maxLines: L.par });
+    const r = searchShortest(L, U.get(L.id)!, 20000, undefined, { maxLines: L.par, book: L.book });
     expect(r.kind).toBe('shorter');
     if (r.kind === 'shorter') {
       expect(r.lines.length).toBeLessThanOrEqual(L.par);
       expect(checkProof(r.lines, { orderFree: L.orderFree })).toEqual([]);
     }
+  });
+});
+
+describe('par search reads the whole Opus volume', () => {
+  it('every page of the volume is an optional premise (book moves), the level’s own pages included', () => {
+    const L = ALL_LEVELS.find((l) => l.id === '3.2')!; // no page of its own: the volume still offers Opus 3's pages
+    const S = setupLevel(L, U.get(L.id)!);
+    const vol = volumeFor(L)!;
+    expect(S.bookMoves.length).toBe(vol.pages.length);
+    for (const p of vol.pages) expect(S.U.id(p.formula)).toBeDefined();
+    const own = setupLevel(L, U.get(L.id)!, L.book);
+    expect(own.bookMoves).toEqual([]);
+  });
+  it('3.1 with the whole volume: still no proof under par, and a par proof is found', () => {
+    const L = ALL_LEVELS.find((l) => l.id === '3.1')!;
+    expect(searchShortest(L, U.get(L.id)!, 20000).kind).toBe('optimal');
+    const r = searchShortest(L, U.get(L.id)!, 20000, undefined, { maxLines: L.par });
+    expect(r.kind).toBe('shorter');
   });
 });
 

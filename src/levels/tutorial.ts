@@ -30,9 +30,6 @@ export type CoachAnchor =
   | 'sheet'
   | 'bench'
   | `bench:${string}`
-  | 'top:test'
-  | 'top:recall'
-  | 'top:book'
   | 'top:undo'
   | 'top:hint'
   | `rail:${RecipeId}`
@@ -375,19 +372,18 @@ export interface MoveTip {
 export function spotAnchor(id: SpotId): CoachAnchor {
   if (id.startsWith('card:')) return `rail:${id.slice(5) as RecipeId}`;
   switch (id) {
+    // everything that puts a line on the sheet lives on the bench (lead, Dec 11): tests and Recall are in the stones
     case 'test':
-      return 'top:test';
+    case 'value':
     case 'recall':
     case 'multiRecall':
-      return 'top:recall';
+      return 'bench:stone';
     case 'book':
-      return 'top:book';
+      return 'bench:book';
     case 'seal':
       return 'bench:seal';
     case 'laws':
       return 'rail:laws';
-    case 'value':
-      return 'top:test';
     case 'speech':
       return 'speech';
     case 'oath':
@@ -395,14 +391,14 @@ export function spotAnchor(id: SpotId): CoachAnchor {
     case 'copy':
       return 'copy';
   }
-  return 'top:test';
+  return 'bench:stone';
 }
 
 /** the instrument tip, for any level that introduces one (describes the move, never the solution) */
 function testTip(L: LevelDef): MoveTip {
   const fams = introducedInstruments(L);
   const f = fams[0]!;
-  return { spot: `New instrument: the **${INSTRUMENT[f] ?? f}** reads a stone’s ${FAMILY_NAME[f]}. Find it in **Test**.` };
+  return { spot: `New instrument: the **${INSTRUMENT[f] ?? f}** reads a stone’s ${FAMILY_NAME[f]}. Tap a stone on your bench to use it.` };
 }
 
 /**
@@ -410,7 +406,7 @@ function testTip(L: LevelDef): MoveTip {
  * curriculum's "new" column at most, never its hint.
  */
 export const MOVE_TIPS: Record<string, Partial<Record<SpotId, MoveTip>>> = {
-  '1.5': { recall: { spot: 'New: **Recall** writes down a fact you found in an earlier level. It costs no test. Open it.' } },
+  '1.5': { recall: { spot: 'New: **Recall**. Tap a stone on your bench: under its tests are the facts you already know about it. Writing one down costs no test.' } },
   '2.1': {
     'card:projection': {
       spot: 'New card: **Projection** runs an alembic. Open it.',
@@ -418,7 +414,7 @@ export const MOVE_TIPS: Record<string, Partial<Record<SpotId, MoveTip>>> = {
       inCardAnchor: 'card',
     },
   },
-  '3.1': { book: { spot: 'New: the **Old book**. Each page you add becomes a line on your sheet. Open it.' } },
+  '3.1': { book: { spot: 'New: an **old book** lies open on your bench. Each statement you add becomes a line on your sheet. Open it.' } },
   '3.2': {
     'card:alembic': {
       spot: 'New: a **sealed flask**. Inside it, its fact counts as true. Work inside, then close it with the **Alembic** card.',
@@ -452,12 +448,12 @@ export const MOVE_TIPS: Record<string, Partial<Record<SpotId, MoveTip>>> = {
     },
   },
   '4.7': {
-    multiRecall: { spot: 'New: **Recall** can now tick several facts about one stone and pour them into one flask. Open it.' },
+    multiRecall: { spot: 'New: a stone’s known facts can now be ticked together and poured into one flask. Tap a stone on your bench.' },
     laws: { spot: 'New: **Laws of the glass**. From here, the order of facts inside a flask doesn’t matter. Tap to read.' },
   },
   '5.1': {
     value: {
-      spot: 'New: **tinted glass**. In **Test**, ask a stone one exact question. A “no” goes under the smoked **bell jar**.',
+      spot: 'New: **tinted glass**. Tap a stone and ask it one exact question. A “no” goes under the smoked **bell jar**.',
       inCard: 'Pick a glass to ask one exact value. The answer is a **yes**, or a **no** under the bell jar: both are facts.',
       inCardAnchor: 'test:value',
       inCardShow: (c) => c.s.panel === 'test',
