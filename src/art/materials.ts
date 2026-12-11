@@ -298,7 +298,8 @@ const QUALITY_RIM = INK;
 const Q_HEAT = '#D8432B';
 const Q_COAL = '#C0392B';
 const Q_COAL_D = '#8E2B22';
-const Q_ICE = '#0878B0'; // ice / electric blue (cyan): never the indigo of the wet drops
+const Q_ICE = '#00F0FF'; // dramatic ice blue (cyan): never the indigo of the wet drops
+const Q_ICE_EDGE = '#0B2A4A'; // its deep-navy outline: the contrast against the light field
 const Q_WET = '#2340C8';
 const Q_DRY = '#8A5424';
 const COBALT = '#1F4FB8';
@@ -501,18 +502,27 @@ export function tag(family: string, value: string, cx: number, cy: number, s: nu
         ? drop(cx - q * 0.42, cy - q * 0.05, q * 0.4) + drop(cx + q * 0.42, cy + q * 0.3, q * 0.4) // two drops: three merge at 22 px
         : drop(cx - q * 0.55, cy - q * 0.3, q * 0.28) + drop(cx + q * 0.4, cy - q * 0.55, q * 0.24) + drop(cx + q * 0.55, cy + q * 0.4, q * 0.28) + drop(cx - q * 0.2, cy + q * 0.62, q * 0.24);
     } else if (value === 'cold') {
-      // a six-armed snowflake with side branches (no longer the ✶ of the fixed stars)
-      const lw = Math.max(small ? 1 : 0.7, s * 0.04);
+      // a six-armed snowflake (no longer the ✶ of the fixed stars), bright ice #00F0FF with a deep-navy outline so it
+      // pops on the light field. Below s = 48 (a tag up to ~40 px on screen) it is BOLD and simple: six thick spokes,
+      // one wide V near each tip, open gaps between the spokes, so the silhouette never closes into a blob.
+      const bold = s < 48;
+      const R = q * 1.5; // the diamond's inscribed circle is ~1.68 q
+      const lw = bold ? Math.max(1.2, s * 0.05) : Math.max(0.8, s * 0.04);
+      const ow = Math.max(0.7, s * 0.018);
       let d = '';
       for (let k = 0; k < 6; k++) {
         const t = -Math.PI / 2 + (k * Math.PI) / 3;
         const ux = Math.cos(t);
         const uy = Math.sin(t);
         const P = (a: number, b: number) => `${f1(cx + ux * a - uy * b)} ${f1(cy + uy * a + ux * b)}`;
-        d += `M${P(0, 0)}L${P(q * 1.05, 0)}M${P(q * 0.55, 0)}L${P(q * 0.86, q * 0.27)}M${P(q * 0.55, 0)}L${P(q * 0.86, -q * 0.27)}`;
-        if (!small) d += `M${P(q * 0.28, 0)}L${P(q * 0.44, q * 0.16)}M${P(q * 0.28, 0)}L${P(q * 0.44, -q * 0.16)}`;
+        const vb = R * (bold ? 0.58 : 0.58);
+        const vl = R * (bold ? 0.3 : 0.28);
+        const va = 45 * (Math.PI / 180);
+        d += `M${P(0, 0)}L${P(R, 0)}M${P(vb, 0)}L${P(vb + vl * Math.cos(va), vl * Math.sin(va))}M${P(vb, 0)}L${P(vb + vl * Math.cos(va), -vl * Math.sin(va))}`;
+        if (!bold) d += `M${P(R * 0.3, 0)}L${P(R * 0.3 + R * 0.17 * Math.cos(va), R * 0.17 * Math.sin(va))}M${P(R * 0.3, 0)}L${P(R * 0.3 + R * 0.17 * Math.cos(va), -R * 0.17 * Math.sin(va))}`;
       }
-      out += `<path d="${d}" fill="none" stroke="${Q_ICE}" stroke-width="${f1(lw)}" stroke-linecap="round"/>`;
+      out += `<path d="${d}" fill="none" stroke="${Q_ICE_EDGE}" stroke-width="${f1(lw + 2 * ow)}" stroke-linecap="round" stroke-linejoin="round"/>`;
+      out += `<path d="${d}" fill="none" stroke="${Q_ICE}" stroke-width="${f1(lw)}" stroke-linecap="round" stroke-linejoin="round"/>`;
     }
     else
       out += `<path d="M${f1(cx - q)} ${f1(cy - q * 0.3)}L${f1(cx - q * 0.3)} ${f1(cy + q * 0.2)}L${f1(cx + q * 0.1)} ${f1(cy - q * 0.4)}L${f1(cx + q * 0.5)} ${f1(cy + q * 0.3)}L${f1(cx + q)} ${f1(cy - q * 0.1)}" fill="none" stroke="${Q_DRY}" stroke-width="${f1(s * 0.06)}" stroke-linecap="round" stroke-linejoin="round"/>`;

@@ -63,9 +63,19 @@ describe('property tags: fineness on royal purple, quality on a light field', ()
   });
   it('pictures contrast with their field (chevrons ≥ 4.5:1, quality pictures ≥ 3:1); cold and wet differ in hue', () => {
     expect(contrast('#EADFFF', '#55298F')).toBeGreaterThanOrEqual(4.5);
-    for (const c of ['#D8432B', '#C0392B', '#8E2B22', '#0878B0', '#2340C8', '#8A5424']) expect(contrast(c, '#E6D8BC')).toBeGreaterThanOrEqual(3);
+    for (const c of ['#D8432B', '#C0392B', '#8E2B22', '#2340C8', '#8A5424']) expect(contrast(c, '#E6D8BC')).toBeGreaterThanOrEqual(3);
+    // the ice snowflake (#00F0FF) is too light for the field on its own: its navy outline carries the contrast
+    expect(contrast('#0B2A4A', '#E6D8BC')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#00F0FF', '#0B2A4A')).toBeGreaterThanOrEqual(4.5);
+    for (const size of [18, 40, 60]) {
+      const cold = tag('quality', 'cold', CX, CY, size)[0];
+      const outline = /stroke="#0B2A4A" stroke-width="([\d.]+)"/.exec(cold)!;
+      const fill = /stroke="#00F0FF" stroke-width="([\d.]+)"/.exec(cold)!;
+      expect(cold.indexOf('#0B2A4A')).toBeLessThan(cold.indexOf('#00F0FF')); // outline under the fill
+      expect(Number(outline[1]) - Number(fill[1])).toBeGreaterThanOrEqual(1.4); // ≥ ~0.7 px each side
+    }
     const hue = (hex: string) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)); return Math.atan2(Math.sqrt(3) * (g! - b!), 2 * r! - g! - b!) * 180 / Math.PI; };
-    expect(Math.abs(hue('#0878B0') - hue('#2340C8'))).toBeGreaterThan(20);
+    expect(Math.abs(hue('#00F0FF') - hue('#2340C8'))).toBeGreaterThan(20);
   });
 });
 
@@ -144,8 +154,12 @@ describe('property tags: the new pictures', () => {
     const hot = tag('quality', 'hot', CX, CY, S)[0];
     expect((hot.match(/T/g) ?? []).length).toBe(3);
     expect(hot).toContain('#C0392B');
-    const cold = tag('quality', 'cold', CX, CY, S)[0];
-    expect((/d="([^"]+)" fill="none" stroke="#0878B0"/.exec(cold)![1]!.match(/M/g) ?? []).length).toBe(6 * 5);
+    // bold below s = 48: six spokes with one V each (open gaps); larger: an inner pair of branches too
+    const arms = (size: number) => (/d="([^"]+)" fill="none" stroke="#00F0FF"/.exec(tag('quality', 'cold', CX, CY, size)[0])![1]!.match(/M/g) ?? []).length;
+    expect(arms(22)).toBe(6 * 3);
+    expect(arms(40)).toBe(6 * 3);
+    expect(arms(60)).toBe(6 * 5);
+    expect(Number(/stroke="#00F0FF" stroke-width="([\d.]+)"/.exec(tag('quality', 'cold', CX, CY, 40)[0])![1])).toBeGreaterThanOrEqual(1.6); // bold spokes
     expect((tag('quality', 'wet', CX, CY, 40)[0].match(/fill="#2340C8"/g) ?? []).length).toBe(4);
     expect((tag('quality', 'wet', CX, CY, 18)[0].match(/fill="#2340C8"/g) ?? []).length).toBe(2);
   });
