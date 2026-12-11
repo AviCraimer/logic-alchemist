@@ -182,7 +182,6 @@ export function TwinPairOpen({ pair, index, depth, renderRange }: { pair: TwinPa
   const retort = (side: 0 | 1) => {
     const active = pair.active === side;
     const [a, b] = ranges[side];
-    const inside = active && cur.scope.length > lines[a]!.depth; // the cursor is in a seal or pair inside this retort
     const n = (side + 1) as 1 | 2;
     const startR = read(lines[a]!.formula);
     const label = `Retort ${ROMAN[side]}, starts with ${startR}; ${lasts[side] !== null ? `ends in ${reads[side]}` : 'seal empty'}${active ? '. Active: new lines go here' : ''}`;
@@ -215,7 +214,8 @@ export function TwinPairOpen({ pair, index, depth, renderRange }: { pair: TwinPa
               <Svg markup={retortSvg(n, 28, { active })} />
               Retort {ROMAN[side]}
             </span>
-            {active ? <span className={`w4here ${inside ? 'inside' : ''}`}>{inside ? 'working inside ↓' : 'new lines go here'}</span> : <span className="w4tap">tap to work here</span>}
+            {/* the active retort is marked by its gold frame and the "next line goes here" marker; no header chip */}
+            {!active && <span className="w4tap">tap to work here</span>}
           </div>
           {renderRange(a, b, depth + 1)}
         </div>
