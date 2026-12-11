@@ -12,7 +12,9 @@ import { nextModelLine } from '../core/game';
 import type { LevelDef } from '../levels';
 import { ProofSheet, LineAnnouncer } from './ProofSheet';
 import { prefersReducedMotion, useFireSequence } from './fireSequence';
-import { type Spot, type SpotId, activeSpots } from '../levels/whatsNew';
+import { type Spot, type SpotId, activeSpots, recallShown } from '../levels/whatsNew';
+import { type CoachAnchor, coachFor } from '../levels/tutorial';
+import { CoachLayer, inCard } from './Coach';
 
 /** the game's logo: a gold wedge (∧) in a ring, the same as the favicon */
 function Logo({ size }: { size: number }) {
@@ -80,9 +82,15 @@ export function Play() {
   const [still] = useState(prefersReducedMotion);
   const spots = activeSpots(L, s.progress, session.won);
   const spotOf = (...ids: SpotId[]): Spot | undefined => spots.find((x) => ids.includes(x.id));
-  const spotCls = (sp: Spot | undefined) => (sp ? ` spot${sp.primary ? ' spot-first' : ''}${still ? ' still' : ''}` : '');
-  const newTag = (sp: Spot | undefined) =>
-    sp ? (
+  // the Archivist's note (src/levels/tutorial.ts): one voice at a time, so while it shows, every
+  // spotlight but its anchor's goes still and loses its NEW pill (design §5.3)
+  const coach = coachFor(L, session, s.progress, seqv.phase === 'idle');
+  const coachAnchor: CoachAnchor | 'intro' | null = coach ? (coach.kind === 'intro' ? 'intro' : coach.anchor) : null;
+  const quiet = (at: CoachAnchor) => coachAnchor !== null && coachAnchor !== at;
+  const spotCls = (sp: Spot | undefined, at: CoachAnchor) =>
+    sp ? ` spot${sp.primary && !quiet(at) ? ' spot-first' : ''}${still || quiet(at) ? ' still' : ''}` : '';
+  const newTag = (sp: Spot | undefined, at: CoachAnchor) =>
+    sp && !quiet(at) ? (
       <span className="spottag" aria-hidden="true">
         NEW
       </span>
@@ -135,7 +143,8 @@ export function Play() {
     // keep the latest lines (and the goal row under them) visible above the card;
     // after a card fires, the put-down sequence brings the new row into view instead
     if (sequenceOn) return;
-    const el = bodyRef.current?.querySelector('.row.newest') ?? bodyRef.current?.querySelector('.goalrow');
+    const at = st.lastAdded ?? st.lines.length - 1;
+    const el = bodyRef.current?.querySelector(`.sheet .row[data-line="${at}"]:not(.goalrow)`) ?? bodyRef.current?.querySelector('.goalrow');
     el?.scrollIntoView({ block: 'nearest' });
   }, [sheetH, st.lines.length]);
 
@@ -159,6 +168,7 @@ export function Play() {
     <RecipeCard
       id={cardId}
       compact={narrow}
+      coach={narrow && coach && coach.kind !== 'intro' && inCard(coach.anchor) && !putDown ? coach : null}
       onClose={putDown ? undefined : () => s.selectCard(null)}
       done={putDown ?? undefined}
       closing={!!putDown && seqv.phase === 'closing'}
@@ -181,6 +191,7 @@ export function Play() {
         </span>
         <button
           type="button"
+          data-coach="top:hint"
           className={`btn iconic ${mismatches >= 3 && session.hintTier === 0 ? 'pulse' : ''}`}
           onClick={() => (session.hintTier === 0 ? s.takeHint() : s.setPanel('hint'))}
           aria-label={`Hint${session.hintTier > 0 ? `, ${session.hintTier} of 3 used` : ''}`}
@@ -188,7 +199,7 @@ export function Play() {
           <span className="ico" aria-hidden="true">?</span>
           <span className="lbl">Hint{session.hintTier > 0 ? ` (${session.hintTier}/3)` : ''}</span>
         </button>
-        <button type="button" className="btn iconic" onClick={s.undo} disabled={session.index === 0} aria-keyshortcuts="Control+Z" aria-label="Undo">
+        <button type="button" className="btn iconic" data-coach="top:undo" onClick={s.undo} disabled={session.index === 0} aria-keyshortcuts="Control+Z" aria-label="Undo">
           <span className="ico" aria-hidden="true">↶</span>
           <span className="lbl">Undo</span>
         </button>
@@ -204,7 +215,8 @@ export function Play() {
         {L.tests.length > 0 && (
           <button
             type="button"
-            className={`btn move testbtn${spotCls(testSpot)}`}
+            data-coach="top:test"
+            className={`btn move testbtn${spotCls(testSpot, 'top:test')}`}
             onClick={() => s.setPanel('test')}
             disabled={session.won}
             aria-label={`Run test, ${left} left${testNew ? ', new' : ''}`}
@@ -212,33 +224,35 @@ export function Play() {
             <InstrIcon k={L.tests[0]!} size={22} color="#F2C46D" />
             <span>Test</span>
             <span className="count">{left}</span>
-            {testSpot ? newTag(testSpot) : testNew && <span className="newdot" aria-hidden="true" />}
+            {testSpot ? newTag(testSpot, 'top:test') : testNew && <span className="newdot" aria-hidden="true" />}
           </button>
         )}
-        {L.id !== '1.1' && (
+        {recallShown(L) && (
           <button
             type="button"
-            className={`btn move recallbtn${spotCls(recallSpot)}`}
+            data-coach="top:recall"
+            className={`btn move recallbtn${spotCls(recallSpot, 'top:recall')}`}
             onClick={() => s.setPanel('recall')}
             disabled={session.won}
             aria-label={`Recall${recallSpot?.id === 'multiRecall' ? ' several facts' : ''}${recallSpot ? ', new' : ''}`}
           >
             <RecallIcon size={22} />
             <span>Recall</span>
-            {newTag(recallSpot)}
+            {newTag(recallSpot, 'top:recall')}
           </button>
         )}
         {L.book.length > 0 && (
           <button
             type="button"
-            className={`btn move bookbtn${spotCls(bookSpot)}`}
+            data-coach="top:book"
+            className={`btn move bookbtn${spotCls(bookSpot, 'top:book')}`}
             onClick={() => s.setPanel('book')}
             disabled={session.won}
             aria-label={`Old book${bookSpot ? ', new' : ''}`}
           >
             <InstrIcon k="book" size={22} color="#E2C27A" />
             <span>Book</span>
-            {newTag(bookSpot)}
+            {newTag(bookSpot, 'top:book')}
           </button>
         )}
       </header>
@@ -246,7 +260,7 @@ export function Play() {
       <div className="body" ref={bodyRef}>
         <nav className={`rail recipes ${narrow ? 'recipebar' : ''}`} aria-label="Recipe box" ref={barRef}>
           <span className="railhead">Recipe box</span>
-          {L.cards.length === 0 && <span className="muted small pad">No recipes yet. Run a test!</span>}
+          {L.cards.length === 0 && <span className="muted small pad">No recipe cards in this level yet.</span>}
           {L.cards.map((id) => {
             const r = RECIPES[id];
             const on = session.card === id;
@@ -256,7 +270,8 @@ export function Play() {
               <button
                 key={id}
                 type="button"
-                className={`railbtn card-${id} ${on ? 'on' : ''} ${pointerCard === id ? 'pointed' : ''}${spotCls(sp)}`}
+                data-coach={`rail:${id}`}
+                className={`railbtn card-${id} ${on ? 'on' : ''} ${pointerCard === id ? 'pointed' : ''}${spotCls(sp, `rail:${id}`)}`}
                 aria-pressed={on}
                 aria-label={`${r.name}, ${RULE_LABEL[r.rule]}${unused ? ', new' : ''}`}
                 onClick={(e) => {
@@ -269,14 +284,15 @@ export function Play() {
                 <ToolIcon k={r.tool} size={26} color={on ? '#F2C46D' : '#F3EEF8'} />
                 <span className="grow">{r.name}</span>
                 <span className="mono">{RULE_LABEL[r.rule]}</span>
-                {sp ? newTag(sp) : unused && <span className="newdot" aria-hidden="true" />}
+                {sp ? newTag(sp, `rail:${id}`) : unused && <span className="newdot" aria-hidden="true" />}
               </button>
             );
           })}
           {L.orderFree && (
             <button
               type="button"
-              className={`railbtn lawbtn${spotCls(lawSpot)}`}
+              data-coach="rail:laws"
+              className={`railbtn lawbtn${spotCls(lawSpot, 'rail:laws')}`}
               onClick={() => {
                 s.markSpot('laws');
                 setLawOpen(true);
@@ -284,14 +300,14 @@ export function Play() {
               aria-label={`Laws of the glass: order-free flasks${lawSpot ? ', new' : ''}`}
             >
               <span className="grow small muted">Laws of the glass · order-free flasks</span>
-              {newTag(lawSpot)}
+              {newTag(lawSpot, 'rail:laws')}
             </button>
           )}
         </nav>
 
         <main className="main">
           {INTROS[L.id] && st.lines.length <= st.locked && <p className="intro">{INTROS[L.id]}</p>}
-          <ProofSheet rowMaxW={sheetW} arriving={seqv.arriving} still={seqv.reduced} goal={seqv.goalPending ? 'pending' : seqv.celebrating ? 'celebrate' : null} />
+          <ProofSheet coachOn={!!coach} rowMaxW={sheetW} arriving={seqv.arriving} still={seqv.reduced} goal={seqv.goalPending ? 'pending' : seqv.celebrating ? 'celebrate' : null} />
           <LineAnnouncer />
         </main>
 
@@ -300,16 +316,22 @@ export function Play() {
             <div className="cardslot">
               {card ?? (
                 <div className="cardplaceholder">
-                  <p>
-                    <b>Pick a recipe card</b> from the recipe box. Its first ingredient is picked for you: click the row you think fits it. Nothing is highlighted in
-                    advance: a wrong row just won’t seat.
-                  </p>
+                  {L.cards.length === 0 ? (
+                    <p>
+                      <b>Recipe cards will appear here.</b> For now, test the stone on your bench.
+                    </p>
+                  ) : (
+                    <p>
+                      <b>Pick a recipe card</b> from the recipe box. Its first blank is picked for you: tap the line you think fits it. Nothing is highlighted in
+                      advance: a wrong line just won’t seat.
+                    </p>
+                  )}
                 </div>
               )}
               {session.card && <p className="muted small pad">Press Escape to put down a picked ingredient. Ctrl+Z undoes the last line.</p>}
             </div>
           )}
-          <section className="bench">
+          <section className="bench" data-coach="bench">
             <div className="benchhead">
               <h2>On the bench</h2>
               <span className="muted small">tests left: <b>{left}</b></span>
@@ -319,12 +341,13 @@ export function Play() {
                 <button
                   ref={sealTileRef}
                   type="button"
-                  className={`benchcard sealtile ${session.sealNudge ? 'nudged' : ''} ${pointerSeal ? 'pointed' : ''}${spotCls(sealSpot)}`}
+                  data-coach="bench:seal"
+                  className={`benchcard sealtile ${session.sealNudge ? 'nudged' : ''} ${pointerSeal ? 'pointed' : ''}${spotCls(sealSpot, 'bench:seal')}`}
                   onClick={() => s.setPanel('seal')}
                   disabled={session.won}
                   aria-label={`Hermetic Seal: open a new seal${sealSpot ? ', new' : ''}`}
                 >
-                  {newTag(sealSpot)}
+                  {newTag(sealSpot, 'bench:seal')}
                   <SealTileArt size={52} disabled={session.won} />
                   <span>Hermetic Seal</span>
                 </button>
@@ -333,6 +356,7 @@ export function Play() {
                 <button
                   key={m}
                   type="button"
+                  data-coach={`bench:${m}`}
                   className="benchcard"
                   onClick={() => {
                     setBenchMat(m as MaterialKey);
@@ -365,6 +389,7 @@ export function Play() {
       {session.won && seqv.phase === 'idle' && <WinDock L={L} />}
       {lawOpen && <OrderFreeTutorial mode="review" onDone={() => setLawOpen(false)} />}
       <Toast />
+      <CoachLayer view={coach} narrow={narrow} />
       {session.forgery === 'pending' || session.forgery === 'spotted' ? <ForgeryScreen /> : null}
       {session.panel === 'test' && <TestDialog initial={benchMat} />}
       {session.panel === 'recall' && <RecallDialog initial={benchMat} />}
@@ -410,7 +435,11 @@ export function LevelSelect() {
   const open = useStore((s) => s.openLevel);
   const reset = useStore((s) => s.resetProgress);
   const markSeen = useStore((s) => s.markSeen);
+  const replay = useStore((s) => s.replayTutorial);
   const worlds = [1, 2, 3, 4];
+  // where to go next: "Start here" on a fresh profile, then "Continue" on the first level without stars
+  const fresh = Object.keys(progress.levels).length === 0;
+  const nextId = LEVELS.find((l) => !progress.levels[l.id])?.id;
   // the order-free tutorial was interrupted (the app closed while it was open): show it now
   const owed = !!progress.levels['4.6'] && !progress.seen?.orderFree;
   return (
@@ -419,7 +448,10 @@ export function LevelSelect() {
         <Logo size={64} />
         <div>
           <h1>Logic Alchemist</h1>
-          <p className="muted">Opus 1 to Opus 4. Experiment on stones, combine what you find with recipe cards, and prove the goal.</p>
+          <p className="muted">Prove what is true about stones, one honest step at a time: test them, then combine what you find with recipe cards.</p>
+          <button type="button" className="howtoplay" onClick={() => replay('opus1')}>
+            How to play (replay the tutorial)
+          </button>
         </div>
       </header>
       {worlds.map((w) => (
@@ -430,8 +462,19 @@ export function LevelSelect() {
           <div className="levelgrid">
             {LEVELS_BY_WORLD(w).map((L) => {
               const p = progress.levels[L.id];
+              const isNext = L.id === nextId;
               return (
-                <button key={L.id} type="button" className={`levelbtn ${p ? 'done' : ''}`} onClick={() => open(L.id)}>
+                <button
+                  key={L.id}
+                  type="button"
+                  className={`levelbtn ${p ? 'done' : ''} ${isNext ? 'next' : ''}`}
+                  onClick={() => open(L.id)}
+                >
+                  {isNext && (
+                    <span className="nexttag">
+                      {fresh ? 'Start here' : 'Continue'}
+                    </span>
+                  )}
                   <span className="lid">{L.id}</span>
                   <span className="ltitle">{L.title}</span>
                   <span className="lgoal">

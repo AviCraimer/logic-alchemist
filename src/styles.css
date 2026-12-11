@@ -110,9 +110,6 @@ button:disabled { cursor: default; }
 .row .just { flex: none; display: flex; flex-direction: column; align-items: flex-end; }
 .row .rule { font-family: var(--mono); font-size: 14px; }
 .row .rname { font-size: 12.5px; color: var(--muted); }
-.row.newest { border-color: var(--gold); background: var(--gold-bg); }
-.row.newest .rule { color: var(--gold); }
-.row.newest .say { color: var(--txt); }
 .row.bound { border-color: var(--teal); }
 .row.closed { opacity: .62; }
 .row.fog::after { content: ''; position: absolute; inset: 0; border-radius: 14px; background: rgba(230, 236, 245, .32); box-shadow: inset 0 0 18px rgba(255, 255, 255, .5); animation: fog 1.1s ease-out forwards; pointer-events: none; }
@@ -469,13 +466,14 @@ button:disabled { cursor: default; }
 .w4here { font-weight: 600; font-size: 11.5px; padding: 2px 8px; border-radius: 6px; background: #2c2416; color: var(--gold); white-space: nowrap; }
 .w4tap { font-size: 12px; color: #8c7fa8; white-space: nowrap; }
 .w4retort.idle:hover > .sealrows > .w4rhead .w4tap { color: var(--muted); }
-/* ---------- colour language: RED = assumption, GOLD = conclusion, NEUTRAL = premises and earlier steps ----------
+/* ---------- colour language: RED = assumption, GOLD = conclusion, NEUTRAL = every other line ----------
    An assumption line (a retort's starting line here; a Hermetic Seal's first line in the live game, see
    .seal > .sealrows > .row:first-child below) gets a red wax outline: a wax-red border, a thicker wax rule
    on its left edge and a MINI RED WAX SEAL after its line number (w4Retorts.ts lineMarkSvg('as'), here as a
    data URI so no markup change is needed). A retort's current LAST line (after its start) gets the MINI GOLD
-   WAX SEAL instead (lineMarkSvg('last')): the line its big gold seal shows. Premises (book / given lines)
-   stay neutral: never red, never the gold frame. Wax colours: THEME.WAX #8e2b22 / WAXD #5a1712, lightened for
+   WAX SEAL instead (lineMarkSvg('last')): the line its big gold seal shows. The only lasting gold on the sheet is
+   the reached goal and these retort markers: a newly written line gets its arrival glow and then looks like any other
+   line (there is no "newest" frame). Premises (book / given lines) stay neutral: never red, never gold. Wax colours: THEME.WAX #8e2b22 / WAXD #5a1712, lightened for
    the line work so it holds 3:1 on the panel. */
 :root { --as-line: #b5483c; --as-rule: #c0564a; --as-bg: rgba(142, 43, 34, .08); --waxd: #5a1712;
   --mark-as: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M21.2 16.7Q19.9 19.8 16.8 21.2Q13.7 22.6 10.3 22.3Q6.9 22 4.6 19.5Q2.3 16.9 2.2 13.6Q2.1 10.2 4.3 7.4Q6.5 4.7 10.1 4.8Q13.6 4.9 16.8 6.1Q20 7.3 21.3 10.4Q22.6 13.6 21.2 16.7Z' fill='%23000000' opacity='.35'/%3E%3Cpath d='M21.2 15.3Q19.9 18.4 16.8 19.8Q13.7 21.2 10.3 20.9Q6.9 20.6 4.6 18.1Q2.3 15.5 2.2 12.2Q2.1 8.8 4.3 6Q6.5 3.3 10.1 3.4Q13.6 3.5 16.8 4.7Q20 5.9 21.3 9Q22.6 12.2 21.2 15.3Z' fill='%238E2B22' stroke='%235A1712' stroke-width='1.8'/%3E%3Ccircle cx='12' cy='12.2' r='6.6' fill='none' stroke='%235A1712' stroke-width='1.3' opacity='.85'/%3E%3Cpath d='M12 7.6L13.1 10.9L16.4 11.1L13.8 13.1L14.7 16.3L12 14.4L9.3 16.3L10.2 13.1L7.6 11.1L10.9 10.9Z' fill='%23F6E7C8' opacity='.92'/%3E%3C/svg%3E");
@@ -494,8 +492,7 @@ button:disabled { cursor: default; }
 @keyframes w4markglow { 0%, 100% { filter: drop-shadow(0 0 2px rgba(242, 196, 109, .6)); } 50% { filter: drop-shadow(0 0 5px rgba(242, 196, 109, 1)); } }
 .row.w4as .rule, .w4retort .row.w4start .rule { color: #e0a39a; }
 .w4retort .row.w4start .rname { font-style: italic; }
-.w4retort .row.w4start.newest, .row.w4as.newest { border-color: var(--as-line); }
-/* premises stay neutral, whatever else is on them (the live game never puts .newest on a premise) */
+/* premises stay neutral, whatever else is on them */
 .row.w4premise { border-color: var(--line); background: var(--panel); }
 /* ---------- the gold seal is a button: tap → scroll to its retort's last line and light it ---------- */
 .w4seal.w4sealbtn { cursor: pointer; outline: none; transform-box: fill-box; transform-origin: center; transition: transform .12s ease-out, filter .12s; }
@@ -664,7 +661,6 @@ button:disabled { cursor: default; }
 .seal > .sealrows > .row:first-child .num::after { content: ''; flex: none; width: 14px; height: 14px; background: var(--mark-as) center / contain no-repeat; }
 @media (max-width: 640px) { .seal > .sealrows > .row:first-child .num::after { width: 13px; height: 13px; } }
 .seal > .sealrows > .row:first-child .rule { color: #e0a39a; }
-.seal > .sealrows > .row:first-child.newest { border-color: var(--as-line); }
 /* (if a class is preferred: add 'w4as' in ProofSheet Row when line.source.kind === 'assume', and use .row.w4as above) */
 
 /* ================= Order-free ∧ tutorial (assets/w4tut.css) ================= */
@@ -925,3 +921,160 @@ button:disabled { cursor: default; }
   .spot { animation: none !important; box-shadow: 0 0 0 2px var(--gold); }
   .spot.spot-first { box-shadow: 0 0 0 2px var(--gold), 0 0 0 5px rgba(242, 196, 109, .22); }
 }
+
+/* ================================================================ the Archivist's notes (coach marks)
+   merged from the designer's assets/coach.css (TUTORIAL-DESIGN.md §6, §9, §10); see src/ui/Coach.tsx */
+.coach {
+  --coach-bg: #f3e8cf;          /* a shade lighter than the card's --parch so the slip reads as a note ON the game */
+  --coach-edge: #8a6a3a;        /* the Archivist's toast border */
+  --coach-ink: var(--ink, #2a1f17);
+  position: fixed;
+  z-index: 60;                  /* above the card sheet (18), the recipe bar (15) and toasts (30); below modals' own coach (61) */
+  max-width: 300px;
+  min-width: 200px;
+  padding: 10px 12px 8px 12px;
+  border-radius: 10px;
+  background: var(--coach-bg);
+  color: var(--coach-ink);
+  border: 1.5px solid var(--coach-edge);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, .55), 0 1px 0 rgba(255, 255, 255, .6) inset;
+  font: 14px/1.4 Inter, system-ui, sans-serif;
+  animation: coach-in .22s cubic-bezier(.2, .8, .2, 1) both;
+  pointer-events: auto;
+}
+.coach .coach-body { display: flex; gap: 9px; align-items: flex-start; }
+/* the Archivist's wax seal: a small red disc with a quill nib */
+.coach .coach-seal {
+  flex: none; width: 24px; height: 24px; margin-top: 1px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #b2463a, var(--wax, #8e2b22) 60%, #5a1712);
+  box-shadow: 0 0 0 1.5px #5a1712, 0 1px 2px rgba(0, 0, 0, .35);
+  display: grid; place-items: center;
+}
+.coach .coach-seal svg { width: 14px; height: 14px; display: block; }
+.coach .coach-text { flex: 1; }
+.coach .coach-text b { font-weight: 700; }
+.coach .coach-text .shape { font-family: var(--sg, system-ui); font-weight: 700; }
+.coach .coach-foot {
+  display: flex; align-items: center; gap: 10px; margin-top: 7px; padding-top: 6px;
+  border-top: 1px dashed rgba(110, 86, 64, .45);
+  font-size: 12px; color: var(--inkm, #6e5640);
+}
+.coach .coach-count { font-family: var(--mono, monospace); font-size: 11px; letter-spacing: .04em; }
+.coach .coach-skip {
+  margin-left: auto; background: none; border: none; padding: 4px 2px; min-height: 28px;
+  color: var(--inkm, #6e5640); text-decoration: underline; text-underline-offset: 2px; font-size: 12px; cursor: pointer;
+}
+.coach .coach-ok {
+  background: var(--coach-ink); color: var(--coach-bg); border: none; border-radius: 7px;
+  padding: 5px 12px; min-height: 30px; font: 600 13px/1 var(--sg, system-ui); cursor: pointer;
+}
+.coach button:focus-visible { outline: 2px solid var(--gold, #f2c46d); outline-offset: 2px; }
+
+/* the arrow: 14px square, rotated, same fill and edge; the layer sets --ax (or --ay) to point at the anchor's centre */
+.coach .coach-arrow {
+  position: absolute; width: 14px; height: 14px; background: var(--coach-bg);
+  border: 1.5px solid var(--coach-edge); transform: rotate(45deg);
+}
+.coach[data-side='top'] .coach-arrow    { bottom: -8px; left: calc(var(--ax, 50%) - 7px); border-top: none; border-left: none; }
+.coach[data-side='bottom'] .coach-arrow { top: -8px;    left: calc(var(--ax, 50%) - 7px); border-bottom: none; border-right: none; }
+.coach[data-side='left'] .coach-arrow   { right: -8px;  top: calc(var(--ay, 50%) - 7px);  border-bottom: none; border-left: none; }
+.coach[data-side='right'] .coach-arrow  { left: -8px;   top: calc(var(--ay, 50%) - 7px);  border-top: none; border-right: none; }
+
+/* rescue notes: same slip, a coral rule, no step count */
+.coach.rescue { border-left: 5px solid var(--coral, #e07a5f); }
+
+/* phone: docked inside the open recipe card, in place of the card's own hint strip */
+.coach.docked {
+  position: relative; left: auto !important; top: auto !important; max-width: none; min-width: 0;
+  box-shadow: 0 2px 0 rgba(110, 86, 64, .25); border-radius: 8px; animation-name: coach-fade;
+}
+/* a written pointer for slips without a floating arrow (docked in the card, or docked above the bottom bar):
+   "↑ your sheet" points at the sheet in general, never at one row */
+.coach .coach-up {
+  display: block; margin-bottom: 3px;
+  font: 700 12px/1 var(--sg, system-ui); color: var(--wax, #8e2b22); white-space: nowrap;
+}
+
+/* a still ring on a non-spotlit anchor (spotlit ones already breathe: .spot / .spot.primary) */
+.coach-target { outline: 2px solid var(--gold, #f2c46d); outline-offset: 3px; border-radius: 12px; }
+
+/* the one intro card a level may have: a parchment card, not a full-screen wall */
+.coach-intro {
+  position: fixed; z-index: 62; left: 50%; transform: translateX(-50%);
+  bottom: calc(var(--bar-h, 0px) + 16px); width: min(420px, calc(100vw - 24px));
+  background: var(--coach-bg, #f3e8cf); color: var(--ink, #2a1f17);
+  border: 1.5px solid #8a6a3a; border-radius: 12px; padding: 16px 16px 12px;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, .6);
+  animation: coach-in .26s cubic-bezier(.2, .8, .2, 1) both;
+}
+.coach-intro .kicker { font: 700 11px/1 var(--sg, system-ui); letter-spacing: .12em; text-transform: uppercase; color: #8a2e22; }
+.coach-intro h2 { font: 400 24px/1.15 var(--fell, Georgia, serif); margin: 6px 0 8px; color: var(--ink, #2a1f17); }
+.coach-intro p { font-size: 14.5px; line-height: 1.45; }
+.coach-intro .btnrow { display: flex; gap: 10px; align-items: center; margin-top: 12px; }
+.coach-intro .go { background: var(--ink, #2a1f17); color: #f3e8cf; border: none; border-radius: 8px; padding: 9px 16px; font: 600 14px/1 var(--sg, system-ui); }
+.coach-intro .later { background: none; border: none; color: var(--inkm, #6e5640); text-decoration: underline; font-size: 13px; }
+.coach-dim { position: fixed; inset: 0; z-index: 59; background: rgba(10, 8, 14, .35); pointer-events: none; }
+
+/* "How it works" on a recipe card: the link in the card header and the flip side */
+.card .howto-link { flex: none; white-space: nowrap; font: 600 12px/1 var(--sg, system-ui); color: var(--inkm, #6e5640); background: none; border: 1px solid rgba(110, 86, 64, .5); border-radius: 999px; padding: 5px 9px; }
+.card .howto { display: grid; gap: 8px; }
+.card .howto .strip { display: grid; grid-template-columns: minmax(0, 1.2fr) auto minmax(0, 1fr); overflow: hidden; align-items: center; gap: 8px; background: rgba(255, 255, 255, .35); border-radius: 8px; padding: 8px; }
+.card .howto .cap { font-size: 13px; color: var(--ink, #2a1f17); }
+.card .howto .cap i { font-family: var(--hand, cursive); font-style: normal; color: #8a2e22; }
+
+@keyframes coach-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes coach-fade { from { opacity: 0; } to { opacity: 1; } }
+.coach-intro { animation-name: coach-intro-in; }
+@keyframes coach-intro-in { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
+
+@media (max-width: 640px) {
+  .coach { max-width: calc(100vw - 24px); font-size: 14px; }
+  /* thumb-sized targets on phones */
+  .coach .coach-skip { min-height: 40px; padding: 8px 4px; }
+  .coach .coach-ok { min-height: 40px; padding: 8px 16px; }
+}
+/* the shapes keep their names for screen readers: <span class="shape" role="img" aria-label="triangle">△</span> */
+/* reduced motion: slips appear in place; nothing moves; the anchor ring is still (the spotlight already does .spot.still) */
+@media (prefers-reduced-motion: reduce) {
+  .coach, .coach-intro { animation: none; }
+}
+/* forced colours (Windows high contrast): keep the slip and arrow visible */
+@media (forced-colors: active) {
+  .coach, .coach .coach-arrow, .coach-intro { border-color: CanvasText; }
+  .coach-target { outline-color: Highlight; }
+}
+/* the pointer sits above the text, outside the text the anchor is described by */
+.coach .coach-main { flex: 1; min-width: 0; }
+.coach-intro .btnrow .go, .coach-intro .btnrow .later { min-height: 40px; cursor: pointer; }
+/* docked inside the open card (phones): a note on the card, not a floating slip */
+.card .coach.docked { z-index: auto; margin-top: 2px; }
+/* a mismatch said in the card's hint strip as well (not only to screen readers) */
+.card .cardhint.mismatch { color: #8a2e22; background: rgba(224, 122, 95, .16); }
+/* How it works: the pill row under the card's header, and the flip side */
+.card .cardtools { display: flex; justify-content: flex-end; margin: -4px 0 -4px; }
+.card .howto-link { cursor: pointer; min-height: 30px; }
+.card .howto .strip .hside { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; }
+.card .howto .strip .hitem { display: flex; align-items: center; gap: 6px; }
+.card .howto .strip .plus, .card .howto .strip .arrow { font: 700 18px/1 var(--sg); color: var(--inkm); }
+.card .howto .hseal { display: grid; grid-template-columns: auto auto; align-items: center; gap: 2px 6px; border: 1.5px solid #8e2b22; border-radius: 10px; padding: 4px 8px; }
+.card .howto .hlbl { font: 12px/1 var(--hand); color: var(--inkm); }
+.card .howto .hfoot { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
+.card .howto .hfoot .note { font-size: 12.5px; color: var(--inkm); }
+.card .howto .hfoot .back { margin-left: auto; }
+.card .howto .cap i { font-family: var(--fell); font-style: italic; }
+/* the result card: "This is your goal." under Add as line */
+.discovery .goalnote { font: italic 15px/1.2 var(--fell); color: var(--gold); }
+/* Hint panel: the free Show me how */
+.showmehow { align-self: flex-start; gap: 6px; }
+/* phones: the goal's words under its art (they matter most), and every line's words in Opus 1 */
+@media (max-width: 1099px) {
+  .row.goalrow .say, .sheet.words .row .say { display: block; flex: 1 0 100%; order: 3; font-size: 13px; padding-left: 32px; color: var(--muted); }
+  .row.goalrow .say { padding-left: 64px; }
+  .row.goalrow .just, .sheet.words .row .just { order: 4; }
+}
+/* the level list: a pitch, How to play, and a Start here / Continue tag */
+.selecthead .howtoplay { margin-top: 8px; border: 1.5px solid rgba(242, 196, 109, .6); color: var(--gold); background: none; border-radius: 999px; padding: 6px 14px; font: 600 14px/1.2 var(--sg); cursor: pointer; }
+.selecthead .howtoplay:hover { border-color: var(--gold); }
+.levelbtn { position: relative; }
+.levelbtn.next { border: 1.5px solid var(--gold); box-shadow: 0 0 0 3px rgba(242, 196, 109, .16), 0 0 18px rgba(242, 196, 109, .18); }
+.levelbtn .nexttag { position: absolute; top: -10px; right: 12px; font: 700 12px/1 var(--sg); letter-spacing: .04em; padding: 4px 9px; border-radius: 7px; background: var(--gold); color: #1a140a; }

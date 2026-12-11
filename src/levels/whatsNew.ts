@@ -158,3 +158,9 @@ export function spotAnnouncement(spots: readonly Spot[]): string {
   const list = labels.length === 1 ? labels[0]! : `${labels.slice(0, -1).join(', ')} and ${labels[labels.length - 1]}`;
   return `New in this level: ${list}.`;
 }
+
+/** Recall is offered from the level that introduces it (1.5) on; before that it would be a dead end */
+export function recallShown(L: LevelDef): boolean {
+  const from = ALL_LEVELS.findIndex((l) => whatsNew(l).some((sp) => sp.id === 'recall'));
+  return idx(L) >= from;
+}

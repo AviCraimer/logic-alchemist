@@ -4,18 +4,21 @@ import { cursor } from '../core/game';
 import { pickTickSvg, pickerHeadSvg } from '../art/w4Picker';
 import { bundleIconSvg } from '../art/w4Instruments';
 import { SealTileArt } from './SealTileArt';
-import { strategyHint } from '../core/game';
+import { stars, strategyHint } from '../core/game';
 import { FAMILY_NAME, type Family, INSTRUMENT, MATERIAL_NAME, type MaterialKey, SIGNS, atomFromKey, factParts, genericTest, readFormula } from '../core/world';
 import { FORGERIES, levelById, LEVELS } from '../levels';
 import { checkProof, justificationText } from '../core/proof';
 import { current, recallable, useStore } from '../state/store';
 import { FormulaArt, InstrIcon, Species, Star, Tag, useDeciphered, useRead } from './Art';
 import { sourceName } from './ProofSheet';
+import { mismatchText } from './RecipeCard';
+import { RECIPES } from '../core/recipes';
+import { hasShowMeHow } from '../levels/tutorial';
 import { newInstruments } from './World4Screens';
 import { prefersReducedMotion } from './fireSequence';
 
 // ---------------------------------------------------------------- modal shell
-export function Modal({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
+export function Modal({ title, onClose, children, wide, closeCoach }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean; closeCoach?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const prev = document.activeElement as HTMLElement | null;
@@ -34,7 +37,7 @@ export function Modal({ title, onClose, children, wide }: { title: string; onClo
       <div className={`modal ${wide ? 'wide' : ''}`} role="dialog" aria-modal="true" aria-label={title} ref={ref} onClick={(e) => e.stopPropagation()}>
         <div className="modalhead">
           <h2>{title}</h2>
-          <button type="button" className="btn small" onClick={onClose} aria-label="Close">
+          <button type="button" className="btn small" onClick={onClose} aria-label="Close" data-coach={closeCoach}>
             ✕
           </button>
         </div>
@@ -58,6 +61,11 @@ export function TestDialog({ initial }: { initial?: MaterialKey }) {
   const [result, setResult] = useState<{ fam: Family; fact: Formula | null } | null>(null);
   const left = L.supply - current(session).supplyUsed;
   const close = () => setPanel(null);
+  // the tutorial's steps follow what the dialog shows (not persisted)
+  const setCoachFlags = useStore((s) => s.setCoachFlags);
+  useEffect(() => {
+    setCoachFlags({ testResult: !!result, ...(mat ? { material: mat } : {}) });
+  }, [result, mat]);
   const run = (fam: Family) => {
     if (!mat) return;
     if (!runTest()) return;
@@ -67,7 +75,7 @@ export function TestDialog({ initial }: { initial?: MaterialKey }) {
     setResult({ fam, fact });
   };
   return (
-    <Modal title="Run a test" onClose={close}>
+    <Modal title="Run a test" onClose={close} closeCoach="test:close">
       {L.tests.length === 0 ? (
         <p className="muted">No instruments on this bench. Everything you need is already in your codex or on the sheet.</p>
       ) : result ? (
@@ -78,13 +86,14 @@ export function TestDialog({ initial }: { initial?: MaterialKey }) {
             <span className="big">{readFormula(result.fact)}</span>
             <span className="muted">Saved to {MATERIAL_NAME[mat!]}’s page in your codex.</span>
             <div className="btnrow">
-              <button type="button" className="btn primary" onClick={() => addResult(result.fact!, result.fam)}>
+              <button type="button" className="btn primary" data-coach="test:add" onClick={() => addResult(result.fact!, result.fam)}>
                 Add as line {current(session).lines.length + 1}
               </button>
               <button type="button" className="btn" onClick={() => setResult(null)} disabled={left <= 0}>
                 Keep testing
               </button>
             </div>
+            {equals(result.fact, L.goal) && <span className="goalnote">This is your goal.</span>}
           </div>
         ) : (
           <div className="discovery">
@@ -101,12 +110,12 @@ export function TestDialog({ initial }: { initial?: MaterialKey }) {
       ) : (
         <>
           <p className="muted">
-            Tests left in this level: <b>{left}</b>. A test costs one from the supply, even if you don’t add its result as a line.
+            Tests left in this level: <b>{left}</b>. A test uses one of your <b>tests left</b>, even if you don’t add its result as a line.
           </p>
           <h3>1 · A material on the bench</h3>
           <div className="choices">
-            {L.materials.map((m) => (
-              <button key={m} type="button" className={`matbtn ${mat === m ? 'on' : ''}`} onClick={() => setMat(m as MaterialKey)} aria-pressed={mat === m}>
+            {L.materials.map((m, i) => (
+              <button key={m} type="button" data-coach={i === 0 ? 'test:material' : undefined} className={`matbtn ${mat === m ? 'on' : ''}`} onClick={() => setMat(m as MaterialKey)} aria-pressed={mat === m}>
                 <Species k={m} size={52} />
                 <span>{MATERIAL_NAME[m as MaterialKey]}</span>
               </button>
@@ -114,10 +123,11 @@ export function TestDialog({ initial }: { initial?: MaterialKey }) {
           </div>
           <h3>2 · An instrument</h3>
           <div className="choices col">
-            {L.tests.map((fam) => (
+            {L.tests.map((fam, i) => (
               <button
                 key={fam}
                 type="button"
+                data-coach={i === 0 ? 'test:instrument' : undefined}
                 className={`instbtn${newInstruments(L, used).includes(fam) ? ` spot${prefersReducedMotion() ? ' still' : ''}` : ''}`}
                 disabled={!mat || left <= 0}
                 onClick={() => run(fam)}
@@ -365,7 +375,7 @@ export function PropositionPicker() {
   return (
     <div className="scrim w4sheet">
       <div className="modal w4pick" role="dialog" aria-modal="true" aria-labelledby="w4pick-title" ref={ref}>
-        <div className="w4pick-head">
+        <div className="w4pick-head" data-coach="picker">
           <span className="art" dangerouslySetInnerHTML={{ __html: pickerHeadSvg(seal ? 'seal' : 'dissolve', 60, { free: picker.side ?? 'right' }) }} />
           <div className="grow">
             <h2 id="w4pick-title">{title}</h2>
@@ -455,9 +465,15 @@ export function HintPanel() {
   const take = useStore((s) => s.takeHint);
   const t = session.hintTier;
   const firstCard = L.solution.find((l) => l.source.kind === 'rule' || l.source.kind === 'assume');
+  const replay = useStore((s) => s.replayTutorial);
   return (
     <Modal title="Hints" onClose={() => setPanel(null)}>
-      <p className="muted small">Any hint removes the third star. Hints never block progress.</p>
+      <p className="muted small">Hints are free: they never cost a star, and you can replay any level.</p>
+      {hasShowMeHow(L) && (
+        <button type="button" className="btn showmehow" onClick={() => replay(L.id)}>
+          Show me how <span className="muted small">· the Archivist’s notes for this level</span>
+        </button>
+      )}
       <ol className="hints">
         <li className={t >= 1 ? '' : 'locked'}>
           <b>Strategy.</b> {t >= 1 ? strategyHint(L.goal) : '…'}
@@ -493,13 +509,13 @@ export function WinOverlay() {
   const undo = useStore((s) => s.undo);
   const L = levelById(session.levelId)!;
   const lines = current(session).lines.length;
-  const got = lines > L.par ? 1 : session.hintTier > 0 ? 2 : 3;
+  const got = stars(true, lines, L.par);
   const idx = LEVELS.findIndex((l) => l.id === L.id);
   const next = LEVELS[idx + 1];
   const deciphered = useDeciphered();
   return (
     <div className="winbar" role="region" aria-label="Level complete">
-      <div className="winstars" aria-label={`${got} of 3 stars`}>
+      <div className="winstars" aria-label={`${got} of 3 stars`} data-coach="win:stars">
         {[1, 2, 3].map((i) => (
           <Star key={i} on={i <= got} size={30} />
         ))}
@@ -508,7 +524,7 @@ export function WinOverlay() {
         <b className="wintitle">Goal reached: {readFormula(L.goal, deciphered)}</b>
         <span className="muted">
           {lines} {lines === 1 ? 'line' : 'lines'} · par {L.par}
-          {lines > L.par ? ' · can you do it in fewer?' : session.hintTier > 0 ? ' · at par, with a hint' : ' · at par, no hints'}
+          {lines > L.par ? ' · can you do it in fewer?' : lines < L.par ? ' · under par!' : ' · at par'}
           {progress.levels[L.id] && progress.levels[L.id]!.stars > got ? ` · best: ${progress.levels[L.id]!.stars}★` : ''}
         </span>
       </div>
@@ -533,6 +549,7 @@ export function WinOverlay() {
 
 export function Toast() {
   const fb = useStore((s) => s.session?.feedback);
+  const sessionCard = useStore((s) => s.session?.card);
   const dismiss = useStore((s) => s.dismissFeedback);
   const notebook = useStore((s) => s.progress.deciphered.filter((k) => k in SIGNS).length);
   useEffect(() => {
@@ -542,14 +559,8 @@ export function Toast() {
   }, [fb, dismiss]);
   if (!fb) return null;
   if (fb.kind === 'mismatch') {
-    const msg =
-      fb.why.kind === 'outOfReach'
-        ? 'Sealed: that row is inside a closed flask.'
-        : fb.why.kind === 'notASeal'
-          ? 'This ingredient needs a seal: click a row inside an indented flask.'
-          : fb.why.kind === 'sealTooShort'
-            ? 'A seal cannot close on its own first line. Use Pelican to repeat it.'
-            : 'Won’t seat.';
+    const card = sessionCard ? RECIPES[sessionCard] : undefined;
+    const msg = mismatchText(fb.why, card?.have[fb.ingredient]);
     return (
       <div className="sr-only" role="status" aria-live="assertive">
         {msg}

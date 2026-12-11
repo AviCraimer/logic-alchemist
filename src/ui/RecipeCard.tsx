@@ -1,8 +1,10 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
+import { type CoachView, HOWTO, howtoFormulas } from '../levels/tutorial';
+import { CoachDock, CoachText } from './Coach';
 import { eqFor, key } from '../core/formula';
 import { cursor } from '../core/game';
 import { RULE_LABEL } from '../core/proof';
-import { type Ingredient, META_NAME, type Meta, RECIPES, type RecipeId, autoSealBind, closesSeal, innermostOpenSeal, envOf, freeMetas, isComplete, metasOf, separationChoices } from '../core/recipes';
+import { type Ingredient, META_NAME, type Meta, type Mismatch, type Pattern, RECIPES, type RecipeId, autoSealBind, closesSeal, innermostOpenSeal, envOf, freeMetas, isComplete, metasOf, separationChoices } from '../core/recipes';
 import { readFormula } from '../core/world';
 import { THEME, blob, f1 } from '../art/svg';
 import { CARD, layout } from '../art/vessels';
@@ -15,8 +17,33 @@ const SHAPE_CH: Record<Meta, string> = { tri: '△', sq: '□', pent: '⬠', rho
  * `done`: the card has just fired and is being put down (see fireSequence.ts). It shows the
  * binding it fired with and, in its MAKE slot, the line it wrote, and takes no input.
  */
-export function RecipeCard({ id, compact = false, onClose, done, closing = false }: { id: RecipeId; compact?: boolean; onClose?: () => void; done?: Fired; closing?: boolean }) {
+/** why a line won't seat, in words: shown in the card's hint strip and said to screen readers */
+export function mismatchText(why: Mismatch, ing?: Ingredient): string {
+  switch (why.kind) {
+    case 'outOfReach':
+      return 'Sealed: that line is inside a closed flask.';
+    case 'notASeal':
+      return 'This blank needs a seal: tap a line inside an indented flask.';
+    case 'sealTooShort':
+      return 'A seal can’t close on its own first line. Use Pelican to repeat it.';
+    case 'clash':
+      return `Won’t seat: ${SHAPE_CH[why.meta]} already holds a different fact.`;
+    default: {
+      const p: Pattern | undefined = ing?.kind === 'line' ? ing.pattern : undefined;
+      const what = p?.kind === 'and' ? 'a flask of two' : p?.kind === 'imp' ? 'an alembic' : p?.kind === 'or' ? 'a dumbbell' : p?.kind === 'not' ? 'a calcined line' : 'the right shape';
+      return `Won’t seat: that line isn’t ${what}.`;
+    }
+  }
+}
+
+/**
+ * `coach`: on phones, the Archivist's note docked in the card in place of its hint strip (src/ui/Coach.tsx).
+ */
+export function RecipeCard({ id, compact = false, onClose, done, closing = false, coach = null }: { id: RecipeId; compact?: boolean; onClose?: () => void; done?: Fired; closing?: boolean; coach?: CoachView | null }) {
   const r = RECIPES[id];
+  const [flipped, setFlipped] = useState(false);
+  const tipSeen = useStore((s) => s.tipSeen);
+  const howto = !done ? HOWTO[id] : undefined;
   const session = useStore((s) => s.session);
   const pick = useStore((s) => s.pickIngredient);
   const chooseMake = useStore((s) => s.chooseMake);
@@ -67,15 +94,16 @@ export function RecipeCard({ id, compact = false, onClose, done, closing = false
       return `The sealed flask: ${at}. Press to close it with ${r.name}.`;
     }
     const t = active?.bound[i];
-    if (t) return `Ingredient ${i + 1}, bound to ${t.kind === 'line' ? `row ${t.index + 1}` : `the seal ${t.start + 1}–${t.end + 1}`}. Press to release.`;
+    if (t) return `Ingredient ${i + 1}, bound to ${t.kind === 'line' ? `line ${t.index + 1}` : `the seal ${t.start + 1}–${t.end + 1}`}. Press to release.`;
     const shapes = [...metasOf(ing.kind === 'line' ? ing.pattern : ing.assume)].map((m) => META_NAME[m]).join(' and ');
-    return `Ingredient ${i + 1}${ing.kind === 'seal' ? ': a sealed flask' : `: ${shapes}`}. Press, then click the row you think fits.`;
+    return `Ingredient ${i + 1}${ing.kind === 'seal' ? ': a sealed flask' : `: ${shapes}`}. Press, then tap the line you think fits.`;
   };
 
   return (
     <article
       className={`card ${compact ? 'compact' : ''} ${isNew ? 'new' : ''} ${done ? 'done' : ''} ${closing ? 'closing' : ''}`}
       aria-label={`Recipe card: ${r.name}, ${RULE_LABEL[r.rule]}`}
+      data-coach={done ? undefined : 'card'}
       {...(done ? { 'aria-hidden': true, inert: true } : {})}
     >
       {isNew && <span className="ribbon">NEW</span>}
@@ -84,11 +112,25 @@ export function RecipeCard({ id, compact = false, onClose, done, closing = false
         <span className="name">{r.name}</span>
         <span className="tag">{RULE_LABEL[r.rule]}</span>
         {onClose && (
-          <button type="button" className="cardclose" onClick={onClose} aria-label={`Close the ${r.name} card`}>
+          <button type="button" className="cardclose" data-coach="card:close" onClick={onClose} aria-label={`Close the ${r.name} card`}>
             ×
           </button>
         )}
       </header>
+      {howto && !flipped && (
+        <div className="cardtools">
+          <button type="button" className="howto-link" data-coach="card:howto" onClick={() => {
+              tipSeen('howto');
+              setFlipped(true);
+            }}>
+            How it works
+          </button>
+        </div>
+      )}
+      {flipped && howto ? (
+        <HowToSide id={id} onBack={() => setFlipped(false)} />
+      ) : (
+      <>
       <div className="have">
         <span className="lbl">HAVE</span>
         <div className="items">
@@ -100,6 +142,7 @@ export function RecipeCard({ id, compact = false, onClose, done, closing = false
                 className={`slot ${slotState(i)}`}
                 aria-pressed={session.card === id && session.picked === i}
                 data-slot={i}
+                data-coach={`card:slot:${i}`}
                 aria-label={ingredientLabel(ing, i)}
                 onClick={() => (sealCard ? tapSealCard(id) : pick(i))}
                 disabled={session.card !== id || session.won || (id === 'twinRetorts' && i > 0)}
@@ -112,7 +155,7 @@ export function RecipeCard({ id, compact = false, onClose, done, closing = false
                 {active?.bound[i] && (
                   <span className="chip">
                     {active.bound[i]!.kind === 'line'
-                      ? `row ${(active.bound[i] as { index: number }).index + 1}`
+                      ? `line ${(active.bound[i] as { index: number }).index + 1}`
                       : `${(active.bound[i] as { start: number }).start + 1}–${(active.bound[i] as { end: number }).end + 1}`}
                   </span>
                 )}
@@ -127,7 +170,7 @@ export function RecipeCard({ id, compact = false, onClose, done, closing = false
           <path d="M1 1L8 10L15 1" fill="none" stroke={THEME.INKC} strokeWidth="2" />
         </svg>
       </div>
-      <div className="make">
+      <div className="make" data-coach="card:make">
         <span className="lbl">MAKE</span>
         <div className="items">
           {made ? (
@@ -201,33 +244,88 @@ export function RecipeCard({ id, compact = false, onClose, done, closing = false
       {!compact && <p className="explain">{r.explain}</p>}
       {made && <p className="cardhint madehint">Written on your sheet as line {done!.row + 1}.</p>}
       {!compact && r.note && <p className="redink">{r.note}</p>}
-      {sealCard && session.card === id && !session.won && (
+      {sealCard && session.card === id && !session.won && !coach && (
         <p className="cardhint" aria-live="polite">
           {noSeal ? 'No seal is open. Open one with the Hermetic Seal on your bench.' : 'Tap the flask to close the seal you are working in.'}
         </p>
       )}
-      {id === 'twinRetorts' && session.card === id && !session.won && (
+      {id === 'twinRetorts' && session.card === id && !session.won && !coach && (
         <p className="cardhint" aria-live="polite">
-          Click the dumbbell (∨) row: each of its bulbs starts a retort. Work in both; when their gold seals match, close both.
+          Tap the dumbbell (∨) line: each of its bulbs starts a retort. Work in both; when their gold seals match, close both.
         </p>
       )}
-      {!sealCard && id !== 'twinRetorts' && session.card === id && !complete && session.picked !== null && (
-        <p className="cardhint" aria-live="polite">
-          Now click the row you think fits <ShapeIcon m={firstMeta(r.have[session.picked]!)} size={14} ink={THEME.INKC} />
-          {r.have[session.picked]!.kind === 'seal' ? ' (any row inside the seal)' : ''}.
+      {!sealCard && id !== 'twinRetorts' && session.card === id && !complete && fb && !coach && (
+        <p className="cardhint mismatch" aria-live="polite">
+          {mismatchText(fb.why, r.have[fb.ingredient])}
         </p>
       )}
-      {session.card === id && complete && r.make.length > 1 && session.makeIndex === null && id !== 'dissolution' && (
+      {!sealCard && id !== 'twinRetorts' && session.card === id && !complete && session.picked !== null && !fb && !coach && (
         <p className="cardhint" aria-live="polite">
-          {naryParts ? 'Every ingredient is bound. Click the fact you want to take out.' : `Every ingredient is bound. Click the ${r.make.map((p) => (p.kind === 'meta' ? SHAPE_CH[p.m] : '')).join(' or ')} you want to keep.`}
+          Now tap the line you think fits <ShapeIcon m={firstMeta(r.have[session.picked]!)} size={14} ink={THEME.INKC} />
+          {r.have[session.picked]!.kind === 'seal' ? ' (any line inside the seal)' : ''}.
         </p>
       )}
-      {session.card === id && complete && id === 'dissolution' && session.makeIndex === null && (
+      {session.card === id && complete && r.make.length > 1 && session.makeIndex === null && id !== 'dissolution' && !coach && (
         <p className="cardhint" aria-live="polite">
-          Every ingredient is bound. Tap the dumbbell with your free choice on the side you want.
+          {naryParts ? 'Every blank is filled. Tap the fact you want to take out.' : `Every blank is filled. Tap the ${r.make.map((p) => (p.kind === 'meta' ? SHAPE_CH[p.m] : '')).join(' or ')} you want to keep.`}
         </p>
       )}
+      {session.card === id && complete && id === 'dissolution' && session.makeIndex === null && !coach && (
+        <p className="cardhint" aria-live="polite">
+          Every blank is filled. Tap the dumbbell with your free choice on the side you want.
+        </p>
+      )}
+      </>
+      )}
+      {coach && <CoachDock view={coach} />}
     </article>
+  );
+}
+
+/** the back of the card: a worked example with real facts from an earlier level (never the current answer) */
+function HowToSide({ id, onBack }: { id: RecipeId; onBack: () => void }) {
+  const h = HOWTO[id]!;
+  const f = useMemo(() => howtoFormulas(h), [id]);
+  return (
+    <div className="howto" role="group" aria-label={`How ${RECIPES[id].name} works`}>
+      <p className="cap">
+        <b>How it works.</b> {h.caption}
+      </p>
+      <div className="strip">
+        <span className="hside">
+          {f.seal ? (
+            <span className="hseal">
+              <span className="hlbl">assume</span>
+              <FormulaArt f={f.seal.assume} maxW={110} maxH={50} labelled={false} />
+              <span className="hlbl">reach</span>
+              <FormulaArt f={f.seal.reach} maxW={110} maxH={50} labelled={false} />
+            </span>
+          ) : (
+            f.have.map((g, i) => (
+              <span key={i} className="hitem">
+                {i > 0 && <span className="plus">+</span>}
+                <FormulaArt f={g} maxW={f.have.length > 1 ? 90 : 140} maxH={60} labelled={false} />
+              </span>
+            ))
+          )}
+        </span>
+        <span className="arrow" aria-hidden="true">
+          →
+        </span>
+        <span className="hside">
+          <FormulaArt f={f.make} maxW={130} maxH={64} labelled={false} />
+        </span>
+      </div>
+      <p className="cap">
+        <i>From level {h.from}:</i> {h.bindings ? <CoachText text={h.bindings} /> : null}
+      </p>
+      <div className="hfoot">
+        {h.note && <span className="note">{h.note}</span>}
+        <button type="button" className="howto-link back" onClick={onBack}>
+          Back to the card
+        </button>
+      </div>
+    </div>
   );
 }
 

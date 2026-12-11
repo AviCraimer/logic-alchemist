@@ -1,0 +1,708 @@
+/**
+ * The Archivist's notes: the first-run tutorial (Opus 1, levels 1.1–1.3), the one-slip tips for
+ * later new moves, and the "How it works" worked examples on the recipe cards.
+ * Design: TUTORIAL-DESIGN.md (§4 steps and copy, §5 engine, §7 later moves, §8 memory, §11 data).
+ *
+ * Everything here is state-driven: a step is done when the game state says so, never because an
+ * event fired, so Undo brings earlier steps back and going ahead of the tutorial skips them.
+ * The copy uses a tiny markup: **bold**, *italic*, [tri] / [sq] for the card shapes (read
+ * "triangle" and "square"), {row} for the line bound to △.
+ *
+ * House rule: a coach mark never points at a proof row before it is tapped. The anchor type has
+ * no row option, so pointing at a row is a type error (and the data is tested as well).
+ */
+import { type Formula, eqFor, equals } from '../core/formula';
+import type { GameState } from '../core/game';
+import type { Line } from '../core/proof';
+import type { RecipeId } from '../core/recipes';
+import { FAMILY_NAME, INSTRUMENT } from '../core/world';
+import type { Progress, Session } from '../state/store';
+import { ALL_LEVELS, type LevelDef, parseC } from './index';
+import { type Spot, type SpotId, activeSpots, introducedInstruments } from './whatsNew';
+
+// ---------------------------------------------------------------- anchors
+/**
+ * Where a coach mark points: `[data-coach="…"]` on a real element.
+ * Deliberately no `row:*` option (house rule: rows are never pointed at before they are tapped).
+ */
+export type CoachAnchor =
+  | 'goal'
+  | 'sheet'
+  | 'bench'
+  | `bench:${string}`
+  | 'top:test'
+  | 'top:recall'
+  | 'top:book'
+  | 'top:undo'
+  | 'top:hint'
+  | `rail:${RecipeId}`
+  | 'rail:laws'
+  | 'card'
+  | `card:slot:${number}`
+  | 'card:make'
+  | 'card:close'
+  | 'card:howto'
+  | 'test:material'
+  | 'test:instrument'
+  | 'test:add'
+  | 'test:close'
+  | 'win:stars'
+  | 'seal:wax'
+  | 'twin:head'
+  | 'picker';
+
+/** what a step's predicates can see */
+export interface CoachCtx {
+  L: LevelDef;
+  st: GameState;
+  s: Session;
+  p: Progress;
+  /** a top-level line equals this fact (curriculum notation, e.g. 'sap.blue') */
+  has: (f: string) => boolean;
+  /** the line written last */
+  last: () => Line | undefined;
+  /** the last line is the goal's flask with its two sides swapped */
+  lastIsSwappedGoal: () => boolean;
+  /** the Test dialog is open and showing a result */
+  testResultShowing: boolean;
+  /** the Test dialog is open with a material chosen */
+  materialChosen: boolean;
+  acked: (id: string) => boolean;
+  /** the fire sequence is over (the win slip waits for the goal's celebration) */
+  idle: boolean;
+}
+
+export interface CoachStep {
+  /** '1.2/bind-left' */
+  id: string;
+  anchor: CoachAnchor;
+  text: string | ((c: CoachCtx) => string);
+  /** phones: a written pointer in place of the arrow, when the action is on the sheet ("↑ your sheet") */
+  pointer?: string;
+  /** "Got it": explain-only steps (at most one per level, plus the finale) */
+  ack?: string;
+  /** pre-empts the main steps while `show` holds; no step count */
+  rescue?: boolean;
+  /** the step number shown as "n / N" (main steps only) */
+  n?: number;
+  show?: (c: CoachCtx) => boolean;
+  done: (c: CoachCtx) => boolean;
+}
+
+export interface IntroCard {
+  kicker: string;
+  title: string;
+  text: string;
+}
+
+export interface LevelTutorial {
+  intro?: IntroCard;
+  /** the number of main steps (for "n / N") */
+  total: number;
+  steps: CoachStep[];
+}
+
+// ---------------------------------------------------------------- helpers for the predicates
+const lines = (c: CoachCtx) => c.st.lines.length;
+/** the card has fired: the level is won, or the last line was written by this rule */
+const fired = (c: CoachCtx, rule: string) => {
+  const l = c.last();
+  return c.s.won || (!!l && l.source.kind === 'rule' && l.source.rule === rule);
+};
+const bound = (c: CoachCtx, i: number) => !!c.s.binding?.bound[i];
+const cardOpen = (c: CoachCtx, id: RecipeId) => c.s.card === id;
+const boundRow = (c: CoachCtx, i: number) => {
+  const t = c.s.binding?.bound[i];
+  return t && t.kind === 'line' ? t.index + 1 : 0;
+};
+
+// ---------------------------------------------------------------- Opus 1: levels 1.1 to 1.3 (exact copy, design §4)
+export const TUTORIAL: Record<string, LevelTutorial> = {
+  '1.1': {
+    intro: {
+      kicker: 'The Archivist',
+      title: 'Welcome to the workshop',
+      text: 'Every page has one **goal**: a fact to prove. You prove it by writing lines on your **sheet**, one honest step at a time. I’ll show you the first few.',
+    },
+    total: 5,
+    steps: [
+      {
+        id: '1.1/goal',
+        n: 1,
+        anchor: 'goal',
+        ack: 'Got it',
+        text: 'This is your **goal**: *Citrine is yellow*. Write a line that matches it and the page is proved.',
+        // going ahead (opening Test) counts as having read it
+        done: (c) => c.acked('1.1/goal') || lines(c) > 0 || c.s.panel === 'test',
+      },
+      {
+        id: '1.1/citrine',
+        n: 2,
+        anchor: 'bench:cit',
+        text: 'You can’t just claim it: find out. Tap the **citrine** to test it.',
+        show: (c) => c.s.panel === null,
+        done: (c) => c.s.panel === 'test' || lines(c) > 0,
+      },
+      {
+        id: '1.1/material',
+        n: 2,
+        anchor: 'test:material',
+        text: 'First choose the stone: the **citrine**.',
+        show: (c) => c.s.panel === 'test',
+        done: (c) => c.materialChosen || c.testResultShowing || lines(c) > 0,
+      },
+      {
+        id: '1.1/prism',
+        n: 3,
+        anchor: 'test:instrument',
+        text: 'The **prism and candle** reveal a stone’s colour. Tap it to run the test.',
+        show: (c) => c.s.panel === 'test',
+        done: (c) => c.testResultShowing || lines(c) > 0,
+      },
+      {
+        id: '1.1/add',
+        n: 4,
+        anchor: 'test:add',
+        text: 'A discovery! Write it on your sheet as **line 1**.',
+        show: (c) => c.s.panel === 'test' && c.testResultShowing,
+        done: (c) => lines(c) > 0,
+      },
+      {
+        id: '1.1/proved',
+        n: 5,
+        anchor: 'win:stars',
+        ack: 'Got it',
+        text: 'Line 1 matches the goal: **proved**. **Par** is the fewest lines the page needs; meet it for all three stars.',
+        show: (c) => c.s.won && c.idle,
+        done: (c) => c.acked('1.1/proved'),
+      },
+      // rescue: the test was spent but its result not written down (the dialog was closed on the result)
+      {
+        id: '1.1/recall',
+        rescue: true,
+        anchor: 'bench:cit',
+        text: 'Your test found it, and the fact is in your codex. Tap the **citrine** and add what you know as a line.',
+        show: (c) => lines(c) === 0 && c.st.supplyUsed >= c.L.supply && c.s.panel === null,
+        done: (c) => lines(c) > 0,
+      },
+    ],
+  },
+  '1.2': {
+    total: 5,
+    steps: [
+      {
+        id: '1.2/goal',
+        n: 1,
+        anchor: 'goal',
+        ack: 'Got it',
+        text: 'This goal is a **flask** holding two facts: *sapphire is blue* on the left, *ruby is red* on the right.',
+        done: (c) => c.acked('1.2/goal') || lines(c) > 0 || c.s.panel === 'test',
+      },
+      {
+        id: '1.2/test-both',
+        n: 2,
+        anchor: 'bench',
+        text: (c) =>
+          c.has('sap.blue') || c.has('rub.red')
+            ? 'One stone tested. Now the other.'
+            : 'First find out both facts. Test each stone and add each result as a line.',
+        show: (c) => c.s.panel === null && c.s.card === null,
+        done: (c) => (c.has('sap.blue') && c.has('rub.red')) || c.s.won,
+      },
+      {
+        id: '1.2/open-card',
+        n: 3,
+        anchor: 'rail:conjunction',
+        text: 'Now put them together. **Recipe cards** make new lines from lines you have. Open **Conjunction**.',
+        show: (c) => c.s.card === null && c.s.panel === null,
+        done: (c) => cardOpen(c, 'conjunction') || c.s.won,
+      },
+      {
+        id: '1.2/bind-left',
+        n: 4,
+        anchor: 'card:slot:0',
+        pointer: '↑ your sheet',
+        text: '[tri] and [sq] are blanks: each takes any line you tap. [tri] fills the **left** of the flask. Tap the line your goal has on the left.',
+        show: (c) => cardOpen(c, 'conjunction') && !bound(c, 0),
+        done: (c) => bound(c, 0) || fired(c, 'andI'),
+      },
+      {
+        id: '1.2/bind-right',
+        n: 5,
+        anchor: 'card:slot:1',
+        pointer: '↑ your sheet',
+        text: (c) => `[tri] now holds line ${boundRow(c, 0) || '1'}. Tap the line for [sq], the right side.`,
+        show: (c) => cardOpen(c, 'conjunction') && bound(c, 0),
+        done: (c) => fired(c, 'andI'),
+      },
+      {
+        id: '1.2/order',
+        rescue: true,
+        anchor: 'top:undo',
+        text: 'This flask has *ruby* on the left, but the goal has *sapphire* there. Order matters. Tap **Undo** and try again.',
+        show: (c) => c.lastIsSwappedGoal(),
+        done: (c) => !c.lastIsSwappedGoal(),
+      },
+      {
+        id: '1.2/empty-card',
+        rescue: true,
+        anchor: 'card:close',
+        text: 'Your sheet has no lines yet, so there’s nothing to put in the card. Close it and test the stones first.',
+        show: (c) => c.s.card !== null && lines(c) === 0,
+        done: (c) => c.s.card === null || lines(c) > 0,
+      },
+      {
+        id: '1.2/same-twice',
+        rescue: true,
+        anchor: 'top:undo',
+        text: 'Both blanks took the same line. Undo, then give [sq] the other one.',
+        show: (c) => {
+          const l = c.last();
+          return !!l && l.source.kind === 'rule' && l.formula.kind === 'and' && equals(l.formula.left, l.formula.right);
+        },
+        done: (c) => {
+          const l = c.last();
+          return !(l && l.source.kind === 'rule' && l.formula.kind === 'and' && equals(l.formula.left, l.formula.right));
+        },
+      },
+    ],
+  },
+  '1.3': {
+    total: 4,
+    steps: [
+      {
+        id: '1.3/premise',
+        n: 1,
+        anchor: 'sheet',
+        pointer: '↑ your sheet',
+        ack: 'Got it',
+        text: 'This page starts with a **premise**: a line given to you, already true. Something you need may be locked inside it.',
+        done: (c) => c.acked('1.3/premise') || lines(c) > c.st.locked,
+      },
+      {
+        id: '1.3/open-card',
+        n: 2,
+        anchor: 'rail:separation',
+        text: '**Separation** takes one thing out of a flask. Open it.',
+        show: (c) => c.s.card === null && c.s.panel === null,
+        done: (c) => cardOpen(c, 'separation') || c.s.won,
+      },
+      {
+        id: '1.3/bind-flask',
+        n: 3,
+        anchor: 'card:slot:0',
+        pointer: '↑ your sheet',
+        text: 'This blank is a **whole flask**: [tri] and [sq] together. Tap a line on your sheet that is a flask of two.',
+        show: (c) => cardOpen(c, 'separation') && !bound(c, 0),
+        done: (c) => bound(c, 0) || fired(c, 'andE'),
+      },
+      {
+        id: '1.3/choose',
+        n: 4,
+        anchor: 'card:make',
+        text: 'Both are yours to take. Tap the one your goal needs.',
+        show: (c) => cardOpen(c, 'separation') && bound(c, 0),
+        done: (c) => fired(c, 'andE'),
+      },
+      {
+        id: '1.3/finale',
+        anchor: 'top:hint',
+        ack: 'Got it',
+        text: 'Proved. That’s the craft: find facts, use cards, match the goal. From here I speak only when something is new. Stuck? Tap **Hint**.',
+        show: (c) => c.s.won && c.idle,
+        done: (c) => c.acked('1.3/finale'),
+      },
+      {
+        id: '1.3/mismatch',
+        rescue: true,
+        anchor: 'card:slot:0',
+        text: 'That line won’t seat: it isn’t a flask of two. Wrong taps cost nothing. Try another line.',
+        show: (c) => c.s.feedback?.kind === 'mismatch' && c.s.card === 'separation',
+        done: (c) => !(c.s.feedback?.kind === 'mismatch' && c.s.card === 'separation'),
+      },
+      {
+        id: '1.3/wrong-side',
+        rescue: true,
+        anchor: 'top:undo',
+        text: 'That’s *pyrite is yellow*; the goal wants lustre. Undo, then keep the other one.',
+        show: (c) => {
+          const l = c.last();
+          return !c.s.won && !!l && l.source.kind === 'rule' && l.source.rule === 'andE' && !equals(l.formula, c.L.goal);
+        },
+        done: (c) => {
+          const l = c.last();
+          return c.s.won || !(l && l.source.kind === 'rule' && l.source.rule === 'andE' && !equals(l.formula, c.L.goal));
+        },
+      },
+      {
+        id: '1.3/test',
+        rescue: true,
+        anchor: 'test:close',
+        text: 'Careful: a test spends your supply, and no instrument here shows lustre. Look at your sheet first.',
+        show: (c) => c.s.panel === 'test' && !c.testResultShowing && c.st.supplyUsed === 0,
+        done: (c) => c.s.panel !== 'test' || c.testResultShowing || c.st.supplyUsed > 0,
+      },
+    ],
+  },
+};
+
+/** the levels with tutorial steps, in order */
+export const TUTORIAL_LEVELS = Object.keys(TUTORIAL);
+
+// ---------------------------------------------------------------- later new moves (design §7)
+/** a one-slip tip for a spotlit element, and an optional in-card (or in-dialog) slip the first time it opens */
+export interface MoveTip {
+  /** the slip on the spotlit control (the first active spot only) */
+  spot: string;
+  /** where the spot slip points (default: the spot's own control) */
+  spotAnchor?: CoachAnchor;
+  /** the slip inside the card (or picker, or retorts) the first time it opens */
+  inCard?: string;
+  inCardAnchor?: CoachAnchor;
+  /** when the in-card slip shows (default: this spot's card is open) */
+  inCardShow?: (c: CoachCtx) => boolean;
+}
+
+/** the default anchor of a spotlit element */
+export function spotAnchor(id: SpotId): CoachAnchor {
+  if (id.startsWith('card:')) return `rail:${id.slice(5) as RecipeId}`;
+  switch (id) {
+    case 'test':
+      return 'top:test';
+    case 'recall':
+    case 'multiRecall':
+      return 'top:recall';
+    case 'book':
+      return 'top:book';
+    case 'seal':
+      return 'bench:seal';
+    case 'laws':
+      return 'rail:laws';
+  }
+  return 'top:test';
+}
+
+/** the instrument tip, for any level that introduces one (describes the move, never the solution) */
+function testTip(L: LevelDef): MoveTip {
+  const fams = introducedInstruments(L);
+  const f = fams[0]!;
+  return { spot: `New instrument: the **${INSTRUMENT[f] ?? f}** reads a stone’s ${FAMILY_NAME[f]}. Find it in **Test**.` };
+}
+
+/**
+ * Tips per level and spot. Rules for the copy: describe the move, never the solution; quote the
+ * curriculum's "new" column at most, never its hint.
+ */
+export const MOVE_TIPS: Record<string, Partial<Record<SpotId, MoveTip>>> = {
+  '1.5': { recall: { spot: 'New: **Recall** writes down a fact you found in an earlier level. It costs no test. Open it.' } },
+  '2.1': {
+    'card:projection': {
+      spot: 'New card: **Projection** runs an alembic. Open it.',
+      inCard: '**New card.** An **alembic**: when its left flask holds, it distils into its right flask. Bring the alembic, then a line for its **left** flask.',
+      inCardAnchor: 'card',
+    },
+  },
+  '3.1': { book: { spot: 'New: the **Old book**. Each page you add becomes a line on your sheet. Open it.' } },
+  '3.2': {
+    'card:alembic': {
+      spot: 'New: a **sealed flask**. Inside it, its fact counts as true. Work inside, then close it with the **Alembic** card.',
+      spotAnchor: 'seal:wax',
+      inCard: 'Tap the flask on the card to close the seal you’re working in.',
+      inCardAnchor: 'card:slot:0',
+    },
+  },
+  '3.3': {
+    seal: {
+      spot: 'Now you open the seal yourself. Tap the **Hermetic Seal**, then choose what to assume.',
+      inCard: 'Pick what goes inside the seal. You can always close it and try another.',
+      inCardAnchor: 'picker',
+      inCardShow: (c) => c.s.panel === 'seal' && !!c.s.picker,
+    },
+  },
+  '3.7': { 'card:pelican': { spot: 'New card: **Pelican** repeats a line you can reach, so you can use it inside a seal. Open it.' } },
+  '4.1': {
+    'card:dissolution': {
+      spot: 'New card: **Dissolution** makes a dumbbell. Open it.',
+      inCard: '**New card.** A **dumbbell** holds when either bulb does. Bring one true line; the other bulb is your **free choice**, even something false.',
+      inCardAnchor: 'card',
+    },
+  },
+  '4.3': {
+    'card:twinRetorts': {
+      spot: 'New: **Twin Retorts**. You don’t know which bulb of a dumbbell holds, so try both: one retort each. Open the card.',
+      inCard: 'Work in **Retort I** and **Retort II**. When both end in the same line, close both.',
+      inCardAnchor: 'twin:head',
+      inCardShow: (c) => (c.st.pairs?.length ?? 0) > 0,
+    },
+  },
+  '4.7': {
+    multiRecall: { spot: 'New: **Recall** can now tick several facts about one stone and pour them into one flask. Open it.' },
+    laws: { spot: 'New: **Laws of the glass**. From here, the order of facts inside a flask doesn’t matter. Tap to read.' },
+  },
+};
+
+/** the tips of a level, with the generic instrument tip filled in */
+export function tipsFor(L: LevelDef): Partial<Record<SpotId, MoveTip>> {
+  const own = MOVE_TIPS[L.id] ?? {};
+  return introducedInstruments(L).length && !own.test ? { ...own, test: testTip(L) } : own;
+}
+
+/** the id under which an in-card tip is remembered as seen */
+export const inCardSeenId = (spot: SpotId) => `incard:${spot}`;
+/** the one-off pointer at "How it works" */
+export const HOWTO_TIP = 'howto';
+export const HOWTO_TIP_TEXT = 'New card. Tap **How it works** any time for a worked example.';
+
+// ---------------------------------------------------------------- How it works (the back of each recipe card)
+export interface HowTo {
+  /** one sentence: what the card does */
+  caption: string;
+  /** the level the facts come from (never a level where this card is new) */
+  from: string;
+  /** what goes in (curriculum notation) */
+  have: string[];
+  /** a seal ingredient: its first (assume) and last (reach) lines */
+  seal?: { assume: string; reach: string };
+  /** what comes out */
+  make: string;
+  /** how the shapes were bound, in words ("△ was …") */
+  bindings?: string;
+  note?: string;
+}
+
+/**
+ * Worked examples with real facts from earlier levels (never the answer of a level where the card is new).
+ * Conjunction is the one exception to "earlier": no level before 1.2 has two facts to put together, so its
+ * example uses 1.3's premise (it is no level's goal).
+ */
+export const HOWTO: Partial<Record<RecipeId, HowTo>> = {
+  conjunction: {
+    caption: 'Any two lines you have go into one flask, in the order you tap them.',
+    from: '1.3',
+    have: ['pyr.lustrous', 'pyr.yellow'],
+    make: 'pyr.lustrous & pyr.yellow',
+    bindings: '[tri] was *pyrite is lustrous*, [sq] was *pyrite is yellow*.',
+    note: 'The shapes are blanks: they bind fresh on every use.',
+  },
+  separation: {
+    caption: 'From a flask of two, keep either one.',
+    from: '1.2',
+    have: ['sap.blue & rub.red'],
+    make: 'rub.red',
+    bindings: '[tri] was *sapphire is blue*, [sq] was *ruby is red*; this time [sq] was kept.',
+  },
+  projection: {
+    caption: 'An alembic and a line that fills its left flask: out comes its right flask.',
+    from: '1.2',
+    have: ['sap.blue > rub.red', 'sap.blue'],
+    make: 'rub.red',
+    bindings: '[tri] was *sapphire is blue*, [sq] was *ruby is red*.',
+  },
+  alembic: {
+    caption: 'Close a seal: what you assumed, and what you reached inside it, become an alembic.',
+    from: '1.2',
+    have: [],
+    seal: { assume: 'rub.red', reach: 'rub.red & sap.blue' },
+    make: 'rub.red > (rub.red & sap.blue)',
+    bindings: 'Inside the seal, *sapphire is blue* came from outside it.',
+  },
+  pelican: {
+    caption: 'Copy a line you can reach to the bottom of your sheet, even inside a seal.',
+    from: '1.1',
+    have: ['cit.yellow'],
+    make: 'cit.yellow',
+  },
+  dissolution: {
+    caption: 'One true line in one bulb; anything at all in the other.',
+    from: '1.1',
+    have: ['cit.yellow'],
+    make: 'cit.yellow + cit.blue',
+    bindings: '*Citrine is blue* is false, and the dumbbell still holds.',
+  },
+  twinRetorts: {
+    caption: 'Try each bulb of a dumbbell in its own retort; when both end in the same line, it is yours.',
+    from: '1.2',
+    have: ['sap.blue + rub.red'],
+    make: 'rub.red + sap.blue',
+    bindings: 'Retort I starts from *sapphire is blue*, Retort II from *ruby is red*; Dissolution ends both in the same dumbbell.',
+  },
+};
+
+/** a HowTo's formulas, parsed */
+export function howtoFormulas(h: HowTo): { have: Formula[]; seal?: { assume: Formula; reach: Formula }; make: Formula } {
+  return {
+    have: h.have.map(parseC),
+    ...(h.seal ? { seal: { assume: parseC(h.seal.assume), reach: parseC(h.seal.reach) } } : {}),
+    make: parseC(h.make),
+  };
+}
+
+// ---------------------------------------------------------------- the engine (design §5)
+export interface TutorialProgress {
+  /** Skip tutorial: no tutorial steps or rescues anywhere */
+  off?: boolean;
+  /** No more tips: false turns off the later-move tips (the spotlight stays) */
+  tips?: boolean;
+  /** steps acknowledged with "Got it" (and the 1.1 intro) */
+  acked: string[];
+  /** tutorial levels completed (won): their steps no longer show unless replayed */
+  levels: string[];
+  /** tips seen: in-card tips (incard:<spot>) and the How it works pointer */
+  tipsSeen: string[];
+}
+
+export const emptyTutorial = (): TutorialProgress => ({ acked: [], levels: [], tipsSeen: [] });
+
+export type CoachView =
+  | { kind: 'intro'; id: string; intro: IntroCard }
+  | {
+      kind: 'step' | 'rescue' | 'tip';
+      id: string;
+      anchor: CoachAnchor;
+      text: string;
+      pointer?: string;
+      ack?: string;
+      count?: [number, number];
+      /** the footer link: Skip tutorial (Opus 1) or No more tips (later moves) */
+      foot: 'skip' | 'tips';
+    };
+
+export interface CoachFlags {
+  testResult?: boolean;
+  material?: string;
+}
+
+/** whether the tutorial is live for this session (worked out when the level is opened or replayed) */
+export function tutorialLiveAtOpen(levelId: string, t: TutorialProgress | undefined): boolean {
+  return !!TUTORIAL[levelId] && !(t?.levels ?? []).includes(levelId);
+}
+
+export function makeCtx(L: LevelDef, s: Session, p: Progress, idle: boolean): CoachCtx {
+  const st = s.history[s.index]!;
+  const eq = eqFor(st.orderFree);
+  const t = p.tutorial ?? emptyTutorial();
+  const flags = s.panel === 'test' ? (s.coachFlags ?? {}) : {};
+  const last = () => st.lines[st.lastAdded ?? st.lines.length - 1];
+  return {
+    L,
+    st,
+    s,
+    p,
+    has: (f) => {
+      const g = parseC(f);
+      return st.lines.some((l) => l.depth === 0 && eq(l.formula, g));
+    },
+    last,
+    lastIsSwappedGoal: () => {
+      const l = last();
+      const g = L.goal;
+      return !!l && g.kind === 'and' && l.formula.kind === 'and' && !equals(g.left, g.right) && equals(l.formula.left, g.right) && equals(l.formula.right, g.left);
+    },
+    testResultShowing: !!flags.testResult,
+    materialChosen: !!flags.material,
+    acked: (id) => t.acked.includes(id),
+    idle,
+  };
+}
+
+const render = (text: CoachStep['text'], c: CoachCtx) => (typeof text === 'function' ? text(c) : text);
+
+/**
+ * The one coach mark to show now, or null. Order: the 1.1 intro card, then a rescue whose `show`
+ * holds, then the first main step not done (if its `show` holds), then the later-move tips.
+ */
+export function coachFor(L: LevelDef, s: Session, p: Progress, idle = true): CoachView | null {
+  if (s.forgery === 'pending' || s.forgery === 'spotted') return null;
+  const t = p.tutorial ?? emptyTutorial();
+  const c = makeCtx(L, s, p, idle);
+  const tut = TUTORIAL[L.id];
+  if (tut && !t.off && s.coachLive) {
+    // the intro card, until answered; a player who goes ahead without answering it is not held up
+    if (tut.intro && !t.acked.includes(`${L.id}/intro`) && s.index === 0 && s.panel === null && s.card === null)
+      return { kind: 'intro', id: `${L.id}/intro`, intro: tut.intro };
+    for (const step of tut.steps)
+      if (step.rescue && (step.show?.(c) ?? true))
+        return { kind: 'rescue', id: step.id, anchor: step.anchor, text: render(step.text, c), ...(step.pointer ? { pointer: step.pointer } : {}), foot: 'skip' };
+    for (const step of tut.steps) {
+      if (step.rescue || step.done(c)) continue;
+      if (!(step.show?.(c) ?? true)) return null;
+      return {
+        kind: 'step',
+        id: step.id,
+        anchor: step.anchor,
+        text: render(step.text, c),
+        ...(step.pointer ? { pointer: step.pointer } : {}),
+        ...(step.ack ? { ack: step.ack } : {}),
+        ...(step.n ? { count: [step.n, tut.total] as [number, number] } : {}),
+        foot: 'skip',
+      };
+    }
+    return null;
+  }
+  if (t.tips === false || s.won || tut) return null;
+  const tips = tipsFor(L);
+  const spots: Spot[] = activeSpots(L, p, s.won);
+  // the in-card slip, the first time its card (or picker, or retorts) opens
+  for (const [id, tip] of Object.entries(tips) as [SpotId, MoveTip][]) {
+    if (!tip.inCard || t.tipsSeen.includes(inCardSeenId(id))) continue;
+    const showing = tip.inCardShow ? tip.inCardShow(c) : id.startsWith('card:') && s.card === id.slice(5) && s.panel === null;
+    if (showing) return { kind: 'tip', id: inCardSeenId(id), anchor: tip.inCardAnchor ?? 'card', text: tip.inCard, foot: 'tips' };
+  }
+  // the slip on the first spotlit control that has a tip
+  const first = spots.find((sp) => tips[sp.id]);
+  if (first && s.panel === null && s.card === null) {
+    const tip = tips[first.id]!;
+    return { kind: 'tip', id: `spot:${first.id}`, anchor: tip.spotAnchor ?? spotAnchor(first.id), text: tip.spot, foot: 'tips' };
+  }
+  // once: How it works, on the first card opened in a level without other notes
+  if (s.card && s.panel === null && !t.tipsSeen.includes(HOWTO_TIP) && HOWTO[s.card])
+    return { kind: 'tip', id: HOWTO_TIP, anchor: 'card:howto', text: HOWTO_TIP_TEXT, foot: 'tips' };
+  return null;
+}
+
+/** levels whose Hint panel offers "Show me how" */
+export function hasShowMeHow(L: LevelDef): boolean {
+  return !!TUTORIAL[L.id] || Object.keys(tipsFor(L)).length > 0;
+}
+
+/** plain text of a slip (markup stripped, shapes as their glyphs): for the copy budget and the live region */
+export function plainText(text: string, spoken = false): string {
+  return text
+    .replace(/\*\*(.+?)\*\*/g, '$1')
+    .replace(/\*(.+?)\*/g, '$1')
+    .replace(/\[tri\]/g, spoken ? 'triangle' : '△')
+    .replace(/\[sq\]/g, spoken ? 'square' : '□');
+}
+
+/** every slip's copy (static text, and the dynamic steps rendered in a neutral context) */
+export function allCopy(): { id: string; text: string }[] {
+  const out: { id: string; text: string }[] = [];
+  for (const [lid, tut] of Object.entries(TUTORIAL)) {
+    if (tut.intro) out.push({ id: `${lid}/intro`, text: tut.intro.text });
+    for (const st of tut.steps) {
+      if (typeof st.text === 'string') out.push({ id: st.id, text: st.text });
+      else for (const has of [false, true]) out.push({ id: st.id, text: st.text({ has: () => has, s: { binding: { bound: [{ kind: 'line', index: 12 }] } } } as unknown as CoachCtx) });
+    }
+  }
+  for (const L of ALL_LEVELS)
+    for (const [id, tip] of Object.entries(tipsFor(L)) as [SpotId, MoveTip][]) {
+      out.push({ id: `${L.id}/${id}`, text: tip.spot });
+      if (tip.inCard) out.push({ id: `${L.id}/${id}/in`, text: tip.inCard });
+    }
+  out.push({ id: HOWTO_TIP, text: HOWTO_TIP_TEXT });
+  for (const [id, h] of Object.entries(HOWTO)) out.push({ id: `howto:${id}`, text: `${h.caption} ${h.bindings ?? ''} ${h.note ?? ''}` });
+  return out;
+}
+
+/** every anchor the data uses */
+export function allAnchors(): string[] {
+  const out: string[] = [];
+  for (const tut of Object.values(TUTORIAL)) for (const st of tut.steps) out.push(st.anchor);
+  for (const L of ALL_LEVELS)
+    for (const [id, tip] of Object.entries(tipsFor(L)) as [SpotId, MoveTip][]) {
+      out.push(tip.spotAnchor ?? spotAnchor(id));
+      if (tip.inCardAnchor) out.push(tip.inCardAnchor);
+    }
+  out.push('card:howto');
+  return out;
+}

@@ -48,6 +48,7 @@ import {
 } from '../core/recipes';
 import { parse } from '../core/parse';
 import { FORGERIES, type LevelDef, levelById } from '../levels';
+import { type CoachFlags, TUTORIAL, type TutorialProgress, emptyTutorial, inCardSeenId, tipsFor, tutorialLiveAtOpen } from '../levels/tutorial';
 
 // ---------------------------------------------------------------- persisted progress
 export interface LevelProgress {
@@ -72,8 +73,10 @@ export interface Progress {
    * Instruments and fired cards use instrumentsUsed and cardsUsed.
    */
   spotsDone?: string[];
+  /** the Archivist's notes (src/levels/tutorial.ts): skip and tips switches, acks, completed tutorial levels, tips seen */
+  tutorial?: TutorialProgress;
 }
-const emptyProgress = (): Progress => ({ v: 1, levels: {}, codex: [], deciphered: [], cardsUsed: [], instrumentsUsed: [], seen: {}, spotsDone: [] });
+const emptyProgress = (): Progress => ({ v: 1, levels: {}, codex: [], deciphered: [], cardsUsed: [], instrumentsUsed: [], seen: {}, spotsDone: [], tutorial: emptyTutorial() });
 
 // ---------------------------------------------------------------- session
 export type Feedback =
@@ -145,6 +148,10 @@ export interface Session {
   pickerMemo: Record<string, Formula[]>;
   /** the active retort was switched for the player (a card bound a row in the other retort): the cue */
   switched: { pair: number; side: 0 | 1; at: number } | null;
+  /** the tutorial's steps show in this session (a tutorial level not yet completed when opened, or replayed) */
+  coachLive: boolean;
+  /** what the Test dialog shows, for the tutorial's steps (not persisted; only read while the dialog is open) */
+  coachFlags: CoachFlags;
 }
 
 interface Store {
@@ -194,6 +201,19 @@ interface Store {
   markSeen: (what: 'orderFree') => void;
   /** a spotlit element was used or opened: its "new" pulse stops for good */
   markSpot: (id: string) => void;
+
+  /** the Archivist's notes: "Got it" (or the intro's "Show me") */
+  coachAck: (id: string) => void;
+  /** Skip tutorial: the Archivist stays quiet (Hint → Show me how brings it back) */
+  skipTutorial: () => void;
+  /** No more tips: the later-move tips stop (the spotlight stays) */
+  muteTips: () => void;
+  /** Show me how (a level) or How to play (all of Opus 1, then opens 1.1) */
+  replayTutorial: (what: string | 'opus1') => void;
+  /** an in-card tip or the How it works pointer was shown and has gone */
+  tipSeen: (id: string) => void;
+  /** the Test dialog reports what it shows */
+  setCoachFlags: (f: CoachFlags) => void;
 }
 
 export const current = (s: Session) => s.history[s.index]!;
@@ -205,7 +225,7 @@ const nextAttempt = (id: string) => {
   return n;
 };
 
-function newSession(L: LevelDef): Session {
+function newSession(L: LevelDef, tutorial?: TutorialProgress): Session {
   return {
     levelId: L.id,
     history: [initialState({ givens: L.givens, scaffoldAssume: L.scaffoldAssume, orderFree: L.orderFree })],
@@ -228,6 +248,8 @@ function newSession(L: LevelDef): Session {
     picker: null,
     pickerMemo: {},
     switched: null,
+    coachLive: tutorialLiveAtOpen(L.id, tutorial),
+    coachFlags: {},
   };
 }
 
@@ -300,12 +322,16 @@ export const useStore = create<Store>()(
         progress.codex = [...codex];
         const won = isSolved(next, L.goal);
         if (won) {
-          const st = stars(true, next.lines.length, L.par, s.hintTier > 0);
+          const st = stars(true, next.lines.length, L.par);
           const prev = progress.levels[L.id];
           progress.levels = {
             ...progress.levels,
             [L.id]: { stars: Math.max(prev?.stars ?? 0, st), bestLines: Math.min(prev?.bestLines ?? Infinity, next.lines.length) },
           };
+          // a tutorial level is complete once won: its notes do not come back unless replayed
+          // (this session keeps showing them, so the win's own note still appears)
+          const t = progress.tutorial ?? emptyTutorial();
+          if (TUTORIAL[L.id] && !t.levels.includes(L.id)) progress.tutorial = { ...t, levels: [...t.levels, L.id] };
         }
         const card = extra.card !== undefined ? extra.card : s.card;
         // the move that completes the level gets its show too, card or not: the goal box becomes the line
@@ -373,14 +399,14 @@ export const useStore = create<Store>()(
         openLevel: (id) => {
           const L = levelById(id);
           if (!L) return;
-          set({ session: newSession(L), screen: 'play' });
+          set({ session: newSession(L, get().progress.tutorial), screen: 'play' });
         },
         toLevelSelect: () => set({ screen: 'select' }),
         restart: () => {
           const s = get().session;
           if (!s) return;
           const fresh = newSession(levelById(s.levelId)!);
-          set({ session: { ...fresh, hintTier: s.hintTier, forgery: s.forgery, fired: null } });
+          set({ session: { ...fresh, hintTier: s.hintTier, forgery: s.forgery, fired: null, coachLive: s.coachLive } });
         },
         undo: () => {
           const s = get().session;
@@ -405,7 +431,7 @@ export const useStore = create<Store>()(
           // closing Dissolution's picker without a choice takes the card back to "pick a side", so tapping an
           // arrangement reopens the picker (otherwise the card sat at a half-filled dumbbell with no way back)
           const backToSides = panel === null && s.panel === 'choose' && s.card === 'dissolution' ? { makeIndex: null, free: {} } : {};
-          set({ session: { ...s, panel, ...backToSides, ...(panel === null ? { picker: null } : {}) } });
+          set({ session: { ...s, panel, ...backToSides, ...(panel === null ? { picker: null } : {}), ...(panel !== s.panel ? { coachFlags: {} } : {}) } });
         },
         takeHint: () => {
           const s = get().session;
@@ -660,11 +686,66 @@ export const useStore = create<Store>()(
           const done = p.spotsDone ?? [];
           if (!done.includes(id)) set({ progress: { ...p, spotsDone: [...done, id] } });
         },
+
+        coachAck: (id) => {
+          const p = get().progress;
+          const t = p.tutorial ?? emptyTutorial();
+          if (!t.acked.includes(id)) set({ progress: { ...p, tutorial: { ...t, acked: [...t.acked, id] } } });
+        },
+        skipTutorial: () => {
+          const p = get().progress;
+          const s = get().session;
+          set({
+            progress: { ...p, tutorial: { ...(p.tutorial ?? emptyTutorial()), off: true } },
+            ...(s ? { session: { ...s, feedback: { kind: 'note', text: 'The Archivist will stay quiet. Hint → Show me how brings the tutorial back.', at: now() } } } : {}),
+          });
+        },
+        muteTips: () => {
+          const p = get().progress;
+          const s = get().session;
+          set({
+            progress: { ...p, tutorial: { ...(p.tutorial ?? emptyTutorial()), tips: false } },
+            ...(s ? { session: { ...s, feedback: { kind: 'note', text: 'No more tips. Hint → Show me how brings them back for a level.', at: now() } } } : {}),
+          });
+        },
+        replayTutorial: (what) => {
+          const p = get().progress;
+          let t = { ...(p.tutorial ?? emptyTutorial()) };
+          const ids = what === 'opus1' ? Object.keys(TUTORIAL) : [what];
+          for (const id of ids) {
+            if (TUTORIAL[id]) {
+              t = { ...t, off: false, acked: t.acked.filter((a) => !a.startsWith(`${id}/`)), levels: t.levels.filter((l) => l !== id) };
+            } else {
+              const L = levelById(id);
+              const spots = L ? Object.keys(tipsFor(L)) : [];
+              t = { ...t, tips: true, tipsSeen: t.tipsSeen.filter((x) => !spots.some((sp) => x === inCardSeenId(sp as never))) };
+            }
+          }
+          set({ progress: { ...p, tutorial: t } });
+          if (what === 'opus1') {
+            get().openLevel('1.1');
+            return;
+          }
+          const s = get().session;
+          if (s && s.levelId === what) set({ session: { ...s, coachLive: !!TUTORIAL[what], panel: null, picker: null } });
+        },
+        tipSeen: (id) => {
+          const p = get().progress;
+          const t = p.tutorial ?? emptyTutorial();
+          if (!t.tipsSeen.includes(id)) set({ progress: { ...p, tutorial: { ...t, tipsSeen: [...t.tipsSeen, id] } } });
+        },
+        setCoachFlags: (f) => {
+          const s = get().session;
+          if (!s) return;
+          const c = s.coachFlags;
+          if (c.testResult === f.testResult && c.material === f.material) return;
+          set({ session: { ...s, coachFlags: f } });
+        },
       };
     },
     {
       name: 'logic-alchemist',
-      version: 3,
+      version: 4,
       partialize: (s) => ({ progress: s.progress }),
       migrate: (persisted, version) => migrateProgress(persisted, version) as never,
     },
@@ -695,7 +776,24 @@ export function migrateProgress(persisted: unknown, version: number): { progress
     for (const [id, lp] of Object.entries(progress.levels)) levels[RENUMBERED_V3[id] ?? id] = lp;
     progress.levels = levels;
   }
+  if (version < 4) progress.tutorial = migrateTutorial(progress);
+  else progress.tutorial = { ...emptyTutorial(), ...(p.tutorial ?? {}) };
   return { progress };
+}
+
+/**
+ * v3 → v4: the Archivist's notes arrive. A player who has won any level has learnt the basics:
+ * Opus 1's tutorial is marked complete for them, and the in-card tips of the cards (and seal)
+ * they have already used are marked seen. (Spot tips stop by themselves once the move is used.)
+ */
+export function migrateTutorial(p: Progress): TutorialProgress {
+  const t = emptyTutorial();
+  if (Object.keys(p.levels ?? {}).length > 0) {
+    t.levels = Object.keys(TUTORIAL);
+    t.acked = Object.keys(TUTORIAL).map((id) => `${id}/intro`);
+  }
+  t.tipsSeen = [...(p.cardsUsed ?? []).map((id) => inCardSeenId(`card:${id}`)), ...((p.spotsDone ?? []).includes('seal') ? [inCardSeenId('seal')] : [])];
+  return t;
 }
 
 /** the facts a player can Recall in a level: the campaign's knowledge at the start, plus their own codex */

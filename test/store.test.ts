@@ -8,6 +8,7 @@ import { current, recallable, useStore } from '../src/state/store';
 import { levelById } from '../src/levels';
 import { type Formula, conjunctsOf, equals, show } from '../src/core/formula';
 import { genericTest } from '../src/core/world';
+import { stars } from '../src/core/game';
 import { parseC } from '../src/levels';
 
 const S = () => useStore.getState();
@@ -98,12 +99,24 @@ describe('playing through the store', () => {
     expect(S().progress.levels['3.6']!.stars).toBe(3);
   });
 
-  it('hints cost the third star', () => {
+  it('hints never cost a star (lead decision): all three tiers, still three stars at par', () => {
     S().openLevel('1.1');
     S().takeHint();
+    S().takeHint();
+    S().takeHint();
+    expect(S().session!.hintTier).toBe(3);
     S().runTest();
     S().addTestResult(genericTest('cit', 'colour')!, 'colour');
-    expect(S().progress.levels['1.1']!.stars).toBe(2);
+    expect(S().progress.levels['1.1']!.stars).toBe(3);
+  });
+
+  it('stars depend on the line count only', () => {
+    expect(stars(true, 3, 3)).toBe(3);
+    expect(stars(true, 2, 3)).toBe(3);
+    expect(stars(true, 4, 3)).toBe(1);
+    expect(stars(false, 1, 3)).toBe(0);
+    // the function no longer takes a hints argument at all
+    expect(stars.length).toBe(3);
   });
 });
 

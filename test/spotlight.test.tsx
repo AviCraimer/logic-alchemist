@@ -35,6 +35,8 @@ beforeAll(() => {
 beforeEach(() => {
   vi.useFakeTimers();
   S().resetProgress();
+  // the spotlight on its own: the Archivist's notes quiet other spots while a slip shows (tested in tutorial.test.tsx)
+  useStore.setState((st) => ({ progress: { ...st.progress, tutorial: { acked: [], levels: [], tipsSeen: [], off: true, tips: false } } }));
   reduced = false;
   scrolled = [];
   Object.defineProperty(window, 'innerWidth', { value: 390, configurable: true });

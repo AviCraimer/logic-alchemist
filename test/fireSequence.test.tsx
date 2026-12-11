@@ -9,6 +9,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { levelById, parseC } from '../src/levels';
 import { current, useStore } from '../src/state/store';
 import { FIRE_TIMING } from '../src/ui/fireSequence';
+import { genericTest } from '../src/core/world';
 import { Play } from '../src/ui/Play';
 
 const S = () => useStore.getState();
@@ -98,7 +99,8 @@ describe('after a card fires (narrow, 390 px)', () => {
     expect(row(container, n).className).toMatch(/\barrived glow\b/);
     tick(T.arrive);
     expect(row(container, n).classList.contains('arrived')).toBe(false);
-    expect(row(container, n).classList.contains('newest')).toBe(true);
+    // after its arrival the new line looks like any other line: no lasting gold frame (lead decision)
+    expect(row(container, n).classList.contains('newest')).toBe(false);
   });
 
   it('scrolls the new row into view smoothly, only when it is not fully visible', () => {
@@ -288,11 +290,18 @@ describe('with prefers-reduced-motion', () => {
   });
 });
 
-describe('the newest-line frame', () => {
-  it('never frames a given premise as the newest line', () => {
+describe('no newest-line frame (lead decision)', () => {
+  it('never frames any line gold as "newest": premises, tests or card lines', () => {
     S().openLevel('1.7');
     const { container } = render(<Play />);
     expect(lines()[0]!.source.kind).toBe('premise');
-    expect(row(container, 0).classList.contains('newest')).toBe(false);
+    expect(container.querySelector('.row.newest')).toBeNull();
+    S().openLevel('1.2');
+    act(() => {
+      S().runTest();
+      S().addTestResult(genericTest('sap', 'colour')!, 'colour');
+    });
+    expect(container.querySelectorAll('.sheet .row:not(.goalrow)').length).toBe(1);
+    expect(container.querySelector('.row.newest')).toBeNull();
   });
 });

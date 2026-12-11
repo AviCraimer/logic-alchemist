@@ -325,7 +325,7 @@ function TwinHead({ orLine, active, closed }: { orLine: number; active?: 1 | 2; 
     return taggedOrSvg(art, dumbbellBulbs(node, st), { active, closed, scale: Math.min(1, 26 / art.h) });
   }, [key(f), deciphered, flat, active, closed]);
   return (
-    <div className={`w4twin-head ${closed ? '' : 'sticky'}`}>
+    <div className={`w4twin-head ${closed ? '' : 'sticky'}`} data-coach={closed ? undefined : 'twin:head'}>
       <ToolIcon k="cases" size={22} color={closed ? '#8c7fa8' : '#F2C46D'} />
       <span className="w4headtxt">
         <b>Twin Retorts on line {orLine + 1}</b>

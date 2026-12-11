@@ -49,7 +49,7 @@ function openPair45() {
 }
 
 describe('colour language', () => {
-  it('premises (book pages) are never framed gold; assumption rows are red', () => {
+  it('no line is framed gold as newest (premises included); assumption rows are red', () => {
     S().openLevel('4.5');
     S().addBookPage(levelById('4.5')!.book[0]!);
     mount();

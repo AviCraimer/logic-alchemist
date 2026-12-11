@@ -293,10 +293,14 @@ export function isSolved(s: GameState, goal: Formula): boolean {
 /** Par counts every line on the sheet (curriculum v3.1). */
 export const lineCount = (s: GameState) => s.lines.length;
 
-export function stars(solved: boolean, lines: number, par: number, hintsUsed: boolean): 0 | 1 | 2 | 3 {
+/**
+ * Stars depend on the line count only: three at par (or under), one above it.
+ * Hints never cost stars (lead, 10 Dec): a player can always replay a level after reading one.
+ * A level's optional challenge (LevelDef.challenge, e.g. "No hints") never lowers these base stars.
+ */
+export function stars(solved: boolean, lines: number, par: number): 0 | 1 | 3 {
   if (!solved) return 0;
-  if (lines > par) return 1;
-  return hintsUsed ? 2 : 3;
+  return lines > par ? 1 : 3;
 }
 
 /** Signs that stand alone on a top-level line: deciphered. */

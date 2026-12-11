@@ -3,9 +3,9 @@
  * Written from each level's "New" and hint columns in the curriculum.
  */
 export const INTROS: Record<string, string> = {
-  '1.1': 'A citrine sits on your bench. Run a test to find out what colour it is.',
-  '1.2': 'Your first recipe card: Conjunction puts two facts in one flask. Pick the card, then tap the row that fits each shape.',
-  '1.3': 'This time a line is already on your sheet. The Separation card takes one thing out of a flask.',
+  '1.1': 'A citrine sits on your bench. What colour is it? Don’t guess: test it.',
+  '1.2': 'Two stones, one flask. Test both, then your first recipe card puts them together.',
+  '1.3': 'This time a line is already on your sheet, given to you as true.',
   '1.4': 'A card can be used again and again: its shapes stand for different facts each time.',
   '1.5': 'No instruments today. What you found out in earlier levels is still true: Recall brings it back.',
   '1.6': 'Two given lines, two ways to the goal. Can you find the shorter one?',

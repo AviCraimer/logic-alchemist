@@ -53,7 +53,7 @@ export type GoalShow = 'pending' | 'celebrate' | null;
  * (`still`: reduced motion, a static highlight instead). Rows are never marked before a click.
  * `goal`: see GoalShow; when the level is solved the goal box becomes the final line.
  */
-export function ProofSheet({ arriving = null, still = false, goal = null }: { rowMaxW?: number; arriving?: number | null; still?: boolean; goal?: GoalShow }) {
+export function ProofSheet({ arriving = null, still = false, goal = null, coachOn = false }: { rowMaxW?: number; arriving?: number | null; still?: boolean; goal?: GoalShow; coachOn?: boolean }) {
   const session = useStore((s) => s.session)!;
   const L = levelById(session.levelId)!;
   const st = current(session);
@@ -138,10 +138,10 @@ export function ProofSheet({ arriving = null, still = false, goal = null }: { ro
   const ghost = session.hintTier >= 3 ? nextModelLine(st, L.solution) : null;
 
   return (
-    <div className={`sheet ${pairsOpen || closed.size ? 'w4ctx' : ''}`} role="list" aria-label="Proof sheet" ref={sheetRef}>
+    <div className={`sheet ${pairsOpen || closed.size ? 'w4ctx' : ''} ${L.world === 1 ? 'words' : ''}`} role="list" aria-label="Proof sheet" ref={sheetRef} data-coach="sheet">
       {(pairsOpen || closed.size > 0) && <SourceConnectors sheet={sheetRef} version={`${session.index}|${lines.length}|${JSON.stringify(st.pairs ?? [])}`} />}
       {renderRange(0, lastRow - 1, 0)}
-      {lines.length === 0 && <p className="empty">The sheet is empty. Start with an action to get a premise.</p>}
+      {lines.length === 0 && !coachOn && <p className="empty">The sheet is empty. Start with an action to get a premise.</p>}
       {ghost?.kind === 'next' && (
         <GhostRow line={ghost.line} n={lines.length + 1} twin={L.solution.some((l) => l.source.kind === 'rule' && l.source.rule === 'orE' && (l.source.subproofs[0]![0] === ghost.index || ghost.line === l))} />
       )}
@@ -181,14 +181,11 @@ function Row({
   const fb = session.feedback?.kind === 'mismatch' && session.feedback.row === index ? session.feedback : null;
   const boundAs = session.binding?.bound.findIndex((t) => t && ((t.kind === 'line' && t.index === index) || (t.kind === 'seal' && t.start <= index && index <= t.end)));
   const picking = session.picked !== null && !!session.card && !session.won;
-  const st = current(session);
-  // the gold "newest" frame marks the player's latest derived step; premises (given or book) are never gold
-  const isNewest = index === (st.lastAdded ?? lines.length - 1) && line.source.kind !== 'premise' && line.source.kind !== 'book';
+  // no lasting "newest" frame (lead decision): a new line gets only its arrival glow, then looks like any other line
   const reading = read(line.formula);
   const just = justificationText(lines, index);
   const cls = [
     'row',
-    isNewest ? 'newest' : '',
     line.source.kind === 'assume' ? 'w4as' : '',
     ...(extra?.cls ?? []),
     closed ? 'closed' : '',
@@ -210,7 +207,7 @@ function Row({
         className="rowbtn"
         onClick={act}
         disabled={!picking}
-        aria-label={`Line ${index + 1}${extra?.say ? `, ${extra.say}` : ''}: ${reading}. ${just}, ${startOf ? `starts with bulb ${startOf.n === 1 ? 'I' : 'II'} of line ${startOf.or + 1}` : sourceName(line)}.${orActive ? ' Open in Twin Retorts below.' : ''}${picking ? ' Press to bind the picked ingredient to this row.' : ''}`}
+        aria-label={`Line ${index + 1}${extra?.say ? `, ${extra.say}` : ''}: ${reading}. ${just}, ${startOf ? `starts with bulb ${startOf.n === 1 ? 'I' : 'II'} of line ${startOf.or + 1}` : sourceName(line)}.${orActive ? ' Open in Twin Retorts below.' : ''}${picking ? ' Press to put this line in the picked blank.' : ''}`}
       >
         <span className="num">{index + 1}</span>
         <span className="formula">{orActive ? <TaggedOrArt f={line.formula} active={orActive} /> : <FormulaArt f={line.formula} labelled={false} />}</span>
@@ -264,7 +261,7 @@ function SealBox({ start, end, depth, open, innermost, locked, children }: { sta
       aria-label={`${open ? 'Open' : 'Closed'} seal, lines ${start + 1} to ${end + 1}, assuming ${readFormula(hyp, deciphered)}`}
     >
       {open ? (
-        <span className="wax" title="the sealed fact">
+        <span className="wax" title="the sealed fact" data-coach="seal:wax">
           <FormulaArt f={hyp} unit={20} maxW={90} maxH={46} labelled={false} />
           {locked && <Lock size={12} color="#F6E7C8" />}
         </span>
@@ -365,7 +362,7 @@ function GoalRow({ at, show, still }: { at: number | null; show: GoalShow; still
     const just = justificationText(lines, at);
     const cls = ['row', 'goalrow', 'reached', show === 'celebrate' ? (still ? 'still' : 'celebrate') : ''].join(' ');
     return (
-      <div className={cls} role="listitem" data-line={at} aria-label={`Line ${at + 1}: ${reading}. ${just}, ${sourceName(line)}. Goal reached.`}>
+      <div className={cls} role="listitem" data-line={at} data-coach="goal" aria-label={`Line ${at + 1}: ${reading}. ${just}, ${sourceName(line)}. Goal reached.`}>
         <GoalCheck />
         <div className="rowbtn">
           <span className="num goalgutter">
@@ -394,7 +391,7 @@ function GoalRow({ at, show, still }: { at: number | null; show: GoalShow; still
   // while the card that wrote it is still up, the goal keeps its unsolved look (its line is not shown yet)
   const n = at !== null ? at : lines.length;
   return (
-    <div className="row goalrow unsolved" role="listitem" aria-label={`Goal, not reached yet: ${reading}. ${n} ${n === 1 ? 'line' : 'lines'} so far, par ${L.par}.`}>
+    <div className="row goalrow unsolved" role="listitem" data-coach="goal" aria-label={`Goal, not reached yet: ${reading}. ${n} ${n === 1 ? 'line' : 'lines'} so far, par ${L.par}.`}>
       <div className="rowbtn">
         <span className="num goalgutter">
           <span className="goallbl">Goal</span>
