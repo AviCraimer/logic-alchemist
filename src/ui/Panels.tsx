@@ -342,7 +342,8 @@ export function BookDialog() {
           return (
             <li key={key(f)}>
               <span className="wide">
-                <FormulaArt f={f} />
+                {/* on phones the page is stacked, so its picture shrinks to the dialog's width instead of being cut off */}
+                <FormulaArt f={f} maxW={window.innerWidth <= 640 ? Math.max(200, window.innerWidth - 100) : 380} />
               </span>
               <span className="grow">{readFormula(f, deciphered)}</span>
               <button type="button" className="btn small" disabled={added} onClick={() => addPage(f)}>

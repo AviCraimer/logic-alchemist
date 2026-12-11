@@ -217,6 +217,17 @@ button:disabled { cursor: default; }
 .instbtn:disabled { opacity: .5; border-color: var(--line); background: var(--panel); }
 .factlist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .factlist li { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 12px; background: var(--panel); }
+/* an old-book page: a wide picture never squeezes its words into a column */
+.factlist.book li .wide { flex: 0 1 auto; min-width: 0; }
+.factlist.book li .grow { flex: 1 1 180px; min-width: 180px; }
+.factlist.book li .btn { flex: none; }
+/* phones: an old-book page stacks its picture, its words, then the button, so the words never squeeze into a column */
+@media (max-width: 640px) {
+  .factlist.book li { flex-direction: column; align-items: stretch; gap: 8px; }
+  .factlist.book li .wide { align-self: center; max-width: 100%; overflow-x: auto; }
+  .factlist.book li .grow { flex: none; min-width: 0; overflow-wrap: anywhere; }
+  .factlist.book li .btn { align-self: flex-end; }
+}
 .discovery { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; padding: 10px 0; }
 .discovery .kicker { font-family: var(--sg); font-weight: 700; color: var(--gold); }
 .discovery .big { font-family: var(--sg); font-size: 30px; font-weight: 700; line-height: 1.05; }
