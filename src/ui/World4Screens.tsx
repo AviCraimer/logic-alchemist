@@ -56,7 +56,7 @@ export function OrderFreeTutorial({ mode, onDone }: { mode: 'reward' | 'review';
           <span className="w4kick">{mode === 'reward' ? 'Unlocked · reward for 4.6' : 'Law of the glass · since 4.6'}</span>
           <h2 id="w4t-title">Order-free flasks</h2>
           <p id="w4t-lede" className="w4t-lede">
-            Not a new recipe: a law of the glass. From now on, ∧ flasks with the same facts match, in any order and any grouping.
+            Not a new recipe: a law of the glass. From now on, ∧&nbsp;flasks with the same facts match, in any order and any grouping.
           </p>
         </header>
         {reduced ? (
@@ -91,7 +91,7 @@ export function OrderFreeTutorial({ mode, onDone }: { mode: 'reward' | 'review';
             <span className="w4t-ic" aria-hidden="true">
               ↔
             </span>
-            <span>Your lines keep the order you wrote. Dumbbells (∨) still keep their sides.</span>
+            <span>Your lines keep the order you wrote. Dumbbells&nbsp;(∨) still keep their sides.</span>
           </li>
         </ul>
         <footer className="w4t-foot">

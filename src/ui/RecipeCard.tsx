@@ -251,7 +251,7 @@ export function RecipeCard({ id, compact = false, onClose, done, closing = false
       )}
       {id === 'twinRetorts' && session.card === id && !session.won && !coach && (
         <p className="cardhint" aria-live="polite">
-          Tap the dumbbell (∨) line: each of its bulbs starts a retort. Work in both; when their gold seals match, close both.
+          Tap the dumbbell&nbsp;(∨) line: each of its bulbs starts a retort. Work in both; when their gold seals match, close both.
         </p>
       )}
       {!sealCard && id !== 'twinRetorts' && session.card === id && !complete && fb && !coach && (
