@@ -63,7 +63,7 @@ import {
   unbind,
 } from '../core/recipes';
 import { parse } from '../core/parse';
-import { stoneLines, wetLines } from '../core/proof';
+import { type Proof, stoneLines, wetLines } from '../core/proof';
 import { WET_COPY } from '../art/w7Ink';
 import { FORGERIES, type LevelDef, levelById } from '../levels';
 import { DOORS, SPEECH } from '../levels/opus5';
@@ -118,6 +118,12 @@ export interface Progress {
   pure?: string[];
   /** Opus 8: the Liber Mutus shows its words under the plates (the plain-reading toggle) */
   mutusPlain?: boolean;
+  /**
+   * under-par runs by Grimoire shortcut: level id → shortcut (recipe id) → the fewest lines of an under-par win that
+   * used it. The Grimoire page stamps a level's run under a shortcut only when that shortcut made it (saves from
+   * before this field: see underParVia; '?' keeps such an older under-par best, shortcut unknown). Written only on a win.
+   */
+  underParBy?: Record<string, Partial<Record<RecipeId | '?', number>>>;
 }
 const emptyProgress = (): Progress => ({ v: 1, levels: {}, codex: [], deciphered: [], cardsUsed: [], instrumentsUsed: [], seen: {}, spotsDone: [], tutorial: emptyTutorial() });
 
@@ -515,6 +521,13 @@ export const useStore = create<Store>()(
             ...progress.levels,
             [L.id]: { stars: Math.max(prev?.stars ?? 0, st), bestLines: Math.min(prev?.bestLines ?? Infinity, n) },
           };
+          // an under-par win: remember which Grimoire shortcut(s) it used (the Grimoire page stamps only those)
+          if (n < L.par) {
+            // (a best from before underParBy was kept, shortcut unknown: it stays credited as before, under '?')
+            const by = { ...(progress.underParBy?.[L.id] ?? (prev && prev.bestLines < L.par ? { '?': prev.bestLines } : {})) };
+            for (const id of grimoireUsed(next.lines)) by[id] = Math.min(by[id] ?? Infinity, n);
+            if (Object.keys(by).length) progress.underParBy = { ...(progress.underParBy ?? {}), [L.id]: by };
+          }
           // Opus 8: a Pure win (the Stone never touched the goal line, or the level's Pure challenge met)
           if (L.world === 8 && (proofPure(next.lines, L.goal, next.orderFree) || PURE_CHALLENGE[L.id]?.met(next.lines)) && !(progress.pure ?? []).includes(L.id))
             progress.pure = [...(progress.pure ?? []), L.id];
@@ -1163,6 +1176,35 @@ export function openLevelToResume(): string | null {
 
 function firedOf(card: RecipeId, binding: Binding, s: Session, next: GameState, shown: boolean): Fired {
   return { seq: ++fireSeq, card, binding, at: s.index + 1, row: next.lastAdded ?? next.lines.length - 1, shown };
+}
+
+/** the rule each Grimoire shortcut writes (Opus 5: MT, DS; Opus 8: IP, LEM, DeM) */
+const GRIMOIRE_RULE: Record<string, RecipeId> = { MT: 'descension', DS: 'precipitation', IP: 'philosophersStone', LEM: 'rebis', DEM: 'inversion' };
+/** the Grimoire shortcuts a sheet used, in dry ink (wet lines are blotted at the win and never count) */
+export function grimoireUsed(lines: Proof): RecipeId[] {
+  const wet = wetLines(lines);
+  const out = new Set<RecipeId>();
+  lines.forEach((l, k) => {
+    if (l.source.kind === 'rule' && !wet.has(k) && GRIMOIRE_RULE[l.source.rule]) out.add(GRIMOIRE_RULE[l.source.rule]!);
+  });
+  return [...out];
+}
+
+/**
+ * The lines of a level's under-par run made with a Grimoire shortcut, or null. A save from before underParBy (no
+ * entry for the level) cannot say which shortcut was used: its best is credited to the one listed run whose route
+ * has exactly that many lines, else (none or several match) to every listed run, as before.
+ */
+export function underParVia(p: Pick<Progress, 'levels' | 'underParBy'>, id: RecipeId, level: string, par: number, listed: readonly { id: RecipeId; lines: number }[]): number | null {
+  const rec = p.underParBy?.[level];
+  const legacy = rec ? rec['?'] : p.levels[level]?.bestLines;
+  let old: number | null = null;
+  if (legacy !== undefined && legacy < par) {
+    const exact = listed.filter((r) => r.lines === legacy);
+    old = exact.length === 1 && exact[0]!.id !== id ? null : legacy;
+  }
+  const mine = rec?.[id];
+  return mine !== undefined && (old === null || mine <= old) ? mine : old;
 }
 
 /**

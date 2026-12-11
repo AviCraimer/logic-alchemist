@@ -15,7 +15,7 @@ import { readFormula } from '../core/world';
 import { LEVELS, type LevelDef, levelById } from '../levels';
 import { DISCUSSION, DOORS, SEALED_DOORS, type Speech, counterExample } from '../levels/opus5';
 import { HOWTO, howtoFormulas } from '../levels/tutorial';
-import { type Progress, useStore } from '../state/store';
+import { type Progress, underParVia, useStore } from '../state/store';
 import { FormulaArt, ToolIcon, useDeciphered } from './Art';
 import { CARD, layout, nodeOf } from '../art/vessels';
 import { CoachText } from './Coach';
@@ -448,6 +448,12 @@ export function GrimoirePage({ onClose }: { onClose: () => void }) {
   const ref = useModalFocus(onClose);
   const doors = SEALED_DOORS.filter((d) => progress.levels[d.after] || progress.seen?.[`door:${d.id}`]);
   const on = !progress.grimoireOff;
+  // Opus 8: a door's entry flashes gold once (w8fresh), the first time the page is opened after the door opened
+  const markSeenKey = useStore((s) => s.markSeenKey);
+  const [fresh] = useState(() => new Set(doors.filter((d) => progress.levels[d.opensIn] && !progress.seen?.[freshKey(d.id)]).map((d) => d.id)));
+  useEffect(() => {
+    for (const id of fresh) markSeenKey(freshKey(id));
+  }, [fresh, markSeenKey]);
   return (
     <div className="scrim" onClick={onClose}>
       <div className="w5page grimoirepage" role="dialog" aria-modal="true" aria-labelledby="grimoire-title" ref={ref} onClick={(e) => e.stopPropagation()}>
@@ -487,8 +493,10 @@ export function GrimoirePage({ onClose }: { onClose: () => void }) {
                 <div className="w5runs">
                   {(RUNS[g.id] ?? []).filter((run) => reached(run.level, progress)).map((run) => {
                     const L = levelById(run.level)!;
-                    const best = progress.levels[run.level]?.bestLines;
-                    const done = best !== undefined && best < L.par;
+                    // the stamp goes only under the shortcut(s) the under-par run used (store underParBy)
+                    const via = underParVia(progress, g.id, run.level, L.par, listedRuns(run.level));
+                    const best = via ?? undefined;
+                    const done = via !== null;
                     return (
                       <div key={run.level} className="w5run">
                         <span className="grow">
@@ -521,7 +529,7 @@ export function GrimoirePage({ onClose }: { onClose: () => void }) {
             // Opus 8: a door opens when the level that opens it is won (Door I in 8.1, Door II in 8.4)
             const opened = !!progress.levels[d.opensIn];
             return (
-              <div key={d.id} className={`w5entry grimoireentry door ${opened ? 'w8open' : ''}`}>
+              <div key={d.id} className={`w5entry grimoireentry door ${opened ? 'w8open' : ''} ${opened && fresh.has(d.id) ? 'w8fresh' : ''}`}>
                 <h3>
                   {opened ? <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: doorBadge(n, true, 34) }} /> : <SealedDoorArt size={34} />} The Sealed Door
                   {SEALED_DOORS.length > 1 ? ` ${['I', 'II', 'III'][SEALED_DOORS.indexOf(d)]}` : ''}
@@ -564,6 +572,14 @@ export function GrimoireFrame() {
 /** the under-par stamp (win bar, level list) */
 export function UnderParStamp({ size, lines, par }: { size: number; lines?: number; par?: number }) {
   return <span className="art underparstamp" role="img" aria-label="under par" dangerouslySetInnerHTML={{ __html: underParStampSvg(size, { ...(lines !== undefined ? { lines } : {}), ...(par !== undefined ? { par } : {}) }) }} />;
+}
+
+/** the `seen` key of an opened door's entry once its gold pulse has played on the Grimoire page */
+export const freshKey = (doorId: string) => `grimoire:open:${doorId}`;
+
+/** every shortcut that lists a level among its challenge runs, with that run's lines */
+function listedRuns(level: string): { id: RecipeId; lines: number }[] {
+  return (Object.entries(RUNS) as [RecipeId, { level: string; lines: number }[]][]).flatMap(([id, rs]) => rs.filter((r) => r.level === level).map((r) => ({ id, lines: r.lines })));
 }
 
 const RULE_NAME: Partial<Record<RecipeId, string>> = { descension: 'MT', precipitation: 'DS', philosophersStone: 'IP', rebis: 'LEM', inversion: 'DeM' };

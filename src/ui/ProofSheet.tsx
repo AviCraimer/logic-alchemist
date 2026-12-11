@@ -123,6 +123,7 @@ export function ProofSheet({ rowMaxW, arriving = null, still = false, goal = nul
   const structureInfo = structure(lines);
   // Opus 8: the Stone mark (B12): lines touched by the Stone carry a red-gold speck in the margin
   const stone = L.world >= 8 ? stoneMarks(lines) : null;
+  const spread = useStoneSpread(stone, lines, session.levelId);
   // Opus 8: book pages are plates of the Liber Mutus (pictures only, unless the words are switched on)
   const plainMutus = useStore((s) => !!s.progress.mutusPlain);
   const sheetRef = useRef<HTMLDivElement>(null);
@@ -225,6 +226,7 @@ export function ProofSheet({ rowMaxW, arriving = null, still = false, goal = nul
             fitW={fitW}
             was={was?.[i] ?? null}
             stone={stone?.drops.has(i) ? 'drop' : stone?.touched.has(i) ? 'touched' : null}
+            spread={spread.has(i)}
           />,
         );
         i++;
@@ -269,6 +271,44 @@ export function ProofSheet({ rowMaxW, arriving = null, still = false, goal = nul
   );
 }
 
+/**
+ * Opus 8: the lines whose Stone mark has just appeared (a new classical step, or a new line resting on one), for the
+ * speck's one pop-in (w8spread, 0.5 s; none under reduced motion). Presentational: marks already on the sheet when it
+ * is first drawn (a reload, a level opened) do not pop; an Undo that takes the line away simply drops it. Lines are
+ * matched by what they are, not by number, so lines that shift down (a retort written above them) do not pop again.
+ */
+const NO_SPREAD: ReadonlySet<number> = new Set();
+function useStoneSpread(stone: { drops: Set<number>; touched: Set<number> } | null, lines: readonly Line[], scope: string): ReadonlySet<number> {
+  const prev = useRef<{ scope: string; sigs: Map<string, number> } | null>(null);
+  const [spread, setSpread] = useState<ReadonlySet<number>>(NO_SPREAD);
+  const marked = stone ? [...new Set([...stone.drops, ...stone.touched])].sort((a, b) => a - b) : [];
+  const sig = (i: number) => {
+    const l = lines[i]!;
+    return `${key(l.formula)}|${l.depth}|${l.source.kind === 'rule' ? l.source.rule : l.source.kind}|${stone?.drops.has(i) ? 'drop' : 'touched'}`;
+  };
+  const stamp = marked.map(sig).join(',');
+  useLayoutEffect(() => {
+    const before = prev.current?.scope === scope ? prev.current.sigs : null;
+    const left = new Map(before ?? []);
+    const sigs = new Map<string, number>();
+    const fresh = new Set<number>();
+    for (const i of marked) {
+      const k = sig(i);
+      sigs.set(k, (sigs.get(k) ?? 0) + 1);
+      const n = left.get(k) ?? 0;
+      if (n > 0) left.set(k, n - 1);
+      else if (before) fresh.add(i);
+    }
+    prev.current = { scope, sigs };
+    setSpread((cur) => (fresh.size === 0 && cur.size === 0 ? cur : fresh.size ? fresh : NO_SPREAD));
+    if (!fresh.size) return;
+    const t = window.setTimeout(() => setSpread(NO_SPREAD), 700);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stamp, scope]);
+  return spread;
+}
+
 /** under a closed seal that holds wet ink: it closes dry unless its last line is wet (OPUS7-DESIGN §3) */
 function SealNote({ last, wetInside, wetLast }: { last: number; wetInside: number[]; wetLast: boolean }) {
   const others = wetInside.filter((k) => k !== last).map((k) => k + 1);
@@ -298,7 +338,10 @@ function Row({
   was = null,
   fitW,
   stone = null,
+  spread = false,
 }: {
+  /** Opus 8: the Stone mark has just appeared on this line: the speck pops in once (w8spread) */
+  spread?: boolean;
   /** Opus 8: touched by the Stone: a classical step itself ('drop'), or a line that rests on one ('touched') */
   stone?: 'drop' | 'touched' | null;
   /** wet ink (Opus 7): the copied words ('source') or a line that cites wet ink ('smear') */
@@ -358,6 +401,7 @@ function Row({
     fit ? 'fitrow' : '',
     stone ? 'w8stoned' : '',
     stone === 'drop' ? 'w8drop' : '',
+    stone && spread ? 'w8spread' : '',
     mutusRow ? 'w8plate' : '',
   ].join(' ');
   const act = () => clickRow(index);

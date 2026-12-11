@@ -1781,3 +1781,14 @@ section.w4retort .row .formula svg { max-width: 100%; height: auto; }
 .w8finale .art { display: block; }
 .w8splithead .w4headmini { display: inline-flex; align-items: center; }
 .howto .w8how { display: flex; justify-content: center; margin: 0 auto 4px; }
+
+/* ==================== Opus 8 polish (open items from the Opus 8 build) ==================== */
+/* B.1 found: the bookcase tile in the level list (the designer's 'found' state; its seam pulses) */
+.levelbtn.w8secretbtn { flex-direction: row; align-items: center; gap: 12px; min-height: 0; }
+.w8secretbtn .w8secretart { flex: none; display: block; }
+.w8secretbtn .w8secrettext { display: flex; flex-direction: column; gap: 2px; }
+.w8secretbtn .w8secret[data-state="found"] .w8seam { animation: w8seam 2.6s ease-in-out infinite; }
+.levelbtn.w8foundnew { animation: w8gift .8s cubic-bezier(.2, .8, .3, 1.2) both; }
+@media (prefers-reduced-motion: reduce) {
+  .w8secretbtn .w8secret[data-state="found"] .w8seam, .levelbtn.w8foundnew { animation: none; }
+}

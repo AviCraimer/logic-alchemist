@@ -47,8 +47,10 @@ export interface ClosedPair {
   or: number;
   r1: [number, number];
   r2: [number, number];
-  /** the ∨E line */
+  /** the ∨E line (LEM for a Rebis split) */
   result: number;
+  /** Rebis (Opus 8): a closed split on this thing (`or` is −1: no dumbbell line) */
+  split?: Formula;
 }
 
 /** closed pairs: an ∨E line whose two retorts sit side by side, by Retort I's start */
@@ -56,9 +58,12 @@ export function closedPairs(lines: Proof): Map<number, ClosedPair> {
   const out = new Map<number, ClosedPair>();
   lines.forEach((l, k) => {
     const s = l.source;
-    if (s.kind !== 'rule' || s.rule !== 'orE' || s.subproofs.length !== 2) return;
+    if (s.kind !== 'rule' || (s.rule !== 'orE' && s.rule !== 'LEM') || s.subproofs.length !== 2) return;
     const [[a, b], [c, d]] = s.subproofs as [[number, number], [number, number]];
-    if (c === b + 1 && d < k) out.set(a, { or: s.lines[0]!, r1: [a, b], r2: [c, d], result: k });
+    if (c !== b + 1 || d >= k) return;
+    // Rebis (Opus 8): a closed split folds into the same band as Twin Retorts, under its own head
+    if (s.rule === 'LEM') out.set(a, { or: -1, r1: [a, b], r2: [c, d], result: k, split: lines[a]!.formula });
+    else out.set(a, { or: s.lines[0]!, r1: [a, b], r2: [c, d], result: k });
   });
   return out;
 }
@@ -318,18 +323,20 @@ export function scaled(a: { markup: string; w: number; h: number }, h: number): 
 
 /** the pair's header: "Twin Retorts on line N", sticky on phones, with a mini of the tagged ∨ line */
 /** Rebis (Opus 8): the head of a split, on A and on ¬A (no dumbbell line on the sheet) */
-function SplitHead({ split }: { split: Formula }) {
+function SplitHead({ split, closed }: { split: Formula; closed?: boolean }) {
   const read = useRead();
   return (
-    <div className="w4twin-head sticky w8splithead" data-coach="twin:head">
-      <ToolIcon k="rebis" size={22} color="#F2C46D" />
+    <div className={`w4twin-head ${closed ? '' : 'sticky'} w8splithead`} data-coach={closed ? undefined : 'twin:head'}>
+      <ToolIcon k="rebis" size={22} color={closed ? '#8c7fa8' : '#F2C46D'} />
       <span className="w4headtxt">
         <b>Rebis on {read(split)}</b>
-        <span className="w4headmore"> · Retort I seals it, Retort II seals its bell jar</span>
+        <span className="w4headmore">{closed ? ' · closed: both ended in the same thing' : ' · Retort I seals it, Retort II seals its bell jar'}</span>
       </span>
-      <span className="w4headmini">
-        <FormulaArt f={split} maxH={26} maxW={80} labelled={false} />
-      </span>
+      {!closed && (
+        <span className="w4headmini">
+          <FormulaArt f={split} maxH={26} maxW={80} labelled={false} />
+        </span>
+      )}
     </div>
   );
 }
@@ -412,8 +419,13 @@ export function TwinPairClosed({ pair, depth, renderRange }: { pair: ClosedPair;
     );
   };
   return (
- <div className="w4twin w4closedpair" data-or={pair.or} role="group" aria-label={`Twin Retorts on line ${pair.or + 1}, closed: both retorts end in ${read(concl)}`}>
-      <TwinHead orLine={pair.or} closed />
+ <div
+      className={`w4twin w4closedpair ${pair.split ? 'w8closedsplit' : ''}`}
+      data-or={pair.or}
+      role="group"
+      aria-label={pair.split ? `Rebis on ${read(pair.split)}, closed: both retorts end in ${read(concl)}` : `Twin Retorts on line ${pair.or + 1}, closed: both retorts end in ${read(concl)}`}
+    >
+      {pair.split ? <SplitHead split={pair.split} closed /> : <TwinHead orLine={pair.or} closed />}
       <div className="w4pair">
         {band(0)}
         <div className="w4clink" aria-hidden="true">

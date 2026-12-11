@@ -4,7 +4,7 @@
  * is the level) and B.1 (the secret door), the Liber Mutus toggle, and the secret shelf in the level list.
  * Every screen is skippable and has a reduced-motion path (its animations are CSS only; assets/w8.css).
  */
-import { type ReactNode, useEffect, useRef } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { GRIMOIRE, RECIPES } from '../core/recipes';
 import { LEVELS, type LevelDef, levelById } from '../levels';
 import { DOOR_OPENS, FINALE_LEVEL, MUTUS_COPY, SECRET_LEVEL, atParCount, hasIntro8, secretUnlocked } from '../levels/opus8';
@@ -269,6 +269,38 @@ export function MutusToggle() {
 // ---------------------------------------------------------------- the level list
 /** whether the secret level shows in the level list */
 export const secretShown = (p: Pick<Progress, 'levels'>) => secretUnlocked(p.levels, (id) => levelById(id)?.par) || !!p.levels[SECRET_LEVEL];
+
+/**
+ * B.1 in the level list once found and until won: the bookcase with a seam of light down it (the designer's
+ * 'found' state), "B.1 · A seam of light". Opening it swings the case out ('ajar': the B.1 intro card). The first
+ * time the tile is seen it rises into place once (w8foundnew; reduced motion: no movement).
+ */
+export function SecretTile({ isNext, current, onOpen }: { isNext: boolean; current: boolean; onOpen: () => void }) {
+  const seenFound = useStore((s) => !!s.progress.seen?.['secret:found']);
+  const markSeenKey = useStore((s) => s.markSeenKey);
+  const [isNew] = useState(() => !seenFound);
+  useEffect(() => {
+    if (isNew) markSeenKey('secret:found');
+  }, [isNew, markSeenKey]);
+  return (
+    <button
+      type="button"
+      className={`levelbtn w8secretbtn w8secretnode ${isNext ? 'next' : ''} ${current ? 'current' : ''} ${isNew ? 'w8foundnew' : ''}`}
+      data-level={SECRET_LEVEL}
+      aria-current={current ? 'true' : undefined}
+      aria-label={`${SECRET_LEVEL}, a seam of light. ${SECRET_COPY.found}`}
+      onClick={onOpen}
+    >
+      {isNext && <span className="nexttag">Continue</span>}
+      <Html cls="w8secretart" html={secretDoor(54, 'found')} />
+      <span className="w8secrettext">
+        <span className="lid">{SECRET_LEVEL}</span>
+        <span className="ltitle">A seam of light</span>
+        <span className="muted small">{SECRET_COPY.found}</span>
+      </span>
+    </button>
+  );
+}
 
 /** the secret shelf in the Opus 8 section while B.1 is still hidden: a bookcase and a hint */
 export function SecretShelf() {

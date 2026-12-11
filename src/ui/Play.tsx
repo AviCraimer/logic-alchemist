@@ -12,9 +12,9 @@ import { BossEmblem, LevelIntro } from './Opus6Screens';
 import { BOSS_LEVEL, LEVEL_INTRO } from '../levels/opus6';
 import { Intro7, ReuseRetort, RollPage, TurbaCards, rollVisible } from './Opus7Screens';
 import { crumbTitle, hasIntro7 } from '../levels/opus7';
-import { Intro8, MutusToggle, SecretShelf, secretShown } from './Opus8Screens';
+import { Intro8, MutusToggle, SecretShelf, SecretTile, secretShown } from './Opus8Screens';
 import { MUTUS_COPY, SECRET_LEVEL, hasIntro8, isMutus, plateNumeral, stoneMarks } from '../levels/opus8';
-import { doorBadge, mutusIcon, opus8Emblem, pureSvg, stoneSpeckSvg } from './opus8Art';
+import { doorBadge, mutusIcon, opus8Emblem, pureSvg, secretDoor, stoneSpeckSvg } from './opus8Art';
 import { assemblyEmblemSvg } from '../art/w7Turba';
 import { lineCount, wetCount } from '../core/game';
 import { grimoireEmblemSvg } from '../art/w5Grimoire';
@@ -708,6 +708,8 @@ export function LevelSelect() {
               // Opus 8: the level that opens a Sealed Door glows until it is won (once the door has been found)
               const door = L.id === '8.1' ? 1 : L.id === '8.4' ? 2 : 0;
               const doorFound = door === 1 ? !!progress.levels['5.6'] : door === 2 ? !!progress.levels['7.8'] : false;
+              // B.1 found (every Opus 8 level at par) but not yet won: the bookcase with a seam of light, not a level tile
+              if (L.id === SECRET_LEVEL && !p) return <SecretTile key={L.id} isNext={isNext} current={L.id === fromLevel} onOpen={() => open(L.id)} />;
               return (
                 <button
                   key={L.id}
@@ -724,6 +726,7 @@ export function LevelSelect() {
                   )}
                   <span className="lid">{L.id}</span>
                   {L.id === BOSS_LEVEL && <BossEmblem size={40} />}
+                  {L.id === SECRET_LEVEL && <span className="art w8doorbadge" role="img" aria-label="the door behind the books, open" dangerouslySetInnerHTML={{ __html: secretDoor(24, 'ajar') }} />}
                   {door > 0 && doorFound && (
                     <span className="art w8doorbadge" role="img" aria-label={p ? 'a Sealed Door, open' : 'a Sealed Door opens here'} dangerouslySetInnerHTML={{ __html: doorBadge(door as 1 | 2, !!p, 30) }} />
                   )}

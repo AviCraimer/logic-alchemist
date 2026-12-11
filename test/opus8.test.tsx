@@ -16,7 +16,7 @@ import { INTROS } from '../src/levels/intros';
 import { HOWTO } from '../src/levels/tutorial';
 import { whatsNew } from '../src/levels/whatsNew';
 import { OPUS8_MAIN, PURE_CHALLENGE, SECRET_LEVEL, atParCount, proofPure, secretUnlocked, stoneMarks } from '../src/levels/opus8';
-import { STONE_FIRST_LABEL, current, earnedGrimoire, grimoireFor, migrateProgress, recallable, useStore } from '../src/state/store';
+import { STONE_FIRST_LABEL, current, earnedGrimoire, grimoireFor, grimoireUsed, migrateProgress, recallable, underParVia, useStore } from '../src/state/store';
 import { LevelSelect, Play } from '../src/ui/Play';
 import { owedScreen } from '../src/ui/Opus5Screens';
 import { secretShown } from '../src/ui/Opus8Screens';
@@ -76,9 +76,14 @@ function listing(src: string): Line[] {
 }
 /** play a level's model proof through the store (the same moves the UI makes) */
 function playModel(id: string) {
-  const L = levelById(id)!;
   S().openLevel(id);
-  for (const t of L.solution) {
+  playSteps(id, 0);
+  expect(S().session!.won, `${id} won`).toBe(true);
+}
+/** play the model proof's lines from..to-1 in the open level */
+function playSteps(id: string, from: number, to = Infinity) {
+  const L = levelById(id)!;
+  for (const t of L.solution.slice(from, to)) {
     const src = t.source;
     if (src.kind === 'book') S().addBookPage(t.formula);
     else if (src.kind === 'recall') S().recall(t.formula, src.prop);
@@ -105,7 +110,6 @@ function playModel(id: string) {
       if (card === 'ashes') S().confirmPick(t.formula);
     }
   }
-  expect(S().session!.won, `${id} won`).toBe(true);
 }
 
 // ---------------------------------------------------------------- data
@@ -580,5 +584,201 @@ describe('saves', () => {
     S().openLevel('8.1');
     expect(S().session!.levelId).toBe('8.1');
     expect(recallable(levelById('8.1')!, S().progress.codex)).toBeDefined();
+  });
+});
+
+// ---------------------------------------------------------------- Opus 8 polish (the open items of the build)
+/** 8.5 with Rebis in seven lines (under par 11), the split closed as LEM */
+function rebis85() {
+  S().openLevel('8.5');
+  const L = levelById('8.5')!;
+  S().addBookPage(L.book[0]!);
+  S().addBookPage(L.book[1]!);
+  S().selectCard('rebis');
+  S().openRebisPicker();
+  S().confirmPick(P('sil.lustrous'));
+  S().selectCard('projection');
+  S().clickRow(0);
+  S().clickRow(2);
+  S().setActiveRetort(0, 1);
+  S().selectCard('projection');
+  S().clickRow(1);
+  S().clickRow(4);
+  S().closeRetorts(0);
+}
+const unmount = () => {
+  act(() => root!.unmount());
+  root = undefined;
+  div!.remove();
+};
+const openGrimoire = () => click(button('Grimoire (shortcuts and Sealed Doors)'));
+/** the Grimoire page's run row of a level under a shortcut */
+const runRow = (shortcut: RecipeId, level: string) => {
+  const entry = [...div!.querySelectorAll('.grimoirepage .grimoireentry.earned')].find((e) => e.querySelector('h3')?.textContent?.includes(RECIPES[shortcut].name));
+  return [...(entry?.querySelectorAll('.w5run') ?? [])].find((r) => r.textContent?.startsWith(`${level} `));
+};
+
+describe('Opus 8 polish: the Grimoire page', () => {
+  it('a newly opened door’s entry flashes gold once (w8fresh), the first time the page is seen after it opened', () => {
+    won(['5.6']);
+    mount('select');
+    openGrimoire();
+    expect(div!.querySelector('.grimoirepage .door')).not.toBeNull();
+    expect(div!.querySelector('.grimoirepage .w8fresh')).toBeNull();
+    expect(S().progress.seen?.['grimoire:open:door1']).toBeUndefined();
+    unmount();
+    won(['8.1']);
+    mount('select');
+    openGrimoire();
+    const entry = div!.querySelector('.grimoirepage .door.w8open')!;
+    expect(entry.classList.contains('w8fresh')).toBe(true);
+    expect(S().progress.seen?.['grimoire:open:door1']).toBe(true);
+    unmount();
+    mount('select');
+    openGrimoire();
+    expect(div!.querySelector('.grimoirepage .door.w8open')).not.toBeNull();
+    expect(div!.querySelector('.grimoirepage .w8fresh')).toBeNull();
+  });
+
+  it('an under-par stamp shows only under the shortcut the run used (8.5 with Rebis: not under Revivification)', () => {
+    won(['8.2', '8.3']);
+    rebis85();
+    expect(S().session!.won).toBe(true);
+    expect(S().progress.underParBy?.['8.5']).toEqual({ rebis: 7 });
+    act(() => useStore.setState({ session: null }));
+    mount('select');
+    openGrimoire();
+    expect(runRow('rebis', '8.5')!.querySelector('[aria-label="under par"]')).not.toBeNull();
+    expect(runRow('rebis', '8.5')!.textContent).toContain('7 lines');
+    const revive = runRow('philosophersStone', '8.5')!;
+    expect(revive.querySelector('[aria-label="under par"]')).toBeNull();
+    expect(revive.textContent).toContain('try it');
+  });
+
+  it('the shortcuts a sheet used are read from its dry lines', () => {
+    won(['8.2', '8.3']);
+    rebis85();
+    expect(grimoireUsed(lines())).toEqual(['rebis']);
+    expect(grimoireUsed(listing('~~sal.red ; GIVEN\nsal.red ; DNE ; 1'))).toEqual([]);
+  });
+
+  it('older saves (no underParBy): the best is credited to the one run of that many lines, else to every run, as before', () => {
+    const runs = [
+      { id: 'philosophersStone' as RecipeId, lines: 10 },
+      { id: 'rebis' as RecipeId, lines: 7 },
+    ];
+    const at = (best: number) => ({ levels: { '8.5': { stars: 3, bestLines: best } } });
+    expect(underParVia(at(7), 'rebis', '8.5', 11, runs)).toBe(7);
+    expect(underParVia(at(7), 'philosophersStone', '8.5', 11, runs)).toBeNull();
+    expect(underParVia(at(9), 'rebis', '8.5', 11, runs)).toBe(9);
+    expect(underParVia(at(9), 'philosophersStone', '8.5', 11, runs)).toBe(9);
+    expect(underParVia(at(11), 'rebis', '8.5', 11, runs)).toBeNull();
+    // a v4 save loads as it is (no store version bump): the field is simply absent
+    const { progress } = migrateProgress({ progress: { v: 1, ...at(9), codex: [], deciphered: [], cardsUsed: [] } }, 4);
+    expect(progress.underParBy).toBeUndefined();
+  });
+
+  it('a new under-par win keeps an older save’s best (shortcut unknown) beside the new shortcut', () => {
+    won(['8.2', '8.3']);
+    won(['8.5'], { '8.5': 9 });
+    rebis85();
+    expect(S().progress.underParBy?.['8.5']).toEqual({ '?': 9, rebis: 7 });
+    const runs = [
+      { id: 'philosophersStone' as RecipeId, lines: 10 },
+      { id: 'rebis' as RecipeId, lines: 7 },
+    ];
+    expect(underParVia(S().progress, 'rebis', '8.5', 11, runs)).toBe(7);
+    expect(underParVia(S().progress, 'philosophersStone', '8.5', 11, runs)).toBe(9);
+    expect(underParVia(S().progress, 'inversion', '8.5', 11, runs)).toBe(9);
+  });
+});
+
+describe('Opus 8 polish: the sheet', () => {
+  it('a closed Rebis split folds into the Twin Retorts band, under its own head', () => {
+    won(['8.2', '8.3']);
+    rebis85();
+    mount();
+    act(() => useStore.setState({ session: { ...S().session!, fired: null } }));
+    const pair = div!.querySelector('.sheet .w4closedpair.w8closedsplit')!;
+    expect(pair).not.toBeNull();
+    expect(pair.getAttribute('aria-label')).toMatch(/^Rebis on .*, closed: both retorts end in/);
+    expect(pair.querySelector('.w8splithead')!.textContent).toContain('closed: both ended in the same thing');
+    expect(pair.querySelectorAll('.w4folded')).toHaveLength(2);
+    // not two plain closed seals
+    expect(div!.querySelectorAll('.sheet section.closedseal:not(.w4retort)')).toHaveLength(0);
+    // a band unfolds to its lines; the retort's first line names the split
+    click(pair.querySelector('.w4folded'));
+    expect(pair.querySelector('.w4unfolded .row[data-line="2"]')?.textContent).toContain('Retort I of the Rebis split');
+  });
+
+  it('a Stone mark pops in once when it first appears on a line (w8spread); never on a sheet drawn with it', async () => {
+    S().openLevel('8.8');
+    useStore.setState({ session: { ...S().session!, introCard: 'done' } });
+    playSteps('8.8', 0, 7);
+    mount();
+    expect(div!.querySelector('.sheet .w8stoned')).toBeNull();
+    // Purification (DNE) inside the seal: a drop
+    act(() => playSteps('8.8', 7, 8));
+    const r7 = () => div!.querySelector('.sheet .row[data-line="7"]')!;
+    expect(r7().classList.contains('w8stoned')).toBe(true);
+    expect(r7().classList.contains('w8spread')).toBe(true);
+    await act(() => new Promise((r) => setTimeout(r, 750)));
+    expect(r7().classList.contains('w8spread')).toBe(false);
+    expect(r7().classList.contains('w8stoned')).toBe(true);
+    // the seal closes through its last line: the new line rests on the drop and pops in; the drop does not again
+    act(() => playSteps('8.8', 8, 9));
+    const r8 = div!.querySelector('.sheet .row[data-line="8"]')!;
+    expect(r8.classList.contains('w8stoned')).toBe(true);
+    expect(r8.classList.contains('w8spread')).toBe(true);
+    expect(div!.querySelectorAll('.sheet .w8spread')).toHaveLength(1);
+    // undo takes it away mid-pop: nothing left popping
+    act(() => S().undo());
+    expect(div!.querySelector('.sheet .row[data-line="8"]')).toBeNull();
+    expect(div!.querySelectorAll('.sheet .w8spread')).toHaveLength(0);
+    // a sheet drawn afresh with marks on it: no pop
+    unmount();
+    act(() => S().redo());
+    mount();
+    expect(div!.querySelectorAll('.sheet .w8stoned').length).toBeGreaterThan(0);
+    expect(div!.querySelectorAll('.sheet .w8spread')).toHaveLength(0);
+  });
+});
+
+describe('Opus 8 polish: B.1 found', () => {
+  it('once found, B.1 is the bookcase tile with a seam of light; it rises in once; it opens B.1', () => {
+    won(['8.1', '8.2', '8.3', '8.4', '8.5', '8.6', '8.7', '8.8', '8.9']);
+    mount('select');
+    const tile = () => div!.querySelector(`.levelbtn[data-level="${SECRET_LEVEL}"]`)!;
+    expect(tile().classList.contains('w8secretbtn')).toBe(true);
+    expect(tile().querySelector('svg.w8secret')!.getAttribute('data-state')).toBe('found');
+    expect(tile().querySelector('.w8seam')).not.toBeNull();
+    expect(tile().textContent).toContain('A seam of light');
+    expect(tile().classList.contains('w8foundnew')).toBe(true);
+    expect(S().progress.seen?.['secret:found']).toBe(true);
+    unmount();
+    mount('select');
+    expect(tile().classList.contains('w8foundnew')).toBe(false);
+    click(tile());
+    expect(S().session!.levelId).toBe(SECRET_LEVEL);
+  });
+
+  it('once won, B.1 is a level tile again, with the bookcase ajar as its badge', () => {
+    won(['8.1', '8.2', '8.3', '8.4', '8.5', '8.6', '8.7', '8.8', '8.9', 'B.1']);
+    mount('select');
+    const tile = div!.querySelector(`.levelbtn[data-level="${SECRET_LEVEL}"]`)!;
+    expect(tile.classList.contains('w8secretbtn')).toBe(false);
+    expect(tile.querySelector('.w8doorbadge svg.w8secret')!.getAttribute('data-state')).toBe('ajar');
+    expect(tile.querySelector('.ltitle')?.textContent).toBe(levelById(SECRET_LEVEL)!.title);
+  });
+});
+
+describe('Opus 8 polish: reduced motion', () => {
+  it('every new one-time animation has a reduced-motion path', async () => {
+    // (read from disk: vitest hands CSS imports over empty; this project has no node types, hence the casts)
+    const fs = (await import(/* @vite-ignore */ ['node', 'fs'].join(':'))) as { readFileSync: (p: string, enc: string) => string };
+    const cwd = (globalThis as unknown as { process: { cwd: () => string } }).process.cwd();
+    const css = fs.readFileSync(`${cwd}/src/styles.css`, 'utf8');
+    const reduced = [...css.matchAll(/@media \(prefers-reduced-motion: reduce\) \{([\s\S]*?)\n\}/g)].map((m) => m[1]).join('\n');
+    for (const sel of ['.w5entry.door.w8open.w8fresh', '.row.w8stoned.w8spread .num .w8speck', '.levelbtn.w8foundnew', '.w8secretbtn .w8secret[data-state="found"] .w8seam']) expect(reduced, sel).toContain(sel);
   });
 });
