@@ -1,4 +1,4 @@
-import { type KeyboardEvent as ReactKeyboardEvent, type ReactNode, useEffect, useRef, useState } from 'react';
+import { type KeyboardEvent as ReactKeyboardEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { type Formula, atomsOf, equals, key } from '../core/formula';
 import { cursor } from '../core/game';
 import { pickTickSvg, pickerHeadSvg } from '../art/w4Picker';
@@ -774,8 +774,62 @@ export function WinOverlay() {
   );
 }
 
+/** what a toast on a wide screen must not cover: the masks' and the Forger's words, the ruling, the open card, the bench's tiles */
+export const TOAST_KEEP = '.side .w5speech, .side .w7ruling, .side .card, .side .bench .benchcard';
+type TBox = { left: number; top: number; right: number; bottom: number };
+
+/**
+ * Wide screens: where a toast goes (its top). It sits at the top right (`top`) unless that covers something
+ * in `keep`; then it tries just below each of those boxes, then the foot of the screen, and takes the
+ * first spot that covers nothing (else the one that covers least). The toast's column is `[left, right]`.
+ */
+export function placeToast(top: number, left: number, right: number, h: number, keep: readonly TBox[], vh: number, margin = 18): number {
+  const cover = (y: number) => keep.reduce((t, q) => t + Math.max(0, Math.min(right, q.right) - Math.max(left, q.left)) * Math.max(0, Math.min(y + h, q.bottom) - Math.max(y, q.top)), 0);
+  const tries = [top, ...[...keep].sort((a, b) => a.bottom - b.bottom).map((q) => q.bottom + 10), vh - h - margin].filter((y) => y >= top && y + h <= vh - margin + 0.5);
+  let best = top;
+  let least = cover(top);
+  for (const y of tries) {
+    const c = cover(y);
+    if (c === 0) return y;
+    if (c < least) [best, least] = [y, c];
+  }
+  return best;
+}
+
+/** keeps a wide toast clear of TOAST_KEEP (phones: the CSS docks it above the bottom bar); sets its top directly */
+function useToastPlace(ref: React.RefObject<HTMLDivElement | null>, key: unknown) {
+  useLayoutEffect(() => {
+    const place = () => {
+      const el = ref.current;
+      if (!el) return;
+      if (window.innerWidth < 1100) {
+        el.style.top = '';
+        return;
+      }
+      const r = el.getBoundingClientRect();
+      // the CSS top (where the toast sits when nothing is in the way), measured while no inline top is set
+      const base = el.style.top ? Number(el.dataset.baseTop) : r.top;
+      el.dataset.baseTop = String(base);
+      const keep = [...document.querySelectorAll<HTMLElement>(TOAST_KEEP)].filter((e) => e.getClientRects().length > 0).map((e) => e.getBoundingClientRect());
+      const y = placeToast(base, r.left, r.right, r.height, keep, window.innerHeight);
+      el.style.top = Math.abs(y - base) < 0.5 ? '' : `${y}px`;
+    };
+    place();
+    window.addEventListener('resize', place);
+    // the side column settles (a card put down, speech cards unfolding): follow it
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(place) : null;
+    document.querySelectorAll('.side > *').forEach((e) => ro?.observe(e));
+    return () => {
+      window.removeEventListener('resize', place);
+      ro?.disconnect();
+    };
+  }, [key]);
+}
+
 export function Toast() {
   const fb = useStore((s) => s.session?.feedback);
+  const toastRef = useRef<HTMLDivElement>(null);
+  useToastPlace(toastRef, fb);
   const sessionCard = useStore((s) => s.session?.card);
   const dismiss = useStore((s) => s.dismissFeedback);
   const notebook = useStore((s) => decipheredNow(s.progress, s.session ?? null).filter((k) => k in SIGNS).length);
@@ -797,7 +851,7 @@ export function Toast() {
   if (fb.kind === 'decipher') {
     const s = SIGNS[fb.sign]!;
     return (
-      <div className="toast gold" role="status" aria-live="polite">
+      <div className="toast gold" role="status" aria-live="polite" ref={toastRef}>
         <b>Deciphered! {s.glyph}</b> means “{readFormula(atomFromMeans(s.means))}”. Notebook {notebook}/16.
         <button type="button" className="btn small" onClick={dismiss}>
           OK
@@ -806,7 +860,7 @@ export function Toast() {
     );
   }
   return (
-    <div className={`toast ${fb.kind === 'archivist' ? 'archivist' : ''}`} role="status" aria-live="polite">
+    <div className={`toast ${fb.kind === 'archivist' ? 'archivist' : ''}`} role="status" aria-live="polite" ref={toastRef}>
       {fb.kind === 'archivist' && <b>The Archivist: </b>}
       {fb.text}
       <button type="button" className="btn small" onClick={dismiss}>

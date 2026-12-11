@@ -23,7 +23,7 @@ import { OrderFreeTutorial, UnlockBanner, newInstruments, unlockCopy } from './W
 import { nextModelLine } from '../core/game';
 import type { LevelDef } from '../levels';
 import { ProofSheet, LineAnnouncer } from './ProofSheet';
-import { prefersReducedMotion, useFireSequence } from './fireSequence';
+import { fullyVisible, prefersReducedMotion, useFireSequence } from './fireSequence';
 import { type Spot, type SpotId, activeSpots, recallShown } from '../levels/whatsNew';
 import { type CoachAnchor, coachFor } from '../levels/tutorial';
 import { CoachLayer, inCard } from './Coach';
@@ -48,6 +48,55 @@ function useWidth() {
     return () => window.removeEventListener('resize', on);
   }, []);
   return w;
+}
+
+/**
+ * Wide screens: when the card slot gets shorter (a card put down after it fires, or closed), its height eases
+ * down instead of snapping, so the bench below glides up rather than jumping. Cancel-safe: a change during
+ * the ease starts from the height reached; growing never animates. Reduced motion: no ease (it snaps).
+ */
+export const SLOT_EASE_MS = 300;
+function useEasedShrink(ref: React.RefObject<HTMLElement | null>, key: string, enabled: boolean) {
+  const last = useRef(0);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || !enabled) return;
+    const from = last.current;
+    const clear = () => {
+      el.style.transition = '';
+      el.style.height = '';
+      el.style.overflow = '';
+      el.style.flexShrink = '';
+    };
+    clear();
+    const to = el.getBoundingClientRect().height;
+    last.current = to;
+    if (prefersReducedMotion() || from - to < 2) return;
+    el.style.height = `${from}px`;
+    el.style.overflow = 'hidden';
+    // the side column is a flex column: a slot with a set height must not be squeezed by it
+    el.style.flexShrink = '0';
+    void el.offsetHeight;
+    el.style.transition = `height ${SLOT_EASE_MS}ms cubic-bezier(.2, .8, .2, 1)`;
+    el.style.height = `${to}px`;
+    const t = window.setTimeout(clear, SLOT_EASE_MS + 40);
+    return () => {
+      window.clearTimeout(t);
+      // interrupted mid-ease: the next run eases on from the height reached
+      if (el.style.height) last.current = el.getBoundingClientRect().height;
+      clear();
+    };
+  }, [key, enabled]);
+  // between changes, follow the slot's own size (a card growing as it is filled)
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !enabled || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => {
+      if (!el.style.height) last.current = el.getBoundingClientRect().height;
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [enabled]);
 }
 
 export function Play() {
@@ -183,6 +232,21 @@ export function Play() {
     el?.scrollIntoView({ block: 'nearest' });
   }, [sheetH, st.lines.length]);
 
+  // phones: when the work moves to the other seal of a pair (an auto-switch, or a mirror seal reaching its mark),
+  // bring the "next line goes here" marker into view, gently and only if it is out of view, once the move has
+  // settled. Never on opening a card or tapping a line: a switch made by a tap waits until the card has fired.
+  const followed = useRef<number | null>(null);
+  const switchedAt = session.switched?.at ?? null;
+  useEffect(() => {
+    if (!narrow || switchedAt === null || followed.current === switchedAt || session.card || sequenceOn) return;
+    const raf = requestAnimationFrame(() => {
+      followed.current = switchedAt;
+      const el = bodyRef.current?.querySelector('.w4insert');
+      if (el && !fullyVisible(el)) el.scrollIntoView?.({ block: 'nearest', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [narrow, switchedAt, !!session.card, sequenceOn, st.lines.length]);
+
   // a seal-closing card used with no seal open: bring the shaking Hermetic Seal tile into view
   useEffect(() => {
     const el = sealTileRef.current;
@@ -199,6 +263,8 @@ export function Play() {
   // the open card, or the card that just fired while it is being put down
   const putDown = session.card ? null : seqv.closingCard;
   const cardId = session.card ?? putDown?.card ?? null;
+  const slotRef = useRef<HTMLDivElement>(null);
+  useEasedShrink(slotRef, `${cardId ?? ''}|${putDown ? 'down' : ''}`, !narrow);
   const card = cardId ? (
     <RecipeCard
       id={cardId}
@@ -234,15 +300,15 @@ export function Play() {
           <span className="ico" aria-hidden="true">?</span>
           <span className="lbl">Hint{session.hintTier > 0 ? ` (${session.hintTier}/3)` : ''}</span>
         </button>
-        <button type="button" className="btn iconic" data-coach="top:undo" onClick={s.undo} disabled={session.index === 0} aria-keyshortcuts="Control+Z" aria-label="Undo">
+        <button type="button" className="btn iconic moveicon" data-coach="top:undo" onClick={s.undo} disabled={session.index === 0} aria-keyshortcuts="Control+Z" aria-label="Undo" title="Undo (Ctrl+Z)">
           <span className="ico" aria-hidden="true">↶</span>
           <span className="lbl">Undo</span>
         </button>
-        <button type="button" className="btn iconic redo" onClick={s.redo} disabled={session.index >= session.history.length - 1} aria-label="Redo">
+        <button type="button" className="btn iconic redo moveicon" onClick={s.redo} disabled={session.index >= session.history.length - 1} aria-keyshortcuts="Control+Shift+Z" aria-label="Redo" title="Redo (Ctrl+Shift+Z)">
           <span className="ico" aria-hidden="true">↷</span>
           <span className="lbl">Redo</span>
         </button>
-        <button type="button" className="btn iconic" onClick={s.restart} aria-label="Restart">
+        <button type="button" className="btn iconic moveicon" onClick={s.restart} aria-label="Restart" title="Restart">
           <span className="ico" aria-hidden="true">⟲</span>
           <span className="lbl">Restart</span>
         </button>
@@ -380,7 +446,7 @@ export function Play() {
           {speech && !narrow && <SpeechCard speech={speech} onSeal={session.won ? undefined : () => s.setPanel('seal')} />}
           {turba && !narrow && <TurbaCards L={L} point={pointOath} />}
           {!narrow && (
-            <div className="cardslot">
+            <div className="cardslot" ref={slotRef}>
               {card ?? (speech || turba ? null : (
                 <div className="cardplaceholder">
                   {L.cards.length === 0 ? (
@@ -395,7 +461,12 @@ export function Play() {
                   )}
                 </div>
               ))}
-              {session.card && <p className="muted small pad">Press Escape to put down a picked ingredient. Ctrl+Z undoes the last line.</p>}
+              {/* kept (hidden) while the fired card is put down, so the slot shrinks once, when the card has gone */}
+              {(session.card || putDown) && (
+                <p className="muted small pad" style={putDown ? { visibility: 'hidden' } : undefined} aria-hidden={putDown ? true : undefined}>
+                  Press Escape to put down a picked ingredient. Ctrl+Z undoes the last line.
+                </p>
+              )}
             </div>
           )}
           <section className="bench" data-coach="bench">

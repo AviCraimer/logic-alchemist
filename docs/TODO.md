@@ -36,7 +36,7 @@ Curriculum: the approved draft (`curriculum/v2_opus57_draft`) is adopted as `cur
 - [x] Par verification for 5.1–5.10: all OPTIMAL, every par as designed.
 - [ ] The Opus 7 Turba sessions (7.1–7.4, 7.6, 7.7, 7.9, 7.11, 7.12) use honesty atoms, oaths and wet ink: the loader skips them until Opus 7 is built (`UNSUPPORTED_LEVELS`).
 - [ ] Re-run the full `npm run verify:curriculum` on the 73-level campaign (only Opus 5's rows are current).
-- [ ] Phones: a "New card … Open it" slip can cover the bench's Hermetic Seal tile (seen in 5.4); the speech card's [Seal his words] button is a way round it there.
+- [x] Phones: a "New card … Open it" slip could cover the bench's Hermetic Seal tile (5.4). Fixed in the polish pass (12 Dec): slips keep the bench's tiles, the masks' medallions and their own mask's words clear (`placeSlip` keep boxes, a dashed stem when moved out).
 
 **Decisions:**
 - The Opus 5 title *Caput Corvi* is **provisional** (the lead picks from Caput Corvi, Porta Putrefactionis, Opus Nigrum). It lives in one place: `WORLD_TITLE[5]` in `src/levels/index.ts`.
@@ -54,7 +54,7 @@ Levels 6.1–6.9 from the curriculum (`curriculum.json`), playable end to end (s
 - [x] Par verification 6.1–6.8 (`--budget=150000`): 6.1–6.4, 6.6–6.8 OPTIMAL. **6.5: the verifier finds 3 lines** by recalling "shines in the dark ∧ red" as one flask after Keep testing in the same attempt; the game forbids that since "discoveries count only on a win" (the very reason 6.5 was fixed), so par 5 stands (the curriculum's own par search says OPTIMAL under the new rule). The verifier's Keep-testing model (`src/verify/search.ts`, bundles) predates the rule and should be updated. 6.9: see `docs/curriculum-verification.md`.
 - [ ] B13: 6.9 needs the wide layout / collapsed vessel outline. For now its goal (1720 px) is scaled to the sheet with its reading under it, and the long lines inside the mirror seals scroll in their rows.
 - [ ] An Opus 6 completion screen beyond 6.9's after-win card (design mentions the emblem there).
-- [ ] Phones: after a mirror seal reaches its mark the work moves to its twin, but the sheet does not scroll to the twin's "next line goes here" (Twin Retorts behave the same).
+- [x] Phones: after a mirror seal reaches its mark (or a retort auto-switch) the sheet now scrolls gently to the twin's "next line goes here", only if it is out of view and never on a card open or a line tap (polish pass, 12 Dec). Nested sticky pair headers (6.9) now stack.
 
 **Decisions (provisional, lead to confirm; each lives in one place):**
 1. Sublimation opens a mirror pair from a bond picker (`openBondPicker`, `openMirror`), like Twin Retorts; there is no manual two-seal route.
@@ -77,7 +77,7 @@ Levels 7.1–7.12 from the curriculum (`curriculum.json`; the loader no longer s
 - [x] Spotlight/tips: the masks (7.1), Take the oath (7.4, with a slip) and Copy the words (7.4, pulse only); tier-2 hint points at the oath to take; ghost row names it. Grimoire page lists the Precipitation runs of 7.6 (8), 7.7 (11), 7.9 (9), 7.12 (16) once reached.
 - [x] Verifier: no more Keep-testing bundles (the game's provisional-discovery rule): **6.5 is now OPTIMAL at par 5**. Oaths are premise-like moves; claims are left out (wet ink never helps a dry goal). See `docs/curriculum-verification.md`.
 - [ ] Mask-slip animation (`w7slip`): only the 0.3 s cross-fade is built (decision 7).
-- [ ] Testimony lines whose words are a big recipe (7.4's Lion, 7.11's Peacock) are still very wide on phones (they scroll in their row, like other wide formulas).
+- [x] Testimony lines whose words are a big recipe (7.4's Lion, 7.11's Peacock) are scaled to the row on phones with the reading under it (polish pass, 12 Dec; `fitsRow` in ProofSheet.tsx). On wide screens they still scroll in their row.
 - [ ] Challenges (7.3 "never cite line 1", the Grimoire runs) are not judged yet (as everywhere: challenge tracking is still to do).
 - [ ] Writer's pass on the plate verses and mottos (designer's draft copy) and on the session chair lines.
 

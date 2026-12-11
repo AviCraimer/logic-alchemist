@@ -68,6 +68,8 @@ export interface Placement {
   ax: number;
   ay: number;
   score: number;
+  /** how far the slip moved away from its anchor to clear a box it must keep clear (0: not moved); a stem bridges the gap */
+  reach: number;
 }
 
 const M = 10;
@@ -80,11 +82,25 @@ const overlap = (x: number, y: number, w: number, h: number, q: Box) =>
 /**
  * Try each side in order; score by the area the slip would cover in the avoid set (rows, the goal,
  * seals, the open card, the bottom bar). Covering the anchor itself (plus 8 px) is ruled out.
+ * `keep` boxes (what the note talks about, e.g. a mask's words, and the bench's tiles) are never to be
+ * covered: a side that would cover one first moves the slip further out along that side, past the box
+ * (a stem then bridges the gap to the anchor), and is taken only if nothing better is left.
  * `strict` sides are taken only with a zero score. Ties go to the earlier side.
  */
-export function placeSlip(a: Box, w: number, h: number, sides: readonly Side[], avoid: readonly Box[], vw: number, vh: number, strict: readonly Side[] = []): Placement {
+export function placeSlip(
+  a: Box,
+  w: number,
+  h: number,
+  sides: readonly Side[],
+  avoid: readonly Box[],
+  vw: number,
+  vh: number,
+  strict: readonly Side[] = [],
+  keep: readonly Box[] = [],
+): Placement {
   const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
   const pad = { left: a.left - PAD, top: a.top - PAD, right: a.right + PAD, bottom: a.bottom + PAD };
+  const kept = (x: number, y: number) => keep.find((q) => overlap(x, y, w, h, q) > 0);
   let best: Placement | null = null;
   sides.forEach((side, i) => {
     let x = 0;
@@ -97,14 +113,35 @@ export function placeSlip(a: Box, w: number, h: number, sides: readonly Side[], 
     if (side === 'right') [x, y] = [a.right + GAP, cy - h / 2];
     x = clamp(x, M, Math.max(M, vw - w - M));
     y = clamp(y, M, Math.max(M, vh - h - M));
+    // slide out past any box to keep clear, as long as the slip stays on screen
+    const [x0, y0] = [x, y];
+    for (let n = 0, q = kept(x, y); q && n < 8; n++, q = kept(x, y)) {
+      const [nx, ny] =
+        side === 'top' ? [x, Math.min(y, q.top - h - GAP)] : side === 'bottom' ? [x, Math.max(y, q.bottom + GAP)] : side === 'left' ? [Math.min(x, q.left - w - GAP), y] : [Math.max(x, q.right + GAP), y];
+      if (nx < M || ny < M || nx + w > vw - M || ny + h > vh - M) {
+        [x, y] = [x0, y0];
+        break;
+      }
+      [x, y] = [nx, ny];
+    }
     const hitsAnchor = overlap(x, y, w, h, pad) > 0;
+    const hitsKeep = !!kept(x, y);
     const cover = avoid.reduce((t, q) => t + overlap(x, y, w, h, q), 0);
     if (strict.includes(side) && cover > 0) return;
-    const score = (hitsAnchor ? 1e9 : 0) + cover + i * 50;
-    if (!best || score < best.score) best = { side, x, y, score, ax: clamp(cx - x, 18, w - 18), ay: clamp(cy - y, 16, h - 16) };
+    const reach = Math.abs(x - x0) + Math.abs(y - y0);
+    const score = (hitsAnchor ? 1e9 : 0) + (hitsKeep ? 1e6 : 0) + cover + i * 50 + reach;
+    if (!best || score < best.score) best = { side, x, y, score, reach, ax: clamp(cx - x, 18, w - 18), ay: clamp(cy - y, 16, h - 16) };
   });
-  return best ?? { side: 'bottom', x: M, y: M, ax: w / 2, ay: 0, score: 1e9 };
+  return best ?? { side: 'bottom', x: M, y: M, ax: w / 2, ay: 0, score: 1e9, reach: 0 };
 }
+
+/**
+ * What a slip must keep clear (besides its anchor): the bench's tiles and the masks' medallions (moves a note's step often
+ * needs next), and, for an anchor inside a mask's speech card, that mask's portrait and words (the
+ * content the note talks about). The anchor's own box and anything holding it are never listed.
+ */
+export const KEEP_CLEAR = '.bench .benchcard, .w7speakers button';
+export const KEEP_CONTEXT: [string, string][] = [['.w5speech', '.w5who, .w5bubble, .w7fold']];
 
 /** the sides to try for an anchor (wide: ≥ 1100 px) */
 export function sidesFor(anchor: CoachAnchor, narrow: boolean): { sides: Side[]; strict?: Side[]; dockBottom?: boolean } {
@@ -192,6 +229,7 @@ function Slip({ view, docked, pointer, style, side, arrow, slipRef }: {
           {view.foot === 'tips' ? 'No more tips' : 'Skip tutorial'}
         </button>
       </div>
+      {arrow && <span className="coach-stem" aria-hidden="true" />}
       {arrow && <span className="coach-arrow" aria-hidden="true" />}
     </aside>
   );
@@ -346,10 +384,18 @@ export function CoachLayer({ view, narrow }: { view: CoachView | null; narrow: b
       const avoid = [...document.querySelectorAll<HTMLElement>('.sheet .row, .goalrow, .seal, .card, .recipebar, .w4twin')]
         .filter((e) => e !== target && !e.contains(target) && !target.contains(e) && !(modal && !modal.contains(e)))
         .map((e) => e.getBoundingClientRect());
+      const keepEls = [...document.querySelectorAll<HTMLElement>(KEEP_CLEAR)];
+      for (const [ctx, sel] of KEEP_CONTEXT) {
+        const host = target.closest(ctx);
+        if (host) keepEls.push(...host.querySelectorAll<HTMLElement>(sel));
+      }
+      const keep = keepEls
+        .filter((e) => e !== target && !e.contains(target) && !target.contains(e) && !(modal && !modal.contains(e)) && e.getClientRects().length > 0)
+        .map((e) => e.getBoundingClientRect());
       const rule = sidesFor(floating.anchor, narrow);
       const w = narrow ? vw - 24 : Math.min(300, Math.max(200, slip.offsetWidth));
       const h = slip.offsetHeight;
-      let p = placeSlip(r, w, h, rule.sides, avoid, vw, vh, rule.strict);
+      let p = placeSlip(r, w, h, rule.sides, avoid, vw, vh, rule.strict, keep);
       let style: React.CSSProperties;
       let arrow = true;
       let pointer: string | undefined;
@@ -362,7 +408,14 @@ export function CoachLayer({ view, narrow }: { view: CoachView | null; narrow: b
         pointer = DOCK_POINTER[floating.anchor];
         p = { ...p, side: 'top' };
       } else {
-        style = { left: p.x, top: p.y, ...(narrow ? { width: w, maxWidth: 'none' } : {}), ['--ax' as string]: `${p.ax}px`, ['--ay' as string]: `${p.ay}px` };
+        style = {
+          left: p.x,
+          top: p.y,
+          ...(narrow ? { width: w, maxWidth: 'none' } : {}),
+          ['--ax' as string]: `${p.ax}px`,
+          ['--ay' as string]: `${p.ay}px`,
+          ...(p.reach > 0.5 ? { ['--reach' as string]: `${Math.round(p.reach)}px` } : {}),
+        };
       }
       const key = JSON.stringify([style, p.side, arrow, modal ? 1 : 0]);
       if (key === last) return;

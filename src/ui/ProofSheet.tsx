@@ -1,5 +1,5 @@
-import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
-import { key } from '../core/formula';
+import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { type Formula, key } from '../core/formula';
 import { SHEET, nodeOf, svgFor } from '../art/vessels';
 import { eqFor } from '../core/formula';
 import { type Line, RULE_LABEL, blot, justificationText, structure, subproofEnd, wetLines } from '../core/proof';
@@ -120,6 +120,15 @@ export function ProofSheet({ rowMaxW, arriving = null, still = false, goal = nul
   const lines = st.lines;
   const structureInfo = structure(lines);
   const sheetRef = useRef<HTMLDivElement>(null);
+  // phones: a testimony line too wide for its row is scaled to the row (fitRow)
+  const fitW = rowMaxW && typeof window !== 'undefined' && window.innerWidth < 1100 ? rowMaxW : undefined;
+  // nested open pairs (Twin Retorts in a mirror seal, a mirror in a mirror): their sticky headers stack
+  useLayoutEffect(() => void stackStickyHeads(sheetRef.current));
+  useEffect(() => {
+    const on = () => stackStickyHeads(sheetRef.current);
+    window.addEventListener('resize', on);
+    return () => window.removeEventListener('resize', on);
+  }, []);
   const cur = cursor(st);
   const open = new Set(openSeals(st));
   // every retort of an open pair is open (only one has the cursor)
@@ -206,6 +215,7 @@ export function ProofSheet({ rowMaxW, arriving = null, still = false, goal = nul
             mirrorSide={mirrorStart.get(i)}
             wet={wet.has(i) ? (l.source.kind === 'claim' ? 'source' : 'smear') : null}
             blotting={phase === 'blotting' && wet.has(i) ? wetOrder.indexOf(i) : null}
+            fitW={fitW}
             was={was?.[i] ?? null}
           />,
         );
@@ -278,6 +288,7 @@ function Row({
   wet = null,
   blotting = null,
   was = null,
+  fitW,
 }: {
   /** wet ink (Opus 7): the copied words ('source') or a line that cites wet ink ('smear') */
   wet?: 'source' | 'smear' | null;
@@ -285,6 +296,8 @@ function Row({
   blotting?: number | null;
   /** after the blot: the row's number before the numbers closed up */
   was?: number | null;
+  /** phones: the row's width, for scaling a too-wide testimony to it (fitRow) */
+  fitW?: number;
   index: number;
   line: Line;
   closed: boolean;
@@ -309,6 +322,7 @@ function Row({
   const picking = session.picked !== null && !!session.card && !session.won;
   // no lasting "newest" frame (lead decision): a new line gets only its arrival glow, then looks like any other line
   const reading = read(line.formula);
+  const fit = useFitRow(line.formula, fitW);
   const turba = levelById(session.levelId)!.world === 7;
   // Opus 7: testimonies and rulings are givens (OPUS7-DESIGN §7); the copied words read "wet ink · the Lion"
   const just = turba && line.source.kind === 'premise' ? 'given' : justificationText(lines, index);
@@ -329,6 +343,7 @@ function Row({
     wet === 'smear' ? 'w7taint' : '',
     blotting !== null ? 'w7blotting' : '',
     was !== null ? 'w7renum' : '',
+    fit ? 'fitrow' : '',
   ].join(' ');
   const act = () => clickRow(index);
   return (
@@ -562,6 +577,26 @@ export function goalArtMax(rowMaxW: number | undefined): number | undefined {
  * the whole row, the reading goes under it. Every other goal keeps its size and scrolls in its row, as all
  * formulas do (the leaf minimum is waived for this goal only: decision 3, provisional).
  */
+/**
+ * Phones: a testimony line ("the Lion speaks truly exactly when …") whose picture is wider than its row (7.4's
+ * Lion, 7.11's Peacock) is scaled to the row's width with its reading under it, as 6.9's goal is, instead of
+ * scrolling inside the row. Other wide lines keep their size and scroll in their row.
+ */
+export const FIT_ROW_GUTTER = 60;
+export function fitsRow(f: Formula, artW: number, fitW: number | undefined): boolean {
+  if (!fitW || f.kind !== 'iff' || !honestyOf(f.left)) return false;
+  return artW > fitW - FIT_ROW_GUTTER;
+}
+function useFitRow(f: Formula, fitW: number | undefined): boolean {
+  const deciphered = useDeciphered();
+  const session = useStore((s) => s.session)!;
+  const flat = !!levelById(session.levelId)?.orderFree;
+  return useMemo(() => {
+    if (!fitW || f.kind !== 'iff' || !honestyOf(f.left)) return false;
+    return fitsRow(f, svgFor(nodeOf(f, flat), { ...SHEET, deciphered }).w, fitW);
+  }, [key(f), fitW, deciphered, flat]);
+}
+
 function useWideGoal(goal: Line['formula'], rowMaxW: number | undefined): boolean {
   const deciphered = useDeciphered();
   return useMemo(() => {
@@ -691,4 +726,32 @@ export function LineAnnouncer() {
       {msg}
     </div>
   );
+}
+
+/** an open pair's box: Twin Retorts or a mirror pair */
+const PAIR_BOX = '.w4twin, .w6mirror';
+
+/**
+ * Sticky pair headers stack instead of overlapping: a header inside other open pairs sticks below the
+ * headers of those pairs (their heights added up) and slides under them when its own pair scrolls away.
+ * Returns the tops set, outermost first (for tests).
+ */
+export function stackStickyHeads(sheet: HTMLElement | null): number[] {
+  if (!sheet) return [];
+  const tops: number[] = [];
+  for (const head of sheet.querySelectorAll<HTMLElement>('.w4twin-head.sticky')) {
+    let top = 0;
+    let depth = 0;
+    const own = head.closest(PAIR_BOX);
+    for (let p = own?.parentElement?.closest<HTMLElement>(PAIR_BOX); p && sheet.contains(p); p = p.parentElement?.closest<HTMLElement>(PAIR_BOX)) {
+      // a pair's own header is the first sticky header inside it
+      const ph = p.querySelector<HTMLElement>('.w4twin-head.sticky');
+      if (ph && ph !== head) top += ph.offsetHeight;
+      depth++;
+    }
+    head.style.top = depth ? `${top}px` : '';
+    head.style.zIndex = depth ? String(Math.max(1, 4 - depth)) : '';
+    tops.push(top);
+  }
+  return tops;
 }

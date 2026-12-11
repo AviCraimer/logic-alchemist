@@ -202,6 +202,8 @@ button:disabled { cursor: default; }
 .toast { position: fixed; right: 18px; top: 76px; max-width: 420px; display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 14px; background: var(--panel2); border: 1px solid #4b4060; box-shadow: 0 16px 40px rgba(0, 0, 0, .5); z-index: 30; font-size: 14px; }
 .toast.gold { border-color: var(--gold); background: #221c17; }
 .toast.archivist { border-color: #8a6a3a; background: #241a14; }
+/* wide: a toast steps out of the way of the speech cards, the open card and the bench (useToastPlace in Panels.tsx) */
+@media (min-width: 1100px) { .toast { transition: top .25s ease; } }
 
 /* modals */
 .scrim { position: fixed; inset: 0; background: rgba(8, 6, 12, .6); display: flex; align-items: center; justify-content: center; z-index: 40; padding: 16px; }
@@ -254,6 +256,12 @@ button:disabled { cursor: default; }
 .btn.iconic .ico { display: none; font-size: 18px; line-height: 1; }
 .movesep { width: 1px; height: 28px; background: var(--line); }
 .btn.move { gap: 6px; border-color: #4b4060; }
+/* 1100–1180 px: Undo, Redo and Restart go icon-only (their names stay as aria-label and tooltip) so the level name fits */
+@media (min-width: 1100px) and (max-width: 1180px) {
+  .topbar .btn.iconic.moveicon { width: 40px; padding: 0; justify-content: center; }
+  .topbar .btn.iconic.moveicon .lbl { display: none; }
+  .topbar .btn.iconic.moveicon .ico { display: inline; }
+}
 .btn.move .count { font-family: var(--mono); font-size: 12px; color: var(--gold); }
 
 /* ---------- goal as the last row ---------- */
@@ -543,7 +551,7 @@ button:disabled { cursor: default; }
   .row.w4arrive .num::after { animation: none !important; filter: drop-shadow(0 0 3px rgba(242, 196, 109, .9)); }
 }
 /* insertion marker: a place marker between rows, never a row highlight */
-.w4insert { display: flex; align-items: center; gap: 8px; height: 26px; padding: 0 10px; color: var(--gold); font-size: 12px; font-weight: 600; }
+.w4insert { display: flex; align-items: center; gap: 8px; height: 26px; padding: 0 10px; color: var(--gold); font-size: 12px; font-weight: 600; scroll-margin-top: 120px; }
 .w4insert::before, .w4insert::after { content: ''; flex: 1; border-top: 2px dashed rgba(242, 196, 109, .6); }
 .w4insert::before { flex: 0 0 14px; }
 /* status bar under the pair: quiet text, or the Close action on a match only */
@@ -1002,6 +1010,18 @@ button:disabled { cursor: default; }
 .coach[data-side='bottom'] .coach-arrow { top: -8px;    left: calc(var(--ax, 50%) - 7px); border-bottom: none; border-right: none; }
 .coach[data-side='left'] .coach-arrow   { right: -8px;  top: calc(var(--ay, 50%) - 7px);  border-bottom: none; border-left: none; }
 .coach[data-side='right'] .coach-arrow  { left: -8px;   top: calc(var(--ay, 50%) - 7px);  border-top: none; border-right: none; }
+/* a slip moved out past something it must keep clear: a dashed stem from its arrow to the anchor, ending in a small head */
+.coach .coach-stem { position: absolute; display: none; pointer-events: none; }
+.coach[style*='--reach'] .coach-stem { display: block; }
+.coach .coach-stem::after { content: ''; position: absolute; width: 0; height: 0; border: 5px solid transparent; }
+.coach[data-side='top'] .coach-stem    { top: calc(100% + 6px); left: calc(var(--ax, 50%) - 1px); height: calc(var(--reach, 0px) - 4px); border-left: 2px dashed var(--coach-edge); }
+.coach[data-side='bottom'] .coach-stem { bottom: calc(100% + 6px); left: calc(var(--ax, 50%) - 1px); height: calc(var(--reach, 0px) - 4px); border-left: 2px dashed var(--coach-edge); }
+.coach[data-side='left'] .coach-stem   { left: calc(100% + 6px); top: calc(var(--ay, 50%) - 1px); width: calc(var(--reach, 0px) - 4px); border-top: 2px dashed var(--coach-edge); }
+.coach[data-side='right'] .coach-stem  { right: calc(100% + 6px); top: calc(var(--ay, 50%) - 1px); width: calc(var(--reach, 0px) - 4px); border-top: 2px dashed var(--coach-edge); }
+.coach[data-side='top'] .coach-stem::after    { top: 100%; left: -6px; border-top-color: var(--coach-edge); }
+.coach[data-side='bottom'] .coach-stem::after { bottom: 100%; left: -6px; border-bottom-color: var(--coach-edge); }
+.coach[data-side='left'] .coach-stem::after   { left: 100%; top: -6px; border-left-color: var(--coach-edge); }
+.coach[data-side='right'] .coach-stem::after  { right: 100%; top: -6px; border-right-color: var(--coach-edge); }
 
 /* rescue notes: same slip, a coral rule, no step count */
 .coach.rescue { border-left: 5px solid var(--coral, #e07a5f); }
@@ -1094,6 +1114,12 @@ button:disabled { cursor: default; }
   .row.goalrow .say, .sheet.words .row .say { display: block; flex: 1 0 100%; order: 3; font-size: 13px; padding-left: 32px; color: var(--muted); }
   .row.goalrow .say { padding-left: 64px; }
   .row.goalrow .just, .sheet.words .row .just { order: 4; }
+  /* a testimony too wide for its row (7.4's Lion, 7.11's Peacock): the picture is scaled to the row, its words under it */
+  .row.fitrow .rowbtn { flex-wrap: wrap; }
+  .row.fitrow .formula { flex: 1 1 calc(100% - 40px); min-width: 0; overflow: visible; }
+  .row.fitrow .formula svg { max-width: 100%; height: auto; }
+  .row.fitrow .say { display: block; flex: 1 0 100%; order: 3; font-size: 13px; padding-left: 32px; color: var(--muted); }
+  .row.fitrow .just { order: 4; margin-left: auto; }
 }
 /* the level list: a pitch, How to play, and a Start here / Continue tag */
 .selecthead .howtoplay { margin-top: 8px; border: 1.5px solid rgba(242, 196, 109, .6); color: var(--gold); background: none; border-radius: 999px; padding: 6px 14px; font: 600 14px/1.2 var(--sg); cursor: pointer; }

@@ -471,6 +471,31 @@ describe('placement', () => {
     expect(placeSlip(anchor, 200, 80, ['bottom', 'right'], [], 1280, 800).side).toBe('bottom');
     expect(placeSlip(anchor, 200, 80, ['right', 'bottom'], [{ left: 210, top: 0, right: 1280, bottom: 800 }], 1280, 800, ['right']).side).toBe('bottom');
   });
+
+  it('keeps clear what it must (a mask\'s words, the bench): moves out along its side past it, with a stem; never off screen', () => {
+    // phones: a rail card at the bottom, the bench's Hermetic Seal tile just above it (5.4)
+    const rail = { left: 230, top: 790, right: 380, bottom: 840 };
+    const sealTile = { left: 10, top: 700, right: 128, bottom: 790 };
+    const goal = { left: 10, top: 540, right: 380, bottom: 670 };
+    const plain = placeSlip(rail, 366, 110, ['top'], [goal], 390, 844);
+    expect(plain.reach).toBe(0);
+    expect(plain.y + 110).toBeGreaterThan(sealTile.top);
+    const p = placeSlip(rail, 366, 110, ['top'], [goal], 390, 844, [], [sealTile]);
+    expect(p.side).toBe('top');
+    expect(p.y + 110).toBeLessThanOrEqual(sealTile.top);
+    expect(p.reach).toBeGreaterThan(0);
+    // the words above the oath button and the masks' medallions above them (7.4): the side below wins even though it covers a row
+    const oath = { left: 18, top: 295, right: 160, bottom: 337 };
+    const words = { left: 85, top: 228, right: 372, bottom: 286 };
+    const masks = { left: 10, top: 112, right: 200, bottom: 184 };
+    const row = { left: 8, top: 392, right: 382, bottom: 655 };
+    const q = placeSlip(oath, 366, 130, ['bottom', 'top'], [row], 390, 844, [], [words, masks]);
+    expect(q.side).toBe('bottom');
+    // no room to move out: the slip stays put and the side loses to any other
+    const r = placeSlip({ left: 100, top: 40, right: 200, bottom: 60 }, 200, 80, ['top'], [], 1280, 800, [], [{ left: 0, top: 0, right: 1280, bottom: 30 }]);
+    expect(r.reach).toBe(0);
+    expect(r.score).toBeGreaterThanOrEqual(1e6);
+  });
 });
 
 // ---------------------------------------------------------------- on screen
