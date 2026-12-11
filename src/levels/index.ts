@@ -342,12 +342,12 @@ export const levelById = (id: string) => ALL_LEVELS.find((l) => l.id === id);
 export const WORLD_TITLE: Record<number, string> = {
   1: 'The Bench',
   2: 'The Workshop Rules',
-  3: 'Reagents · Liber de Igne Secreto',
+  3: 'Vitrum Hermeticum',
   4: 'Of Sulphur, Salt or Mercury',
   5: 'Turba Lapidum',
   6: 'Speculum Lunae',
   7: "Atalanta's Apprentice",
-  8: 'Liber Mutus',
+  8: "The Philosopher's Stone",
 };
 
 export { atomKey };

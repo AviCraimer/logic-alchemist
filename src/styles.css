@@ -218,7 +218,8 @@ button:disabled { cursor: default; }
 .select { max-width: 1180px; margin: 0 auto; padding: 32px 24px 60px; display: flex; flex-direction: column; gap: 26px; }
 .selecthead { display: flex; align-items: center; gap: 18px; }
 .selecthead h1 { font-size: 40px; }
-.world h2 { font-size: 20px; margin-bottom: 10px; }
+/* opus headings stay on one line: they shrink with the screen (longest, Opus 4, is ~17.1em wide) */
+.world h2 { font-size: clamp(14px, calc((100vw - 48px) / 18), 20px); margin-bottom: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .levelgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
 .levelbtn { min-height: 168px; border-radius: 16px; border: 1px solid var(--line); background: var(--panel); padding: 12px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; text-align: left; }
 .levelbtn:hover { border-color: var(--gold); }
