@@ -141,7 +141,7 @@ export function ProofSheet({ arriving = null, still = false, goal = null }: { ro
     <div className={`sheet ${pairsOpen || closed.size ? 'w4ctx' : ''}`} role="list" aria-label="Proof sheet" ref={sheetRef}>
       {(pairsOpen || closed.size > 0) && <SourceConnectors sheet={sheetRef} version={`${session.index}|${lines.length}|${JSON.stringify(st.pairs ?? [])}`} />}
       {renderRange(0, lastRow - 1, 0)}
-      {lines.length === 0 && <p className="empty">The sheet is empty. Start with a move from the bench or a recipe card.</p>}
+      {lines.length === 0 && <p className="empty">The sheet is empty. Start with an action to get a premise.</p>}
       {ghost?.kind === 'next' && (
         <GhostRow line={ghost.line} n={lines.length + 1} twin={L.solution.some((l) => l.source.kind === 'rule' && l.source.rule === 'orE' && (l.source.subproofs[0]![0] === ghost.index || ghost.line === l))} />
       )}
