@@ -300,7 +300,7 @@ export const useStore = create<Store>()(
         progress.codex = [...codex];
         const won = isSolved(next, L.goal);
         if (won) {
-          const st = stars(true, next.lines.length, L.par);
+          const st = stars(true, next.lines.length, L.par, s.hintTier > 0);
           const prev = progress.levels[L.id];
           progress.levels = {
             ...progress.levels,
