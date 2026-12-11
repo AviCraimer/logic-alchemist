@@ -41,8 +41,11 @@ function shuffle<T>(xs: readonly T[], r: () => number): T[] {
 }
 
 // ---------------------------------------------------------------- the spec
-/** seal: what a Hermetic Seal assumes; dissolve: Dissolution's free bulb; multiply: what Multiplication draws from ⊥ */
-export type PickUse = 'seal' | 'dissolve' | 'multiply';
+/**
+ * seal: what a Hermetic Seal assumes; dissolve: Dissolution's free bulb; multiply: what Multiplication draws from ⊥;
+ * bond: the bond Sublimation forges (Opus 6): every option is a twin alembic (↔)
+ */
+export type PickUse = 'seal' | 'dissolve' | 'multiply' | 'bond';
 
 export interface PickContext {
   use: PickUse;
@@ -118,6 +121,8 @@ export function pickOptions(ctx: PickContext): PickResult {
   const fits = (c: Formula, strictSize: boolean): boolean => {
     if (seen.some((s) => (ctx.orderFree ? orderFreeEquals(s, c) : equals(s, c)))) return false;
     if (c.kind === 'bot') return false;
+    // Sublimation forges a bond: only twin alembics are offered
+    if (ctx.use === 'bond' && c.kind !== 'iff') return false;
     if (!ctx.negation && subformulas(c).some((s) => s.kind === 'not' || s.kind === 'bot')) return false;
     for (const a of atomsOf(c)) {
       if (a.kind !== 'atom') continue;
@@ -134,9 +139,16 @@ export function pickOptions(ctx: PickContext): PickResult {
   const group = new Map<string, string>();
   if (A) {
     const t1: Formula[] = [];
-    if (A.kind === 'and' || A.kind === 'or' || A.kind === 'imp') t1.push({ kind: A.kind, left: A.right, right: A.left });
+    if (A.kind === 'and' || A.kind === 'or' || A.kind === 'imp' || A.kind === 'iff') t1.push({ kind: A.kind, left: A.right, right: A.left });
     if (A.kind !== 'atom' && A.kind !== 'sign') t1.push(...subformulas(A).slice(1));
     if (ctx.negation) t1.push(A.kind === 'not' ? A.arg : { kind: 'not', arg: A });
+    // a bond: the same bond with one side under the bell jar (or out of it)
+    if (ctx.use === 'bond' && A.kind === 'iff' && ctx.negation)
+      for (const side of ['left', 'right'] as const) {
+        const x = A[side];
+        const y: Formula = x.kind === 'not' ? x.arg : { kind: 'not', arg: x };
+        t1.push(side === 'left' ? { kind: 'iff', left: y, right: A.right } : { kind: 'iff', left: A.left, right: y });
+      }
     for (const at of atomsOf(A))
       for (const g of perturbAtom(at, ctx)) {
         const c = replaceAtom(A, at, g);
@@ -182,11 +194,24 @@ export function pickOptions(ctx: PickContext): PickResult {
 }
 
 // ---------------------------------------------------------------- the needed proposition
-/** model AS lines that start a Twin Retort (the game writes those itself) */
+/** model AS lines that start a Twin Retort or a mirror seal (the game writes those itself, with the pair) */
 function retortStarts(model: Proof): Set<number> {
   const out = new Set<number>();
-  for (const l of model) if (l.source.kind === 'rule' && l.source.rule === 'orE') for (const [a] of l.source.subproofs) out.add(a);
+  for (const l of model) if (l.source.kind === 'rule' && (l.source.rule === 'orE' || l.source.rule === 'iffI')) for (const [a] of l.source.subproofs) out.add(a);
   return out;
+}
+
+/**
+ * Sublimation: the bond to forge. The model's first ↔I line at this depth that is not on the sheet yet;
+ * else the goal (if it is a bond), else the first bond inside the goal.
+ */
+export function bondAnswer(model: Proof, sheet: Proof, depth: number, goal: Formula, eq: (a: Formula, b: Formula) => boolean = equals): Formula | null {
+  for (const l of model) {
+    if (l.source.kind !== 'rule' || l.source.rule !== 'iffI' || l.depth !== depth) continue;
+    if (!sheet.some((m) => m.depth === l.depth && eq(m.formula, l.formula))) return l.formula;
+  }
+  for (const l of model) if (l.source.kind === 'rule' && l.source.rule === 'iffI') return l.formula;
+  return subformulas(goal).find((s) => s.kind === 'iff') ?? null;
 }
 
 /**
@@ -256,6 +281,9 @@ export function multiplyAnswer(model: Proof, sheet: Proof, depth: number, goal: 
   for (const l of model) if (l.source.kind === 'rule' && l.source.rule === 'X') return l.formula;
   return goal.kind === 'imp' ? goal.right : goal;
 }
+
+/** bond anchor: like a seal's (the mirror opens two seals at the cursor) */
+export const bondAnchor = (sheet: Proof, depth: number) => `bond|${sealAnchor(sheet, depth)}`;
 
 /** seal anchor: the depth of the new seal and how many seals the sheet has opened so far */
 export function sealAnchor(sheet: Proof, depth: number): string {

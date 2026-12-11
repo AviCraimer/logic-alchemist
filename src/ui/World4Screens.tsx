@@ -8,6 +8,7 @@ import { touchstoneSvg, jewellersFileSvg, bundleIconSvg, unlockRaysSvg } from '.
 import { FAMILY_VALUES, type Family } from '../core/world';
 import { LEVELS, type LevelDef, parseC } from '../levels';
 import { FormulaArt, InstrIcon, Tag } from './Art';
+import { darkChamberSvg } from '../art/w6Lunar';
 import { prefersReducedMotion } from './fireSequence';
 import { TUT_SCENES, TUT_STILL, TUT_TWO } from './tutorialArt';
 
@@ -160,10 +161,23 @@ export function unlockCopy(L: LevelDef): UnlockCopy | null {
           </span>
         ),
       };
+    // the Dark chamber (reward for 5.10, first used in 6.4): the designer's cabinet picture (OPUS6-DESIGN §4)
+    if (u === 'light')
+      return {
+        kicker,
+        title: 'The Dark chamber: test inner light',
+        body: 'Sun a stone, then shut it in the dark chamber: does it shine in the dark?',
+        tile: svg(darkChamberSvg(80, { result: 'glows' }), 'art w4inst w6inst'),
+        chips: (
+          <span className="w4chip">
+            <Tag family="light" value="glows" size={34} />
+            shines in the dark
+          </span>
+        ),
+      };
     const other: Partial<Record<string, [string, string]>> = {
       element: ['The Athanor: test element', 'Heat a stone in the athanor: it answers fire, water, earth or air.'],
       lustre: ['The Agate burnisher: test lustre', 'Burnish a stone with agate: a lustrous one shines back.'],
-      light: ['The Dark chamber: test inner light', 'Shut a stone in the dark chamber: does it shine in the dark?'],
     };
     const o = other[u];
     if (o)

@@ -14,7 +14,7 @@
 import { type Formula, eqFor, equals } from '../core/formula';
 import type { GameState } from '../core/game';
 import type { Line } from '../core/proof';
-import type { RecipeId } from '../core/recipes';
+import { type RecipeId, shownCard } from '../core/recipes';
 import { FAMILY_NAME, INSTRUMENT } from '../core/world';
 import type { Progress, Session } from '../state/store';
 import { ALL_LEVELS, type LevelDef, parseC } from './index';
@@ -50,6 +50,8 @@ export type CoachAnchor =
   | 'win:stars'
   | 'seal:wax'
   | 'twin:head'
+  | 'mirror:head'
+  | 'card:switch'
   | 'picker';
 
 /** what a step's predicates can see */
@@ -466,6 +468,20 @@ export const MOVE_TIPS: Record<string, Partial<Record<SpotId, MoveTip>>> = {
       inCardAnchor: 'card',
     },
   },
+  '6.1': {
+    'card:bondCrossL': {
+      spot: 'New card: **Cibation** runs a twin alembic (↔) either way. Open it.',
+      inCard: '**New card.** Bring the bond, then a line for one side. **Forth** feeds the left flask, **back** the right: the switch follows your line.',
+      inCardAnchor: 'card',
+    },
+  },
+  '6.3': {
+    'card:bondForge': {
+      spot: 'New card: **Sublimation** forges a bond (↔) from two seals, one each way. Open it.',
+      inCard: '**New card.** Tap the bond under **MAKE** to choose it. Both seals open at once, each the other’s mirror.',
+      inCardAnchor: 'card:make',
+    },
+  },
   '5.4': {
     'card:calcination': {
       spot: 'New card: **Calcination** closes a seal that ends in ⊥ and jars what you sealed. Open it.',
@@ -497,6 +513,8 @@ export interface HowTo {
   have: string[];
   /** a seal ingredient: its first (assume) and last (reach) lines */
   seal?: { assume: string; reach: string };
+  /** a second seal (Sublimation: the mirror seal, running back) */
+  seal2?: { assume: string; reach: string };
   /** what comes out */
   make: string;
   /** how the shapes were bound, in words ("△ was …") */
@@ -592,6 +610,22 @@ export const HOWTO: Partial<Record<RecipeId, HowTo>> = {
     bindings: 'In 5.8 you proved it the long way, with Twin Retorts: one retort rotted, the other held.',
     note: 'Grimoire shortcut: par never counts it.',
   },
+  bondCrossL: {
+    caption: 'Feed one side of a twin alembic: the other side comes out. Forth feeds the left flask, back the right.',
+    from: '4.6',
+    have: ['sal.red <> sal.fire', 'sal.red'],
+    make: 'sal.fire',
+    bindings: '[tri] was *Salamander stone is red*, [sq] was *Salamander stone is fire-aligned*: fed forth.',
+  },
+  bondForge: {
+    caption: 'Two seals, one each way: each reaches what the other starts from. Together they forge the bond.',
+    from: '4.6',
+    have: [],
+    seal: { assume: 'sal.red', reach: 'sal.fire' },
+    seal2: { assume: 'sal.fire', reach: 'sal.red' },
+    make: 'sal.red <> sal.fire',
+    bindings: 'Seal forth assumed *Salamander stone is red*; seal back assumed *fire-aligned*.',
+  },
   twinRetorts: {
     caption: 'Try each bulb of a dumbbell in its own retort; when both end in the same line, it is yours.',
     from: '1.2',
@@ -602,10 +636,11 @@ export const HOWTO: Partial<Record<RecipeId, HowTo>> = {
 };
 
 /** a HowTo's formulas, parsed */
-export function howtoFormulas(h: HowTo): { have: Formula[]; seal?: { assume: Formula; reach: Formula }; make: Formula } {
+export function howtoFormulas(h: HowTo): { have: Formula[]; seal?: { assume: Formula; reach: Formula }; seal2?: { assume: Formula; reach: Formula }; make: Formula } {
   return {
     have: h.have.map(parseC),
     ...(h.seal ? { seal: { assume: parseC(h.seal.assume), reach: parseC(h.seal.reach) } } : {}),
+    ...(h.seal2 ? { seal2: { assume: parseC(h.seal2.assume), reach: parseC(h.seal2.reach) } } : {}),
     make: parseC(h.make),
   };
 }
@@ -685,7 +720,7 @@ const render = (text: CoachStep['text'], c: CoachCtx) => (typeof text === 'funct
  * holds, then the first main step not done (if its `show` holds), then the later-move tips.
  */
 export function coachFor(L: LevelDef, s: Session, p: Progress, idle = true): CoachView | null {
-  if (s.forgery === 'pending' || s.forgery === 'spotted') return null;
+  if (s.forgery === 'pending' || s.forgery === 'spotted' || s.introCard === 'pending') return null;
   const t = p.tutorial ?? emptyTutorial();
   const c = makeCtx(L, s, p, idle);
   const tut = TUTORIAL[L.id];
@@ -728,7 +763,7 @@ export function coachFor(L: LevelDef, s: Session, p: Progress, idle = true): Coa
     return { kind: 'tip', id: `spot:${first.id}`, anchor: tip.spotAnchor ?? spotAnchor(first.id), text: tip.spot, foot: 'tips' };
   }
   // once: How it works, on the first card opened in a level without other notes
-  if (s.card && s.panel === null && !t.tipsSeen.includes(HOWTO_TIP) && HOWTO[s.card])
+  if (s.card && s.panel === null && !t.tipsSeen.includes(HOWTO_TIP) && HOWTO[shownCard(s.card)])
     return { kind: 'tip', id: HOWTO_TIP, anchor: 'card:howto', text: HOWTO_TIP_TEXT, foot: 'tips' };
   return null;
 }

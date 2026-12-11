@@ -1307,3 +1307,114 @@ button:disabled { cursor: default; }
 .w5run { flex-wrap: wrap; }
 .w5discuss header { padding-right: 96px; }
 @media (max-width: 640px) { .w5discuss header { padding-right: 0; padding-top: 18px; } .w5discuss .talkribbon { top: 8px; } }
+
+/* ================= Opus 6 · Speculum Lunae ================= */
+/* Opus 6 "Speculum Lunae": proposed styles. Append to src/styles.css. Every class starts with w6.
+   The mirror pair reuses the Twin Retorts frame and row rules (.seal.w4retort, .w4start, .w4rhead, .w4insert,
+   .w4close, .w4closedpair/.w4folded); only the mirror's own parts are new. */
+:root { --silver: #c9d3e6; --silver-d: #4a5266; --moon: #eef2fa; }
+
+/* ---------- the mirror pair (Sublimation, ↔I) ---------- */
+.w6mirror { container-type: inline-size; margin: 6px 0 4px; display: flex; flex-direction: column; }
+.w6mirror .w4twin-head .w6headmini { margin-left: auto; flex: none; }
+.w6band { display: none; position: relative; height: 132px; margin-bottom: -48px; z-index: 2; pointer-events: none; }
+.w6band > svg { pointer-events: none; }
+.w6band .w4sealbtn, .w6link .w4sealbtn { pointer-events: auto; cursor: pointer; }
+.w6bcap { position: absolute; left: 50%; top: 38px; transform: translateX(14px); font-size: 11.5px; font-weight: 600; color: var(--silver); white-space: nowrap; }
+.w6bcap.both { color: var(--moon); }
+.w6pair { display: flex; flex-direction: column; }
+/* stacked (phone): A red on forth's top border, the mirror surface between, A gold on back's bottom border */
+.w6cap { position: relative; z-index: 2; display: flex; padding-left: 18px; pointer-events: none; }
+.w6cap.top { margin-bottom: -29px; }
+.w6cap.bottom { margin-top: -29px; }
+.w6link { position: relative; z-index: 2; display: flex; align-items: center; gap: 12px; margin: -29px 0; padding-left: 14px; pointer-events: none; }
+.w6linkside { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--muted); pointer-events: auto; }
+.w6linkside b { color: var(--silver); font-size: 13px; }
+.w6linkside.both b { color: var(--moon); }
+.seal.w4retort.w6side { margin: 0; padding: 40px 8px 40px; }
+.seal.w4retort.w6side.active { border-color: var(--gold); }
+@container (min-width: 600px) {
+  .w6band { display: block; }
+  .w6cap, .w6link { display: none; }
+  .w6pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 24px; align-items: stretch; }
+  .w6pair > .seal.w4retort.w6side { margin: 0; padding: 54px 7px 10px; }
+  .w6side .rowbtn { gap: 4px 8px; padding: 6px 8px; flex-wrap: wrap; }
+  .w6side .row .say { display: none; }
+  .w6side .row .formula { flex: 1 1 calc(100% - 40px); padding-left: 8px; }
+  .w6side .row .just { flex: 1 0 100%; flex-direction: row; justify-content: flex-end; gap: 8px; padding-left: 32px; }
+}
+/* the seal's mark line: the row whose line equals the mark gets the gold edge and the gold mini seal */
+.w6side .row.w6hit { border: 1.5px solid #c9a04a; background: rgba(242, 196, 109, .07); }
+.w6side .row.w6hit .num { display: flex; align-items: center; gap: 4px; width: auto; min-width: 24px; }
+.w6side .row.w6hit .num::after { content: ''; flex: none; width: 14px; height: 14px; background: var(--mark-last) center / contain no-repeat; animation: w4markin .32s cubic-bezier(.3, 1.3, .5, 1) both; }
+.w6side .w4rhead .w6aim { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 4px; }
+.w6side .w4rhead .w6aim b { color: var(--txt); font-weight: 600; }
+.w6side.reached .w4rhead .w6aim { color: #c9a04a; }
+/* the status bar: silver until full moon, then the gold close bar (gold = conclusion) */
+.w6mirror .w4close .w6moonico { flex: none; }
+/* motion: the Moon waxes (one phase step); the full Moon's halo breathes */
+.w6moon.w6moon-wax { animation: w6wax .5s cubic-bezier(.3, 1.3, .5, 1); }
+@keyframes w6wax { from { transform: scale(.6); opacity: .4; } to { transform: scale(1); opacity: 1; } }
+.w6moon-glow:not(.still) { animation: w6breathe 2.4s ease-in-out infinite; }
+@keyframes w6breathe { 0%, 100% { opacity: .08; } 50% { opacity: .2; } }
+@media (prefers-reduced-motion: reduce) { .w6moon.w6moon-wax, .w6moon-glow { animation: none !important; } }
+/* closed pair: the folded bands of .w4closedpair, a small hand mirror in place of the chain */
+.w6closed .w4clink-v { right: 66px; top: 4px; }
+
+/* ---------- the Cibation card: forth / back switch ---------- */
+.w6switch { display: flex; gap: 0; border: 1.5px solid var(--ink); border-radius: 9px; overflow: hidden; align-self: flex-start; }
+.w6switch button { display: flex; align-items: center; gap: 6px; padding: 4px 10px; font-family: var(--sg); font-size: 13px; font-weight: 700; color: var(--inkm); background: transparent; border: 0; }
+.w6switch button[aria-checked="true"] { background: var(--ink); color: var(--parch); }
+.w6switch button[aria-checked="true"] svg path { stroke: #f2c46d; }
+.w6cibart { display: flex; justify-content: center; margin: -4px 0 -6px; }
+.card .w6dir { font-family: var(--hand); font-size: 15px; color: #8a5a12; }
+
+/* ---------- twist (6.8) and boss (6.9) intro cards ---------- */
+.w6intro { width: min(620px, calc(100vw - 24px)); background: #1e1a27; border: 1.5px solid var(--line); border-radius: 20px; padding: 22px 24px; display: flex; gap: 20px; align-items: center; box-shadow: 0 24px 60px rgba(0, 0, 0, .6); }
+.w6intro.boss { border-color: var(--gold); background: #221c17; }
+.w6intro .w6kick { font-family: var(--sg); font-size: 13px; font-weight: 700; color: var(--violet); }
+.w6intro.boss .w6kick { color: var(--gold); }
+.w6intro h2 { margin: 2px 0 6px; font-family: var(--fell); font-weight: 400; font-size: 28px; color: var(--txt); }
+.w6intro p { margin: 0 0 8px; font-size: 14px; color: var(--muted); line-height: 1.45; }
+.w6intro q { font-family: var(--fell); font-size: 18px; color: var(--txt); }
+.w6intro .w6foot { display: flex; gap: 8px; justify-content: flex-end; align-items: center; flex-wrap: wrap; margin-top: 6px; }
+.w6intro .w6stats { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0 10px; }
+.w6intro .w6stats span { font-family: var(--mono); font-size: 12px; padding: 2px 8px; border-radius: 8px; border: 1px solid #5e4a28; color: #e2c27a; }
+.w6foreshadow { display: flex; gap: 10px; align-items: center; margin-top: 10px; padding: 10px 12px; border-radius: 12px; border: 1px dashed #6b5a8a; background: rgba(185, 160, 255, .06); font-size: 13.5px; color: var(--txt); }
+@media (max-width: 640px) {
+  .w6intro { flex-direction: column; text-align: center; padding: 18px 16px; gap: 10px; }
+  .w6intro .w6foot { justify-content: stretch; }
+  .w6intro .w6foot .btn { flex: 1; min-height: 46px; }
+  .w6intro .w6stats { justify-content: center; }
+}
+
+/* ---------- codex: the Qualities token (B8) ---------- */
+.w6qual { display: flex; gap: 14px; align-items: center; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: #1a1622; }
+.w6qual .w6qtext { font-size: 13px; color: var(--muted); }
+.w6qual .w6qtext b { color: var(--txt); }
+.w6qual .w6deduce { display: inline-block; margin-top: 4px; font-size: 11px; font-weight: 700; color: #e2c27a; border: 1px solid #5e4a28; border-radius: 8px; padding: 1px 7px; }
+
+/* ---------- Opus 6 glue after w6.css ---------- */
+.card .w6switch { margin: 2px 0 6px; }
+.card .w6switch .art { display: inline-flex; }
+.card.compact .w6switch button { min-height: 36px; }
+/* a goal wider than the room beside its reading (6.9): its picture takes the row, the reading goes under it (B13 later) */
+.row.goalrow.widegoal .rowbtn { flex-wrap: wrap; }
+.row.goalrow.widegoal .formula { flex: 1 1 calc(100% - 80px); }
+.row.goalrow.widegoal .say { flex: 1 0 100%; padding-left: 88px; }
+.row.goalrow.widegoal .just { margin-left: auto; }
+@media (max-width: 1099px) { .row.goalrow.widegoal .say { padding-left: 8px; } }
+/* the boss's node in the level list carries the Great Work emblem in its corner */
+.levelbtn .w6bossnode { position: absolute; top: 8px; right: 10px; }
+/* 6.8's foreshadowing card: one short row, the button under it */
+.w6intro.w6short { flex-direction: column; align-items: stretch; gap: 12px; width: min(520px, calc(100vw - 24px)); }
+.w6intro.w6short .w6foreshadow { margin-top: 0; font-size: 15px; }
+.w6intro.w6short .w6kick { font-size: 15px; }
+.w6intro .w6quote { display: flex; gap: 10px; align-items: center; }
+.w6intro .w6quote .art { flex: none; }
+/* the test dialog: the Dark chamber picture above its result */
+.discovery .w6chamber { align-self: center; }
+.instbtn .art { flex: none; }
+.w6aimrow { min-height: 0; }
+.w6aim { flex-wrap: wrap; }
+@media (max-width: 640px) { .w4unlock .w4tile .w6inst > svg { width: 58px; height: auto; } }

@@ -5,6 +5,8 @@ import { pickTickSvg, pickerHeadSvg } from '../art/w4Picker';
 import { bundleIconSvg } from '../art/w4Instruments';
 import { caputMortuumSvg } from '../art/caputMortuum';
 import { type Tint, TINTS, discoveryRosetteSvg, fanfareSvg, tintedGlassSvg } from '../art/w5Value';
+import { w6ToolIconSvg } from '../art/w6Tools';
+import { darkChamberSvg, qualitiesTokenSvg, type Element as W6Element, type Quality } from '../art/w6Lunar';
 import { forgerMaskIconSvg } from '../art/w5Forger';
 import { SealTileArt } from './SealTileArt';
 import { stars, starsWhy, strategyHint } from '../core/game';
@@ -106,6 +108,13 @@ export function TestDialog({ initial }: { initial?: MaterialKey }) {
             <span className="kicker">
               {result.again ? 'Your test result' : L.valueTests ? (result.fact.kind === 'not' ? 'No! A discovery.' : 'Yes! A discovery.') : 'New fact discovered'}
             </span>
+            {result.fam === 'light' && (
+              <span
+                className="art w6chamber"
+                aria-hidden="true"
+                dangerouslySetInnerHTML={{ __html: darkChamberSvg(88, { result: result.fact.kind === 'not' ? 'dark' : 'glows', stone: materialOf(result.fact) ?? mat ?? 'bol' }) }}
+              />
+            )}
             {L.valueTests && !result.again ? (
               // the same fanfare for a "no" as for a "yes" (the designer's burst has identical geometry for both)
               <span className="w5burst">
@@ -202,7 +211,11 @@ export function TestDialog({ initial }: { initial?: MaterialKey }) {
                 onClick={() => run(fam)}
                 aria-label={`${INSTRUMENT[fam]}: tests ${FAMILY_NAME[fam]}${newInstruments(L, used).includes(fam) ? ', new' : ''}`}
               >
-                <InstrIcon k={fam} size={30} color="#F2C46D" />
+                {fam === 'light' ? (
+                  <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: darkChamberSvg(40, { stone: mat ?? 'bol' }) }} />
+                ) : (
+                  <InstrIcon k={fam} size={30} color="#F2C46D" />
+                )}
                 <span className="grow">
                   <b>{INSTRUMENT[fam]}</b>
                   <span className="muted small">tests {FAMILY_NAME[fam]}</span>
@@ -342,6 +355,7 @@ export function RecallDialog({ initial }: { initial?: MaterialKey }) {
         })}
       </ul>
       </div>
+      <QualitiesPanel mat={mat} known={known} />
       {multi && ticked.length > 0 && (
         <div className="w4bundlefoot">
           {flask && (
@@ -383,6 +397,36 @@ export function RecallDialog({ initial }: { initial?: MaterialKey }) {
 }
 
 const materialOf = (f: Formula) => factParts(f.kind === 'not' ? f.arg : f)?.material as MaterialKey | undefined;
+
+/**
+ * The Qualities token on a stone's codex page (OPUS6-DESIGN §5, B8): the square of the elements, with the
+ * stone's element lit and its known Qualities in colour. Shown only once a Quality of that stone is known,
+ * so it never hints at an answer (provisional, lead to confirm).
+ */
+function QualitiesPanel({ mat, known }: { mat: string; known: readonly Formula[] }) {
+  const mine = known.filter((f) => f.kind === 'atom' && factParts(f)?.material === mat);
+  const qualities = mine.filter((f) => factParts(f)!.family === 'quality').map((f) => factParts(f)!.value as Quality);
+  if (!qualities.length) return null;
+  const element = (mine.find((f) => factParts(f)!.family === 'element') && factParts(mine.find((f) => factParts(f)!.family === 'element')!)!.value) as W6Element | undefined;
+  const name = MATERIAL_NAME[mat as MaterialKey];
+  const list = qualities.length === 1 ? qualities[0]! : `${qualities.slice(0, -1).join(', ')} and ${qualities[qualities.length - 1]}`;
+  const say = element ? `${element.charAt(0).toUpperCase()}${element.slice(1)} is ${list}.` : `${name} is ${list}.`;
+  return (
+    <div className="w6qual" data-testid="qualities">
+      <span
+        className="art"
+        dangerouslySetInnerHTML={{ __html: qualitiesTokenSvg(window.innerWidth <= 640 ? 96 : 120, { element: element ?? null, known: qualities, label: `Qualities of ${name}: ${list}` }) }}
+      />
+      <div className="w6qtext">
+        <b>Qualities</b>
+        <br />
+        {say} You deduced them: no instrument reads a Quality.
+        <br />
+        <span className="w6deduce">deduce only · no instrument</span>
+      </div>
+    </div>
+  );
+}
 
 /** a value as asked through a tinted glass: "blue", "fire-aligned", "lustrous" */
 function valueWord(fam: Family, v: string): string {
@@ -464,17 +508,19 @@ export function PropositionPicker() {
   const st = current(session);
   const seal = picker.use === 'seal';
   const multiply = picker.use === 'multiply';
+  // Sublimation: the bond to forge; confirming opens the mirror pair (two seals, lines N and N+1)
+  const bond = picker.use === 'bond';
   const lineNo = cursor(st).at + 1;
   const have = picker.have !== undefined ? st.lines[picker.have]!.formula : null;
   const pick = sel !== null ? picker.options[sel]! : null;
   const made: Formula | null = pick
-    ? seal || multiply
+    ? seal || multiply || bond
       ? pick
       : picker.side === 'left'
         ? { kind: 'or', left: pick, right: have! }
         : { kind: 'or', left: have!, right: pick }
     : null;
-  const title = seal ? 'What do you seal in the flask?' : multiply ? 'What do you draw from the Caput Mortuum?' : 'What goes in the other bulb?';
+  const title = bond ? 'Which bond will you forge?' : seal ? 'What do you seal in the flask?' : multiply ? 'What do you draw from the Caput Mortuum?' : 'What goes in the other bulb?';
   const onKeyOpts = (e: ReactKeyboardEvent) => {
     const n = picker.options.length;
     const cur = sel ?? -1;
@@ -498,12 +544,16 @@ export function PropositionPicker() {
         <div className="w4pick-head" data-coach="picker">
           <span
             className="art"
-            dangerouslySetInnerHTML={{ __html: multiply ? caputMortuumSvg(60) : pickerHeadSvg(seal ? 'seal' : 'dissolve', 60, { free: picker.side ?? 'right' }) }}
+            dangerouslySetInnerHTML={{
+              __html: bond ? w6ToolIconSvg('sublime', 56, '#C9D3E6') : multiply ? caputMortuumSvg(60) : pickerHeadSvg(seal ? 'seal' : 'dissolve', 60, { free: picker.side ?? 'right' }),
+            }}
           />
           <div className="grow">
             <h2 id="w4pick-title">{title}</h2>
             <p className="w4pick-sub">
-              {seal
+              {bond
+                ? 'Two seals open at once, each the other’s mirror: forth assumes the left side and must reach the right, back the other way round.'
+                : seal
                 ? 'Inside the seal you may use it as if it were true. Nothing made inside can leave until a recipe closes the seal.'
                 : multiply
                   ? 'Anything at all may come out, true or not: where the dead head lies, nothing can be shown false.'
@@ -515,7 +565,12 @@ export function PropositionPicker() {
           </button>
         </div>
         <div className="w4pick-for">
-          {seal ? (
+          {bond ? (
+            <>
+              <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: w6ToolIconSvg('sublime', 22, '#C9D3E6') }} />
+              <span>{cursor(st).scope.length > 0 ? 'Opens a mirror pair inside the open seal' : 'Opens a mirror pair at the bottom of your sheet'}</span>
+            </>
+          ) : seal ? (
             <>
               <SealTileArt size={22} />
               <span>{cursor(st).scope.length > 0 ? 'Opens a new seal inside the open seal' : 'Opens a new seal at the bottom of your sheet'}</span>
@@ -562,9 +617,9 @@ export function PropositionPicker() {
         </div>
         <div className={`w4preview ${made ? 'on' : ''}`} aria-live="polite">
           <span className="w4lbl">
-            Line {lineNo}
+            {bond ? `Lines ${lineNo}–${lineNo + 1}` : `Line ${lineNo}`}
             <br />
-            will be
+            {bond ? 'open on' : 'will be'}
           </span>
           {made ? (
             <>
@@ -572,11 +627,11 @@ export function PropositionPicker() {
                 <FormulaArt f={made} maxH={64} maxW={220} labelled={false} />
               </span>
               <span className="w4say">
-                {read(made)} <span className="muted">· {seal ? 'AS · Hermetic Seal, a new seal opens' : multiply ? `X ${picker.have! + 1} · Multiplication` : `∨I ${picker.have! + 1}`}</span>
+                {read(made)} <span className="muted">· {bond ? 'two seals: forth from its left side, back from its right' : seal ? 'AS · Hermetic Seal, a new seal opens' : multiply ? `X ${picker.have! + 1} · Multiplication` : `∨I ${picker.have! + 1}`}</span>
               </span>
             </>
           ) : (
-            <span className="w4say">{seal ? 'Pick what to seal.' : multiply ? 'Pick what comes out.' : 'Pick what goes in.'} Nothing is written until you confirm.</span>
+            <span className="w4say">{bond ? 'Pick the bond.' : seal ? 'Pick what to seal.' : multiply ? 'Pick what comes out.' : 'Pick what goes in.'} Nothing is written until you confirm.</span>
           )}
         </div>
         <div className="w4pick-actions">
@@ -585,7 +640,7 @@ export function PropositionPicker() {
             Cancel
           </button>
           <button type="button" className="btn primary" disabled={!pick} onClick={() => pick && confirm(pick)}>
-            {seal ? 'Seal it' : multiply ? 'Draw it out' : 'Pour it in'}
+            {bond ? 'Open the mirror' : seal ? 'Seal it' : multiply ? 'Draw it out' : 'Pour it in'}
           </button>
         </div>
       </div>
@@ -661,7 +716,8 @@ export function WinOverlay() {
       </div>
       <div className="grow">
         <b className="wintitle">
-          Goal reached: {readFormula(L.goal, deciphered)}
+          {/* a very long goal (6.9) is named by its level title: the goal box above already reads it in full */}
+          Goal reached: {readFormula(L.goal, deciphered).length > 110 ? L.title : readFormula(L.goal, deciphered)}
           {lines < L.par && <UnderParStamp size={56} lines={lines} par={L.par} />}
         </b>
         {WIN_LINES[L.id] && <i className="winline">{WIN_LINES[L.id]}</i>}

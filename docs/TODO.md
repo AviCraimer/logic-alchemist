@@ -18,7 +18,7 @@ The single list of open work. Decisions behind each item are in `implementation-
 - [x] ~~5.5: keep par 7, dashed goals~~ — superseded: the Forger level is now 5.4 with a speech card, par 6, no taint in Opus 5.
 
 **Stage 3:**
-- Worlds 6–8: ↔, the review world, and World 8 classical with Purification (DNE) as the basic rule and Revivification as a Grimoire shortcut. The secret level B.1 and the Sealed Doors.
+- Worlds 6–8: ↔ (Opus 6 done 12 Dec, see below), the review world, and World 8 classical with Purification (DNE) as the basic rule and Revivification as a Grimoire shortcut. The secret level B.1 and the Sealed Doors.
 - 7.5: lower par to 11 (seal reuse allowed). 8.7: redesign the level first (see Waiting on the lead).
 
 **Stage 4:**
@@ -41,6 +41,30 @@ Curriculum: the approved draft (`curriculum/v2_opus57_draft`) is adopted as `cur
 **Decisions:**
 - The Opus 5 title *Caput Corvi* is **provisional** (the lead picks from Caput Corvi, Porta Putrefactionis, Opus Nigrum). It lives in one place: `WORLD_TITLE[5]` in `src/levels/index.ts`.
 - **Par counts solid lines only** (for Opus 7 later: wet ink is blotted and never counts). Grimoire shortcuts never count toward par; finishing under par is allowed and stamped.
+
+## Opus 6 · Speculum Lunae (built 11–12 Dec, overnight)
+
+Levels 6.1–6.9 from the curriculum (`curriculum.json`), playable end to end (store test plays every model proof through the UI at par; real-browser playthrough at 390×844 and 1280×800). Build log: `outputs/claude/dev/opus6/LOG.md`.
+- [x] Cibation (↔E): one card on the rail with a forth / back switch (bondCrossR is `shownAs` bondCrossL); it turns round by itself when the tapped line fits only the other side, with a note. Direction picture on wide cards. Rail icons are the designer's (`sublime`, `cibate`, `cibateBack`), no longer Conjunction's and Projection's.
+- [x] Sublimation (↔I): the mirror pair. The card's MAKE opens the bond picker ("Which bond will you forge?" / Open the mirror); both seals open at once (forth assumes the left side, back the right), forth active; red start and gold mark capsules, the Moon's phase (new / half / full), "Close the mirror → line N" only at full moon; the seal that reaches its mark hands the work to its twin; closed pair folds with the hand mirror. Engine: mirror pairs share `GameState.pairs` with Twin Retorts (a pair with `bond`), so nesting (Twin Retorts inside a mirror seal, seals inside, mirrors inside mirrors) and undo work the same.
+- [x] Dark chamber: unlock banner after 5.10 with the designer's cabinet and "Sun a stone…" copy; the Test dialog shows it (glows / dark).
+- [x] Qualities token (B8) on a stone's page in Recall, only once a Quality is known; 6.1's top-level flask teaches its Qualities to the codex.
+- [x] 6.8 The Liar's Crystal: twist intro card (until first won), "The mirror cracks" after the win, then the Turba foreshadowing as its own short card. 6.9 The Great Work: boss intro card (Not yet / Begin the Work), "The Great Work is done" after the win, the emblem on its level node.
+- [x] Intros 6.1–6.9, spotlight + in-card tips (6.1 Cibation, 6.3 Sublimation), How it works backs for both cards, hints point at the Sublimation card for a mirror start.
+- [x] Par verification 6.1–6.8 (`--budget=150000`): 6.1–6.4, 6.6–6.8 OPTIMAL. **6.5: the verifier finds 3 lines** by recalling "shines in the dark ∧ red" as one flask after Keep testing in the same attempt; the game forbids that since "discoveries count only on a win" (the very reason 6.5 was fixed), so par 5 stands (the curriculum's own par search says OPTIMAL under the new rule). The verifier's Keep-testing model (`src/verify/search.ts`, bundles) predates the rule and should be updated. 6.9: see `docs/curriculum-verification.md`.
+- [ ] B13: 6.9 needs the wide layout / collapsed vessel outline. For now its goal (1720 px) is scaled to the sheet with its reading under it, and the long lines inside the mirror seals scroll in their rows.
+- [ ] An Opus 6 completion screen beyond 6.9's after-win card (design mentions the emblem there).
+- [ ] Phones: after a mirror seal reaches its mark the work moves to its twin, but the sheet does not scroll to the twin's "next line goes here" (Twin Retorts behave the same).
+
+**Decisions (provisional, lead to confirm; each lives in one place):**
+1. Sublimation opens a mirror pair from a bond picker (`openBondPicker`, `openMirror`), like Twin Retorts; there is no manual two-seal route.
+2. Cibation is one card with a switch that flips by itself (`mirrorRecipe` in the store's `clickRow`).
+3. 6.9's goal art is scaled to the sheet width (`useWideGoal` in ProofSheet; only goals wider than twice the sheet), until B13.
+4. Twin alembic bulbs stay equal size (no change to `vessels.ts`).
+5. The Qualities panel shows only after a Quality of that stone is known (`QualitiesPanel` in Panels.tsx); `factsLearned` learns the Qualities in a top-level flask.
+6. Silver is used for the mirror and the Moon only, never on lines.
+7. 6.8's foreshadowing line is its own short card after the win (`AFTER_WIN_6` in `src/levels/opus6.ts`).
+Also (developer's choices): the twist/boss intro cards show on every entry until the level is first won; when a mirror seal reaches its mark, new lines go to its twin (as in the design mockup).
 
 ## World 3 fixes (Stage 1 details — done 9 Dec)
 

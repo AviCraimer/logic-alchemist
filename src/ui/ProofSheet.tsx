@@ -1,4 +1,6 @@
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { key } from '../core/formula';
+import { SHEET, nodeOf, svgFor } from '../art/vessels';
 import { eqFor } from '../core/formula';
 import { type Line, RULE_LABEL, justificationText, structure, subproofEnd } from '../core/proof';
 import { RECIPES, type RecipeId } from '../core/recipes';
@@ -10,6 +12,9 @@ import { activeSpots, spotAnnouncement } from '../levels/whatsNew';
 import { current, useStore } from '../state/store';
 import { FormulaArt, Lock, ToolIcon, useDeciphered, useRead } from './Art';
 import { SourceChip, SourceConnectors, SourceNote, StartTag, TaggedOrArt, TwinPairClosed, TwinPairOpen, closedPairs, openPairAt, retortRowInfo } from './TwinRetorts';
+import { MirrorPairClosed, MirrorPairOpen, MirrorStartTag, closedMirrors, mirrorRowInfo } from './MirrorPair';
+import { isMirror } from '../core/game';
+import type { MirrorSide } from '../art/w6Mirror';
 
 /** the recipe name shown beside each rule's justification (e.g. "→I · Alembic"); the first card for a rule names it */
 const RULE_NAME: Partial<Record<string, string>> = Object.fromEntries(
@@ -54,7 +59,7 @@ export type GoalShow = 'pending' | 'celebrate' | null;
  * (`still`: reduced motion, a static highlight instead). Rows are never marked before a click.
  * `goal`: see GoalShow; when the level is solved the goal box becomes the final line.
  */
-export function ProofSheet({ arriving = null, still = false, goal = null, coachOn = false }: { rowMaxW?: number; arriving?: number | null; still?: boolean; goal?: GoalShow; coachOn?: boolean }) {
+export function ProofSheet({ rowMaxW, arriving = null, still = false, goal = null, coachOn = false }: { rowMaxW?: number; arriving?: number | null; still?: boolean; goal?: GoalShow; coachOn?: boolean }) {
   const session = useStore((s) => s.session)!;
   const L = levelById(session.levelId)!;
   const st = current(session);
@@ -70,10 +75,20 @@ export function ProofSheet({ arriving = null, still = false, goal = null, coachO
   const goalAt = goalLineIndex(lines, L.goal, session.won, L.orderFree);
   const lastRow = goalAt ?? lines.length;
   const closed = closedPairs(lines);
+  const closedM = closedMirrors(lines);
   const rowInfo = retortRowInfo(st);
-  const orLines = new Map((st.pairs ?? []).map((p) => [p.or, (p.active + 1) as 1 | 2]));
+  for (const [k, v] of mirrorRowInfo(st)) rowInfo.set(k, v);
+  const twins = (st.pairs ?? []).filter((p) => !isMirror(p));
+  const orLines = new Map(twins.map((p) => [p.or, (p.active + 1) as 1 | 2]));
   const startOf = new Map<number, { n: 1 | 2; or: number }>();
-  for (const p of st.pairs ?? []) p.starts.forEach((x, k) => startOf.set(x, { n: (k + 1) as 1 | 2, or: p.or }));
+  for (const p of twins) p.starts.forEach((x, k) => startOf.set(x, { n: (k + 1) as 1 | 2, or: p.or }));
+  // a mirror seal's starting line: "Seal forth starts here" (open or closed pair)
+  const mirrorStart = new Map<number, MirrorSide>();
+  for (const p of st.pairs ?? []) if (isMirror(p)) p.starts.forEach((x, k) => mirrorStart.set(x, k === 0 ? 'forth' : 'back'));
+  for (const c of closedM.values()) {
+    mirrorStart.set(c.r1[0], 'forth');
+    mirrorStart.set(c.r2[0], 'back');
+  }
   for (const c of closed.values()) {
     startOf.set(c.r1[0], { n: 1, or: c.or });
     startOf.set(c.r2[0], { n: 2, or: c.or });
@@ -91,8 +106,20 @@ export function ProofSheet({ arriving = null, still = false, goal = null, coachO
         if (pi >= 0) {
           const p = st.pairs![pi]!;
           const end2 = subproofEnd(structureInfo, p.starts[1]);
-          out.push(<TwinPairOpen key={`t${i}`} pair={p} index={pi} depth={depth} renderRange={renderRange} />);
+          out.push(
+            isMirror(p) ? (
+              <MirrorPairOpen key={`m${i}`} pair={p} index={pi} depth={depth} renderRange={renderRange} />
+            ) : (
+              <TwinPairOpen key={`t${i}`} pair={p} index={pi} depth={depth} renderRange={renderRange} />
+            ),
+          );
           i = end2 + 1;
+          continue;
+        }
+        const cm = closedM.get(i);
+        if (cm) {
+          out.push(<MirrorPairClosed key={`cm${i}`} pair={cm} depth={depth} renderRange={renderRange} />);
+          i = cm.r2[1] + 1;
           continue;
         }
         if (cp) {
@@ -118,6 +145,7 @@ export function ProofSheet({ arriving = null, still = false, goal = null, coachO
             extra={rowInfo.get(i)}
             orActive={orLines.get(i)}
             startOf={startOf.get(i)}
+            mirrorSide={mirrorStart.get(i)}
           />,
         );
         i++;
@@ -139,18 +167,23 @@ export function ProofSheet({ arriving = null, still = false, goal = null, coachO
   const ghost = session.hintTier >= 3 ? nextModelLine(st, L.solution) : null;
 
   return (
-    <div className={`sheet ${pairsOpen || closed.size ? 'w4ctx' : ''} ${L.world === 1 ? 'words' : ''}`} role="list" aria-label="Proof sheet" ref={sheetRef} data-coach="sheet">
+    <div className={`sheet ${pairsOpen || closed.size || closedM.size ? 'w4ctx' : ''} ${L.world === 1 ? 'words' : ''}`} role="list" aria-label="Proof sheet" ref={sheetRef} data-coach="sheet">
       {(pairsOpen || closed.size > 0) && <SourceConnectors sheet={sheetRef} version={`${session.index}|${lines.length}|${JSON.stringify(st.pairs ?? [])}`} />}
       {renderRange(0, lastRow - 1, 0)}
       {lines.length === 0 && !coachOn && <p className="empty">The sheet is empty. Start with an action to get a premise.</p>}
       {ghost?.kind === 'next' && (
-        <GhostRow line={ghost.line} n={lines.length + 1} twin={L.solution.some((l) => l.source.kind === 'rule' && l.source.rule === 'orE' && (l.source.subproofs[0]![0] === ghost.index || ghost.line === l))} />
+        <GhostRow
+          line={ghost.line}
+          n={lines.length + 1}
+          twin={L.solution.some((l) => l.source.kind === 'rule' && l.source.rule === 'orE' && (l.source.subproofs[0]![0] === ghost.index || ghost.line === l))}
+          mirror={L.solution.some((l) => l.source.kind === 'rule' && l.source.rule === 'iffI' && (l.source.subproofs[0]![0] === ghost.index || ghost.line === l))}
+        />
       )}
       {ghost?.kind === 'diverged' && !session.won && (
         <p className="ghostnote">Your sheet has left the model route at line {ghost.at + 1}. Undo back to line {ghost.at} to see the next model line.</p>
       )}
       <GoalDivider solved={goalAt !== null && goal !== 'pending'} />
-      <GoalRow at={goalAt} show={goal} still={still} />
+      <GoalRow at={goalAt} show={goal} still={still} rowMaxW={rowMaxW} />
     </div>
   );
 }
@@ -163,6 +196,7 @@ function Row({
   extra,
   orActive,
   startOf,
+  mirrorSide,
 }: {
   index: number;
   line: Line;
@@ -174,6 +208,8 @@ function Row({
   orActive?: 1 | 2;
   /** a retort's starting line: which retort, and its ∨ line */
   startOf?: { n: 1 | 2; or: number };
+  /** a mirror seal's starting line (Sublimation): which seal */
+  mirrorSide?: MirrorSide;
 }) {
   const session = useStore((s) => s.session)!;
   const clickRow = useStore((s) => s.clickRow);
@@ -208,7 +244,7 @@ function Row({
         className="rowbtn"
         onClick={act}
         disabled={!picking}
-        aria-label={`Line ${index + 1}${extra?.say ? `, ${extra.say}` : ''}: ${reading}. ${just}, ${startOf ? `starts with bulb ${startOf.n === 1 ? 'I' : 'II'} of line ${startOf.or + 1}` : sourceName(line, session.levelId)}.${orActive ? ' Open in Twin Retorts below.' : ''}${picking ? ' Press to put this line in the picked blank.' : ''}`}
+        aria-label={`Line ${index + 1}${extra?.say ? `, ${extra.say}` : ''}: ${reading}. ${just}, ${startOf ? `starts with bulb ${startOf.n === 1 ? 'I' : 'II'} of line ${startOf.or + 1}` : mirrorSide ? `seal ${mirrorSide} starts here` : sourceName(line, session.levelId)}.${orActive ? ' Open in Twin Retorts below.' : ''}${picking ? ' Press to put this line in the picked blank.' : ''}`}
       >
         <span className="num">{index + 1}</span>
         <span className="formula">{orActive ? <TaggedOrArt f={line.formula} active={orActive} /> : <FormulaArt f={line.formula} labelled={false} />}</span>
@@ -223,6 +259,11 @@ function Row({
               <>
                 <StartTag n={startOf.n} />
                 starts with bulb {startOf.n === 1 ? 'I' : 'II'} of line {startOf.or + 1}
+              </>
+            ) : mirrorSide ? (
+              <>
+                <MirrorStartTag side={mirrorSide} />
+                Seal {mirrorSide} starts here
               </>
             ) : (
               sourceName(line, session.levelId)
@@ -286,10 +327,14 @@ function SealBox({ start, end, depth, open, innermost, locked, children }: { sta
   );
 }
 
-function GhostRow({ line, n, twin = false }: { line: Line; n: number; twin?: boolean }) {
+function GhostRow({ line, n, twin = false, mirror = false }: { line: Line; n: number; twin?: boolean; mirror?: boolean }) {
   const deciphered = useDeciphered();
   const src = line.source;
-  const what = twin
+  const what = mirror
+    ? src.kind === 'rule'
+      ? 'Sublimation: close the mirror'
+      : 'Sublimation: open the mirror'
+    : twin
     ? src.kind === 'rule'
       ? 'Twin Retorts: close both retorts'
       : 'Twin Retorts: open the retorts on the dumbbell'
@@ -351,17 +396,41 @@ function GoalCheck() {
  * row: the goal box becomes that line (number, justification, check), celebrating once if `show`
  * says so. A solved level seen again (redo, review) shows it solved, without the celebration.
  */
-function GoalRow({ at, show, still }: { at: number | null; show: GoalShow; still: boolean }) {
+/**
+ * The goal's picture never runs wider than the sheet's formula column (decision 3, provisional: 6.9's goal is
+ * 1720 px at sheet size; the wide layout B13 comes later). Wide sheets keep room for the reading beside it.
+ */
+export function goalArtMax(rowMaxW: number | undefined): number | undefined {
+  if (!rowMaxW) return undefined;
+  return Math.max(200, rowMaxW - 110);
+}
+
+/**
+ * A goal more than twice as wide as the sheet (only 6.9's, 1720 px): its picture is scaled to the row and takes
+ * the whole row, the reading goes under it. Every other goal keeps its size and scrolls in its row, as all
+ * formulas do (the leaf minimum is waived for this goal only: decision 3, provisional).
+ */
+function useWideGoal(goal: Line['formula'], rowMaxW: number | undefined): boolean {
+  const deciphered = useDeciphered();
+  return useMemo(() => {
+    if (!rowMaxW) return false;
+    return svgFor(nodeOf(goal, true), { ...SHEET, deciphered }).w > 2 * rowMaxW;
+  }, [key(goal), rowMaxW, deciphered]);
+}
+
+function GoalRow({ at, show, still, rowMaxW }: { at: number | null; show: GoalShow; still: boolean; rowMaxW?: number }) {
   const session = useStore((s) => s.session)!;
   const deciphered = useDeciphered();
   const L = levelById(session.levelId)!;
+  const wide = useWideGoal(L.goal, rowMaxW);
+  const maxW = wide ? goalArtMax(rowMaxW) : undefined;
   const lines = current(session).lines;
   const reading = readFormula(L.goal, deciphered);
   const solved = at !== null && show !== 'pending';
   if (solved) {
     const line = lines[at]!;
     const just = justificationText(lines, at);
-    const cls = ['row', 'goalrow', 'reached', show === 'celebrate' ? (still ? 'still' : 'celebrate') : ''].join(' ');
+    const cls = ['row', 'goalrow', 'reached', wide ? 'widegoal' : '', show === 'celebrate' ? (still ? 'still' : 'celebrate') : ''].filter(Boolean).join(' ');
     return (
       <div className={cls} role="listitem" data-line={at} data-coach="goal" aria-label={`Line ${at + 1}: ${reading}. ${just}, ${sourceName(line)}. Goal reached.`}>
         <GoalCheck />
@@ -371,7 +440,7 @@ function GoalRow({ at, show, still }: { at: number | null; show: GoalShow; still
             <span className="goallbl">Goal</span>
           </span>
           <span className="formula">
-            <FormulaArt f={L.goal} labelled={false} />
+            <FormulaArt f={L.goal} labelled={false} maxW={maxW} />
           </span>
           <span className="say">{reading}</span>
           <span className="just">
@@ -392,7 +461,7 @@ function GoalRow({ at, show, still }: { at: number | null; show: GoalShow; still
   // while the card that wrote it is still up, the goal keeps its unsolved look (its line is not shown yet)
   const n = at !== null ? at : lines.length;
   return (
-    <div className="row goalrow unsolved" role="listitem" data-coach="goal" aria-label={`Goal, not reached yet: ${reading}. ${n} ${n === 1 ? 'line' : 'lines'} so far, par ${L.par}.`}>
+    <div className={`row goalrow unsolved${wide ? ' widegoal' : ''}`} role="listitem" data-coach="goal" aria-label={`Goal, not reached yet: ${reading}. ${n} ${n === 1 ? 'line' : 'lines'} so far, par ${L.par}.`}>
       <div className="rowbtn">
         <span className="num goalgutter">
           <span className="goallbl">Goal</span>
@@ -402,7 +471,7 @@ function GoalRow({ at, show, still }: { at: number | null; show: GoalShow; still
           </span>
         </span>
         <span className="formula">
-          <FormulaArt f={L.goal} labelled={false} />
+          <FormulaArt f={L.goal} labelled={false} maxW={maxW} />
         </span>
         <span className="say">{reading}</span>
       </div>

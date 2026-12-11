@@ -1,5 +1,5 @@
 /**
- * Player-facing level intros (Opus 1–5): short, second person, no spoilers.
+ * Player-facing level intros (Opus 1–6): short, second person, no spoilers.
  * Written from each level's "New" and hint columns in the curriculum.
  */
 export const INTROS: Record<string, string> = {
@@ -46,4 +46,13 @@ export const INTROS: Record<string, string> = {
   '5.8': 'The sign behind the third door waits in a dumbbell. A tinted glass may decide which bulb holds.',
   '5.9': 'The book jars a whole dumbbell. What does that say about each of its bulbs?',
   '5.10': 'Either jar will do, says the page. Show that the two facts never stand together.',
+  '6.1': 'The Emerald Tablet binds an element to its Qualities. A twin alembic (↔) runs both ways: feed it one side and the other comes out.',
+  '6.2': 'The book binds a sign to a colour. A bond can be read from either side.',
+  '6.3': 'Two recipes, one each way. Forge them into one bond.',
+  '6.4': 'A new instrument: the dark chamber. Some stones drink in the sunlight and shine in the dark.',
+  '6.5': 'A sign hides the Salamander stone’s principle. The page wants two facts in one flask before it will answer.',
+  '6.6': 'The page binds something you have already learned to a sign you have not read yet.',
+  '6.7': 'Two facts stand or fall together. Do their bell jars stand or fall together too?',
+  '6.8': 'The Forger is selling a stone that gleams exactly when it does not. No book, no tests: only your recipe box.',
+  '6.9': 'The last work of the Moon: a bond between two recipes and one recipe from a dumbbell. Forge it both ways.',
 };

@@ -8,7 +8,7 @@
  */
 import React, { type KeyboardEvent, type MouseEvent, type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { type Formula, eqFor, key } from '../core/formula';
-import { type GameState, type TwinPair, cursor, retortLast, retortRange } from '../core/game';
+import { type GameState, type TwinPair, cursor, isMirror, retortLast, retortRange } from '../core/game';
 import type { Proof } from '../core/proof';
 import { structure } from '../core/proof';
 import { SHEET, type Style, nodeOf, svgFor } from '../art/vessels';
@@ -22,7 +22,7 @@ import { prefersReducedMotion } from './fireSequence';
 const ROMAN = ['I', 'II'] as const;
 
 /** a formula as {markup, w, h} for the seal art, drawn the way the level draws it */
-function useArt(f: Formula | null, unit = SHEET.unit): { markup: string; w: number; h: number } | null {
+export function useArt(f: Formula | null, unit = SHEET.unit): { markup: string; w: number; h: number } | null {
   const deciphered = useDeciphered();
   const flat = useOrderFree();
   return useMemo(() => {
@@ -32,7 +32,7 @@ function useArt(f: Formula | null, unit = SHEET.unit): { markup: string; w: numb
   }, [f ? key(f) : '', unit, deciphered, flat]);
 }
 
-function Svg({ markup, className, reading }: { markup: string; className?: string; reading?: string }) {
+export function Svg({ markup, className, reading }: { markup: string; className?: string; reading?: string }) {
   return <span className={className ?? 'art'} data-reading={reading} dangerouslySetInnerHTML={{ __html: markup }} />;
 }
 
@@ -72,6 +72,7 @@ export function retortRowInfo(st: GameState): Map<number, { cls: string[]; say?:
     out.set(k, cur);
   };
   for (const p of st.pairs ?? []) {
+    if (isMirror(p)) continue; // a mirror pair marks its own rows (MirrorPair.tsx mirrorRowInfo)
     const lasts: [number | null, number | null] = [retortLast(st, p, 0), retortLast(st, p, 1)];
     const matched = lasts[0] !== null && lasts[1] !== null && eq(st.lines[lasts[0]]!.formula, st.lines[lasts[1]]!.formula);
     ([0, 1] as const).forEach((side) => {
@@ -117,7 +118,7 @@ export function showLine(line: number, from?: Element | null) {
   window.setTimeout(land, 380);
 }
 
-const onSealActivate = (e: MouseEvent | KeyboardEvent) => {
+export const onSealActivate = (e: MouseEvent | KeyboardEvent) => {
   if ('key' in e && e.key !== 'Enter' && e.key !== ' ') return;
   const g = (e.target as Element).closest<SVGElement>('.w4sealbtn');
   if (!g) return;
@@ -307,7 +308,7 @@ export function TwinPairOpen({ pair, index, depth, renderRange }: { pair: TwinPa
 }
 
 /** a mini of formula art, at most h px tall */
-function scaled(a: { markup: string; w: number; h: number }, h: number): string {
+export function scaled(a: { markup: string; w: number; h: number }, h: number): string {
   const k = Math.min(1, h / a.h);
   return a.markup.replace(/^<svg width="[^"]*" height="[^"]*"/, `<svg width="${Math.ceil(a.w * k)}" height="${Math.ceil(a.h * k)}"`);
 }

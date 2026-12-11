@@ -173,12 +173,13 @@ const CARD_FOR: Record<string, RecipeId> = {
   notE: 'annihilation',
   X: 'ashes',
   notI: 'calcination',
+  iffE: 'bondCrossL',
 };
 
 /** model lines that start the second retort of a Twin Retorts pair (the game writes them with the first) */
 function secondRetorts(model: readonly Line[]): Set<number> {
   const out = new Set<number>();
-  for (const l of model) if (l.source.kind === 'rule' && l.source.rule === 'orE') out.add(l.source.subproofs[1]![0]);
+  for (const l of model) if (l.source.kind === 'rule' && (l.source.rule === 'orE' || l.source.rule === 'iffI')) out.add(l.source.subproofs[1]![0]);
   return out;
 }
 
@@ -195,6 +196,23 @@ function playModelLine(L: (typeof LEVELS)[number], target: Line, i: number) {
     S().clickRow(orE.source.lines[0]!);
     expect(lines()[i]!.source.kind, `${L.id}: retort I starts at line ${i + 1}`).toBe('assume');
     expect(equals(lines()[i]!.formula, target.formula)).toBe(true);
+    return;
+  }
+  // Sublimation: the first seal's start opens the mirror pair (the bond from the picker), the second is already there
+  const iffI = L.solution.find((l) => l.source.kind === 'rule' && l.source.rule === 'iffI' && l.source.subproofs[0]![0] === i);
+  if (src.kind === 'assume' && iffI) {
+    S().selectCard('bondForge');
+    S().openBondPicker();
+    expect(S().session!.picker?.use).toBe('bond');
+    expect(S().session!.picker!.options.some((f) => equals(f, iffI.formula)), `${L.id} bond picker offers ${show(iffI.formula)}`).toBe(true);
+    S().confirmPick(iffI.formula);
+    expect(equals(lines()[i]!.formula, target.formula), `${L.id}: seal forth starts at line ${i + 1}`).toBe(true);
+    return;
+  }
+  if (src.kind === 'rule' && src.rule === 'iffI') {
+    const p = st.pairs!.findIndex((q) => q.starts[0] === src.subproofs[0]![0]);
+    S().closeMirrorPair(p);
+    expect(equals(lines()[i]!.formula, target.formula), `${L.id}: ↔I at ${i + 1}`).toBe(true);
     return;
   }
   if (src.kind === 'assume' && secondRetorts(L.solution).has(i)) {
@@ -284,14 +302,14 @@ function playModelLine(L: (typeof LEVELS)[number], target: Line, i: number) {
 }
 
 describe('every playable level can be won through the UI actions, at par with 3 stars', () => {
-  it('plays Opus 1–5 in order', () => {
+  it('plays Opus 1–6 in order', () => {
     for (const L of LEVELS) {
       S().openLevel(L.id);
       L.solution.forEach((t, i) => playModelLine(L, t, i));
       expect(S().session!.won, `${L.id} won`).toBe(true);
       expect(S().progress.levels[L.id]!.stars, `${L.id} stars`).toBe(3);
     }
-    expect(S().progress.deciphered).toEqual(expect.arrayContaining(['sun1', 'moon0', 'star2']));
+    expect(S().progress.deciphered).toEqual(expect.arrayContaining(['sun1', 'moon0', 'star2', 'moon1', 'sun4', 'sulphur0', 'moon2']));
   });
 });
 

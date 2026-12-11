@@ -19,6 +19,7 @@ import { type Progress, useStore } from '../state/store';
 import { FormulaArt, ToolIcon, useDeciphered } from './Art';
 import { CARD, layout, nodeOf } from '../art/vessels';
 import { CoachText } from './Coach';
+import { AfterWin6, afterWinKeys6 } from './Opus6Screens';
 
 // ---------------------------------------------------------------- the masked portrait
 /**
@@ -249,6 +250,8 @@ export function afterWinKeys(L: LevelDef): string[] {
   if (DISCUSSION[L.id]) out.push(`talk:${L.id}`);
   for (const g of GRIMOIRE) if (g.earnedIn === L.id) out.push(`grimoire:${g.id}`);
   for (const d of SEALED_DOORS) if (d.after === L.id) out.push(`door:${d.id}`);
+  // Opus 6: the twist's and the boss's cards (src/levels/opus6.ts)
+  out.push(...afterWinKeys6(L));
   return out;
 }
 
@@ -289,6 +292,7 @@ function OneOff({ kicker, title, children, onDone, done = 'Got it', skip, art, c
 export function AfterWinScreen({ k, onDone }: { k: string; onDone: () => void }) {
   const [kind, id] = k.split(':') as [string, string];
   if (kind === 'talk') return <DiscussionCard id={id} onDone={onDone} />;
+  if (kind === 'twist' || kind === 'foreshadow' || kind === 'greatwork') return <AfterWin6 k={k} onDone={onDone} />;
   if (kind === 'grimoire') {
     const g = GRIMOIRE.find((x) => x.id === id)!;
     const r = RECIPES[g.id];

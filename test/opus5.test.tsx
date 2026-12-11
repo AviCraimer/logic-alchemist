@@ -66,9 +66,9 @@ const recallF = (f: Formula) => {
 };
 
 describe('Opus 5 in the game', () => {
-  it('is playable: 5.1–5.10 in the level list, titled Caput Corvi; Opus 6–8 are not; the Opus 7 sessions are skipped', () => {
+  it('is playable: 5.1–5.10 in the level list, titled Caput Corvi; Opus 7–8 are not; the Opus 7 sessions are skipped', () => {
     expect(LEVELS.filter((l) => l.world === 5).map((l) => l.id)).toEqual(['5.1', '5.2', '5.3', '5.4', '5.5', '5.6', '5.7', '5.8', '5.9', '5.10']);
-    expect(LEVELS.some((l) => l.world >= 6)).toBe(false);
+    expect(LEVELS.some((l) => l.world >= 7)).toBe(false);
     expect(WORLD_TITLE[5]).toBe('Caput Corvi');
     expect(UNSUPPORTED_LEVELS.every((u) => u.id.startsWith('7.'))).toBe(true);
     // the cards arrive one per level

@@ -95,7 +95,11 @@ export type ToolIcon =
   | 'putrefy'
   | 'multiply'
   | 'descend'
-  | 'precipitate';
+  | 'precipitate'
+  /** Opus 6 (src/art/w6Tools.ts): Sublimation, Cibation forth and back */
+  | 'sublime'
+  | 'cibate'
+  | 'cibateBack';
 
 // ---------------------------------------------------------------- pattern helpers
 const M = (m: Meta): Pattern => ({ kind: 'meta', m });
@@ -214,28 +218,31 @@ export const RECIPES: Record<RecipeId, Recipe> = {
     id: 'bondForge',
     rule: 'iffI',
     name: 'Sublimation',
-    tool: 'fuse',
+    tool: 'sublime',
     have: [seal(T, Q), seal(Q, T)],
     make: [pIff(T, Q)],
     explain: 'Two seals running in opposite directions make a twin alembic.',
+    note: 'Choose the bond: both seals open at once, each the other’s mirror.',
   },
   bondCrossL: {
     id: 'bondCrossL',
     rule: 'iffE',
     name: 'Cibation',
-    tool: 'catalyse',
+    tool: 'cibate',
     have: [line(pIff(T, Q)), line(T)],
     make: [Q],
-    explain: 'A twin alembic plus one side gives the other side.',
+    explain: 'Feed the left flask (△): the bond gives the right one (□).',
   },
   bondCrossR: {
     id: 'bondCrossR',
     rule: 'iffE',
-    name: 'Cibation (back)',
-    tool: 'catalyse',
+    name: 'Cibation',
+    tool: 'cibateBack',
     have: [line(pIff(T, Q)), line(Q)],
     make: [T],
-    explain: 'A twin alembic plus one side gives the other side.',
+    explain: 'Feed the right flask (□): the bond gives the left one (△).',
+    // one card on the rail: Cibation run back (its switch set to "back")
+    shownAs: 'bondCrossL',
   },
   philosophersStone: {
     id: 'philosophersStone',
@@ -290,6 +297,25 @@ export const GRIMOIRE: readonly { id: RecipeId; earnedIn: string; law: string; r
 
 /** the card a recipe is shown as in the recipe box (Precipitation used the other way round is still Precipitation) */
 export const shownCard = (id: RecipeId): RecipeId => RECIPES[id].shownAs ?? id;
+
+/** the same card used the other way round (Cibation forth/back, Precipitation on either bulb), or null */
+export function mirrorRecipe(id: RecipeId): RecipeId | null {
+  switch (id) {
+    case 'bondCrossL':
+      return 'bondCrossR';
+    case 'bondCrossR':
+      return 'bondCrossL';
+    case 'precipitation':
+      return 'precipitationR';
+    case 'precipitationR':
+      return 'precipitation';
+    default:
+      return null;
+  }
+}
+
+/** Cibation's direction: forth feeds the left flask (bondCrossL), back the right one (bondCrossR) */
+export const cibationDir = (id: RecipeId): 'forth' | 'back' | null => (id === 'bondCrossL' ? 'forth' : id === 'bondCrossR' ? 'back' : null);
 
 // ---------------------------------------------------------------- matching
 export type Env = Partial<Record<Meta, Formula>>;

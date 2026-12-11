@@ -245,8 +245,8 @@ const CARD_INTRO: [RecipeId, string][] = [
   ['annihilation', '5.2'],
   ['ashes', '5.3'],
   ['calcination', '5.4'],
+  // Cibation is one card (its forth/back switch picks bondCrossL or bondCrossR; bondCrossR is shownAs bondCrossL)
   ['bondCrossL', '6.1'],
-  ['bondCrossR', '6.1'],
   ['bondForge', '6.3'],
   ['philosophersStone', '8.1'],
 ];
@@ -256,8 +256,8 @@ const order = (id: string) => RAW_LEVELS.findIndex((l) => l.id === id);
 /** levels that open with their first seal already open and locked (3.2: →I; 5.2: ¬E inside a seal) */
 const SCAFFOLD = new Set(['3.2', '5.2']);
 
-/** The worlds the game plays so far (Stage 1: Worlds 1–3; Stage 2 adds World 4; Opus 5 Caput Corvi). */
-export const PLAYABLE_WORLDS = new Set([1, 2, 3, 4, 5]);
+/** The worlds the game plays so far (Stage 1: Worlds 1–3; Stage 2 adds World 4; Opus 5 Caput Corvi; Opus 6 Speculum Lunae). */
+export const PLAYABLE_WORLDS = new Set([1, 2, 3, 4, 5, 6]);
 
 /**
  * Data the game cannot load yet (the Opus 7 Turba sessions: honesty atoms hon.*, oath lines, wet ink).

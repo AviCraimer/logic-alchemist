@@ -95,7 +95,9 @@ function spotOfLine(L: LevelDef, i: number): SpotId | null {
     case 'assume': {
       // an assumption that starts a twin retort is made by the Twin Retorts card
       const twin = L.solution.some((l) => l.source.kind === 'rule' && l.source.rule === 'orE' && l.source.subproofs.some(([a]) => a === i));
-      return twin ? 'card:twinRetorts' : 'seal';
+      // and one that starts a mirror seal by the Sublimation card
+      const mirror = L.solution.some((l) => l.source.kind === 'rule' && l.source.rule === 'iffI' && l.source.subproofs.some(([a]) => a === i));
+      return twin ? 'card:twinRetorts' : mirror ? 'card:bondForge' : 'seal';
     }
     case 'rule': {
       const rule = src.rule;

@@ -3,7 +3,7 @@
  * supply and the locked prefix. Every function here is pure; the UI store keeps
  * a history of these states for undo/redo.
  */
-import { type Formula, eqFor, equals } from './formula';
+import { type Formula, conjunctsOf, eqFor, equals } from './formula';
 import { type Cursor, type Line, type Proof, type Source, checkProof, endCursor, structure, subproofEnd } from './proof';
 import { type Binding, type Choice, fire } from './recipes';
 
@@ -13,7 +13,7 @@ import { type Binding, type Choice, fire } from './recipes';
  * while Retort II is already on the sheet. Indices are kept up to date as lines are inserted.
  */
 export interface TwinPair {
-  /** the ∨ line */
+  /** the ∨ line (−1 for a mirror pair, which has no source line) */
   readonly or: number;
   /** each retort's starting (assumption) line */
   readonly starts: readonly [number, number];
@@ -21,7 +21,18 @@ export interface TwinPair {
   readonly active: 0 | 1;
   /** the retort whose last line changed last (the balance dips toward it when the seals differ) */
   readonly changed: 1 | 2;
+  /**
+   * Sublimation (↔I, Opus 6): this pair is a MIRROR pair, not Twin Retorts. The bond A ↔ B it forges:
+   * seal forth (starts[0]) assumes A and must reach B; seal back (starts[1]) assumes B and must reach A.
+   * Mirror pairs live in the same list as Twin Retorts (outermost first), so the cursor, the active seal,
+   * insertion and nesting work the same for both.
+   */
+  readonly bond?: Formula;
 }
+
+/** a mirror pair (Sublimation), as opposed to Twin Retorts */
+export type Bond = { readonly kind: 'iff'; readonly left: Formula; readonly right: Formula };
+export const isMirror = (p: TwinPair): p is TwinPair & { bond: Bond } => p.bond?.kind === 'iff';
 
 export interface GameState {
   readonly lines: Proof;
@@ -145,7 +156,7 @@ export function insertLine(s: GameState, line: Line, at: number): GameState {
   if (s.pairs?.length) {
     const st = structure(lines);
     const pairs = s.pairs.map((p) => {
-      const q: TwinPair = { ...p, or: f(p.or), starts: [f(p.starts[0]), f(p.starts[1])] };
+      const q: TwinPair = { ...p, or: p.or < 0 ? p.or : f(p.or), starts: [f(p.starts[0]), f(p.starts[1])] };
       for (const side of [0, 1] as const) {
         const [a, b] = retortRange(lines, q, side, st);
         if (a <= at && at <= b) return { ...q, active: side, changed: side === 0 ? 1 : 2 } as TwinPair;
@@ -250,7 +261,7 @@ export function twinMatches(s: GameState, i: number): boolean {
 /** Close both retorts of open pair `i` (only on a match): ∨E, written below the pair, outside both retorts. */
 export function closeTwin(s: GameState, i: number): MoveResult {
   const p = s.pairs?.[i];
-  if (!p) return { ok: false, reason: 'No Twin Retorts are open.' };
+  if (!p || isMirror(p)) return { ok: false, reason: 'No Twin Retorts are open.' };
   if (!twinMatches(s, i)) return { ok: false, reason: 'The two retorts do not end in the same thing yet.' };
   const st = structure(s.lines);
   const [s1, e1] = retortRange(s.lines, p, 0, st);
@@ -259,6 +270,74 @@ export function closeTwin(s: GameState, i: number): MoveResult {
     formula: s.lines[e1]!.formula,
     depth: s.lines[s1]!.depth - 1,
     source: { kind: 'rule', rule: 'orE', lines: [p.or], subproofs: [[s1, e1], [s2, e2]] },
+  };
+  const rest = { ...s, pairs: s.pairs!.filter((_, j) => j !== i) };
+  const next = insertLine(rest, line, e2 + 1);
+  return { ok: true, state: next.pairs?.length ? next : { ...next, pairs: undefined } };
+}
+
+// ---------------------------------------------------------------- Sublimation (↔I): the mirror pair
+/**
+ * Open a mirror pair for the bond A ↔ B: two seals at the cursor, seal forth assuming A and seal back
+ * assuming B (both written at once). Seal forth is active. Each must reach the other's start.
+ */
+export function openMirror(s: GameState, bond: Formula): MoveResult {
+  if (bond.kind !== 'iff') return { ok: false, reason: 'Sublimation forges a bond: a twin alembic (↔).' };
+  const cur = cursor(s);
+  const depth = cur.scope.length + 1;
+  let next = insertLine(s, { formula: bond.left, depth, source: { kind: 'assume' } }, cur.at);
+  next = insertLine(next, { formula: bond.right, depth, source: { kind: 'assume' } }, cur.at + 1);
+  const pair: TwinPair = { or: -1, starts: [cur.at, cur.at + 1], active: 0, changed: 1, bond };
+  return { ok: true, state: withDepth({ ...next, pairs: [...(next.pairs ?? []), pair], lastAdded: cur.at }) };
+}
+
+/** what a mirror seal must reach: forth (0) the bond's right side, back (1) its left side */
+export function mirrorMark(p: TwinPair, side: 0 | 1): Formula | null {
+  if (!isMirror(p)) return null;
+  return side === 0 ? p.bond.right : p.bond.left;
+}
+
+/** the line that reaches a mirror seal's mark (its current last line, directly in the seal), or null */
+export function mirrorHit(s: GameState, p: TwinPair, side: 0 | 1): number | null {
+  const mark = mirrorMark(p, side);
+  const last = retortLast(s, p, side);
+  return mark && last !== null && eqFor(s.orderFree)(s.lines[last]!.formula, mark) ? last : null;
+}
+
+/** both mirror seals have reached their marks (full moon): the mirror may close */
+export function mirrorReady(s: GameState, i: number): boolean {
+  const p = s.pairs?.[i];
+  return !!p && isMirror(p) && mirrorHit(s, p, 0) !== null && mirrorHit(s, p, 1) !== null;
+}
+
+/**
+ * After a move: when the line just written makes the active mirror seal reach its mark while its twin has
+ * not reached its own, new lines go to the twin (it is the work left). Returns the pair and side switched to.
+ */
+export function mirrorAdvance(s: GameState): { state: GameState; switched: { pair: number; side: 0 | 1 } | null } {
+  const ps = s.pairs ?? [];
+  for (let i = ps.length - 1; i >= 0; i--) {
+    const p = ps[i]!;
+    if (!isMirror(p)) continue;
+    const other = (1 - p.active) as 0 | 1;
+    if (s.lastAdded !== undefined && mirrorHit(s, p, p.active) === s.lastAdded && mirrorHit(s, p, other) === null)
+      return { state: setActive(s, i, other), switched: { pair: i, side: other } };
+  }
+  return { state: s, switched: null };
+}
+
+/** Close the mirror pair `i` (only at full moon): ↔I, written below the pair, outside both seals. */
+export function closeMirror(s: GameState, i: number): MoveResult {
+  const p = s.pairs?.[i];
+  if (!p || !isMirror(p)) return { ok: false, reason: 'No mirror is open.' };
+  if (!mirrorReady(s, i)) return { ok: false, reason: 'Each seal must reach its mark first: forth the right side, back the left side.' };
+  const st = structure(s.lines);
+  const [s1, e1] = retortRange(s.lines, p, 0, st);
+  const [s2, e2] = retortRange(s.lines, p, 1, st);
+  const line: Line = {
+    formula: p.bond,
+    depth: s.lines[s1]!.depth - 1,
+    source: { kind: 'rule', rule: 'iffI', lines: [], subproofs: [[s1, e1], [s2, e2]] },
   };
   const rest = { ...s, pairs: s.pairs!.filter((_, j) => j !== i) };
   const next = insertLine(rest, line, e2 + 1);
@@ -326,13 +405,21 @@ export function decipheredBy(s: GameState): string[] {
   return out;
 }
 
-/** Facts this sheet adds to the codex: top-level atoms and negated atoms. */
+/**
+ * Facts this sheet adds to the codex: top-level atoms and negated atoms. Also (Opus 6) the Qualities in a
+ * top-level flask: hot, cold, wet and dry are deduce-only (no instrument reads them), and 6.1 deduces them
+ * as one flask, so the stone's codex page can show them (the Qualities token, B8). Provisional, lead to confirm.
+ */
 export function factsLearned(s: GameState): Formula[] {
   const out: Formula[] = [];
+  const add = (f: Formula) => {
+    if (!out.some((g) => equals(g, f))) out.push(f);
+  };
   for (const l of s.lines) {
     if (l.depth !== 0) continue;
     const a = l.formula.kind === 'not' ? l.formula.arg : l.formula;
-    if (a.kind === 'atom' && !out.some((g) => equals(g, l.formula))) out.push(l.formula);
+    if (a.kind === 'atom') add(l.formula);
+    else if (l.formula.kind === 'and') for (const c of conjunctsOf(l.formula)) if (c.kind === 'atom' && c.pred === 'quality') add(c);
   }
   return out;
 }

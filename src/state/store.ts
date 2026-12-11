@@ -15,8 +15,12 @@ import {
   addRecalls,
   addTestLine,
   applyRecipe,
+  closeMirror,
   closeTwin,
   cursor,
+  isMirror,
+  mirrorAdvance,
+  openMirror,
   decipheredBy,
   factsLearned,
   initialState,
@@ -28,7 +32,7 @@ import {
   spendTest,
   stars,
 } from '../core/game';
-import { type PickUse, dissolveAnchor, dissolveAnswer, multiplyAnswer, pickOptions, sealAnchor, sealAnswer } from '../core/decoys';
+import { type PickUse, bondAnchor, bondAnswer, dissolveAnchor, dissolveAnswer, multiplyAnswer, pickOptions, sealAnchor, sealAnswer } from '../core/decoys';
 import { factParts } from '../core/world';
 import {
   type Binding,
@@ -44,13 +48,16 @@ import {
   envOf,
   freeMetas,
   GRIMOIRE,
+  cibationDir,
   isComplete,
+  mirrorRecipe,
   shownCard,
   unbind,
 } from '../core/recipes';
 import { parse } from '../core/parse';
 import { FORGERIES, type LevelDef, levelById } from '../levels';
 import { DOORS, SPEECH } from '../levels/opus5';
+import { LEVEL_INTRO } from '../levels/opus6';
 import { type CoachFlags, TUTORIAL, type TutorialProgress, emptyTutorial, inCardSeenId, tipsFor, tutorialLiveAtOpen } from '../levels/tutorial';
 
 // ---------------------------------------------------------------- persisted progress
@@ -152,6 +159,8 @@ export interface Session {
   forgery: 'pending' | 'spotted' | 'done' | null;
   /** 5.7: the Three Doors are shown first; 'done' once the valid goal is chosen */
   doors: 'pending' | 'done' | null;
+  /** 6.8 / 6.9: the twist or boss intro card is shown on entering, until the level is first won */
+  introCard: 'pending' | 'done' | null;
   /** Grimoire shortcuts usable in this attempt (earned before it started; Opus 5 on) */
   grimoire: RecipeId[];
   /** when a seal-closing card was used with no seal open: the bench's Hermetic Seal tile shakes */
@@ -236,6 +245,8 @@ interface Store {
   setForgery: (f: Session['forgery']) => void;
   /** 5.7: a door was chosen; the valid one (the level's goal) starts the level */
   setDoors: (d: Session['doors']) => void;
+  /** 6.8 / 6.9: the intro card was answered */
+  setIntroCard: (d: Session['introCard']) => void;
   /** a one-off screen (discussion card, Sealed Door, Grimoire earned…) was seen */
   markSeenKey: (k: string) => void;
   /** the Grimoire page switch (true: no shortcuts); the open level's recipe box follows at once */
@@ -247,8 +258,16 @@ interface Store {
   setActiveRetort: (pair: number, side: 0 | 1) => void;
   /** Twin Retorts: close both retorts of open pair `pair` (only on a match) */
   closeRetorts: (pair: number) => void;
+  /** Sublimation: open the bond picker ("Which bond will you forge?") */
+  openBondPicker: () => void;
+  /** Sublimation: open a mirror pair for the bond (both seals at once, seal forth active) */
+  openMirrorWith: (bond: Formula) => void;
+  /** Sublimation: close the mirror pair `pair` (only at full moon): ↔I */
+  closeMirrorPair: (pair: number) => void;
   /** confirm the proposition picker's choice */
   confirmPick: (f: Formula) => void;
+  /** Cibation's forth / back switch: the bond (first ingredient) stays bound, the other blank is picked again */
+  setCibationDir: (dir: 'forth' | 'back') => void;
   /** an instrument was used (its "new" glint goes) */
   useInstrument: (family: string) => void;
   /** a one-off screen was seen */
@@ -310,6 +329,7 @@ function newSession(L: LevelDef, tutorial?: TutorialProgress, progress?: Pick<Pr
     won: false,
     forgery: FORGERIES[L.id] ? 'pending' : null,
     doors: DOORS[L.id] ? 'pending' : null,
+    introCard: LEVEL_INTRO[L.id] && !progress?.levels[L.id] ? 'pending' : null,
     grimoire: progress ? grimoireFor(L, progress) : [],
     sealNudge: null,
     fired: null,
@@ -341,7 +361,8 @@ function makePicker(s: Session, L: LevelDef, codex: readonly string[], use: Pick
   const sheet = st.lines.map((l) => l.formula);
   const depth = cursor(st).scope.length;
   const haveF = have !== undefined ? st.lines[have]!.formula : undefined;
-  const anchor = use === 'seal' ? sealAnchor(st.lines, depth) : use === 'multiply' ? `x|depth:${depth}|line:${have}` : dissolveAnchor(haveF!, side!);
+  const anchor =
+    use === 'seal' ? sealAnchor(st.lines, depth) : use === 'bond' ? bondAnchor(st.lines, depth) : use === 'multiply' ? `x|depth:${depth}|line:${have}` : dissolveAnchor(haveF!, side!);
   const memoKey = `${use}|${anchor}`;
   let options = s.pickerMemo[memoKey];
   // a speech card's words (5.4): the seal picker lists them first
@@ -350,7 +371,9 @@ function makePicker(s: Session, L: LevelDef, codex: readonly string[], use: Pick
     const answer =
       use === 'seal'
         ? sealAnswer(L.solution, st.lines, depth, L.goal, eq)
-        : use === 'multiply'
+        : use === 'bond'
+          ? bondAnswer(L.solution, st.lines, depth, L.goal, eq)
+          : use === 'multiply'
           ? multiplyAnswer(L.solution, st.lines, depth, L.goal, eq)
           : dissolveAnswer(L.solution, haveF!, side!, [L.goal, ...L.book, ...sheet], eq);
     options = pickOptions({
@@ -379,14 +402,24 @@ function makePicker(s: Session, L: LevelDef, codex: readonly string[], use: Pick
 }
 
 const now = () => Date.now();
+
+/** the note when Cibation turns round by itself (the line fitted only the other side) */
+export const CIBATION_FLIP: Record<'forth' | 'back', string> = {
+  forth: 'Cibation forth: feeding the left flask.',
+  back: 'Cibation back: feeding the right flask.',
+};
 let fireSeq = 0;
 
 export const useStore = create<Store>()(
   persist(
     (set, get) => {
       /** push a new game state, then work out decipher / codex / win */
-      const push = (next: GameState, extra: Partial<Session> = {}) => {
+      const push = (next0: GameState, extra: Partial<Session> = {}) => {
         const s = get().session!;
+        // a mirror seal that has just reached its mark hands the work to its twin (OPUS6-DESIGN §1.1)
+        const adv = mirrorAdvance(next0);
+        const next = adv.state;
+        if (adv.switched && !extra.switched) extra = { ...extra, switched: { ...adv.switched, at: now() } };
         const L = levelById(s.levelId)!;
         const history = [...s.history.slice(0, s.index + 1), next];
         const progress = { ...get().progress };
@@ -476,7 +509,9 @@ export const useStore = create<Store>()(
         const shown = shownCard(s.card);
         if (!used.includes(shown)) set({ progress: { ...get().progress, cardsUsed: [...used, shown] } });
         // the line is written at once; the card is put down (the UI animates that on top)
-        push(r.state, { panel: null, card: null, fired: firedOf(s.card, s.binding, s, r.state, true), switched: s.switched });
+        // a note set by the binding click itself (the card turned round, a retort switched) stays with the new line
+        const note = s.feedback?.kind === 'note' ? { feedback: s.feedback } : {};
+        push(r.state, { panel: null, card: null, fired: firedOf(s.card, s.binding, s, r.state, true), switched: s.switched, ...note });
       };
 
       return {
@@ -499,7 +534,7 @@ export const useStore = create<Store>()(
           if (!s) return;
           const fresh = newSession(levelById(s.levelId)!, undefined, get().progress);
           // a restart keeps the screens already passed (the Forger's proof, the Three Doors) and the Grimoire of the attempt
-          set({ session: { ...fresh, hintTier: s.hintTier, forgery: s.forgery, doors: s.doors, grimoire: s.grimoire, fired: null, coachLive: s.coachLive } });
+          set({ session: { ...fresh, hintTier: s.hintTier, forgery: s.forgery, doors: s.doors, introCard: s.introCard, grimoire: s.grimoire, fired: null, coachLive: s.coachLive } });
         },
         undo: () => {
           const s = get().session;
@@ -542,7 +577,8 @@ export const useStore = create<Store>()(
           const s = get().session;
           if (!s) return;
           // seal-closing cards (Alembic, Calcination…) take the innermost open seal by themselves: no row to pick
-          const picked = id && !closesSeal(id) ? 0 : null;
+          // Sublimation picks no row either: its bond is chosen in the picker (from the card's MAKE)
+          const picked = id && !closesSeal(id) && id !== 'bondForge' ? 0 : null;
           if (id) get().markSpot(`card:${id}`);
           set({ session: { ...s, card: id, binding: id ? emptyBinding(id) : null, picked, makeIndex: null, free: {}, feedback: null } });
         },
@@ -596,13 +632,16 @@ export const useStore = create<Store>()(
               if (b2.ok) r = b2;
             } else if (a.ok && !other) r = a;
           }
-          // Precipitation works on either bulb: a jar on the right bulb uses the card the other way round
-          if (!r.ok && (card === 'precipitation' || card === 'precipitationR')) {
-            const mirror: RecipeId = card === 'precipitation' ? 'precipitationR' : 'precipitation';
+          // Precipitation works on either bulb, and Cibation runs either way: when the line fits only the other
+          // side, the card turns round by itself (Cibation's switch flips: no fizzle, a short note says so)
+          let flipped: 'forth' | 'back' | null = null;
+          const mirror = mirrorRecipe(card);
+          if (!r.ok && mirror) {
             const mb = bind(st.lines, cursor(st), { recipe: mirror, bound: binding.bound }, picked, row, eq);
             if (mb.ok) {
               r = mb;
               cardNow = mirror;
+              flipped = cibationDir(mirror);
             }
           }
           if (r.ok && card === 'twinRetorts') {
@@ -641,7 +680,14 @@ export const useStore = create<Store>()(
           }
           // next unbound ingredient is picked automatically
           const nextFree = r.binding.bound.findIndex((t) => t === null);
-          set({ session: { ...s, card: cardNow, binding: r.binding, picked: nextFree === -1 ? null : nextFree, feedback: switched ? { kind: 'note', text: `Moved to Retort ${switched.side === 0 ? 'I' : 'II'}: the result uses its lines.`, at: now() } : null } });
+          const note = switched
+            ? isMirror(st.pairs![switched.pair]!)
+              ? `Moved to Seal ${switched.side === 0 ? 'forth' : 'back'}: the result uses its lines.`
+              : `Moved to Retort ${switched.side === 0 ? 'I' : 'II'}: the result uses its lines.`
+            : flipped
+              ? CIBATION_FLIP[flipped]
+              : null;
+          set({ session: { ...s, card: cardNow, binding: r.binding, picked: nextFree === -1 ? null : nextFree, feedback: note ? { kind: 'note', text: note, at: now() } : null } });
           tryFire();
         },
         chooseMake: (i) => {
@@ -660,10 +706,20 @@ export const useStore = create<Store>()(
           const s = get().session;
           if (!s || !s.picker) return;
           if (s.picker.use === 'seal') get().openSealWith(f);
+          else if (s.picker.use === 'bond') get().openMirrorWith(f);
           else if (s.picker.use === 'multiply') get().chooseFree('tri', f);
           else get().chooseFree('sq', f);
         },
 
+        setCibationDir: (dir) => {
+          const s = get().session;
+          if (!s || !s.card || s.won) return;
+          const now_ = cibationDir(s.card);
+          if (!now_ || now_ === dir) return;
+          const card: RecipeId = dir === 'forth' ? 'bondCrossL' : 'bondCrossR';
+          const bond = s.binding?.bound[0] ?? null;
+          set({ session: { ...s, card, binding: { recipe: card, bound: [bond, null] }, picked: bond ? 1 : 0, makeIndex: null, free: {}, feedback: null } });
+        },
         runTest: () => {
           const s = get().session;
           if (!s) return false;
@@ -721,8 +777,12 @@ export const useStore = create<Store>()(
           const cur = cursor(st);
           // a retort is closed only by Twin Retorts, together with its twin
           const inner = cur.scope[cur.scope.length - 1];
-          if (inner !== undefined && st.pairs?.some((p) => p.starts.includes(inner))) {
-            set({ session: { ...s, feedback: { kind: 'note', text: 'A retort closes only with its twin: make both retorts end in the same thing, then close both.', at: now() } } });
+          const pairOf = inner !== undefined ? st.pairs?.find((p) => p.starts.includes(inner)) : undefined;
+          if (pairOf) {
+            const text = isMirror(pairOf)
+              ? 'A mirror seal closes only with its twin: when both seals reach their marks, close the mirror.'
+              : 'A retort closes only with its twin: make both retorts end in the same thing, then close both.';
+            set({ session: { ...s, feedback: { kind: 'note', text, at: now() } } });
             return;
           }
           // the card's HAVE is the innermost open seal, filled in automatically
@@ -768,13 +828,17 @@ export const useStore = create<Store>()(
           const s = get().session;
           if (s) set({ session: { ...s, doors } });
         },
+        setIntroCard: (introCard) => {
+          const s = get().session;
+          if (s) set({ session: { ...s, introCard } });
+        },
         setGrimoireOff: (off) => {
           const progress = { ...get().progress, grimoireOff: off };
           const s = get().session;
           const L = s ? levelById(s.levelId) : undefined;
           const grimoire = L ? grimoireFor(L, progress) : [];
           // a Grimoire card that leaves the box is put down
-          const drop = s?.card && !L!.cards.includes(s.card) && !grimoire.includes(shownCard(s.card));
+          const drop = s?.card && !L!.cards.includes(shownCard(s.card)) && !grimoire.includes(shownCard(s.card));
           set({ progress, ...(s ? { session: { ...s, grimoire, ...(drop ? { card: null, binding: null, picked: null } : {}) } } : {}) });
         },
         markSeenKey: (k) => {
@@ -814,6 +878,41 @@ export const useStore = create<Store>()(
           const used = get().progress.cardsUsed;
           if (!used.includes('twinRetorts')) set({ progress: { ...get().progress, cardsUsed: [...used, 'twinRetorts'] } });
           push(r.state, { panel: null, fired: firedOf('twinRetorts', binding, s, r.state, false) });
+        },
+        openBondPicker: () => {
+          const s = get().session;
+          if (!s || s.won) return;
+          const { picker, memo } = makePicker(s, levelById(s.levelId)!, get().progress.codex, 'bond');
+          set({ session: { ...s, panel: 'choose', picker, pickerMemo: memo } });
+        },
+        openMirrorWith: (bond) => {
+          const s = get().session;
+          if (!s || s.won) return;
+          const r = openMirror(current(s), bond);
+          if (!r.ok) {
+            set({ session: { ...s, feedback: { kind: 'note', text: r.reason, at: now() } } });
+            return;
+          }
+          get().markSpot('card:bondForge');
+          // the card is put down: the mirror pair is on the sheet now (its close bar finishes the work)
+          push(r.state, { panel: null, card: null });
+        },
+        closeMirrorPair: (pair) => {
+          const s = get().session;
+          if (!s || s.won) return;
+          const st = current(s);
+          const r = closeMirror(st, pair);
+          if (!r.ok) {
+            set({ session: { ...s, feedback: { kind: 'note', text: r.reason, at: now() } } });
+            return;
+          }
+          const p = st.pairs![pair]!;
+          const [s1, e1] = retortRange(st.lines, p, 0);
+          const [s2, e2] = retortRange(st.lines, p, 1);
+          const binding: Binding = { recipe: 'bondForge', bound: [{ kind: 'seal', start: s1, end: e1 }, { kind: 'seal', start: s2, end: e2 }] };
+          const used = get().progress.cardsUsed;
+          if (!used.includes('bondForge')) set({ progress: { ...get().progress, cardsUsed: [...used, 'bondForge'] } });
+          push(r.state, { panel: null, fired: firedOf('bondForge', binding, s, r.state, false) });
         },
         useInstrument: (family) => {
           const p = get().progress;

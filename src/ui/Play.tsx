@@ -8,6 +8,8 @@ import { INTROS } from '../levels/intros';
 import { current, recallable, sessionCards, unwrittenResults, useStore } from '../state/store';
 import { DOORS, SPEECH } from '../levels/opus5';
 import { AfterWinScreen, GrimoirePage, SpeechCard, ThreeDoors, UnderParStamp, grimoireVisible, owedScreen } from './Opus5Screens';
+import { BossEmblem, LevelIntro } from './Opus6Screens';
+import { BOSS_LEVEL, LEVEL_INTRO } from '../levels/opus6';
 import { grimoireEmblemSvg } from '../art/w5Grimoire';
 import { forgerMaskIconSvg } from '../art/w5Forger';
 import { valueTestIconSvg } from '../art/w5Value';
@@ -68,13 +70,17 @@ export function Play() {
   // a model assumption that starts a Twin Retort is made by the Twin Retorts card, not the Hermetic Seal
   const twinStart =
     nm?.kind === 'next' && L.solution.some((l) => l.source.kind === 'rule' && l.source.rule === 'orE' && l.source.subproofs.some(([a]) => a === nm.index));
+  // a model assumption that starts a mirror seal is made by the Sublimation card
+  const mirrorStart =
+    nm?.kind === 'next' && L.solution.some((l) => l.source.kind === 'rule' && l.source.rule === 'iffI' && l.source.subproofs.some(([a]) => a === nm.index));
   // tier-2 hint: an assumption points at the bench's Hermetic Seal tile, a rule at its card
-  const pointerSeal = nextModel?.source.kind === 'assume' && !twinStart;
+  const pointerSeal = nextModel?.source.kind === 'assume' && !twinStart && !mirrorStart;
   const pointerCard: RecipeId | null =
     session.hintTier >= 2
       ? (() => {
           const next = nextModel;
           if (twinStart) return 'twinRetorts';
+          if (mirrorStart) return 'bondForge';
           if (next?.source.kind === 'rule') {
             const rule = next.source.rule;
             return L.cards.find((c) => RECIPES[c].rule === rule) ?? null;
@@ -436,6 +442,7 @@ export function Play() {
       {lawOpen && <OrderFreeTutorial mode="review" onDone={() => setLawOpen(false)} />}
       {grimoireOpen && <GrimoirePage onClose={() => setGrimoireOpen(false)} />}
       {session.doors === 'pending' && DOORS[L.id] && <ThreeDoors L={L} />}
+      {session.introCard === 'pending' && LEVEL_INTRO[L.id] && <LevelIntro L={L} />}
       <Toast />
       <CoachLayer view={coach} narrow={narrow} />
       {session.forgery === 'pending' || session.forgery === 'spotted' ? <ForgeryScreen /> : null}
@@ -587,6 +594,7 @@ export function LevelSelect() {
                     </span>
                   )}
                   <span className="lid">{L.id}</span>
+                  {L.id === BOSS_LEVEL && <BossEmblem size={40} />}
                   <span className="ltitle">{L.title}</span>
                   <span className="lgoal">
                     {DOORS[L.id] && !p ? (

@@ -5,6 +5,8 @@ Do not edit by hand: change the level data or the verifier and re-run.
 
 **Opus 5 update (11 Dec 2026, Caput Corvi restructure):** the Opus 5 rows below were re-run with `--only=5.1,…,5.10` on the new 73-level curriculum (budget 45 s): 10/10 valid, 10/10 OPTIMAL, every par matches the designer's (5.2 par 4, 5.4 par 6). The other rows are from the earlier full run on the old numbering: old 7.3 Three Doors and 7.4 The Green Lion are now 5.7 and 5.8, and the Opus 6–8 rows do not yet reflect the restructure (the Opus 7 Turba sessions are not loadable by the game yet). Re-run the whole file before relying on those rows.
 
+**Opus 6 update (12 Dec 2026, Speculum Lunae built):** the Opus 6 rows were re-run with `--only=6.1,…,6.8 --budget=150000` (99 s) and `--only=6.9 --budget=240000` (time cap 240 s): 9/9 model proofs valid; 6.1–6.4 and 6.6–6.8 OPTIMAL at the designer's pars. **6.9** The Great Work (par 21, moved here from old 7.11, proof unchanged) is INCONCLUSIVE within the cap (no proof ≤ 10 lines), as before. **6.5** The Salamander Speaks (par 5, the fixed level): the search reports 3 lines, *Recalled facts* "shines in the dark ∧ red" (with "shines in the dark" learned by Keep testing in the same attempt), the book, Cibation. The game does not allow that route: a fact tested in an attempt is provisional and cannot be recalled until the level is won (the rule 6.5 was redesigned for), so par 5 stands. The verifier's Keep-testing model for bundles (`src/verify/search.ts`) predates that rule and should be updated; par unchanged, the lead decides. Note on the ↔ pair: the game's mirror pair (Sublimation) opens both seals together, which matches the search's sibling-seal ↔I.
+
 **Summary (earlier full run):** 70 levels · model proofs valid: 70/70 · OPTIMAL 64 · SHORTER FOUND 3 · INCONCLUSIVE 3.
 
 Par values and level data are unchanged. The project lead decides what to do with the findings below.
@@ -75,10 +77,11 @@ Par values and level data are unchanged. The project lead decides what to do wit
 | 6.2 | Mirror of the Moon | 3 | valid | **OPTIMAL** | <0.1 s |
 | 6.3 | Forge a Bond | 7 | valid | **OPTIMAL** | <0.1 s |
 | 6.4 | The Dark Chamber | 3 | valid | **OPTIMAL** | <0.1 s |
-| 6.5 | The Salamander Speaks | 3 | valid | **OPTIMAL** | <0.1 s |
+| 6.5 | The Salamander Speaks | 5 | valid | **SHORTER FOUND**: 3 lines (not playable: see the Opus 6 note) | <0.1 s |
 | 6.6 | The Second Moon | 3 | valid | **OPTIMAL** | <0.1 s |
-| 6.7 | Negation Bond | 12 | valid | **OPTIMAL** | 100.7 s |
+| 6.7 | Negation Bond | 12 | valid | **OPTIMAL** | 99.2 s |
 | 6.8 | The Liar's Crystal | 8 | valid | **OPTIMAL** | <0.1 s |
+| 6.9 | The Great Work | 21 | valid | INCONCLUSIVE: no proof with ≤ 10 lines (20 not reached) | 240.0 s |
 | 7.1 | Importation | 7 | valid | **OPTIMAL** | <0.1 s |
 | 7.2 | The Ruby Emblem | 3 | valid | **OPTIMAL** | <0.1 s |
 | 7.3 | Three Doors | 7 | valid | **OPTIMAL** | <0.1 s |
@@ -101,6 +104,16 @@ Par values and level data are unchanged. The project lead decides what to do wit
 | B.1 | Dummett's Choice (secret) | 12 | valid | INCONCLUSIVE: no proof with ≤ 10 lines (11 not reached) | 300.0 s |
 
 ## Shorter proofs found
+
+### 6.5 The Salamander Speaks: 3 lines (par 5) — not a route in the game
+
+| # | Formula | Reading | Justification |
+| ---: | --- | --- | --- |
+| 1 | light(sal) ∧ colour(sal, red) | Salamander stone shines in the dark and Salamander stone is red | Recalled facts |
+| 2 | (light(sal) ∧ colour(sal, red)) ↔ @sulphur0 | (Salamander stone shines in the dark and Salamander stone is red) exactly when 🜍Ⅰ | book |
+| 3 | @sulphur0 | 🜍Ⅰ | ↔E 2, 1 |
+
+Line 1 needs "shines in the dark" to be recallable, which the search gets by Keep testing in the same attempt. In the game a test result is provisional until the level is won (Recall does not offer it), so this proof cannot be played; the played optimum is the model's 5 lines (test, recall, Conjunction, Cibation).
 
 ### 5.5 Unmask the Forger: 6 lines (par 7)
 
