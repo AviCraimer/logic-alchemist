@@ -44,6 +44,7 @@ export type CoachAnchor =
   | 'card:howto'
   | 'test:material'
   | 'test:instrument'
+  | 'test:value'
   | 'test:add'
   | 'test:close'
   | 'win:stars'
@@ -380,6 +381,8 @@ export function spotAnchor(id: SpotId): CoachAnchor {
       return 'bench:seal';
     case 'laws':
       return 'rail:laws';
+    case 'value':
+      return 'top:test';
   }
   return 'top:test';
 }
@@ -440,6 +443,35 @@ export const MOVE_TIPS: Record<string, Partial<Record<SpotId, MoveTip>>> = {
   '4.7': {
     multiRecall: { spot: 'New: **Recall** can now tick several facts about one stone and pour them into one flask. Open it.' },
     laws: { spot: 'New: **Laws of the glass**. From here, the order of facts inside a flask doesn’t matter. Tap to read.' },
+  },
+  '5.1': {
+    value: {
+      spot: 'New: **tinted glass**. In **Test**, ask a stone one exact question. A “no” goes under the smoked **bell jar**.',
+      inCard: 'Pick a glass to ask one exact value. The answer is a **yes**, or a **no** under the bell jar: both are facts.',
+      inCardAnchor: 'test:value',
+      inCardShow: (c) => c.s.panel === 'test',
+    },
+  },
+  '5.2': {
+    'card:annihilation': {
+      spot: 'New card: **Putrefaction**. A line and its bell jar rot into the **Caput Mortuum** (⊥). Open it.',
+      inCard: '**New card.** Bring a line and its **bell jar**, in either order. Together they leave only ⊥.',
+      inCardAnchor: 'card',
+    },
+  },
+  '5.3': {
+    'card:ashes': {
+      spot: 'New card: **Multiplication**. From the Caput Mortuum, draw anything at all. Open it.',
+      inCard: '**New card.** Bring a ⊥ line, then choose what comes out of it: anything at all.',
+      inCardAnchor: 'card',
+    },
+  },
+  '5.4': {
+    'card:calcination': {
+      spot: 'New card: **Calcination** closes a seal that ends in ⊥ and jars what you sealed. Open it.',
+      inCard: 'Tap the flask to close the seal you’re working in. Its last line must be ⊥.',
+      inCardAnchor: 'card:slot:0',
+    },
   },
 };
 
@@ -520,6 +552,45 @@ export const HOWTO: Partial<Record<RecipeId, HowTo>> = {
     have: ['cit.yellow'],
     make: 'cit.yellow + cit.blue',
     bindings: '*Citrine is blue* is false, and the dumbbell still holds.',
+  },
+  annihilation: {
+    caption: 'A line and its bell jar cannot both hold: together they rot into the Caput Mortuum (⊥).',
+    from: '5.1',
+    have: ['ame.blue', '~ame.blue'],
+    make: '#',
+    bindings: 'In 5.1 the glass said *amethyst is not blue*. Seal *amethyst is blue* and the two meet: [tri] was *amethyst is blue*.',
+    note: 'This only happens inside a seal: the world never holds both.',
+  },
+  ashes: {
+    caption: 'From the Caput Mortuum, anything at all may be drawn: you choose what.',
+    from: '5.2',
+    have: ['#'],
+    make: 'pyr.blue',
+    bindings: 'The dead head inside the seal of 5.2 could have become anything, even *pyrite is blue*.',
+  },
+  calcination: {
+    caption: 'Close a seal that ends in ⊥: what you sealed goes under the bell jar.',
+    from: '5.2',
+    have: [],
+    seal: { assume: 'ame.blue', reach: '#' },
+    make: '~ame.blue',
+    bindings: 'The seal of 5.2 on *amethyst is blue* rotted to ⊥. Calcination would close it as *amethyst is not blue*.',
+  },
+  descension: {
+    caption: 'An alembic and the bell jar of its right flask: its left flask goes under the jar too.',
+    from: '5.5',
+    have: ['pyr.moon > pyr.white', '~pyr.white'],
+    make: '~pyr.moon',
+    bindings: 'In 5.5 you proved it the long way: seal, Projection, Putrefaction, Calcination.',
+    note: 'Grimoire shortcut: par never counts it.',
+  },
+  precipitation: {
+    caption: 'A dumbbell with one bulb jarred: the other bulb settles out.',
+    from: '5.8',
+    have: ['eme.blue + @star2', '~eme.blue'],
+    make: '@star2',
+    bindings: 'In 5.8 you proved it the long way, with Twin Retorts: one retort rotted, the other held.',
+    note: 'Grimoire shortcut: par never counts it.',
   },
   twinRetorts: {
     caption: 'Try each bulb of a dumbbell in its own retort; when both end in the same line, it is yours.',

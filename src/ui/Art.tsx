@@ -5,6 +5,7 @@ import { key } from '../core/formula';
 import { type Env, type Meta, type Pattern, instantiate } from '../core/recipes';
 import { readFormula } from '../core/world';
 import { speciesSvg, tagSvg } from '../art/materials';
+import { W5_TOOL_PATHS, type W5Tool } from '../art/w5Grimoire';
 import { THEME, f1, glyphPath } from '../art/svg';
 import { CARD, type Node, SHEET, type Style, layout, nodeOf, shapeMarkup } from '../art/vessels';
 import { decipheredNow, useStore } from '../state/store';
@@ -145,7 +146,8 @@ const TOOLS: Record<string, Poly[]> = {
   pelican: [circ(24, 32, 12), [[24, 20], [24, 5]], [[24, 10], [36, 10], [41, 19], [36, 30]], [[24, 10], [12, 10], [7, 19], [12, 30]]],
 };
 export function ToolIcon({ k, size = 26, color = THEME.TXT }: { k: string; size?: number; color?: string }) {
-  const d = (TOOLS[k] ?? []).map((ln) => 'M' + ln.map(([x, y]) => `${f1(x)} ${f1(y)}`).join('L')).join('');
+  // Opus 5's icons (Putrefaction, Multiplication, Descension, Precipitation) are the designer's path strings
+  const d = W5_TOOL_PATHS[k as W5Tool] ?? (TOOLS[k] ?? []).map((ln) => 'M' + ln.map(([x, y]) => `${f1(x)} ${f1(y)}`).join('L')).join('');
   return (
     <Svg
       markup={`<svg width="${size}" height="${size}" viewBox="0 0 48 48" aria-hidden="true" style="display:block;flex:none"><path d="${d}" fill="none" stroke="${color}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`}

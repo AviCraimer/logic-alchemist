@@ -24,7 +24,10 @@ export type RuleId =
   | 'X'
   | 'iffI'
   | 'iffE'
-  | 'IP';
+  | 'IP'
+  /** Grimoire shortcuts (derived rules, forall x): modus tollens and disjunctive syllogism */
+  | 'MT'
+  | 'DS';
 
 /** forall x rule labels, as printed in the justification column. */
 export const RULE_LABEL: Record<RuleId, string> = {
@@ -41,12 +44,15 @@ export const RULE_LABEL: Record<RuleId, string> = {
   iffI: '↔I',
   iffE: '↔E',
   IP: 'IP',
+  MT: 'MT',
+  DS: 'DS',
 };
 
 export type Source =
   | { kind: 'premise' }
   | { kind: 'book'; book: string }
-  | { kind: 'test'; prop: string }
+  /** value: a tinted-glass test (one exact value asked; Opus 5 on) */
+  | { kind: 'test'; prop: string; value?: boolean }
   | { kind: 'recall'; prop: string }
   /** several known facts about one stone, recalled together as one ∧ line (from 4.7); props: their families, in order */
   | { kind: 'recalls'; props: readonly string[] }
@@ -266,6 +272,21 @@ function checkLine(proof: Proof, st: Structure, i: number, opts: CheckOptions): 
       const [a, b] = sub[0]!;
       return ok(a.kind === 'not' && equals(a.arg, C) && b.kind === 'bot');
     }
+    case 'MT': {
+      // A → B and ¬B (either order) give ¬A
+      if (!need(2, 0) || C.kind !== 'not') return bad;
+      const [x, y] = L as [Formula, Formula];
+      const mt = (i: Formula, n: Formula) => i.kind === 'imp' && n.kind === 'not' && equals(n.arg, i.right) && equals(C.arg, i.left);
+      return ok(mt(x, y) || mt(y, x));
+    }
+    case 'DS': {
+      // A ∨ B and ¬A give B; A ∨ B and ¬B give A (either order of the two lines)
+      if (!need(2, 0)) return bad;
+      const [x, y] = L as [Formula, Formula];
+      const ds = (d: Formula, n: Formula) =>
+        d.kind === 'or' && n.kind === 'not' && ((equals(n.arg, d.left) && equals(C, d.right)) || (equals(n.arg, d.right) && equals(C, d.left)));
+      return ok(ds(x, y) || ds(y, x));
+    }
   }
 }
 
@@ -290,7 +311,7 @@ export function justificationText(proof: Proof, i: number): string {
     case 'book':
       return 'book';
     case 'test':
-      return `Test: ${s.prop}`;
+      return `${s.value ? 'Test (value)' : 'Test'}: ${s.prop}`;
     case 'recall':
       return `Recall: ${s.prop}`;
     case 'recalls':

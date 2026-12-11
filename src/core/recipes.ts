@@ -55,7 +55,10 @@ export type RecipeId =
   | 'bondForge'
   | 'bondCrossL'
   | 'bondCrossR'
-  | 'philosophersStone';
+  | 'philosophersStone'
+  | 'descension'
+  | 'precipitation'
+  | 'precipitationR';
 
 export interface Recipe {
   readonly id: RecipeId;
@@ -68,9 +71,31 @@ export interface Recipe {
   readonly make: readonly Pattern[];
   readonly explain: string;
   readonly note?: string;
+  /**
+   * A Grimoire shortcut (Opus 5 on): earned by proving the pattern once with the basic rules, then usable in
+   * any later level and on replays. Never in a level's own recipe box (L.cards), so par never counts it.
+   * Its rule is a derived one (MT, DS), so a line it writes cites the lines it used under that name.
+   */
+  readonly grimoire?: boolean;
+  /** the card the rail shows for this one (precipitationR is Precipitation used the other way round) */
+  readonly shownAs?: RecipeId;
 }
 
-export type ToolIcon = 'separate' | 'fuse' | 'blend' | 'cases' | 'catalyse' | 'assume' | 'alembic' | 'calcine' | 'negate' | 'pelican';
+export type ToolIcon =
+  | 'separate'
+  | 'fuse'
+  | 'blend'
+  | 'cases'
+  | 'catalyse'
+  | 'assume'
+  | 'alembic'
+  | 'calcine'
+  | 'negate'
+  | 'pelican'
+  | 'putrefy'
+  | 'multiply'
+  | 'descend'
+  | 'precipitate';
 
 // ---------------------------------------------------------------- pattern helpers
 const M = (m: Meta): Pattern => ({ kind: 'meta', m });
@@ -169,20 +194,21 @@ export const RECIPES: Record<RecipeId, Recipe> = {
     id: 'annihilation',
     rule: 'notE',
     name: 'Putrefaction',
-    tool: 'negate',
+    tool: 'putrefy',
     have: [line(T), line(pNot(T))],
     make: [pBot],
-    explain: 'A thing and its jarred opposite leave only the Caput Mortuum (⊥).',
+    explain: 'A thing and its jarred opposite rot together and leave only the Caput Mortuum (⊥).',
+    note: 'Tap the two lines in either order.',
   },
   ashes: {
     id: 'ashes',
     rule: 'X',
     name: 'Multiplication',
-    tool: 'negate',
+    tool: 'multiply',
     have: [line(pBot)],
     make: [T],
     explain: 'From the Caput Mortuum (⊥), anything at all may be drawn.',
-    note: 'The shape is your free choice.',
+    note: 'What comes out is your free choice.',
   },
   bondForge: {
     id: 'bondForge',
@@ -220,7 +246,50 @@ export const RECIPES: Record<RecipeId, Recipe> = {
     make: [T],
     explain: 'If assuming the jarred thing leaves only the Caput Mortuum (⊥), the thing itself must hold.',
   },
+  descension: {
+    id: 'descension',
+    rule: 'MT',
+    name: 'Descension',
+    tool: 'descend',
+    have: [line(pImp(T, Q)), line(pNot(Q))],
+    make: [pNot(T)],
+    explain: 'An alembic whose right flask is jarred: its left flask goes under the jar too.',
+    note: 'Grimoire: a shortcut you proved in 5.5.',
+    grimoire: true,
+  },
+  precipitation: {
+    id: 'precipitation',
+    rule: 'DS',
+    name: 'Precipitation',
+    tool: 'precipitate',
+    have: [line(pOr(T, Q)), line(pNot(T))],
+    make: [Q],
+    explain: 'A dumbbell with one bulb jarred: the other bulb settles out.',
+    note: 'Grimoire: a shortcut you proved in 5.8. Either bulb may be the jarred one.',
+    grimoire: true,
+  },
+  precipitationR: {
+    id: 'precipitationR',
+    rule: 'DS',
+    name: 'Precipitation',
+    tool: 'precipitate',
+    have: [line(pOr(T, Q)), line(pNot(Q))],
+    make: [T],
+    explain: 'A dumbbell with one bulb jarred: the other bulb settles out.',
+    note: 'Grimoire: a shortcut you proved in 5.8. Either bulb may be the jarred one.',
+    grimoire: true,
+    shownAs: 'precipitation',
+  },
 };
+
+/** the Grimoire shortcuts, in the order they are earned, with the level that earns each */
+export const GRIMOIRE: readonly { id: RecipeId; earnedIn: string; law: string; rule: string }[] = [
+  { id: 'descension', earnedIn: '5.5', law: 'Modus tollens', rule: 'A → B, ¬B ⊢ ¬A' },
+  { id: 'precipitation', earnedIn: '5.8', law: 'Disjunctive syllogism', rule: 'A ∨ B, ¬A ⊢ B' },
+];
+
+/** the card a recipe is shown as in the recipe box (Precipitation used the other way round is still Precipitation) */
+export const shownCard = (id: RecipeId): RecipeId => RECIPES[id].shownAs ?? id;
 
 // ---------------------------------------------------------------- matching
 export type Env = Partial<Record<Meta, Formula>>;

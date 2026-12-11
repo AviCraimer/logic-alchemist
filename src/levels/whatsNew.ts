@@ -9,7 +9,8 @@
  *  - Old book: the first level with book pages (3.1);
  *  - Hermetic Seal: the first level with a seal-closing card (moved by SPOT_OVERRIDES, below);
  *  - Recall several facts: the first level with multi-recall (4.7);
- *  - Laws of the glass: the first level with order-free flasks (4.7).
+ *  - Laws of the glass: the first level with order-free flasks (4.7);
+ *  - Tinted glass (value tests): the first level with value tests (5.1).
  * SPOT_OVERRIDES adjusts what the data cannot express.
  *
  * The primary spot (the stronger pulse) is the new element the model solution uses first,
@@ -20,7 +21,7 @@ import { INSTRUMENT, type Family } from '../core/world';
 import { ALL_LEVELS, type LevelDef } from './index';
 import { closesSeal } from '../core/recipes';
 
-export type SpotId = `card:${RecipeId}` | 'test' | 'recall' | 'book' | 'seal' | 'multiRecall' | 'laws';
+export type SpotId = `card:${RecipeId}` | 'test' | 'recall' | 'book' | 'seal' | 'multiRecall' | 'laws' | 'value';
 
 export interface Spot {
   id: SpotId;
@@ -65,6 +66,7 @@ const LABEL: Record<Exclude<SpotId, `card:${string}` | 'test'>, string> = {
   seal: 'the Hermetic Seal',
   multiRecall: 'Recall several facts at once',
   laws: 'Laws of the glass',
+  value: 'Tinted glass (Test)',
 };
 
 function spotLabel(id: SpotId, L: LevelDef, instruments: Family[]): string {
@@ -82,7 +84,8 @@ function spotOfLine(L: LevelDef, i: number): SpotId | null {
   const src = line.source;
   switch (src.kind) {
     case 'test':
-      return 'test';
+      // a "no" (or any test once tinted glass arrives) is a value test
+      return L.valueTests && firstIndex((l) => l.valueTests) === idx(L) ? 'value' : 'test';
     case 'recall':
       return 'recall';
     case 'recalls':
@@ -116,6 +119,7 @@ export function whatsNew(L: LevelDef): Spot[] {
   if (firstIndex((l) => l.cards.some(closesSeal)) === i) ids.push('seal');
   if (firstIndex((l) => l.multiRecall) === i) ids.push('multiRecall');
   if (firstIndex((l) => l.orderFree) === i) ids.push('laws');
+  if (firstIndex((l) => l.valueTests) === i) ids.push('value');
   const o = SPOT_OVERRIDES[L.id];
   const final = [...ids.filter((id) => !o?.remove?.includes(id)), ...(o?.add ?? []).filter((id) => !ids.includes(id))];
   // the first thing to do: the first new element the model solution uses (the scaffolded seal of 3.2 is already there)

@@ -14,8 +14,8 @@ The single list of open work. Decisions behind each item are in `implementation-
 **Stage 2 — after the weekly reset (Saturday):**
 - [x] Hermetic Seal as a bench move, with an Alembic card for →I. Rename the recipes to their final names (see the table below). (Done 10 Dec.)
 - [x] World 4 (∨): new 4.6 Solve et Coagula, order-free ∧ and n-ary flasks from 4.7, recalling several facts, the Twin Retorts pair (balance / gold chain, active retort, gold conclusion seals), the shared proposition picker, the unlock banner and the order-free tutorial. (Done 10 Dec; see the World 4 build log.)
-- World 5 (¬, Turba): Calcination, Putrefaction, Multiplication, value tests.
-- 5.5: keep par 7, and make dashed (Forger-dependent) goals not count.
+- [x] Opus 5 *Caput Corvi* (pure negation, the 11 Dec restructure; done 11 Dec, see the Opus 5 section below).
+- [x] ~~5.5: keep par 7, dashed goals~~ — superseded: the Forger level is now 5.4 with a speech card, par 6, no taint in Opus 5.
 
 **Stage 3:**
 - Worlds 6–8: ↔, the review world, and World 8 classical with Purification (DNE) as the basic rule and Revivification as a Grimoire shortcut. The secret level B.1 and the Sealed Doors.
@@ -24,6 +24,23 @@ The single list of open work. Decisions behind each item are in `implementation-
 **Stage 4:**
 - The merged Alchemist's Notebook: Stones/Codex, Signs, Recipes with the logic pages, and the Cabinet. Finishes, remixes, the 12 Marginalia pages, under-par rewards, sound.
 - Then update the curriculum doc and the design canvas with everything decided.
+
+## Opus 5 · Caput Corvi (built 11 Dec, overnight)
+
+Curriculum: the approved draft (`curriculum/v2_opus57_draft`) is adopted as `curriculum/v2` (73 levels, 0 failures; backup in `v2_before_opus57`). Exported to `curriculum.json` / `world.json`; Opus 1–4 data unchanged, no save migration (5.x+ were never playable). The ✶ numerals moved (Emerald ✶Ⅰ, Ruby ✶Ⅱ, Sapphire ✶Ⅲ; keys unchanged).
+- [x] Value tests (tinted glass) with the same fanfare for a "no"; "Test (value)" justification.
+- [x] ⊥ drawn as the Caput Mortuum (designer's variant E, `src/art/caputMortuum.ts`) everywhere, incl. "Amethyst is blue → ⊥".
+- [x] Cards: Putrefaction (¬E, either order), Multiplication (X, through the proposition picker), Calcination (¬I, incl. nested in an Alembic). Rail icons, How it works backs, in-card tips, spotlight.
+- [x] 5.2's pre-opened seal (Recall lands above it). 5.4 speech card (masked Forger, nothing on the sheet; the seal picker lists his words first). 5.7 Three Doors with counter-examples. 5.3 discussion card. 5.8 ✶Ⅰ decipher. Dark-chamber banner after 5.10.
+- [x] Grimoire: Descension (MT, earned in 5.5) and Precipitation (DS, either bulb, earned in 5.8): Grimoire cards in the recipe box from Opus 5 on (incl. replays), Grimoire page with challenge runs and a "Shortcuts in play" switch, under-par stamp. The Sealed Door (¬¬A ⊢ A) after 5.6.
+- [x] Par verification for 5.1–5.10: all OPTIMAL, every par as designed.
+- [ ] The Opus 7 Turba sessions (7.1–7.4, 7.6, 7.7, 7.9, 7.11, 7.12) use honesty atoms, oaths and wet ink: the loader skips them until Opus 7 is built (`UNSUPPORTED_LEVELS`).
+- [ ] Re-run the full `npm run verify:curriculum` on the 73-level campaign (only Opus 5's rows are current).
+- [ ] Phones: a "New card … Open it" slip can cover the bench's Hermetic Seal tile (seen in 5.4); the speech card's [Seal his words] button is a way round it there.
+
+**Decisions:**
+- The Opus 5 title *Caput Corvi* is **provisional** (the lead picks from Caput Corvi, Porta Putrefactionis, Opus Nigrum). It lives in one place: `WORLD_TITLE[5]` in `src/levels/index.ts`.
+- **Par counts solid lines only** (for Opus 7 later: wet ink is blotted and never counts). Grimoire shortcuts never count toward par; finishing under par is allowed and stamped.
 
 ## World 3 fixes (Stage 1 details — done 9 Dec)
 
@@ -79,7 +96,7 @@ The lead's call: players should see the classical step on its own. ¬I + DNE der
 ## Later (when the Grimoire worlds are built): under-par rewards
 
 The lead's call: par stays as it is, computed with basic rules only. Shortcuts don't count toward par.
-- [ ] Add an "under par" reward for finishing a level in fewer lines than par, which Grimoire shortcuts make possible, including on replays of earlier levels with shortcuts earned later. For example, a small Grimoire stamp on the level, possibly counted on the finish ladder.
+- [x] (Opus 5: a small under-par stamp on the win bar, the level list and the Grimoire page.) Add an "under par" reward for finishing a level in fewer lines than par, which Grimoire shortcuts make possible, including on replays of earlier levels with shortcuts earned later. For example, a small Grimoire stamp on the level, possibly counted on the finish ladder.
 - [ ] Not a priority: do it once Worlds 5–8 (where shortcuts are earned) are in the game.
 
 ## Waiting on the lead
@@ -100,7 +117,8 @@ The lead's call: par stays as it is, computed with basic rules only. Shortcuts d
 - [ ] Remix replays count toward Gilded; drop the fallback.
 - [x] Twin Retorts layout: stacked on phones, side by side on wide screens.
 - [x] World 4 playable (4.1–4.9).
-- [ ] Worlds 5–8 (levels 5.1 onward).
+- [x] Opus 5 (5.1–5.10).
+- [ ] Opus 6–8.
 - [ ] Notebook › Recipes "Laws of the glass" page (for now the order-free tutorial is re-opened from a "Laws of the glass" entry at the foot of the recipe box, in levels from 4.7).
 - [ ] **One book for the Codex and the Notebook** (lead's idea): a single "Alchemist's Notebook" opened from one button, with sections (tabs) for Stones (the Codex pages), Signs (deciphered and still-mysterious symbols, n/16), the Recipes (the recipe box) and the Cabinet. The book is handwritten; the old printed books stay separate. Deciphering a sign also stamps the fact on that stone's page as DEDUCED, with links both ways. Update the design boards to match.
   - **Recipes section adds real logic** (lead's idea): each recipe's page shows its official name (e.g. Projection: *Conditional elimination*, modus ponens, →E), the rule written in standard notation (A → B, A ⊢ B, with the Fitch/forall x layout), a short plain-language explanation of why it is valid, and a line of history or context where there is one (e.g. modus ponens, ex falso quodlibet, De Morgan, Peirce's law; why IP is classical). Grimoire pages also show the derivation that earned the shortcut. Aim for 3–5 short paragraphs per rule at a 12–17 reading level. The text should be written by the curriculum designer and checked by a logician.

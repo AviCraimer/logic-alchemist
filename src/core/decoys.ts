@@ -7,7 +7,7 @@
  * computes the options once, when the picker opens, and keeps them in the session, so re-renders
  * and re-opening the same picker in the same attempt never reshuffle.
  */
-import { type Formula, atomsOf, equals, key, subformulas } from './formula';
+import { type Formula, atomsOf, equals, key, orderFreeEquals, subformulas } from './formula';
 import type { Proof } from './proof';
 import { FAMILY_VALUES, type Family, UNARY, atomFromKey, factParts } from './world';
 
@@ -41,7 +41,8 @@ function shuffle<T>(xs: readonly T[], r: () => number): T[] {
 }
 
 // ---------------------------------------------------------------- the spec
-export type PickUse = 'seal' | 'dissolve';
+/** seal: what a Hermetic Seal assumes; dissolve: Dissolution's free bulb; multiply: what Multiplication draws from ⊥ */
+export type PickUse = 'seal' | 'dissolve' | 'multiply';
 
 export interface PickContext {
   use: PickUse;
@@ -63,6 +64,8 @@ export interface PickContext {
   negation: boolean;
   /** dissolve: what is in the bulb you have */
   have?: Formula;
+  /** order-free ∧ (from 4.7): a decoy that is the answer's flask in another order would be the answer too */
+  orderFree?: boolean;
 }
 
 export const OPTION_COUNT = 5;
@@ -113,7 +116,7 @@ export function pickOptions(ctx: PickContext): PickResult {
   const A = ctx.answer;
   const seen: Formula[] = A ? [A] : [];
   const fits = (c: Formula, strictSize: boolean): boolean => {
-    if (seen.some((s) => equals(s, c))) return false;
+    if (seen.some((s) => (ctx.orderFree ? orderFreeEquals(s, c) : equals(s, c)))) return false;
     if (c.kind === 'bot') return false;
     if (!ctx.negation && subformulas(c).some((s) => s.kind === 'not' || s.kind === 'bot')) return false;
     for (const a of atomsOf(c)) {
@@ -239,6 +242,19 @@ export function dissolveAnswer(model: Proof, have: Formula, side: 'left' | 'righ
       if (o) return o;
     }
   return null;
+}
+
+/**
+ * Multiplication: what to draw from the Caput Mortuum. The model's first X line at this depth whose result
+ * is not on the sheet yet; else the goal (or, for a goal alembic, its right flask, as in 5.3).
+ */
+export function multiplyAnswer(model: Proof, sheet: Proof, depth: number, goal: Formula, eq: (a: Formula, b: Formula) => boolean = equals): Formula | null {
+  for (const l of model) {
+    if (l.source.kind !== 'rule' || l.source.rule !== 'X' || l.depth !== depth) continue;
+    if (!sheet.some((m) => m.depth === l.depth && eq(m.formula, l.formula))) return l.formula;
+  }
+  for (const l of model) if (l.source.kind === 'rule' && l.source.rule === 'X') return l.formula;
+  return goal.kind === 'imp' ? goal.right : goal;
 }
 
 /** seal anchor: the depth of the new seal and how many seals the sheet has opened so far */

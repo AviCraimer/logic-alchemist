@@ -5,6 +5,7 @@ import { RECIPES, type RecipeId } from '../core/recipes';
 import { cursor, nextModelLine, openSeals } from '../core/game';
 import { FAMILY_NAME, type Family, readFormula } from '../core/world';
 import { levelById } from '../levels';
+import { GIVEN_SOURCE } from '../levels/opus5';
 import { activeSpots, spotAnnouncement } from '../levels/whatsNew';
 import { current, useStore } from '../state/store';
 import { FormulaArt, Lock, ToolIcon, useDeciphered, useRead } from './Art';
@@ -15,10 +16,10 @@ const RULE_NAME: Partial<Record<string, string>> = Object.fromEntries(
   (Object.keys(RECIPES) as RecipeId[]).reverse().map((id) => [RECIPES[id].rule, RECIPES[id].name]),
 );
 
-export function sourceName(l: Line): string {
+export function sourceName(l: Line, levelId?: string): string {
   switch (l.source.kind) {
     case 'premise':
-      return 'given';
+      return (levelId && GIVEN_SOURCE[levelId]) || 'given';
     case 'book':
       return 'old book';
     case 'test':
@@ -207,7 +208,7 @@ function Row({
         className="rowbtn"
         onClick={act}
         disabled={!picking}
-        aria-label={`Line ${index + 1}${extra?.say ? `, ${extra.say}` : ''}: ${reading}. ${just}, ${startOf ? `starts with bulb ${startOf.n === 1 ? 'I' : 'II'} of line ${startOf.or + 1}` : sourceName(line)}.${orActive ? ' Open in Twin Retorts below.' : ''}${picking ? ' Press to put this line in the picked blank.' : ''}`}
+        aria-label={`Line ${index + 1}${extra?.say ? `, ${extra.say}` : ''}: ${reading}. ${just}, ${startOf ? `starts with bulb ${startOf.n === 1 ? 'I' : 'II'} of line ${startOf.or + 1}` : sourceName(line, session.levelId)}.${orActive ? ' Open in Twin Retorts below.' : ''}${picking ? ' Press to put this line in the picked blank.' : ''}`}
       >
         <span className="num">{index + 1}</span>
         <span className="formula">{orActive ? <TaggedOrArt f={line.formula} active={orActive} /> : <FormulaArt f={line.formula} labelled={false} />}</span>
@@ -224,7 +225,7 @@ function Row({
                 starts with bulb {startOf.n === 1 ? 'I' : 'II'} of line {startOf.or + 1}
               </>
             ) : (
-              sourceName(line)
+              sourceName(line, session.levelId)
             )}
           </span>
         </span>

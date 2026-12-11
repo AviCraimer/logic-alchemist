@@ -2,6 +2,7 @@
 
 Usage: python3 export-curriculum.py <curriculum tools/v2 dir> <levels.json> [<world.json>]
 Runs the curriculum's own checker first; refuses to export a failing level.
+Opus 7 extras (oath, speech, dashed) are exported when present; the game skips levels it cannot play yet.
 """
 import sys, json
 sys.path.insert(0, sys.argv[1])
@@ -19,6 +20,11 @@ for L in LV.L:
     keep.update(keep=L.get('keep', []), given=L.get('given', []), book=L.get('book', []), claims=L.get('claims', []),
                 unlockBefore=L.get('unlock_before', []), unlockAfter=L.get('unlock_after', []),
                 deciphers=L.get('deciphers', []), materials=L['_mats'], proof=proof)
+    # Opus 7 data the game does not play yet (Turba sessions): exported as-is so the loader can skip it safely.
+    # oath: testimony biconditionals; speech: mask -> words; dashed: wet-ink line numbers (1-based), not counted in par.
+    if L.get('oath'): keep['oath'] = L['oath']
+    if L.get('speech'): keep['speech'] = L['speech']
+    if L.get('_dashed'): keep['dashed'] = L['_dashed']
     out.append(keep)
 json.dump(out, open(sys.argv[2], 'w'), ensure_ascii=False, indent=1)
 print(len(out), 'levels')

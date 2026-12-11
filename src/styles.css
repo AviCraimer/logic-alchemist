@@ -1116,3 +1116,194 @@ button:disabled { cursor: default; }
 .readtip.still { animation: none; }
 @keyframes readtipin { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .readtip { animation: none; } }
+
+/* ================= Opus 5 · Caput Corvi ================= */
+/* value tests: tinted glass chips under each instrument */
+.instgroup { display: flex; flex-direction: column; gap: 6px; }
+.valuelede { margin: 0 0 6px; }
+.valuechips { display: flex; flex-wrap: wrap; gap: 6px; padding-left: 6px; }
+.valuechip { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 3px 12px 3px 4px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel2); color: var(--txt); font: 500 13px/1.1 var(--sg); cursor: pointer; }
+.valuechip:hover:not(:disabled) { border-color: var(--gold); }
+.valuechip:disabled { opacity: .45; }
+/* the same fanfare for a "no" as for a "yes" */
+.discovery.w5no .kicker { color: var(--violet); }
+.w5burst { position: relative; display: grid; place-items: center; width: 210px; height: 210px; }
+.w5burst > * { grid-area: 1 / 1; }
+.w5burst .w5rays { animation: w5spin 9s linear infinite, w5in .45s ease-out both; }
+.w5burst .w5fact { animation: madepop .5s ease-out both; }
+.w5burst .w5rosette { justify-self: end; align-self: start; animation: madepop .5s .2s ease-out both; }
+@keyframes w5spin { to { transform: rotate(360deg); } }
+@keyframes w5in { from { opacity: 0; transform: scale(.6); } }
+/* the speech card: wide at the top of the side column, compact above the sheet on phones */
+.side > .w5speech { margin-bottom: 12px; }
+.main > .w5speech { margin: 0 0 12px; }
+.w5speech .w5main { flex: 1; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.w5speech .w5bubble q { font-style: normal; }
+.w5speech .w5sealbtn { flex: none; }
+.w4opt .speechtag { position: absolute; top: -9px; left: 10px; padding: 2px 8px; border-radius: 7px; background: #221a2c; border: 1px solid #5a4468; z-index: 1; }
+.w4opt { position: relative; }
+/* Grimoire */
+.winbar .underparstamp { display: inline-block; vertical-align: middle; margin-left: 8px; }
+.levelbtn .underparstamp { display: inline-block; margin-left: 6px; }
+.card.w5grimfluid { position: relative; }
+.card .ribbon.w5ribbon { background: #2b1838; color: #f2c46d; border: 1px solid #c9a04a; left: 14px; right: auto; top: -13px; transform: none; font-size: 11px; }
+.winline { display: block; font: italic 15px/1.3 var(--fell); color: var(--violet); }
+/* Three Doors */
+.doorsscrim { background: rgba(10, 8, 14, .96); }
+.doors { max-height: calc(100vh - 24px); overflow: auto; }
+.doors .doorpage { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px; border-radius: 12px; background: #221c17; border: 1px solid #8a6a3a; margin-bottom: 10px; }
+.doors .kick { font: 700 12px/1 var(--sg); letter-spacing: .06em; text-transform: uppercase; color: var(--gold); }
+.doorbook { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
+.w5doorart { position: relative; display: block; }
+.w5doorbtn { cursor: pointer; flex: 1 1 0; min-width: 0; }
+.w5doorbtn.dim { opacity: .55; transform: scale(.94); }
+.w5doorbtn:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; border-radius: 12px; }
+.w5doorbtn.wrong .w5doorart { animation: shake .4s ease-out; }
+.w5doorbtn, .w5doorbtn.dim { transition: opacity .25s, transform .25s; }
+.doorverdict { min-height: 40px; margin: 10px 0 4px; }
+.w5right { display: flex; gap: 8px; align-items: center; }
+.w5counter .w5imagined { grid-row: span 1; }
+.w5counter .cxlist { list-style: none; padding: 0; margin: 6px 0; display: flex; flex-direction: column; gap: 6px; }
+.w5imagine { margin: 0; }
+.w5again { align-self: flex-end; margin-left: auto; display: block; }
+.doorsglyph { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 22px; letter-spacing: 4px; color: var(--violet); }
+/* one-off screens */
+.oneoff { max-width: 560px; }
+.oneoffhead { display: flex; gap: 14px; align-items: center; margin-bottom: 8px; }
+.oneoffhead h2 { margin: 4px 0 0; }
+.oneoff.w5door { text-align: center; }
+.oneoff.w5door .oneoffhead { justify-content: center; text-align: center; }
+.oneoff.w5door .w5doorpic { display: flex; justify-content: center; }
+.oneoff.w5door .btnrow { justify-content: center; }
+.oneoff.w5door .w5law { display: block; font-family: var(--mono); font-size: 24px; margin: 4px 0; }
+.grimoirestrip { background: var(--parch); color: var(--ink); border-radius: 12px; padding: 8px 10px; margin: 8px 0; }
+.grimoirestrip .strip { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; }
+.grimoirestrip .cap { font-size: 13px; margin: 6px 0 0; }
+.w5discuss { position: relative; width: min(560px, calc(100% - 24px)); max-height: calc(100vh - 24px); overflow: auto; background: var(--parch); color: var(--ink); border-radius: 16px; padding: 22px 20px 16px; }
+.w5discuss header { display: flex; align-items: center; gap: 10px; border-bottom: 1.5px dashed #8a6a3a; padding-bottom: 8px; }
+.w5discuss .talkribbon { position: absolute; top: 8px; right: 14px; background: var(--gold); color: #1a140a; font: 700 11px/1 var(--sg); padding: 4px 8px; border-radius: 6px; }
+.w5discuss .name { font-family: var(--fell); }
+.w5discuss .talkrecipe { display: block; margin: 6px 0; }
+.w5discuss .btnrow { justify-content: flex-end; flex-wrap: wrap; }
+.btn.dark { background: #2a1f17; color: var(--parch); border-color: #2a1f17; }
+.w5discuss .w5ans p { margin: 6px 0; }
+.w5toggle { background: none; border: none; cursor: pointer; }
+.w5toggle .sw.off { background: #3a3346; }
+.w5toggle .sw.off::after { right: auto; left: 3px; background: #8c7fa8; }
+.w5page header .btn.small { flex: none; }
+@media (max-width: 640px) {
+  .w5doors { gap: 6px; }
+  .w5doorbtn .w5say { font-size: 12px; }
+  .w5counter { grid-template-columns: 1fr; }
+  .w5counter .w5imagined { justify-self: center; }
+  .w5page .w5spread { grid-template-columns: 1fr; }
+  .w5page .w5spread::after { display: none; }
+  .w5page h2 { font-size: 24px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .w5burst .w5rays, .w5burst .w5fact, .w5burst .w5rosette, .w5doorbtn.wrong .w5doorart { animation: none; }
+  .w5doorbtn, .w5doorbtn.dim { transition: none; }
+}
+
+/* Opus 5 — proposed styles (designer mockups). Classes prefixed w5 only. Append to src/styles.css. */
+
+/* ---------- speech card (5.4; reused by the Turba in Opus 7) ---------- */
+.w5speech { position: relative; display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; padding: 14px 14px 12px; border-radius: 16px;
+  background: #221a2c; border: 1px solid #5a4468; box-shadow: 0 10px 28px rgba(0,0,0,.45), inset 0 0 0 1px rgba(201,160,74,.12); }
+.w5speech .w5who { flex: none; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.w5speech .w5name { font-family: var(--sg); font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #c9a04a; text-align: center; max-width: 84px; line-height: 1.2; }
+.w5speech .w5bubble { position: relative; flex: 1; background: var(--parch); color: var(--ink); border-radius: 12px; padding: 10px 12px;
+  font-family: var(--fell); font-size: 18px; line-height: 1.3; }
+.w5speech .w5bubble::before { content: ''; position: absolute; left: -9px; top: 22px; border: 9px solid transparent; border-left: 0; border-right-color: var(--parch); }
+.w5speech .w5bubble q { quotes: '“' '”'; }
+.w5speech .w5foot { flex: 1 0 100%; display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 12.5px; color: var(--muted); }
+.w5speech .w5foot .grow { flex: 1; }
+.w5speech .w5foot { margin-top: 0; }
+.w5speech .w5close { position: absolute; right: 8px; top: 6px; background: none; border: none; color: var(--muted); font-size: 16px; }
+.w5speech.compact { padding: 10px 10px 10px; gap: 10px; }
+.w5speech.compact .w5bubble { font-size: 16px; padding: 8px 10px; }
+.w5speech.compact .w5bubble::before { top: 16px; }
+.w5chip { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 12px; border-radius: 12px; border: 1px solid #5a4468; background: #221a2c; color: var(--txt); font-size: 14px; }
+.w4opt.w5forger { border-color: #5a4468; background: #221a2c; }
+.w4opt .w5src { display: inline-flex; align-items: center; gap: 5px; font-family: var(--sg); font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #c9a04a; }
+
+/* ---------- Grimoire ---------- */
+.railbtn.w5grim { border-color: #5a3f6e; background: linear-gradient(90deg, #2b1838 0, transparent 85%); }
+.railbtn.w5grim .grow { white-space: nowrap; }
+.railbtn.w5grim .grow::after { content: " ✶"; color: #c9a04a; font-size: 11px; vertical-align: 2px; }
+.railhead.w5grimhead { display: flex; align-items: center; gap: 6px; color: #c9a04a; margin-top: 8px; }
+.card.w5grimcard { background: #efe3c8; padding: 20px 22px 18px; box-shadow: 0 12px 28px rgba(0,0,0,.45); }
+.card.w5grimcard > .w5frame { position: absolute; inset: 0; pointer-events: none; }
+.card.w5grimcard .tag { background: #2b1838; color: #f2c46d; }
+.card.w5grimcard .w5note { font-family: var(--hand); font-size: 14px; color: #5e3a8a; }
+.w5page { width: min(820px, 100%); background: #2b1838; border: 1px solid #5a3f6e; border-radius: 18px; padding: 18px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 24px 60px rgba(0,0,0,.6); max-height: calc(100% - 32px); overflow: auto; }
+.w5page header { display: flex; align-items: center; gap: 12px; }
+.w5page h2 { font-family: var(--fell); font-weight: 400; font-size: 30px; color: #f2c46d; flex: 1; }
+.w5page .w5spread { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; background: #efe3c8; border-radius: 10px; padding: 16px; position: relative; color: var(--ink);
+  box-shadow: inset 0 0 0 6px #e3d3ad, inset 0 0 40px rgba(110, 86, 64, .25); }
+.w5page .w5spread::after { content: ''; position: absolute; left: 50%; top: 10px; bottom: 10px; border-left: 2px solid rgba(110,86,64,.35); }
+.w5entry { display: flex; flex-direction: column; gap: 8px; }
+.w5entry h3 { font-family: var(--fell); font-weight: 400; font-size: 24px; color: var(--ink); display: flex; align-items: center; gap: 8px; margin: 0; }
+.w5entry h3 .tag { font-family: var(--mono); font-size: 13px; padding: 1px 7px; border-radius: 6px; background: #2b1838; color: #f2c46d; }
+.w5entry .w5rule { font-family: var(--mono); font-size: 13px; color: var(--inkm); }
+.w5entry .w5earn { font-size: 12.5px; color: var(--inkm); }
+.w5entry .w5runs { display: flex; flex-direction: column; gap: 6px; }
+.w5run { display: flex; align-items: center; gap: 10px; background: rgba(43,24,56,.07); border-radius: 10px; padding: 6px 10px; font-size: 13.5px; }
+.w5run .grow { flex: 1; }
+.w5run .w5lines { font-family: var(--mono); font-size: 12.5px; color: var(--inkm); }
+.w5locked { opacity: .55; filter: grayscale(1); }
+.w5toggle { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--txt); }
+.w5toggle .sw { width: 38px; height: 22px; border-radius: 11px; background: #5a3f6e; position: relative; }
+.w5toggle .sw::after { content: ''; position: absolute; right: 3px; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: #f2c46d; }
+.w5door { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.w5door .w5law { font-family: var(--mono); font-size: 22px; color: var(--txt); }
+.w5door p { color: var(--muted); max-width: 380px; }
+
+/* ---------- Three Doors ---------- */
+.w5doors { display: flex; justify-content: center; gap: 18px; padding: 6px 0; }
+.w5doorbtn { position: relative; background: none; border: none; padding: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; color: var(--txt); }
+.w5doorbtn .w5plaque { position: absolute; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.w5doorbtn .w5num { font-family: var(--fell); font-size: 20px; color: #c9a04a; }
+.w5doorbtn .w5say { font-size: 13px; color: var(--muted); max-width: 190px; text-align: center; line-height: 1.3; }
+.w5doorbtn.picked .w5say { color: var(--txt); }
+.w5counter { display: grid; grid-template-columns: auto 1fr; gap: 14px 18px; align-items: start; background: #1c1630; border: 1px dashed #b9a0ff; border-radius: 16px; padding: 16px; }
+.w5counter h3 { grid-column: 1 / -1; font-family: var(--sg); color: #b9a0ff; font-size: 17px; margin: 0; }
+.w5counter .w5rows { display: flex; flex-direction: column; gap: 8px; }
+.w5vrow { display: flex; align-items: center; gap: 10px; background: var(--panel); border-radius: 12px; padding: 8px 10px; font-size: 13.5px; }
+.w5vrow .grow { flex: 1; }
+.w5vrow .w5src { font-family: var(--sg); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); width: 74px; flex: none; }
+
+/* ---------- discussion card (5.3) ---------- */
+.card.w5discuss { max-width: 560px; border: 2px dashed #8a6a3a; }
+.card.w5discuss header { border-bottom-style: dashed; }
+.card.w5discuss .name { font-size: 22px; }
+.card.w5discuss .w5q { font-family: var(--fell); font-size: 22px; line-height: 1.25; }
+.card.w5discuss ul { margin: 0; padding-left: 20px; font-size: 14px; color: var(--inkm); display: flex; flex-direction: column; gap: 4px; }
+.card.w5discuss .w5ans { font-family: var(--hand); font-size: 15px; color: #5e3a8a; border-left: 3px solid #b9a0ff; padding-left: 10px; }
+
+/* ---------- Grimoire card, fluid frame (any size): CSS band + four clasps + tab ---------- */
+.card.w5grimfluid { border: 7px solid #2b1838; box-shadow: inset 0 0 0 1.4px #c9a04a, 0 0 0 1px #c9a04a, 0 12px 28px rgba(0,0,0,.45); border-radius: 12px; padding: 16px 18px 14px; }
+.w5clasp { position: absolute; width: 22px; height: 22px; pointer-events: none; }
+.w5clasp.tl { left: -8px; top: -8px; } .w5clasp.tr { right: -8px; top: -8px; transform: scaleX(-1); }
+.w5clasp.bl { left: -8px; bottom: -8px; transform: scaleY(-1); } .w5clasp.br { right: -8px; bottom: -8px; transform: scale(-1, -1); }
+.w5tab { position: absolute; left: 50%; top: -19px; transform: translateX(-50%); pointer-events: none; }
+.card.w5grimfluid .tag { background: #2b1838; color: #f2c46d; }
+.card.w5grimfluid .w5note { font-family: var(--hand); font-size: 14px; color: #5e3a8a; }
+
+/* ---------- Opus 5 glue after w5.css (phones) ---------- */
+.w5counter .w5rows { min-width: 0; }
+.w5vrow .grow { min-width: 0; }
+@media (max-width: 640px) {
+  .w5counter { grid-template-columns: 1fr; padding: 12px; }
+  .w5counter .w5imagined { justify-self: center; }
+  .w5vrow { flex-wrap: wrap; }
+  .w5vrow .w5src { width: auto; flex-basis: 100%; }
+  .w5page { padding: 12px; }
+  .w5page header { flex-wrap: wrap; }
+  .w5page .w5spread { grid-template-columns: 1fr; padding: 12px; }
+  .w5page .w5spread::after { display: none; }
+}
+.doors > *, .oneoff > *, .w5page > * { flex-shrink: 0; }
+.w5run { flex-wrap: wrap; }
+.w5discuss header { padding-right: 96px; }
+@media (max-width: 640px) { .w5discuss header { padding-right: 0; padding-top: 18px; } .w5discuss .talkribbon { top: 8px; } }

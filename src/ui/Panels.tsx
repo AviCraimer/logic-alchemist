@@ -3,10 +3,15 @@ import { type Formula, atomsOf, equals, key } from '../core/formula';
 import { cursor } from '../core/game';
 import { pickTickSvg, pickerHeadSvg } from '../art/w4Picker';
 import { bundleIconSvg } from '../art/w4Instruments';
+import { caputMortuumSvg } from '../art/caputMortuum';
+import { type Tint, TINTS, discoveryRosetteSvg, fanfareSvg, tintedGlassSvg } from '../art/w5Value';
+import { forgerMaskIconSvg } from '../art/w5Forger';
 import { SealTileArt } from './SealTileArt';
 import { stars, starsWhy, strategyHint } from '../core/game';
-import { FAMILY_NAME, type Family, INSTRUMENT, MATERIAL_NAME, type MaterialKey, SIGNS, atomFromKey, factParts, genericTest, readFormula } from '../core/world';
+import { FAMILY_NAME, FAMILY_VALUES, type Family, INSTRUMENT, MATERIAL_NAME, type MaterialKey, SIGNS, UNARY, atomFromKey, factParts, genericTest, readFormula, truth } from '../core/world';
 import { FORGERIES, levelById, LEVELS } from '../levels';
+import { WIN_LINES } from '../levels/opus5';
+import { UnderParStamp } from './Opus5Screens';
 import { checkProof, justificationText } from '../core/proof';
 import { current, decipheredNow, recallable, unwrittenResults, useStore } from '../state/store';
 import { FormulaArt, InstrIcon, Species, Star, Tag, useDeciphered, useRead } from './Art';
@@ -60,7 +65,7 @@ export function TestDialog({ initial }: { initial?: MaterialKey }) {
   const [mat, setMat] = useState<MaterialKey | null>(initial ?? (L.materials.length === 1 ? (L.materials[0] as MaterialKey) : null));
   // this attempt's results not yet on the sheet: opening the dialog on that stone shows its result again
   const unwritten = unwrittenResults(session);
-  const [result, setResult] = useState<{ fam: Family; fact: Formula | null; again?: boolean } | null>(() => {
+  const [result, setResult] = useState<{ fam: Family; fact: Formula | null; again?: boolean; value?: boolean } | null>(() => {
     const u = unwritten.find((t) => materialOf(t.fact) === mat);
     return u ? { fam: u.family as Family, fact: u.fact, again: true } : null;
   });
@@ -71,6 +76,7 @@ export function TestDialog({ initial }: { initial?: MaterialKey }) {
   useEffect(() => {
     setCoachFlags({ testResult: !!result, ...(mat ? { material: mat } : {}) });
   }, [result, mat]);
+  const markSpot = useStore((s) => s.markSpot);
   const run = (fam: Family) => {
     if (!mat) return;
     if (!runTest()) return;
@@ -79,22 +85,46 @@ export function TestDialog({ initial }: { initial?: MaterialKey }) {
     if (fact) record(fact, fam);
     setResult({ fam, fact });
   };
+  // a value test (tinted glass, from 5.1): one exact question, answered yes (A) or no (¬A under the bell jar)
+  const runValue = (fam: Family, value: string) => {
+    if (!mat) return;
+    if (!runTest()) return;
+    useInstrument(fam);
+    markSpot('value');
+    const asked = atomFromKey(`${mat}.${value}`);
+    const fact: Formula = truth(asked) ? asked : { kind: 'not', arg: asked };
+    record(fact, fam);
+    setResult({ fam, fact, value: true });
+  };
   return (
     <Modal title="Run a test" onClose={close} closeCoach="test:close">
       {L.tests.length === 0 ? (
         <p className="muted">No instruments on this bench. Everything you need is already in your codex or on the sheet.</p>
       ) : result ? (
         result.fact ? (
-          <div className="discovery">
-            <span className="kicker">{result.again ? 'Your test result' : 'New fact discovered'}</span>
-            <FormulaArt f={result.fact} unit={70} />
+          <div className={`discovery ${result.again ? '' : 'fresh'} ${L.valueTests ? (result.fact.kind === 'not' ? 'w5no' : 'w5yes') : ''}`}>
+            <span className="kicker">
+              {result.again ? 'Your test result' : L.valueTests ? (result.fact.kind === 'not' ? 'No! A discovery.' : 'Yes! A discovery.') : 'New fact discovered'}
+            </span>
+            {L.valueTests && !result.again ? (
+              // the same fanfare for a "no" as for a "yes" (the designer's burst has identical geometry for both)
+              <span className="w5burst">
+                <span className="art w5rays" aria-hidden="true" dangerouslySetInnerHTML={{ __html: fanfareSvg(result.fact.kind === 'not' ? 'no' : 'yes', 210) }} />
+                <span className="w5fact">
+                  <FormulaArt f={result.fact} unit={64} />
+                </span>
+                <span className="art w5rosette" aria-hidden="true" dangerouslySetInnerHTML={{ __html: discoveryRosetteSvg(result.fact.kind === 'not' ? 'no' : 'yes', 46) }} />
+              </span>
+            ) : (
+              <FormulaArt f={result.fact} unit={70} />
+            )}
             <span className="big">{readFormula(result.fact)}</span>
             <span className="muted">
               {result.again ? 'Tested in this attempt, not yet on your sheet. ' : ''}It joins {MATERIAL_NAME[materialOf(result.fact) ?? mat!]}’s page in your codex when you
               complete this level.
             </span>
             <div className="btnrow">
-              <button type="button" className="btn primary" data-coach="test:add" onClick={() => addResult(result.fact!, result.fam)}>
+              <button type="button" className="btn primary" data-coach="test:add" onClick={() => addResult(result.fact!, result.fam, result.value)}>
                 Add as line {current(session).lines.length + 1}
               </button>
               <button type="button" className="btn" onClick={() => setResult(null)} disabled={!result.again && left <= 0}>
@@ -106,10 +136,17 @@ export function TestDialog({ initial }: { initial?: MaterialKey }) {
         ) : (
           <div className="discovery">
             <span className="kicker">No result</span>
-            <p>
-              The {INSTRUMENT[result.fam]} shows nothing for {MATERIAL_NAME[mat!]}. A “no” cannot be written down yet: that needs the smoked bell jar,
-              later in your training.
-            </p>
+            {L.valueTests ? (
+              <p>
+                The {INSTRUMENT[result.fam]} shows nothing for {MATERIAL_NAME[mat!]}. To write down a “no”, hold the stone up to one exact value: the
+                answer goes under the smoked bell jar.
+              </p>
+            ) : (
+              <p>
+                The {INSTRUMENT[result.fam]} shows nothing for {MATERIAL_NAME[mat!]}. A “no” cannot be written down yet: that needs the smoked bell jar,
+                later in your training.
+              </p>
+            )}
             <button type="button" className="btn" onClick={() => setResult(null)}>
               Back
             </button>
@@ -152,8 +189,10 @@ export function TestDialog({ initial }: { initial?: MaterialKey }) {
             ))}
           </div>
           <h3>2 · An instrument</h3>
+          {L.valueTests && <p className="muted small valuelede">Read the stone, or hold it up to one exact value: a tinted glass answers yes, or no under the bell jar.</p>}
           <div className="choices col">
             {L.tests.map((fam, i) => (
+              <div key={fam} className={L.valueTests ? 'instgroup' : 'instsolo'}>
               <button
                 key={fam}
                 type="button"
@@ -174,6 +213,28 @@ export function TestDialog({ initial }: { initial?: MaterialKey }) {
                   </span>
                 )}
               </button>
+              {L.valueTests && (
+                <div className="valuechips" role="group" aria-label={`${INSTRUMENT[fam]}: ask one exact value`} data-coach={i === 0 ? 'test:value' : undefined}>
+                  {FAMILY_VALUES[fam].map((v) => (
+                    <button
+                      key={v}
+                      type="button"
+                      className="valuechip"
+                      disabled={!mat || left <= 0}
+                      onClick={() => runValue(fam, v)}
+                      aria-label={`Ask: is ${mat ? MATERIAL_NAME[mat] : 'the stone'} ${valueWord(fam, v)}?`}
+                    >
+                      {fam === 'colour' && (TINTS as readonly string[]).includes(v) ? (
+                        <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: tintedGlassSvg(v as Tint, 34) }} />
+                      ) : (
+                        <Tag family={fam} value={v} size={28} />
+                      )}
+                      <span>{valueWord(fam, v)}?</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+              </div>
             ))}
           </div>
         </>
@@ -323,6 +384,15 @@ export function RecallDialog({ initial }: { initial?: MaterialKey }) {
 
 const materialOf = (f: Formula) => factParts(f.kind === 'not' ? f.arg : f)?.material as MaterialKey | undefined;
 
+/** a value as asked through a tinted glass: "blue", "fire-aligned", "lustrous" */
+function valueWord(fam: Family, v: string): string {
+  if (UNARY.has(fam)) return fam === 'light' ? 'shining in the dark' : v;
+  if (fam === 'element') return `${v}-aligned`;
+  if (fam === 'fineness') return `${v}-grade`;
+  if (fam === 'hardness') return v === 'nail' ? 'soft as the nail' : v === 'file' ? 'soft as the file' : 'harder than the file';
+  return v;
+}
+
 const CHECK_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.6L10 17.4L19 7.4" fill="none" stroke="#1a140a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 // ---------------------------------------------------------------- Old book
@@ -393,11 +463,18 @@ export function PropositionPicker() {
   if (!picker) return null;
   const st = current(session);
   const seal = picker.use === 'seal';
+  const multiply = picker.use === 'multiply';
   const lineNo = cursor(st).at + 1;
   const have = picker.have !== undefined ? st.lines[picker.have]!.formula : null;
   const pick = sel !== null ? picker.options[sel]! : null;
-  const made: Formula | null = pick ? (seal ? pick : picker.side === 'left' ? { kind: 'or', left: pick, right: have! } : { kind: 'or', left: have!, right: pick }) : null;
-  const title = seal ? 'What do you seal in the flask?' : 'What goes in the other bulb?';
+  const made: Formula | null = pick
+    ? seal || multiply
+      ? pick
+      : picker.side === 'left'
+        ? { kind: 'or', left: pick, right: have! }
+        : { kind: 'or', left: have!, right: pick }
+    : null;
+  const title = seal ? 'What do you seal in the flask?' : multiply ? 'What do you draw from the Caput Mortuum?' : 'What goes in the other bulb?';
   const onKeyOpts = (e: ReactKeyboardEvent) => {
     const n = picker.options.length;
     const cur = sel ?? -1;
@@ -419,13 +496,18 @@ export function PropositionPicker() {
     <div className="scrim w4sheet">
       <div className="modal w4pick" role="dialog" aria-modal="true" aria-labelledby="w4pick-title" ref={ref}>
         <div className="w4pick-head" data-coach="picker">
-          <span className="art" dangerouslySetInnerHTML={{ __html: pickerHeadSvg(seal ? 'seal' : 'dissolve', 60, { free: picker.side ?? 'right' }) }} />
+          <span
+            className="art"
+            dangerouslySetInnerHTML={{ __html: multiply ? caputMortuumSvg(60) : pickerHeadSvg(seal ? 'seal' : 'dissolve', 60, { free: picker.side ?? 'right' }) }}
+          />
           <div className="grow">
             <h2 id="w4pick-title">{title}</h2>
             <p className="w4pick-sub">
               {seal
                 ? 'Inside the seal you may use it as if it were true. Nothing made inside can leave until a recipe closes the seal.'
-                : 'Anything at all may go in, true or not: the dumbbell holds as long as one bulb does.'}
+                : multiply
+                  ? 'Anything at all may come out, true or not: where the dead head lies, nothing can be shown false.'
+                  : 'Anything at all may go in, true or not: the dumbbell holds as long as one bulb does.'}
             </p>
           </div>
           <button type="button" className="btn small" aria-label="Close" onClick={close}>
@@ -437,6 +519,11 @@ export function PropositionPicker() {
             <>
               <SealTileArt size={22} />
               <span>{cursor(st).scope.length > 0 ? 'Opens a new seal inside the open seal' : 'Opens a new seal at the bottom of your sheet'}</span>
+            </>
+          ) : multiply ? (
+            <>
+              <span>Multiplying line {picker.have! + 1}:</span>
+              <FormulaArt f={have!} maxH={30} maxW={60} labelled={false} />
             </>
           ) : (
             <>
@@ -453,12 +540,18 @@ export function PropositionPicker() {
             <button
               key={key(f)}
               type="button"
-              className="w4opt"
+              className={`w4opt ${picker.speech?.index === i ? 'w5forger' : ''}`}
               role="radio"
               aria-checked={sel === i}
               tabIndex={sel === null ? (i === 0 ? 0 : -1) : sel === i ? 0 : -1}
               onClick={() => setSel(i)}
             >
+              {picker.speech?.index === i && (
+                <span className="w5src speechtag">
+                  <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: forgerMaskIconSvg(16, '#c9a04a') }} />
+                  {picker.speech.label}
+                </span>
+              )}
               <span className="w4art">
                 <FormulaArt f={f} maxW={window.innerWidth <= 640 ? 112 : 150} maxH={56} labelled={false} />
               </span>
@@ -479,11 +572,11 @@ export function PropositionPicker() {
                 <FormulaArt f={made} maxH={64} maxW={220} labelled={false} />
               </span>
               <span className="w4say">
-                {read(made)} <span className="muted">· {seal ? 'AS · Hermetic Seal, a new seal opens' : `∨I ${picker.have! + 1}`}</span>
+                {read(made)} <span className="muted">· {seal ? 'AS · Hermetic Seal, a new seal opens' : multiply ? `X ${picker.have! + 1} · Multiplication` : `∨I ${picker.have! + 1}`}</span>
               </span>
             </>
           ) : (
-            <span className="w4say">{seal ? 'Pick what to seal.' : 'Pick what goes in.'} Nothing is written until you confirm.</span>
+            <span className="w4say">{seal ? 'Pick what to seal.' : multiply ? 'Pick what comes out.' : 'Pick what goes in.'} Nothing is written until you confirm.</span>
           )}
         </div>
         <div className="w4pick-actions">
@@ -492,7 +585,7 @@ export function PropositionPicker() {
             Cancel
           </button>
           <button type="button" className="btn primary" disabled={!pick} onClick={() => pick && confirm(pick)}>
-            {seal ? 'Seal it' : 'Pour it in'}
+            {seal ? 'Seal it' : multiply ? 'Draw it out' : 'Pour it in'}
           </button>
         </div>
       </div>
@@ -567,7 +660,11 @@ export function WinOverlay() {
         ))}
       </div>
       <div className="grow">
-        <b className="wintitle">Goal reached: {readFormula(L.goal, deciphered)}</b>
+        <b className="wintitle">
+          Goal reached: {readFormula(L.goal, deciphered)}
+          {lines < L.par && <UnderParStamp size={56} lines={lines} par={L.par} />}
+        </b>
+        {WIN_LINES[L.id] && <i className="winline">{WIN_LINES[L.id]}</i>}
         <span className="muted">
           {lines} {lines === 1 ? 'line' : 'lines'} · par {L.par}
           {' · '}

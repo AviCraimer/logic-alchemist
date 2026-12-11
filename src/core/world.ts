@@ -152,9 +152,11 @@ export const SIGNS: Record<string, { glyph: string; alch: string; numeral: strin
   moon1: { glyph: '☽Ⅱ', alch: 'moon', numeral: 'Ⅱ', means: 'sel.moon' },
   moon2: { glyph: '☽Ⅲ', alch: 'moon', numeral: 'Ⅲ', means: 'roc.moon' },
   moon3: { glyph: '☽Ⅳ', alch: 'moon', numeral: 'Ⅳ', means: 'sil.moon' },
-  star1: { glyph: '✶Ⅰ', alch: 'stars', numeral: 'Ⅰ', means: 'sap.stars' },
-  star2: { glyph: '✶Ⅱ', alch: 'stars', numeral: 'Ⅱ', means: 'eme.stars' },
-  star3: { glyph: '✶Ⅲ', alch: 'stars', numeral: 'Ⅲ', means: 'rub.stars' },
+  // ✶ numerals follow the decipher order (Opus 5–7 restructure): Emerald 5.8, Ruby 7.4, Sapphire 7.7.
+  // Keys are unchanged (saves refer to them); only the printed numeral moved.
+  star1: { glyph: '✶Ⅲ', alch: 'stars', numeral: 'Ⅲ', means: 'sap.stars' },
+  star2: { glyph: '✶Ⅰ', alch: 'stars', numeral: 'Ⅰ', means: 'eme.stars' },
+  star3: { glyph: '✶Ⅱ', alch: 'stars', numeral: 'Ⅱ', means: 'rub.stars' },
   star4: { glyph: '✶Ⅳ', alch: 'stars', numeral: 'Ⅳ', means: 'lod.stars' },
   mercury0: { glyph: '☿Ⅰ', alch: 'mercury', numeral: 'Ⅰ', means: 'roc.mercury' },
   sulphur0: { glyph: '🜍Ⅰ', alch: 'sulfur', numeral: 'Ⅰ', means: 'sal.sulphur' },
@@ -349,7 +351,9 @@ export function readFormula(f: Formula, deciphered: ReadonlySet<string> = new Se
       return 'the Caput Mortuum (⊥)';
     case 'not':
       if (f.arg.kind === 'atom' || (f.arg.kind === 'sign' && deciphered.has(f.arg.key))) return readingOf(f.arg, true, deciphered);
-      return `not ${readFormula(f.arg, deciphered, false)}`;
+      // a jar in a jar: the inner reading in brackets ("not (Citrine is not ruled by the Sun)")
+      if (f.arg.kind === 'not') return `not (${readFormula(f.arg, deciphered, false, opts)})`;
+      return `not ${readFormula(f.arg, deciphered, false, opts)}`;
     default: {
       const s =
         f.kind === 'and'

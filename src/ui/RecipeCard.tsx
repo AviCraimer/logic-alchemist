@@ -10,6 +10,7 @@ import { THEME, blob, f1 } from '../art/svg';
 import { CARD, layout } from '../art/vessels';
 import { type Fired, current, useStore } from '../state/store';
 import { FormulaArt, PatternArt, ShapeIcon, ToolIcon, patternNode, useDeciphered } from './Art';
+import { GrimoireFrame } from './Opus5Screens';
 
 const SHAPE_CH: Record<Meta, string> = { tri: '△', sq: '□', pent: '⬠', rho: '◊' };
 
@@ -101,12 +102,12 @@ export function RecipeCard({ id, compact = false, onClose, done, closing = false
 
   return (
     <article
-      className={`card ${compact ? 'compact' : ''} ${isNew ? 'new' : ''} ${done ? 'done' : ''} ${closing ? 'closing' : ''}`}
+      className={`card ${r.grimoire ? 'w5grimfluid grimoire' : ''} ${compact ? 'compact' : ''} ${isNew ? 'new' : ''} ${done ? 'done' : ''} ${closing ? 'closing' : ''}`}
       aria-label={`Recipe card: ${r.name}, ${RULE_LABEL[r.rule]}`}
       data-coach={done ? undefined : 'card'}
       {...(done ? { 'aria-hidden': true, inert: true } : {})}
     >
-      {isNew && <span className="ribbon">NEW</span>}
+      {r.grimoire ? <GrimoireFrame /> : isNew && <span className="ribbon">NEW</span>}
       <header>
         <ToolIcon k={r.tool} size={24} color={THEME.INKC} />
         <span className="name">{r.name}</span>
@@ -241,7 +242,7 @@ export function RecipeCard({ id, compact = false, onClose, done, closing = false
           {!made && r.make.length > 1 && id === 'separation' && <span className="redink">you choose which</span>}
         </div>
       </div>
-      {!compact && <p className="explain">{r.explain}</p>}
+      {!compact && <p className={`explain ${r.grimoire ? 'w5note' : ''}`}>{r.explain}</p>}
       {made && <p className="cardhint madehint">Written on your sheet as line {done!.row + 1}.</p>}
       {!compact && r.note && <p className="redink">{r.note}</p>}
       {sealCard && session.card === id && !session.won && !coach && (

@@ -1,11 +1,16 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Formula } from '../core/formula';
 import { RULE_LABEL } from '../core/proof';
-import { RECIPES, type RecipeId, closesSeal } from '../core/recipes';
+import { RECIPES, type RecipeId, closesSeal, shownCard } from '../core/recipes';
 import { MATERIAL_NAME, type MaterialKey, factParts } from '../core/world';
 import { LEVELS, WORLD_TITLE, levelById } from '../levels';
 import { INTROS } from '../levels/intros';
-import { current, recallable, unwrittenResults, useStore } from '../state/store';
+import { current, recallable, sessionCards, unwrittenResults, useStore } from '../state/store';
+import { DOORS, SPEECH } from '../levels/opus5';
+import { AfterWinScreen, GrimoirePage, SpeechCard, ThreeDoors, UnderParStamp, grimoireVisible, owedScreen } from './Opus5Screens';
+import { grimoireEmblemSvg } from '../art/w5Grimoire';
+import { forgerMaskIconSvg } from '../art/w5Forger';
+import { valueTestIconSvg } from '../art/w5Value';
 import { FormulaArt, InstrIcon, Species, Star, ToolIcon } from './Art';
 import { BookDialog, ForgeryScreen, HintPanel, PropositionPicker, RecallDialog, TestDialog, Toast, WinOverlay } from './Panels';
 import { OrderFreeTutorial, UnlockBanner, newInstruments, unlockCopy } from './World4Screens';
@@ -78,6 +83,12 @@ export function Play() {
         })()
       : null;
   const [lawOpen, setLawOpen] = useState(false);
+  const [grimoireOpen, setGrimoireOpen] = useState(false);
+  // the recipe box: the level's cards, then the Grimoire shortcuts earned before this attempt
+  const cards = sessionCards(L, session);
+  const speech = SPEECH[L.id];
+  // phones: the speech card above the sheet can be hidden; the topbar chip brings it back
+  const [speechHidden, setSpeechHidden] = useState(false);
 
   // spotlight: what this level newly introduces pulses gold until it is used or opened (src/levels/whatsNew.ts)
   const [still] = useState(prefersReducedMotion);
@@ -96,7 +107,7 @@ export function Play() {
         NEW
       </span>
     ) : null;
-  const testSpot = spotOf('test');
+  const testSpot = spotOf('test', 'value');
   const recallSpot = spotOf('recall', 'multiRecall');
   const bookSpot = spotOf('book');
   const sealSpot = spotOf('seal');
@@ -228,7 +239,11 @@ export function Play() {
             disabled={session.won}
             aria-label={`Run test, ${left} left${testNew ? ', new' : ''}`}
           >
-            <InstrIcon k={L.tests[0]!} size={22} color="#F2C46D" />
+            {L.valueTests ? (
+              <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: valueTestIconSvg(22, '#F2C46D') }} />
+            ) : (
+              <InstrIcon k={L.tests[0]!} size={22} color="#F2C46D" />
+            )}
             <span>Test</span>
             <span className="count">{left}</span>
             {testSpot ? newTag(testSpot, 'top:test') : testNew && <span className="newdot" aria-hidden="true" />}
@@ -246,6 +261,12 @@ export function Play() {
             <RecallIcon size={22} />
             <span>Recall</span>
             {newTag(recallSpot, 'top:recall')}
+          </button>
+        )}
+        {speech && narrow && speechHidden && (
+          <button type="button" className="btn move w5chip" onClick={() => setSpeechHidden(false)} aria-label="Show the Forger’s words">
+            <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: forgerMaskIconSvg(22, '#c9a04a') }} />
+            <span>Forger</span>
           </button>
         )}
         {L.book.length > 0 && (
@@ -268,19 +289,27 @@ export function Play() {
         <nav className={`rail recipes ${narrow ? 'recipebar' : ''}`} aria-label="Recipe box" ref={barRef}>
           <span className="railhead">Recipe box</span>
           {L.cards.length === 0 && <span className="muted small pad">No recipe cards in this level yet.</span>}
-          {L.cards.map((id) => {
+          {cards.map((id, k) => {
             const r = RECIPES[id];
-            const on = session.card === id;
+            const head =
+              r.grimoire && !(k > 0 && RECIPES[cards[k - 1]!].grimoire) ? (
+                <span className="railhead w5grimhead" key="grimhead">
+                  <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: grimoireEmblemSvg(18) }} />
+                  Grimoire
+                </span>
+              ) : null;
+            const on = !!session.card && shownCard(session.card) === id;
             const sp = spotOf(`card:${id}`);
             const unused = !s.progress.cardsUsed.includes(id);
-            return (
+            return [
+              head,
               <button
                 key={id}
                 type="button"
                 data-coach={`rail:${id}`}
-                className={`railbtn card-${id} ${on ? 'on' : ''} ${pointerCard === id ? 'pointed' : ''}${spotCls(sp, `rail:${id}`)}`}
+                className={`railbtn card-${id} ${r.grimoire ? 'w5grim grimoirecard' : ''} ${on ? 'on' : ''} ${pointerCard === id ? 'pointed' : ''}${spotCls(sp, `rail:${id}`)}`}
                 aria-pressed={on}
-                aria-label={`${r.name}, ${RULE_LABEL[r.rule]}${unused ? ', new' : ''}`}
+                aria-label={`${r.name}, ${RULE_LABEL[r.rule]}${r.grimoire ? ', Grimoire shortcut' : ''}${unused ? ', new' : ''}`}
                 onClick={(e) => {
                   const b = e.currentTarget.getBoundingClientRect();
                   setFromX(b.left + b.width / 2 - window.innerWidth / 2);
@@ -292,8 +321,8 @@ export function Play() {
                 <span className="grow">{r.name}</span>
                 <span className="mono">{RULE_LABEL[r.rule]}</span>
                 {sp ? newTag(sp, `rail:${id}`) : unused && <span className="newdot" aria-hidden="true" />}
-              </button>
-            );
+              </button>,
+            ];
           })}
           {L.orderFree && (
             <button
@@ -310,18 +339,25 @@ export function Play() {
               {newTag(lawSpot, 'rail:laws')}
             </button>
           )}
+          {L.world >= 5 && grimoireVisible(s.progress) && (
+            <button type="button" className="railbtn lawbtn grimoirelink" onClick={() => setGrimoireOpen(true)} aria-label="Open the Grimoire">
+              <span className="grow small muted">Grimoire · shortcuts and Sealed Doors</span>
+            </button>
+          )}
         </nav>
 
         <main className="main">
           {INTROS[L.id] && st.lines.length <= st.locked && <p className="intro">{INTROS[L.id]}</p>}
+          {speech && narrow && !speechHidden && <SpeechCard speech={speech} compact onHide={() => setSpeechHidden(true)} onSeal={session.won ? undefined : () => s.setPanel('seal')} />}
           <ProofSheet coachOn={!!coach} rowMaxW={sheetW} arriving={seqv.arriving} still={seqv.reduced} goal={seqv.goalPending ? 'pending' : seqv.celebrating ? 'celebrate' : null} />
           <LineAnnouncer />
         </main>
 
         <aside className="side" aria-label="Bench and recipe card">
+          {speech && !narrow && <SpeechCard speech={speech} onSeal={session.won ? undefined : () => s.setPanel('seal')} />}
           {!narrow && (
             <div className="cardslot">
-              {card ?? (
+              {card ?? (speech ? null : (
                 <div className="cardplaceholder">
                   {L.cards.length === 0 ? (
                     <p>
@@ -334,7 +370,7 @@ export function Play() {
                     </p>
                   )}
                 </div>
-              )}
+              ))}
               {session.card && <p className="muted small pad">Press Escape to put down a picked ingredient. Ctrl+Z undoes the last line.</p>}
             </div>
           )}
@@ -398,6 +434,8 @@ export function Play() {
       {/* a winning card is put down first and the goal box celebrates, then the win bar rises */}
       {session.won && seqv.phase === 'idle' && <WinDock L={L} />}
       {lawOpen && <OrderFreeTutorial mode="review" onDone={() => setLawOpen(false)} />}
+      {grimoireOpen && <GrimoirePage onClose={() => setGrimoireOpen(false)} />}
+      {session.doors === 'pending' && DOORS[L.id] && <ThreeDoors L={L} />}
       <Toast />
       <CoachLayer view={coach} narrow={narrow} />
       {session.forgery === 'pending' || session.forgery === 'spotted' ? <ForgeryScreen /> : null}
@@ -417,8 +455,12 @@ export function Play() {
 function WinDock({ L }: { L: LevelDef }) {
   const seen = useStore((s) => s.progress.seen?.orderFree ?? false);
   const markSeen = useStore((s) => s.markSeen);
+  const markSeenKey = useStore((s) => s.markSeenKey);
+  // Opus 5's one-off screens after a first win: the discussion card, a Grimoire shortcut earned, a Sealed Door
+  const owed = useStore((s) => owedScreen(L, s.progress));
   const [bannerDone, setBannerDone] = useState(false);
   if (L.unlockAfter.includes('orderfree') && !seen) return <OrderFreeTutorial mode="reward" onDone={() => markSeen('orderFree')} />;
+  if (owed) return <AfterWinScreen key={owed} k={owed} onDone={() => markSeenKey(owed)} />;
   const copy = bannerDone ? null : unlockCopy(L);
   return (
     <div className="w4dock">
@@ -490,7 +532,8 @@ export function LevelSelect() {
   const reset = useStore((s) => s.resetProgress);
   const markSeen = useStore((s) => s.markSeen);
   const replay = useStore((s) => s.replayTutorial);
-  const worlds = [1, 2, 3, 4];
+  const worlds = [...new Set(LEVELS.map((l) => l.world))];
+  const [grimoireOpen, setGrimoireOpen] = useState(false);
   // where to go next: "Start here" on a fresh profile, then "Continue" on the first level without stars
   const fresh = Object.keys(progress.levels).length === 0;
   const nextId = LEVELS.find((l) => !progress.levels[l.id])?.id;
@@ -513,6 +556,11 @@ export function LevelSelect() {
           <button type="button" className="howtoplay" onClick={() => replay('opus1')}>
             How to play (replay the tutorial)
           </button>
+          {grimoireVisible(progress) && (
+            <button type="button" className="howtoplay" onClick={() => setGrimoireOpen(true)}>
+              Grimoire (shortcuts and Sealed Doors)
+            </button>
+          )}
         </div>
       </header>
       {worlds.map((w) => (
@@ -541,13 +589,22 @@ export function LevelSelect() {
                   <span className="lid">{L.id}</span>
                   <span className="ltitle">{L.title}</span>
                   <span className="lgoal">
-                    <FormulaArt f={L.goal} unit={22} maxW={200} maxH={80} labelled={false} />
+                    {DOORS[L.id] && !p ? (
+                      // the goal is chosen behind one of three doors: not shown before the first win
+                      <span className="doorsglyph" aria-label="Choose your goal: three doors">
+                        <span aria-hidden="true">▯▯▯</span>
+                        <span className="muted small">three doors</span>
+                      </span>
+                    ) : (
+                      <FormulaArt f={L.goal} unit={22} maxW={200} maxH={80} labelled={false} />
+                    )}
                   </span>
                   <span className="lstars" aria-label={`${p?.stars ?? 0} of 3 stars`}>
                     {[1, 2, 3].map((i) => (
                       <Star key={i} on={(p?.stars ?? 0) >= i} size={16} />
                     ))}
                     <span className="muted small"> par {L.par}</span>
+                    {p && p.bestLines < L.par && <UnderParStamp size={34} />}
                   </span>
                 </button>
               );
@@ -556,6 +613,7 @@ export function LevelSelect() {
         </section>
       ))}
       {owed && <OrderFreeTutorial mode="reward" onDone={() => markSeen('orderFree')} />}
+      {grimoireOpen && <GrimoirePage onClose={() => setGrimoireOpen(false)} />}
       <footer className="selectfoot">
         <span className="muted small">All levels are open for play-testing. Progress is saved in this browser.</span>
         <button

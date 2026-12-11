@@ -12,7 +12,8 @@ import { type Formula, conjunctsOf } from '../core/formula';
 import { layoutAndN } from './w4Nary';
 import { SIGNS, factParts } from '../core/world';
 import type { Meta } from '../core/recipes';
-import { alch, deadHead, fact, relation } from './materials';
+import { alch, fact, relation } from './materials';
+import { caputMortuumMarkup } from './caputMortuum';
 import { type Pt, THEME, blob, circle, f1, glyphPath, pts } from './svg';
 
 // ---------------------------------------------------------------- drawable tree
@@ -118,7 +119,8 @@ function leaf(n: Node, st: Style): Box {
     };
   if (n.t !== 'formula') throw new Error('not a leaf');
   const f = n.f;
-  if (f.kind === 'bot') return { w: u, h: u, draw: (x, y) => deadHead(x, y, u, u) };
+  // ⊥, the Caput Mortuum: the designer's skull flask, variant E (src/art/caputMortuum.ts)
+  if (f.kind === 'bot') return { w: u, h: u, draw: (x, y) => caputMortuumMarkup(x, y, u, u, 'e') };
   if (f.kind === 'sign') {
     const s = SIGNS[f.key]!;
     if (st.deciphered.has(f.key)) {

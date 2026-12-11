@@ -43,6 +43,10 @@ export interface RawLevel {
   deciphers: string[];
   materials: string[];
   proof: RawRow[];
+  /** Opus 7 (Turba sessions, not playable yet): testimony biconditionals, the masks' words, wet-ink lines */
+  oath?: string[];
+  speech?: Record<string, string>;
+  dashed?: number[];
 }
 export const RAW_LEVELS = raw as unknown as RawLevel[];
 
@@ -154,8 +158,10 @@ export function rowToLine(r: RawRow): Line {
       source = { kind: 'book', book: 'old book' };
       break;
     case 'TEST':
-    case 'VTEST':
       source = { kind: 'test', prop: familyOf(formula) };
+      break;
+    case 'VTEST':
+      source = { kind: 'test', prop: familyOf(formula), value: true };
       break;
     case 'RECALL':
       source = { kind: 'recall', prop: familyOf(formula) };
@@ -223,6 +229,8 @@ export interface LevelDef {
   unlockAfter: string[];
   /** test families unlocked at the start of this level (campaign order) */
   testsKnown: Family[];
+  /** value tests (tinted glass, from 5.1): a test asks for one exact value and the answer is A or ¬A */
+  valueTests: boolean;
 }
 
 /** When each card first appears (Rule & move inventory). */
@@ -236,7 +244,7 @@ const CARD_INTRO: [RecipeId, string][] = [
   ['twinRetorts', '4.3'],
   ['annihilation', '5.2'],
   ['ashes', '5.3'],
-  ['calcination', '5.5'],
+  ['calcination', '5.4'],
   ['bondCrossL', '6.1'],
   ['bondCrossR', '6.1'],
   ['bondForge', '6.3'],
@@ -245,10 +253,30 @@ const CARD_INTRO: [RecipeId, string][] = [
 
 const order = (id: string) => RAW_LEVELS.findIndex((l) => l.id === id);
 
-const SCAFFOLD = new Set(['3.2']);
+/** levels that open with their first seal already open and locked (3.2: →I; 5.2: ¬E inside a seal) */
+const SCAFFOLD = new Set(['3.2', '5.2']);
 
-/** The worlds the game plays so far (Stage 1: Worlds 1–3; Stage 2 adds World 4). */
-export const PLAYABLE_WORLDS = new Set([1, 2, 3, 4]);
+/** The worlds the game plays so far (Stage 1: Worlds 1–3; Stage 2 adds World 4; Opus 5 Caput Corvi). */
+export const PLAYABLE_WORLDS = new Set([1, 2, 3, 4, 5]);
+
+/**
+ * Data the game cannot load yet (the Opus 7 Turba sessions: honesty atoms hon.*, oath lines, wet ink).
+ * Such a level is left out of ALL_LEVELS (it is never playable), but the campaign replay still learns
+ * the top-level facts it can read from it, so later levels' Recall stays as the curriculum has it.
+ */
+export function unsupportedReason(L: RawLevel): string | null {
+  if (L.oath?.length) return 'testimony (oath) lines';
+  if (L.dashed?.length) return 'wet-ink (dashed) lines';
+  if (L.speech && Object.keys(L.speech).length && L.world !== 5) return 'Turba speech cards';
+  try {
+    L.proof.forEach(rowToLine);
+    parseC(L.goal);
+    [...L.given, ...L.book, ...L.claims].forEach(parseC);
+  } catch (e) {
+    return e instanceof Error ? e.message : String(e);
+  }
+  return null;
+}
 
 function buildLevels(): LevelDef[] {
   // replay the model campaign: knowledge after each level feeds Recall in the next
@@ -257,14 +285,32 @@ function buildLevels(): LevelDef[] {
   const out: LevelDef[] = [];
   let orderFree = false;
   let multiRecall = false;
+  let valueTests = false;
   const tests: Family[] = [];
   const unlock = (u: string) => {
     if (u === 'orderfree') orderFree = true;
     else if (u === 'bundle') multiRecall = true;
+    else if (u === 'value') valueTests = true;
     else if (u !== 'value' && !tests.includes(u as Family)) tests.push(u as Family);
   };
   RAW_LEVELS.forEach((L, idx) => {
     L.unlockBefore.forEach(unlock);
+    if (unsupportedReason(L)) {
+      // not loadable yet: no level, but the codex still learns what it can read from the model proof
+      L.unlockAfter.forEach(unlock);
+      const dashed = new Set((L.dashed ?? []).map((n) => n - 1));
+      L.proof.forEach((r, i) => {
+        if (r.d !== 0 || dashed.has(i) || r.rule === 'CLAIM') return;
+        try {
+          const f = parseC(r.f);
+          const a = f.kind === 'not' ? f.arg : f;
+          if (a.kind === 'atom') known.set(key(f), f);
+        } catch {
+          /* an honesty atom or other Opus 7 data: skipped */
+        }
+      });
+      return;
+    }
     const solution = L.proof.map(rowToLine);
     const cards = CARD_INTRO.filter(([, at]) => order(at) <= idx).map(([c]) => c);
     out.push({
@@ -285,7 +331,8 @@ function buildLevels(): LevelDef[] {
       materials: L.materials,
       solution,
       cards,
-      scaffoldAssume: SCAFFOLD.has(L.id) && solution[0]?.source.kind === 'assume' ? solution[0].formula : null,
+      // the model's first seal, opened for the player (5.2: the Recall line goes above it, onto the outer sheet)
+      scaffoldAssume: SCAFFOLD.has(L.id) ? (solution.find((l) => l.source.kind === 'assume' && l.depth === 1)?.formula ?? null) : null,
       knownAtStart: [...known.values()],
       keep: (L.keep ?? []).map(parseC),
       decipheredAtStart: [...deciphered],
@@ -294,6 +341,7 @@ function buildLevels(): LevelDef[] {
       multiRecall,
       unlockAfter: [...L.unlockAfter],
       testsKnown: [...tests],
+      valueTests,
     });
     L.unlockAfter.forEach(unlock);
     // what this level teaches the codex: Keep-testing results, then top-level facts untainted by claims
@@ -336,6 +384,11 @@ function signMeaning(k: string): string {
 }
 
 export const ALL_LEVELS: LevelDef[] = buildLevels();
+/** curriculum levels the game cannot load yet (Opus 7 Turba sessions), with the reason */
+export const UNSUPPORTED_LEVELS: { id: string; reason: string }[] = RAW_LEVELS.flatMap((L) => {
+  const reason = unsupportedReason(L);
+  return reason ? [{ id: L.id, reason }] : [];
+});
 export const LEVELS: LevelDef[] = ALL_LEVELS.filter((l) => PLAYABLE_WORLDS.has(l.world));
 export const levelById = (id: string) => ALL_LEVELS.find((l) => l.id === id);
 
@@ -344,9 +397,10 @@ export const WORLD_TITLE: Record<number, string> = {
   2: 'The Workshop Rules',
   3: 'Vitrum Hermeticum',
   4: 'Salt, Sulphur or Mercury',
-  5: 'Turba Lapidum',
+  // provisional title (the lead picks from Caput Corvi, Porta Putrefactionis, Opus Nigrum): change it here only
+  5: 'Caput Corvi',
   6: 'Speculum Lunae',
-  7: "Atalanta's Apprentice",
+  7: 'Turba Lapidum',
   8: "The Philosopher's Stone",
 };
 

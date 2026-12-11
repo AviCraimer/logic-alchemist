@@ -163,7 +163,17 @@ import { LEVELS } from '../src/levels';
 import { RECIPES, type RecipeId } from '../src/core/recipes';
 import { type Line, checkProof } from '../src/core/proof';
 
-const CARD_FOR: Record<string, RecipeId> = { andI: 'conjunction', andE: 'separation', impE: 'projection', impI: 'alembic', R: 'pelican', orI: 'dissolution' };
+const CARD_FOR: Record<string, RecipeId> = {
+  andI: 'conjunction',
+  andE: 'separation',
+  impE: 'projection',
+  impI: 'alembic',
+  R: 'pelican',
+  orI: 'dissolution',
+  notE: 'annihilation',
+  X: 'ashes',
+  notI: 'calcination',
+};
 
 /** model lines that start the second retort of a Twin Retorts pair (the game writes them with the first) */
 function secondRetorts(model: readonly Line[]): Set<number> {
@@ -174,7 +184,9 @@ function secondRetorts(model: readonly Line[]): Set<number> {
 
 function playModelLine(L: (typeof LEVELS)[number], target: Line, i: number) {
   const src = target.source;
-  if (i < current(S().session!).locked) return; // givens and scaffold are already on the sheet
+  // givens and the scaffolded seal are already on the sheet (5.2: the seal is the model's line 2, its Recall goes above it)
+  if (src.kind === 'premise') return;
+  if (src.kind === 'assume' && L.scaffoldAssume && equals(target.formula, L.scaffoldAssume) && target.depth === 1 && !L.solution.slice(0, i).some((l) => l.source.kind === 'assume')) return;
   const st = current(S().session!);
   // Twin Retorts: the first retort's start opens the pair (from the dumbbell), the second is already there
   const orE = L.solution.find((l) => l.source.kind === 'rule' && l.source.rule === 'orE' && l.source.subproofs[0]![0] === i);
@@ -198,8 +210,6 @@ function playModelLine(L: (typeof LEVELS)[number], target: Line, i: number) {
     return;
   }
   switch (src.kind) {
-    case 'premise':
-      return;
     case 'book':
       S().addBookPage(target.formula);
       return;
@@ -228,8 +238,9 @@ function playModelLine(L: (typeof LEVELS)[number], target: Line, i: number) {
     case 'rule': {
       const id = CARD_FOR[src.rule]!;
       expect(L.cards, `${L.id} offers ${id}`).toContain(id);
-      if (id === 'alembic') {
-        S().closeSealWith('alembic');
+      if (id === 'alembic' || id === 'calcination') {
+        S().closeSealWith(id);
+        expect(equals(lines()[current(S().session!).lastAdded!]!.formula, target.formula), `${L.id}: ${id} at ${i + 1}`).toBe(true);
         return;
       }
       const n = lines().length;
@@ -256,6 +267,12 @@ function playModelLine(L: (typeof LEVELS)[number], target: Line, i: number) {
             expect(S().session!.picker!.options.some((g) => equals(g, other)), `${L.id} picker offers ${show(other)}`).toBe(true);
             S().confirmPick(other);
           }
+          if (id === 'ashes') {
+            // Multiplication: what comes out is chosen in the picker
+            expect(S().session!.picker?.use, `${L.id} multiply picker`).toBe('multiply');
+            expect(S().session!.picker!.options.some((g) => equals(g, target.formula)), `${L.id} picker offers ${show(target.formula)}`).toBe(true);
+            S().confirmPick(target.formula);
+          }
           const ls = lines();
           if (ls.length === n + 1 && equals(ls[current(S().session!).lastAdded!]!.formula, target.formula)) return;
           if (ls.length === n + 1) S().undo();
@@ -267,14 +284,14 @@ function playModelLine(L: (typeof LEVELS)[number], target: Line, i: number) {
 }
 
 describe('every playable level can be won through the UI actions, at par with 3 stars', () => {
-  it('plays Worlds 1–4 in order', () => {
+  it('plays Opus 1–5 in order', () => {
     for (const L of LEVELS) {
       S().openLevel(L.id);
       L.solution.forEach((t, i) => playModelLine(L, t, i));
       expect(S().session!.won, `${L.id} won`).toBe(true);
       expect(S().progress.levels[L.id]!.stars, `${L.id} stars`).toBe(3);
     }
-    expect(S().progress.deciphered).toEqual(expect.arrayContaining(['sun1', 'moon0']));
+    expect(S().progress.deciphered).toEqual(expect.arrayContaining(['sun1', 'moon0', 'star2']));
   });
 });
 

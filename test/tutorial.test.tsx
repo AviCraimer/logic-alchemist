@@ -9,6 +9,7 @@ import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import fc from 'fast-check';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { equals } from '../src/core/formula';
+import { GRIMOIRE } from '../src/core/recipes';
 import { stars } from '../src/core/game';
 import { genericTest } from '../src/core/world';
 import { ALL_LEVELS, LEVELS, levelById, parseC } from '../src/levels';
@@ -93,6 +94,12 @@ describe('the data', () => {
     const idx = (lid: string) => ALL_LEVELS.findIndex((l) => l.id === lid);
     for (const [card, h] of Object.entries(HOWTO)) {
       const f = howtoFormulas(h!);
+      // Grimoire shortcuts are earned, not introduced: their example is the proof that earned them
+      const g = GRIMOIRE.find((x) => x.id === card);
+      if (g) {
+        expect(h!.from, card).toBe(g.earnedIn);
+        continue;
+      }
       const intro = firstLevel(card);
       expect(intro, card).toBeGreaterThanOrEqual(0);
       if (card === 'conjunction') expect(idx(h!.from)).not.toBe(intro);
@@ -100,6 +107,8 @@ describe('the data', () => {
       // never the goal, nor a line of the model solution, of a level where the card is new (where it is first shown)
       for (const L of ALL_LEVELS.filter((l) => whatsNew(l).some((sp) => sp.id === `card:${card}`))) {
         expect(equals(f.make, L.goal), `${card} vs ${L.id} goal`).toBe(false);
+        // Putrefaction always makes ⊥: its result is the card itself, not an answer
+        if (card === 'annihilation') continue;
         for (const line of L.solution) expect(equals(f.make, line.formula), `${card} vs ${L.id} solution`).toBe(false);
       }
     }

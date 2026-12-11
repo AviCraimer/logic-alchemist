@@ -28,7 +28,7 @@ import {
   spendTest,
   stars,
 } from '../core/game';
-import { type PickUse, dissolveAnchor, dissolveAnswer, pickOptions, sealAnchor, sealAnswer } from '../core/decoys';
+import { type PickUse, dissolveAnchor, dissolveAnswer, multiplyAnswer, pickOptions, sealAnchor, sealAnswer } from '../core/decoys';
 import { factParts } from '../core/world';
 import {
   type Binding,
@@ -43,11 +43,14 @@ import {
   emptyBinding,
   envOf,
   freeMetas,
+  GRIMOIRE,
   isComplete,
+  shownCard,
   unbind,
 } from '../core/recipes';
 import { parse } from '../core/parse';
 import { FORGERIES, type LevelDef, levelById } from '../levels';
+import { DOORS, SPEECH } from '../levels/opus5';
 import { type CoachFlags, TUTORIAL, type TutorialProgress, emptyTutorial, inCardSeenId, tipsFor, tutorialLiveAtOpen } from '../levels/tutorial';
 
 // ---------------------------------------------------------------- persisted progress
@@ -68,8 +71,11 @@ export interface Progress {
   cardsUsed: RecipeId[];
   /** instruments (test families) used at least once: a new instrument glints until then */
   instrumentsUsed?: string[];
-  /** one-off screens already seen (orderFree: the order-free flasks tutorial after 4.6) */
-  seen?: { orderFree?: boolean };
+  /**
+   * one-off screens already seen: orderFree (the order-free flasks tutorial after 4.6); from Opus 5 'talk:5.3'
+   * (a discussion card), 'door:door1' (a Sealed Door appears), 'grimoire:descension' (a Grimoire shortcut earned)
+   */
+  seen?: { orderFree?: boolean } & Record<string, boolean | undefined>;
   /**
    * spotlit elements the player has used or opened (src/levels/whatsNew.ts): their pulse stops for good.
    * 'card:<id>' (opened), 'recall' (a Recall line), 'book' (a book page added), 'seal' (a seal opened),
@@ -77,6 +83,8 @@ export interface Progress {
    * Instruments and fired cards use instrumentsUsed and cardsUsed.
    */
   spotsDone?: string[];
+  /** Grimoire page switch: play without the Grimoire shortcuts (they leave the recipe box until switched back) */
+  grimoireOff?: boolean;
   /** the Archivist's notes (src/levels/tutorial.ts): skip and tips switches, acks, completed tutorial levels, tips seen */
   tutorial?: TutorialProgress;
 }
@@ -117,9 +125,11 @@ export interface Picker {
   use: PickUse;
   anchor: string;
   options: Formula[];
-  /** dissolve: the line being dissolved and where the free choice goes */
+  /** dissolve: the line being dissolved and where the free choice goes; multiply: the ⊥ line */
   have?: number;
   side?: 'left' | 'right';
+  /** seal: the option that is a speech card's words (5.4), shown first with this label */
+  speech?: { index: number; label: string };
 }
 
 export interface Session {
@@ -140,6 +150,10 @@ export interface Session {
   won: boolean;
   /** 3.8: the Forger's proof is shown first; 'spotted' once the player finds the cheating line */
   forgery: 'pending' | 'spotted' | 'done' | null;
+  /** 5.7: the Three Doors are shown first; 'done' once the valid goal is chosen */
+  doors: 'pending' | 'done' | null;
+  /** Grimoire shortcuts usable in this attempt (earned before it started; Opus 5 on) */
+  grimoire: RecipeId[];
   /** when a seal-closing card was used with no seal open: the bench's Hermetic Seal tile shakes */
   sealNudge: number | null;
   /** the card that just fired, for the put-down animation; null after any other change of line */
@@ -207,7 +221,8 @@ interface Store {
   cancelPick: () => void;
 
   runTest: () => boolean;
-  addTestResult: (fact: Formula, family: string) => void;
+  /** value: the result of a tinted-glass (value) test */
+  addTestResult: (fact: Formula, family: string, value?: boolean) => void;
   /** a test result found in this attempt (provisional until the level is won) */
   recordFact: (fact: Formula, family?: string) => void;
   recall: (fact: Formula, family: string) => void;
@@ -219,6 +234,12 @@ interface Store {
   dismissFeedback: () => void;
   resetProgress: () => void;
   setForgery: (f: Session['forgery']) => void;
+  /** 5.7: a door was chosen; the valid one (the level's goal) starts the level */
+  setDoors: (d: Session['doors']) => void;
+  /** a one-off screen (discussion card, Sealed Door, Grimoire earned…) was seen */
+  markSeenKey: (k: string) => void;
+  /** the Grimoire page switch (true: no shortcuts); the open level's recipe box follows at once */
+  setGrimoireOff: (off: boolean) => void;
 
   /** Recall several known facts about one stone as one ∧ line (from 4.7), in the order given */
   recallMany: (facts: Formula[], families: string[]) => void;
@@ -258,7 +279,20 @@ const nextAttempt = (id: string) => {
   return n;
 };
 
-function newSession(L: LevelDef, tutorial?: TutorialProgress): Session {
+/** the Grimoire shortcuts a player has earned: each by winning the level that proves it */
+export function earnedGrimoire(progress: Pick<Progress, 'levels'>): RecipeId[] {
+  return GRIMOIRE.filter((g) => !!progress.levels[g.earnedIn]).map((g) => g.id);
+}
+
+/** the Grimoire cards on offer in a level: earned ones, in Opus 5 and later (where bell jars are in play) */
+export function grimoireFor(L: LevelDef, progress: Pick<Progress, 'levels' | 'grimoireOff'>): RecipeId[] {
+  return L.world >= 5 && !progress.grimoireOff ? earnedGrimoire(progress) : [];
+}
+
+/** the recipe box of a session: the level's cards, then its Grimoire shortcuts */
+export const sessionCards = (L: LevelDef, s: Session): RecipeId[] => [...L.cards, ...s.grimoire];
+
+function newSession(L: LevelDef, tutorial?: TutorialProgress, progress?: Pick<Progress, 'levels' | 'grimoireOff'>): Session {
   return {
     levelId: L.id,
     history: [initialState({ givens: L.givens, scaffoldAssume: L.scaffoldAssume, orderFree: L.orderFree })],
@@ -275,6 +309,8 @@ function newSession(L: LevelDef, tutorial?: TutorialProgress): Session {
     panel: null,
     won: false,
     forgery: FORGERIES[L.id] ? 'pending' : null,
+    doors: DOORS[L.id] ? 'pending' : null,
+    grimoire: progress ? grimoireFor(L, progress) : [],
     sealNudge: null,
     fired: null,
     attempt: nextAttempt(L.id),
@@ -305,12 +341,18 @@ function makePicker(s: Session, L: LevelDef, codex: readonly string[], use: Pick
   const sheet = st.lines.map((l) => l.formula);
   const depth = cursor(st).scope.length;
   const haveF = have !== undefined ? st.lines[have]!.formula : undefined;
-  const anchor = use === 'seal' ? sealAnchor(st.lines, depth) : dissolveAnchor(haveF!, side!);
+  const anchor = use === 'seal' ? sealAnchor(st.lines, depth) : use === 'multiply' ? `x|depth:${depth}|line:${have}` : dissolveAnchor(haveF!, side!);
   const memoKey = `${use}|${anchor}`;
   let options = s.pickerMemo[memoKey];
+  // a speech card's words (5.4): the seal picker lists them first
+  const speech = use === 'seal' ? SPEECH[L.id] : undefined;
   if (!options) {
     const answer =
-      use === 'seal' ? sealAnswer(L.solution, st.lines, depth, L.goal, eq) : dissolveAnswer(L.solution, haveF!, side!, [L.goal, ...L.book, ...sheet], eq);
+      use === 'seal'
+        ? sealAnswer(L.solution, st.lines, depth, L.goal, eq)
+        : use === 'multiply'
+          ? multiplyAnswer(L.solution, st.lines, depth, L.goal, eq)
+          : dissolveAnswer(L.solution, haveF!, side!, [L.goal, ...L.book, ...sheet], eq);
     options = pickOptions({
       use,
       levelId: L.id,
@@ -324,10 +366,16 @@ function makePicker(s: Session, L: LevelDef, codex: readonly string[], use: Pick
       materials: L.materials,
       families: nameableFamilies(L, sheet),
       negation: L.world >= 5,
-      ...(haveF ? { have: haveF } : {}),
+      orderFree: !!st.orderFree,
+      ...(haveF && use === 'dissolve' ? { have: haveF } : {}),
     }).options;
+    if (speech) options = [speech.claim, ...options.filter((o) => !equals(o, speech.claim))].slice(0, options.length);
   }
-  return { picker: { use, anchor, options, ...(have !== undefined ? { have, side } : {}) }, memo: { ...s.pickerMemo, [memoKey]: options } };
+  const sp = speech ? options.findIndex((o) => equals(o, speech.claim)) : -1;
+  return {
+    picker: { use, anchor, options, ...(have !== undefined ? { have, ...(side ? { side } : {}) } : {}), ...(sp >= 0 ? { speech: { index: sp, label: speech!.label } } : {}) },
+    memo: { ...s.pickerMemo, [memoKey]: options },
+  };
 }
 
 const now = () => Date.now();
@@ -408,12 +456,14 @@ export const useStore = create<Store>()(
         const mk = s.makeIndex ?? 0;
         const fm = freeMetas(recipe, mk);
         if (fm.some((m) => !s.free[m])) {
-          // Dissolution: the free bulb is chosen in the picker (the line you have is ingredient 1)
+          // Dissolution: the free bulb is chosen in the picker (the line you have is ingredient 1);
+          // Multiplication: what comes out of the ⊥ line is chosen in the same picker
           const L = levelById(s.levelId)!;
           const t = s.binding.bound[0];
           const have = t?.kind === 'line' ? t.index : undefined;
           const side = mk === 1 ? 'left' : 'right';
-          const { picker, memo } = makePicker(s, L, get().progress.codex, 'dissolve', have, side);
+          const multiply = s.card === 'ashes';
+          const { picker, memo } = makePicker(s, L, get().progress.codex, multiply ? 'multiply' : 'dissolve', have, multiply ? undefined : side);
           set({ session: { ...s, panel: 'choose', picker, pickerMemo: memo } });
           return;
         }
@@ -423,7 +473,8 @@ export const useStore = create<Store>()(
           return;
         }
         const used = get().progress.cardsUsed;
-        if (!used.includes(s.card)) set({ progress: { ...get().progress, cardsUsed: [...used, s.card] } });
+        const shown = shownCard(s.card);
+        if (!used.includes(shown)) set({ progress: { ...get().progress, cardsUsed: [...used, shown] } });
         // the line is written at once; the card is put down (the UI animates that on top)
         push(r.state, { panel: null, card: null, fired: firedOf(s.card, s.binding, s, r.state, true), switched: s.switched });
       };
@@ -436,7 +487,7 @@ export const useStore = create<Store>()(
         openLevel: (id) => {
           const L = levelById(id);
           if (!L) return;
-          set({ session: newSession(L, get().progress.tutorial), screen: 'play' });
+          set({ session: newSession(L, get().progress.tutorial, get().progress), screen: 'play' });
           rememberOpenLevel(id);
         },
         toLevelSelect: () => {
@@ -446,8 +497,9 @@ export const useStore = create<Store>()(
         restart: () => {
           const s = get().session;
           if (!s) return;
-          const fresh = newSession(levelById(s.levelId)!);
-          set({ session: { ...fresh, hintTier: s.hintTier, forgery: s.forgery, fired: null, coachLive: s.coachLive } });
+          const fresh = newSession(levelById(s.levelId)!, undefined, get().progress);
+          // a restart keeps the screens already passed (the Forger's proof, the Three Doors) and the Grimoire of the attempt
+          set({ session: { ...fresh, hintTier: s.hintTier, forgery: s.forgery, doors: s.doors, grimoire: s.grimoire, fired: null, coachLive: s.coachLive } });
         },
         undo: () => {
           const s = get().session;
@@ -471,7 +523,13 @@ export const useStore = create<Store>()(
           }
           // closing Dissolution's picker without a choice takes the card back to "pick a side", so tapping an
           // arrangement reopens the picker (otherwise the card sat at a half-filled dumbbell with no way back)
-          const backToSides = panel === null && s.panel === 'choose' && s.card === 'dissolution' ? { makeIndex: null, free: {} } : {};
+          const backToSides =
+            panel === null && s.panel === 'choose' && s.card === 'dissolution'
+              ? { makeIndex: null, free: {} }
+              : // Multiplication's picker closed without a choice: the ⊥ line is let go, so tapping a line starts again
+                panel === null && s.panel === 'choose' && s.card === 'ashes'
+                ? { binding: emptyBinding('ashes'), picked: 0, free: {} }
+                : {};
           set({ session: { ...s, panel, ...backToSides, ...(panel === null ? { picker: null } : {}), ...(panel !== s.panel ? { coachFlags: {} } : {}) } });
         },
         takeHint: () => {
@@ -527,6 +585,26 @@ export const useStore = create<Store>()(
               }
             }
           }
+          // Putrefaction takes its two lines in either order: a bell jar tapped first moves to the jar's blank
+          let cardNow: RecipeId = card;
+          if (!r.ok && card === 'annihilation') {
+            const other = binding.bound[1 - picked];
+            const swapped = unbind(binding, 1 - picked);
+            const a = bind(st.lines, cursor(st), swapped, 1 - picked, row, eq);
+            if (a.ok && other?.kind === 'line') {
+              const b2 = bind(st.lines, cursor(st), a.binding, picked, other.index, eq);
+              if (b2.ok) r = b2;
+            } else if (a.ok && !other) r = a;
+          }
+          // Precipitation works on either bulb: a jar on the right bulb uses the card the other way round
+          if (!r.ok && (card === 'precipitation' || card === 'precipitationR')) {
+            const mirror: RecipeId = card === 'precipitation' ? 'precipitationR' : 'precipitation';
+            const mb = bind(st.lines, cursor(st), { recipe: mirror, bound: binding.bound }, picked, row, eq);
+            if (mb.ok) {
+              r = mb;
+              cardNow = mirror;
+            }
+          }
           if (r.ok && card === 'twinRetorts') {
             // binding the dumbbell opens the two retorts at once, each starting with one bulb
             const o = openTwin(st, row);
@@ -563,7 +641,7 @@ export const useStore = create<Store>()(
           }
           // next unbound ingredient is picked automatically
           const nextFree = r.binding.bound.findIndex((t) => t === null);
-          set({ session: { ...s, binding: r.binding, picked: nextFree === -1 ? null : nextFree, feedback: switched ? { kind: 'note', text: `Moved to Retort ${switched.side === 0 ? 'I' : 'II'}: the result uses its lines.`, at: now() } : null } });
+          set({ session: { ...s, card: cardNow, binding: r.binding, picked: nextFree === -1 ? null : nextFree, feedback: switched ? { kind: 'note', text: `Moved to Retort ${switched.side === 0 ? 'I' : 'II'}: the result uses its lines.`, at: now() } : null } });
           tryFire();
         },
         chooseMake: (i) => {
@@ -582,6 +660,7 @@ export const useStore = create<Store>()(
           const s = get().session;
           if (!s || !s.picker) return;
           if (s.picker.use === 'seal') get().openSealWith(f);
+          else if (s.picker.use === 'multiply') get().chooseFree('tri', f);
           else get().chooseFree('sq', f);
         },
 
@@ -598,11 +677,11 @@ export const useStore = create<Store>()(
           set({ session: { ...s, history, index: history.length - 1, fired: null, tested: s.tested.filter((t) => t.at <= s.index) } });
           return true;
         },
-        addTestResult: (fact, family) => {
+        addTestResult: (fact, family, value) => {
           if (!get().session) return;
           get().recordFact(fact, family);
           const s = get().session!;
-          push(addTestLine(current(s), fact, family), { panel: null });
+          push(addTestLine(current(s), fact, family, value || fact.kind === 'not'), { panel: null });
         },
         recordFact: (fact, family) => {
           // provisional: held in the session until the level is won (Recall does not offer it in this attempt)
@@ -684,6 +763,23 @@ export const useStore = create<Store>()(
         setForgery: (forgery) => {
           const s = get().session;
           if (s) set({ session: { ...s, forgery } });
+        },
+        setDoors: (doors) => {
+          const s = get().session;
+          if (s) set({ session: { ...s, doors } });
+        },
+        setGrimoireOff: (off) => {
+          const progress = { ...get().progress, grimoireOff: off };
+          const s = get().session;
+          const L = s ? levelById(s.levelId) : undefined;
+          const grimoire = L ? grimoireFor(L, progress) : [];
+          // a Grimoire card that leaves the box is put down
+          const drop = s?.card && !L!.cards.includes(s.card) && !grimoire.includes(shownCard(s.card));
+          set({ progress, ...(s ? { session: { ...s, grimoire, ...(drop ? { card: null, binding: null, picked: null } : {}) } } : {}) });
+        },
+        markSeenKey: (k) => {
+          const p = get().progress;
+          if (!p.seen?.[k]) set({ progress: { ...p, seen: { ...(p.seen ?? {}), [k]: true } } });
         },
         recallMany: (facts, families) => {
           const s = get().session;

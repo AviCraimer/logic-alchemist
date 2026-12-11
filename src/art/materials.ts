@@ -2,6 +2,7 @@
  * Materials (species art, 100×100 local) and property tags, ported from the
  * design generators (geo.py species, facts.py tags). Only 'normal' mode.
  */
+import { glowTag } from './w5Glow';
 import { type Pt, THEME, blob, circle, dk, f1, glint, lt, path, poly, pts, rgrad, rot, uid } from './svg';
 
 // ---------------------------------------------------------------- building blocks
@@ -380,17 +381,9 @@ export function tag(family: string, value: string, cx: number, cy: number, s: nu
     }
     eye = [x + w * 0.5, y];
   } else if (family === 'light') {
-    const w = s * 0.7;
-    const h = s;
-    const x = cx - w / 2;
-    const y = cy - h / 2;
-    out += `<path d="M${f1(x)} ${f1(y + h * 0.4)}A${f1(w / 2)} ${f1(w / 2)} 0 0 1 ${f1(x + w)} ${f1(y + h * 0.4)}V${f1(y + h)}H${f1(x)}Z" fill="#3A2F1C" stroke="${INK}" stroke-width="${f1(sw)}"/>`;
-    out += circle(cx, y + h * 0.55, w * 0.24, '#FFE27A');
-    for (let k = 0; k < 8; k++) {
-      const a = (2 * Math.PI * k) / 8;
-      out += `<path d="M${f1(cx + w * 0.3 * Math.cos(a))} ${f1(y + h * 0.55 + w * 0.3 * Math.sin(a))}L${f1(cx + w * 0.4 * Math.cos(a))} ${f1(y + h * 0.55 + w * 0.4 * Math.sin(a))}" stroke="#FFE27A" stroke-width="${f1(s * 0.04)}" stroke-linecap="round"/>`;
-    }
-    eye = [cx, y + h * 0.1];
+    const [g, e] = glowTag(cx, cy, s);
+    out += g;
+    eye = e;
   } else if (family === 'ruling') {
     const r = s * 0.3;
     for (let k = 0; k < 12; k++) {

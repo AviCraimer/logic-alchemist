@@ -1,5 +1,5 @@
 /**
- * Player-facing level intros (Worlds 1–4): short, second person, no spoilers.
+ * Player-facing level intros (Opus 1–5): short, second person, no spoilers.
  * Written from each level's "New" and hint columns in the curriculum.
  */
 export const INTROS: Record<string, string> = {
@@ -36,4 +36,14 @@ export const INTROS: Record<string, string> = {
   '4.7': 'Recall can now tick several facts about one stone and pour them into one flask.',
   '4.8': 'One fact sits in both bulbs of the goal. Take it out first: both retorts need it.',
   '4.9': 'A dumbbell inside a dumbbell: one retort needs twin retorts of its own.',
+  '5.1': 'Tinted glass asks a stone one exact question. A “no” is a discovery too: it goes under the smoked bell jar.',
+  '5.2': 'Seal a falsehood in glass and it will not keep. A seal is already open for you: watch what happens inside it.',
+  '5.3': 'The Caput Mortuum is not the end of the work. A new card shows what can be drawn from it.',
+  '5.4': 'The Forger is back, masked, with a claim about amethyst. Weigh his words the safe way: seal them first.',
+  '5.5': 'An old recipe about pyrite’s ruling light. No instrument reads the Moon, but a tinted glass may still settle it.',
+  '5.6': 'A bell jar inside a bell jar. Think about what the outer jar says.',
+  '5.7': 'Three doors, and only one is honest. Choose the goal that really follows from the page.',
+  '5.8': 'The sign behind the third door waits in a dumbbell. A tinted glass may decide which bulb holds.',
+  '5.9': 'The book jars a whole dumbbell. What does that say about each of its bulbs?',
+  '5.10': 'Either jar will do, says the page. Show that the two facts never stand together.',
 };

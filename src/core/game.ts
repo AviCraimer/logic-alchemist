@@ -179,8 +179,8 @@ export function placeFact(s: GameState, formula: Formula, source: Source): GameS
  * Running a test costs one from the supply (whether or not its result becomes a line).
  * Adding the result as a line is a separate, free step (`addTestLine`).
  */
-export function addTestLine(s: GameState, fact: Formula, family: string): GameState {
-  return placeFact(s, fact, { kind: 'test', prop: family });
+export function addTestLine(s: GameState, fact: Formula, family: string, value = false): GameState {
+  return placeFact(s, fact, { kind: 'test', prop: family, ...(value ? { value: true } : {}) });
 }
 
 /** Run a test: costs one from the supply. */
