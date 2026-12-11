@@ -11,7 +11,8 @@ import { OrderFreeTutorial, UnlockBanner, newInstruments, unlockCopy } from './W
 import { nextModelLine } from '../core/game';
 import type { LevelDef } from '../levels';
 import { ProofSheet, LineAnnouncer } from './ProofSheet';
-import { useFireSequence } from './fireSequence';
+import { prefersReducedMotion, useFireSequence } from './fireSequence';
+import { type Spot, type SpotId, activeSpots } from '../levels/whatsNew';
 
 /** the game's logo: a gold wedge (∧) in a ring, the same as the favicon */
 function Logo({ size }: { size: number }) {
@@ -74,6 +75,35 @@ export function Play() {
         })()
       : null;
   const [lawOpen, setLawOpen] = useState(false);
+
+  // spotlight: what this level newly introduces pulses gold until it is used or opened (src/levels/whatsNew.ts)
+  const [still] = useState(prefersReducedMotion);
+  const spots = activeSpots(L, s.progress, session.won);
+  const spotOf = (...ids: SpotId[]): Spot | undefined => spots.find((x) => ids.includes(x.id));
+  const spotCls = (sp: Spot | undefined) => (sp ? ` spot${sp.primary ? ' spot-first' : ''}${still ? ' still' : ''}` : '');
+  const newTag = (sp: Spot | undefined) =>
+    sp ? (
+      <span className="spottag" aria-hidden="true">
+        NEW
+      </span>
+    ) : null;
+  const testSpot = spotOf('test');
+  const recallSpot = spotOf('recall', 'multiRecall');
+  const bookSpot = spotOf('book');
+  const sealSpot = spotOf('seal');
+  const lawSpot = spotOf('laws');
+  const testNew = newInstruments(L, s.progress.instrumentsUsed).length > 0;
+  // on opening the level, bring every spotlit element into view (the first thing to do last, so it wins);
+  // no focus moves
+  useEffect(() => {
+    const raf = window.requestAnimationFrame(() => {
+      const root = bodyRef.current?.closest('.play');
+      if (!root) return;
+      const els = [...root.querySelectorAll<HTMLElement>('.spot:not(.spot-first)'), ...root.querySelectorAll<HTMLElement>('.spot.spot-first')];
+      for (const el of els) el.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+    });
+    return () => window.cancelAnimationFrame(raf);
+  }, [session.levelId, session.attempt]);
 
   // keyboard shortcuts: Ctrl/Cmd+Z undo, Shift+Ctrl/Cmd+Z redo, Escape cancels a picked ingredient
   useEffect(() => {
@@ -172,23 +202,43 @@ export function Play() {
         </button>
         <span className="movesep" aria-hidden="true" />
         {L.tests.length > 0 && (
-          <button type="button" className="btn move" onClick={() => s.setPanel('test')} disabled={session.won} aria-label={`Run test, ${left} left${newInstruments(L, s.progress.instrumentsUsed).length ? ', a new instrument' : ''}`}>
+          <button
+            type="button"
+            className={`btn move testbtn${spotCls(testSpot)}`}
+            onClick={() => s.setPanel('test')}
+            disabled={session.won}
+            aria-label={`Run test, ${left} left${testNew ? ', new' : ''}`}
+          >
             <InstrIcon k={L.tests[0]!} size={22} color="#F2C46D" />
             <span>Test</span>
             <span className="count">{left}</span>
-            {newInstruments(L, s.progress.instrumentsUsed).length > 0 && <span className="newdot" aria-hidden="true" />}
+            {testSpot ? newTag(testSpot) : testNew && <span className="newdot" aria-hidden="true" />}
           </button>
         )}
         {L.id !== '1.1' && (
-          <button type="button" className="btn move" onClick={() => s.setPanel('recall')} disabled={session.won}>
+          <button
+            type="button"
+            className={`btn move recallbtn${spotCls(recallSpot)}`}
+            onClick={() => s.setPanel('recall')}
+            disabled={session.won}
+            aria-label={`Recall${recallSpot?.id === 'multiRecall' ? ' several facts' : ''}${recallSpot ? ', new' : ''}`}
+          >
             <RecallIcon size={22} />
             <span>Recall</span>
+            {newTag(recallSpot)}
           </button>
         )}
         {L.book.length > 0 && (
-          <button type="button" className="btn move" onClick={() => s.setPanel('book')} disabled={session.won} aria-label="Old book">
+          <button
+            type="button"
+            className={`btn move bookbtn${spotCls(bookSpot)}`}
+            onClick={() => s.setPanel('book')}
+            disabled={session.won}
+            aria-label={`Old book${bookSpot ? ', new' : ''}`}
+          >
             <InstrIcon k="book" size={22} color="#E2C27A" />
             <span>Book</span>
+            {newTag(bookSpot)}
           </button>
         )}
       </header>
@@ -200,12 +250,15 @@ export function Play() {
           {L.cards.map((id) => {
             const r = RECIPES[id];
             const on = session.card === id;
+            const sp = spotOf(`card:${id}`);
+            const unused = !s.progress.cardsUsed.includes(id);
             return (
               <button
                 key={id}
                 type="button"
-                className={`railbtn card-${id} ${on ? 'on' : ''} ${pointerCard === id ? 'pointed' : ''}`}
+                className={`railbtn card-${id} ${on ? 'on' : ''} ${pointerCard === id ? 'pointed' : ''}${spotCls(sp)}`}
                 aria-pressed={on}
+                aria-label={`${r.name}, ${RULE_LABEL[r.rule]}${unused ? ', new' : ''}`}
                 onClick={(e) => {
                   const b = e.currentTarget.getBoundingClientRect();
                   setFromX(b.left + b.width / 2 - window.innerWidth / 2);
@@ -216,13 +269,22 @@ export function Play() {
                 <ToolIcon k={r.tool} size={26} color={on ? '#F2C46D' : '#F3EEF8'} />
                 <span className="grow">{r.name}</span>
                 <span className="mono">{RULE_LABEL[r.rule]}</span>
-                {!s.progress.cardsUsed.includes(id) && <span className="newdot" aria-label="new" />}
+                {sp ? newTag(sp) : unused && <span className="newdot" aria-hidden="true" />}
               </button>
             );
           })}
           {L.orderFree && (
-            <button type="button" className="railbtn lawbtn" onClick={() => setLawOpen(true)} aria-label="Laws of the glass: order-free flasks">
+            <button
+              type="button"
+              className={`railbtn lawbtn${spotCls(lawSpot)}`}
+              onClick={() => {
+                s.markSpot('laws');
+                setLawOpen(true);
+              }}
+              aria-label={`Laws of the glass: order-free flasks${lawSpot ? ', new' : ''}`}
+            >
               <span className="grow small muted">Laws of the glass · order-free flasks</span>
+              {newTag(lawSpot)}
             </button>
           )}
         </nav>
@@ -257,11 +319,12 @@ export function Play() {
                 <button
                   ref={sealTileRef}
                   type="button"
-                  className={`benchcard sealtile ${session.sealNudge ? 'nudged' : ''} ${pointerSeal ? 'pointed' : ''}`}
+                  className={`benchcard sealtile ${session.sealNudge ? 'nudged' : ''} ${pointerSeal ? 'pointed' : ''}${spotCls(sealSpot)}`}
                   onClick={() => s.setPanel('seal')}
                   disabled={session.won}
-                  aria-label="Hermetic Seal: open a new seal"
+                  aria-label={`Hermetic Seal: open a new seal${sealSpot ? ', new' : ''}`}
                 >
+                  {newTag(sealSpot)}
                   <SealTileArt size={52} disabled={session.won} />
                   <span>Hermetic Seal</span>
                 </button>

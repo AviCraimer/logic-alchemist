@@ -12,6 +12,7 @@ import { current, recallable, useStore } from '../state/store';
 import { FormulaArt, InstrIcon, Species, Star, Tag, useDeciphered, useRead } from './Art';
 import { sourceName } from './ProofSheet';
 import { newInstruments } from './World4Screens';
+import { prefersReducedMotion } from './fireSequence';
 
 // ---------------------------------------------------------------- modal shell
 export function Modal({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
@@ -114,13 +115,24 @@ export function TestDialog({ initial }: { initial?: MaterialKey }) {
           <h3>2 · An instrument</h3>
           <div className="choices col">
             {L.tests.map((fam) => (
-              <button key={fam} type="button" className="instbtn" disabled={!mat || left <= 0} onClick={() => run(fam)}>
+              <button
+                key={fam}
+                type="button"
+                className={`instbtn${newInstruments(L, used).includes(fam) ? ` spot${prefersReducedMotion() ? ' still' : ''}` : ''}`}
+                disabled={!mat || left <= 0}
+                onClick={() => run(fam)}
+                aria-label={`${INSTRUMENT[fam]}: tests ${FAMILY_NAME[fam]}${newInstruments(L, used).includes(fam) ? ', new' : ''}`}
+              >
                 <InstrIcon k={fam} size={30} color="#F2C46D" />
                 <span className="grow">
                   <b>{INSTRUMENT[fam]}</b>
                   <span className="muted small">tests {FAMILY_NAME[fam]}</span>
                 </span>
-                {newInstruments(L, used).includes(fam) && <span className="newdot" aria-label="new" />}
+                {newInstruments(L, used).includes(fam) && (
+                  <span className="spottag" aria-hidden="true">
+                    NEW
+                  </span>
+                )}
               </button>
             ))}
           </div>

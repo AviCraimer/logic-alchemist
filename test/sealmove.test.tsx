@@ -143,7 +143,7 @@ describe('the Hermetic Seal tile on the bench', () => {
     act(() => root.unmount());
     div.remove();
   });
-  const tile = () => div.querySelector<HTMLButtonElement>('button[aria-label="Hermetic Seal: open a new seal"]');
+  const tile = () => div.querySelector<HTMLButtonElement>('button[aria-label^="Hermetic Seal: open a new seal"]');
 
   it('is absent before seals are unlocked', () => {
     S().openLevel('2.1');

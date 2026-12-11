@@ -65,8 +65,15 @@ export interface Progress {
   instrumentsUsed?: string[];
   /** one-off screens already seen (orderFree: the order-free flasks tutorial after 4.6) */
   seen?: { orderFree?: boolean };
+  /**
+   * spotlit elements the player has used or opened (src/levels/whatsNew.ts): their pulse stops for good.
+   * 'card:<id>' (opened), 'recall' (a Recall line), 'book' (a book page added), 'seal' (a seal opened),
+   * 'multiRecall' (several facts recalled as one line), 'laws' (Laws of the glass opened).
+   * Instruments and fired cards use instrumentsUsed and cardsUsed.
+   */
+  spotsDone?: string[];
 }
-const emptyProgress = (): Progress => ({ v: 1, levels: {}, codex: [], deciphered: [], cardsUsed: [], instrumentsUsed: [], seen: {} });
+const emptyProgress = (): Progress => ({ v: 1, levels: {}, codex: [], deciphered: [], cardsUsed: [], instrumentsUsed: [], seen: {}, spotsDone: [] });
 
 // ---------------------------------------------------------------- session
 export type Feedback =
@@ -185,6 +192,8 @@ interface Store {
   useInstrument: (family: string) => void;
   /** a one-off screen was seen */
   markSeen: (what: 'orderFree') => void;
+  /** a spotlit element was used or opened: its "new" pulse stops for good */
+  markSpot: (id: string) => void;
 }
 
 export const current = (s: Session) => s.history[s.index]!;
@@ -406,6 +415,7 @@ export const useStore = create<Store>()(
           if (!s) return;
           // seal-closing cards (Alembic, Calcination…) take the innermost open seal by themselves: no row to pick
           const picked = id && !closesSeal(id) ? 0 : null;
+          if (id) get().markSpot(`card:${id}`);
           set({ session: { ...s, card: id, binding: id ? emptyBinding(id) : null, picked, makeIndex: null, free: {}, feedback: null } });
         },
         pickIngredient: (i) => {
@@ -532,6 +542,7 @@ export const useStore = create<Store>()(
         recall: (fact, family) => {
           const s = get().session;
           if (!s) return;
+          get().markSpot('recall');
           push(addRecall(current(s), fact, family), { panel: null });
         },
         addBookPage: (f) => {
@@ -542,11 +553,13 @@ export const useStore = create<Store>()(
             set({ session: { ...s, feedback: { kind: 'note', text: r.reason, at: now() } } });
             return;
           }
+          get().markSpot('book');
           push(r.state, { panel: null });
         },
         openSealWith: (f) => {
           const s = get().session;
           if (!s) return;
+          get().markSpot('seal');
           push(openSeal(current(s), f), { panel: null });
         },
         closeSealWith: (id) => {
@@ -600,6 +613,8 @@ export const useStore = create<Store>()(
           const s = get().session;
           if (!s || facts.length === 0) return;
           if (facts.length === 1) return get().recall(facts[0]!, families[0]!);
+          get().markSpot('recall');
+          get().markSpot('multiRecall');
           push(addRecalls(current(s), facts, families), { panel: null });
         },
         setActiveRetort: (pair, side) => {
@@ -636,6 +651,11 @@ export const useStore = create<Store>()(
         markSeen: (what) => {
           const p = get().progress;
           set({ progress: { ...p, seen: { ...(p.seen ?? {}), [what]: true } } });
+        },
+        markSpot: (id) => {
+          const p = get().progress;
+          const done = p.spotsDone ?? [];
+          if (!done.includes(id)) set({ progress: { ...p, spotsDone: [...done, id] } });
         },
       };
     },

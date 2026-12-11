@@ -5,6 +5,7 @@ import { RECIPES, type RecipeId } from '../core/recipes';
 import { cursor, nextModelLine, openSeals } from '../core/game';
 import { FAMILY_NAME, type Family, readFormula } from '../core/world';
 import { levelById } from '../levels';
+import { activeSpots, spotAnnouncement } from '../levels/whatsNew';
 import { current, useStore } from '../state/store';
 import { FormulaArt, Lock, ToolIcon, useDeciphered, useRead } from './Art';
 import { SourceChip, SourceConnectors, SourceNote, StartTag, TaggedOrArt, TwinPairClosed, TwinPairOpen, closedPairs, openPairAt, retortRowInfo } from './TwinRetorts';
@@ -423,6 +424,19 @@ export function LineAnnouncer() {
   const n = st.lines.length;
   const prev = useRef({ levelId: session.levelId, index: session.index, n });
   const [msg, setMsg] = useState('');
+  // on opening a level: one polite note of what it introduces ("New in this level: Separation card."),
+  // a moment after the region exists so screen readers hear it; a line written first wins
+  useEffect(() => {
+    const at = { levelId: session.levelId, index: session.index };
+    const t = window.setTimeout(() => {
+      const st = useStore.getState();
+      const sn = st.session;
+      if (!sn || sn.levelId !== at.levelId || sn.index !== at.index) return;
+      const say = spotAnnouncement(activeSpots(levelById(at.levelId)!, st.progress, sn.won));
+      if (say) setMsg(say);
+    }, 400);
+    return () => window.clearTimeout(t);
+  }, [session.levelId]);
   useEffect(() => {
     const p = prev.current;
     prev.current = { levelId: session.levelId, index: session.index, n };
