@@ -11,6 +11,7 @@
  * Presentational only: the state is GameState.pairs (a pair with `bond`). The Moon waxes (CSS, cancel-safe) and
  * the full Moon breathes; reduced motion draws every state still.
  */
+import { useSheet } from './sheetView';
 import { type KeyboardEvent, type MouseEvent, type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { type Formula, key } from '../core/formula';
 import { type GameState, type TwinPair, cursor, isMirror, mirrorHit, mirrorMark, retortLast, retortRange } from '../core/game';
@@ -34,7 +35,7 @@ import {
   targetSealSvg,
 } from '../art/w6Mirror';
 import { eqFor } from '../core/formula';
-import { current, useStore } from '../state/store';
+import { useStore } from '../state/store';
 import { FormulaArt, ToolIcon, useDeciphered, useOrderFree, useRead } from './Art';
 import { SHEET, nodeOf, svgFor } from '../art/vessels';
 import { Svg, onSealActivate, scaled, useArt } from './TwinRetorts';
@@ -110,7 +111,7 @@ export function MirrorPairOpen({ pair, index, depth, renderRange }: { pair: Twin
   const setActive = useStore((s) => s.setActiveRetort);
   const closeMirror = useStore((s) => s.closeMirrorPair);
   const read = useRead();
-  const st = current(session);
+  const st = useSheet(session);
   const lines = st.lines;
   const struct = structure(lines);
   const bond = pair.bond!;
@@ -292,7 +293,7 @@ export function MirrorPairOpen({ pair, index, depth, renderRange }: { pair: Twin
 export function MirrorPairClosed({ pair, depth, renderRange }: { pair: ClosedMirror; depth: number; renderRange: (from: number, to: number, depth: number) => ReactNode[] }) {
   const session = useStore((s) => s.session)!;
   const read = useRead();
-  const lines = current(session).lines;
+  const lines = useSheet(session).lines;
   const [open, setOpen] = useState<[boolean, boolean]>([false, false]);
   const artEnd = [useArt(lines[pair.r1[1]]!.formula), useArt(lines[pair.r2[1]]!.formula)] as const;
   const band = (side: 0 | 1) => {

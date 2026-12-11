@@ -4,7 +4,8 @@
  * a history of these states for undo/redo.
  */
 import { type Formula, conjunctsOf, eqFor, equals } from './formula';
-import { type Cursor, type Line, type Proof, type Source, checkProof, endCursor, structure, subproofEnd } from './proof';
+import { type Cursor, type Line, type Proof, type Source, checkProof, endCursor, structure, subproofEnd, wetLines } from './proof';
+import { honestyOf } from './world';
 import { type Binding, type Choice, fire } from './recipes';
 
 /**
@@ -28,6 +29,11 @@ export interface TwinPair {
    * insertion and nesting work the same for both.
    */
   readonly bond?: Formula;
+  /**
+   * 7.5 (Reverse Factoring): one retort is a seal already closed on the sheet, reused ("one closed seal serves two
+   * Twin Retorts"). Its start is outside the pair's new retort; only the other retort is open, and it is always active.
+   */
+  readonly reused?: 0 | 1;
 }
 
 /** a mirror pair (Sublimation), as opposed to Twin Retorts */
@@ -54,10 +60,15 @@ export interface LevelSetup {
   givens: readonly Formula[];
   scaffoldAssume?: Formula | null;
   orderFree?: boolean;
+  /** Opus 7 (7.3): wet ink the scribe has already written, above the givens */
+  claims?: readonly { formula: Formula; mask: string }[];
 }
 
 export function initialState(setup: LevelSetup): GameState {
-  const lines: Line[] = setup.givens.map((formula) => ({ formula, depth: 0, source: { kind: 'premise' } }));
+  const lines: Line[] = [
+    ...(setup.claims ?? []).map((c): Line => ({ formula: c.formula, depth: 0, source: { kind: 'claim', mask: c.mask } })),
+    ...setup.givens.map((formula): Line => ({ formula, depth: 0, source: { kind: 'premise' } })),
+  ];
   let depth = 0;
   if (setup.scaffoldAssume) {
     lines.push({ formula: setup.scaffoldAssume, depth: 1, source: { kind: 'assume' } });
@@ -113,6 +124,7 @@ export function activateFor(s: GameState, k: number): GameState {
   let changed = false;
   const pairs = s.pairs.map((p) => {
     for (const side of [0, 1] as const) {
+      if (p.reused === side) continue;
       const [a, b] = retortRange(s.lines, p, side, st);
       if (a <= k && k <= b && p.active !== side) {
         changed = true;
@@ -128,7 +140,7 @@ export function activateFor(s: GameState, k: number): GameState {
 /** make retort `side` of open pair `i` active */
 export function setActive(s: GameState, i: number, side: 0 | 1): GameState {
   const p = s.pairs?.[i];
-  if (!p || p.active === side) return s;
+  if (!p || p.active === side || p.reused === side) return s;
   const pairs = s.pairs!.map((q, j) => (j === i ? { ...q, active: side } : q));
   return withDepth({ ...s, pairs });
 }
@@ -158,6 +170,7 @@ export function insertLine(s: GameState, line: Line, at: number): GameState {
     const pairs = s.pairs.map((p) => {
       const q: TwinPair = { ...p, or: p.or < 0 ? p.or : f(p.or), starts: [f(p.starts[0]), f(p.starts[1])] };
       for (const side of [0, 1] as const) {
+        if (q.reused === side) continue;
         const [a, b] = retortRange(lines, q, side, st);
         if (a <= at && at <= b) return { ...q, active: side, changed: side === 0 ? 1 : 2 } as TwinPair;
       }
@@ -218,6 +231,23 @@ export function addBook(s: GameState, f: Formula, book: string): MoveResult {
   return { ok: true, state: placeFact(s, f, { kind: 'book', book }) };
 }
 
+/**
+ * Take the oath (Opus 7): a mask's testimony "X speaks truly ↔ words" goes on the outer sheet, dry, like a book
+ * page. Once per mask.
+ */
+export function addOath(s: GameState, f: Formula, mask: string): MoveResult {
+  if (s.lines.some((l) => l.source.kind === 'oath' && l.source.mask === mask)) return { ok: false, reason: 'That oath is already on your sheet.' };
+  return { ok: true, state: placeFact(s, f, { kind: 'oath', mask }) };
+}
+
+/**
+ * Copy the words (Opus 7): the mask's words alone, in wet ink, at the cursor (it may go inside an open seal).
+ * A scratchpad: wet ink never counts, never enters the codex and never reaches the goal.
+ */
+export function addClaim(s: GameState, f: Formula, mask: string): GameState {
+  return append(s, { formula: f, depth: cursor(s).scope.length, source: { kind: 'claim', mask } });
+}
+
 /** Open a Hermetic Seal: an assumption line one level deeper, at the cursor. */
 export function openSeal(s: GameState, f: Formula): GameState {
   return append(s, { formula: f, depth: cursor(s).scope.length + 1, source: { kind: 'assume' } });
@@ -240,6 +270,44 @@ export function openTwin(s: GameState, orLine: number): MoveResult {
   let next = insertLine(s, { formula: d.formula.left, depth, source: { kind: 'assume' } }, cur.at);
   next = insertLine(next, { formula: d.formula.right, depth, source: { kind: 'assume' } }, cur.at + 1);
   const pair: TwinPair = { or: orLine, starts: [cur.at, cur.at + 1], active: 0, changed: 1 };
+  return { ok: true, state: withDepth({ ...next, pairs: [...(next.pairs ?? []), pair], lastAdded: cur.at }) };
+}
+
+/**
+ * A closed seal on the sheet that can serve as one retort of Twin Retorts on `orLine` (7.5): it assumes that bulb,
+ * has a conclusion, and can be cited at the cursor. Returns the side it serves and its range, or null.
+ */
+export function reusableRetort(s: GameState, orLine: number): { side: 0 | 1; seal: [number, number] } | null {
+  const d = s.lines[orLine]?.formula;
+  if (!d || d.kind !== 'or') return null;
+  const cur = cursor(s);
+  const st = structure(s.lines);
+  const eq = eqFor(s.orderFree);
+  for (let a = 0; a < cur.at; a++) {
+    const l = s.lines[a]!;
+    if (l.source.kind !== 'assume' || cur.scope.includes(a)) continue;
+    // (a retort of an open pair counts too, when the cursor is in its twin: 7.5's ☽Ⅳ retort)
+    if ((s.pairs ?? []).some((p) => isMirror(p) && p.starts.includes(a))) continue;
+    const enc = st.enclosing[a]!;
+    // closed, and its parent seals are all open around the cursor (a sibling seal, as ∨E cites it)
+    if (!enc.slice(0, -1).every((x, i) => cur.scope[i] === x)) continue;
+    const b = subproofEnd(st, a);
+    if (b <= a || b >= cur.at || s.lines[b]!.depth !== l.depth) continue;
+    for (const side of [0, 1] as const) if (eq(l.formula, side === 0 ? d.left : d.right)) return { side, seal: [a, b] };
+  }
+  return null;
+}
+
+/** Open Twin Retorts on `orLine` reusing a closed seal as one retort (7.5): only the other retort is written, at the cursor. */
+export function openTwinReusing(s: GameState, orLine: number, reuse: { side: 0 | 1; seal: [number, number] }): MoveResult {
+  const d = s.lines[orLine];
+  if (!d || d.formula.kind !== 'or') return { ok: false, reason: 'Twin Retorts need a dumbbell (∨) line.' };
+  const cur = cursor(s);
+  const other = (1 - reuse.side) as 0 | 1;
+  const depth = cur.scope.length + 1;
+  const next = insertLine(s, { formula: other === 0 ? d.formula.left : d.formula.right, depth, source: { kind: 'assume' } }, cur.at);
+  const starts: [number, number] = reuse.side === 0 ? [reuse.seal[0], cur.at] : [cur.at, reuse.seal[0]];
+  const pair: TwinPair = { or: orLine, starts, active: other, changed: other === 0 ? 1 : 2, reused: reuse.side };
   return { ok: true, state: withDepth({ ...next, pairs: [...(next.pairs ?? []), pair], lastAdded: cur.at }) };
 }
 
@@ -268,11 +336,12 @@ export function closeTwin(s: GameState, i: number): MoveResult {
   const [s2, e2] = retortRange(s.lines, p, 1, st);
   const line: Line = {
     formula: s.lines[e1]!.formula,
-    depth: s.lines[s1]!.depth - 1,
+    // a reused retort (7.5) lies outside: the result goes beside the retort that was open
+    depth: s.lines[p.reused === 0 ? s2 : s1]!.depth - 1,
     source: { kind: 'rule', rule: 'orE', lines: [p.or], subproofs: [[s1, e1], [s2, e2]] },
   };
   const rest = { ...s, pairs: s.pairs!.filter((_, j) => j !== i) };
-  const next = insertLine(rest, line, e2 + 1);
+  const next = insertLine(rest, line, Math.max(e1, e2) + 1);
   return { ok: true, state: next.pairs?.length ? next : { ...next, pairs: undefined } };
 }
 
@@ -364,13 +433,34 @@ export function openSeals(s: GameState): number[] {
 
 export function isSolved(s: GameState, goal: Formula): boolean {
   const eq = eqFor(s.orderFree);
+  // the goal must be reached in dry ink (Opus 7): a wet goal line does not count
+  const wet = wetLines(s.lines);
   return (
-    s.lines.some((l) => l.depth === 0 && eq(l.formula, goal)) && checkProof(s.lines, { orderFree: s.orderFree }).length === 0
+    s.lines.some((l, i) => l.depth === 0 && !wet.has(i) && eq(l.formula, goal)) && checkProof(s.lines, { orderFree: s.orderFree }).length === 0
   );
 }
 
-/** Par counts every line on the sheet (curriculum v3.1). */
-export const lineCount = (s: GameState) => s.lines.length;
+/** the goal's formula stands on the outer sheet only in wet ink (Opus 7: "Wet ink doesn't count") */
+export function goalOnlyWet(s: GameState, goal: Formula): number | null {
+  const eq = eqFor(s.orderFree);
+  const wet = wetLines(s.lines);
+  let at: number | null = null;
+  for (let i = 0; i < s.lines.length; i++) {
+    const l = s.lines[i]!;
+    if (l.depth !== 0 || !eq(l.formula, goal)) continue;
+    if (!wet.has(i)) return null;
+    at ??= i;
+  }
+  return at;
+}
+
+/**
+ * Par counts the lines on the sheet (curriculum v3.1), dry lines only (Opus 7, provisional, lead to confirm:
+ * wet ink is blotted at the end). Without wet ink, every line.
+ */
+export const lineCount = (s: GameState) => s.lines.length - wetLines(s.lines).size;
+/** wet lines on the sheet ("+N wet" in the counter) */
+export const wetCount = (s: GameState) => wetLines(s.lines).size;
 
 /**
  * Stars (lead, 10 Dec, second rule):
@@ -399,9 +489,27 @@ export function starsWhy(lines: number, par: number, hinted: boolean): string {
 /** Signs that stand alone on a top-level line: deciphered. */
 export function decipheredBy(s: GameState): string[] {
   const out: string[] = [];
-  for (const l of s.lines) {
-    if (l.depth === 0 && l.formula.kind === 'sign' && !out.includes(l.formula.key)) out.push(l.formula.key);
-  }
+  const wet = wetLines(s.lines);
+  s.lines.forEach((l, i) => {
+    // wet ink never deciphers a sign
+    if (l.depth === 0 && !wet.has(i) && l.formula.kind === 'sign' && !out.includes(l.formula.key)) out.push(l.formula.key);
+  });
+  return out;
+}
+
+/**
+ * The Roll of the Assembly (Opus 7): honesty facts proved on the outer sheet in dry ink, as
+ * `hon.<session>.<mask>` → true ("speaks truly") / false ("speaks falsely", the Forger).
+ */
+export function rollLearned(s: GameState): Record<string, boolean> {
+  const out: Record<string, boolean> = {};
+  const wet = wetLines(s.lines);
+  s.lines.forEach((l, i) => {
+    if (l.depth !== 0 || wet.has(i)) return;
+    const neg = l.formula.kind === 'not';
+    const h = honestyOf(neg ? (l.formula as { arg: Formula }).arg : l.formula);
+    if (h) out[`hon.${h.session}.${h.mask}`] = !neg;
+  });
   return out;
 }
 
@@ -415,12 +523,14 @@ export function factsLearned(s: GameState): Formula[] {
   const add = (f: Formula) => {
     if (!out.some((g) => equals(g, f))) out.push(f);
   };
-  for (const l of s.lines) {
-    if (l.depth !== 0) continue;
+  // wet ink never enters the codex; honesty facts go on the Roll of the Assembly, not in the codex
+  const wet = wetLines(s.lines);
+  s.lines.forEach((l, i) => {
+    if (l.depth !== 0 || wet.has(i)) return;
     const a = l.formula.kind === 'not' ? l.formula.arg : l.formula;
-    if (a.kind === 'atom') add(l.formula);
+    if (a.kind === 'atom' && a.pred !== 'hon') add(l.formula);
     else if (l.formula.kind === 'and') for (const c of conjunctsOf(l.formula)) if (c.kind === 'atom' && c.pred === 'quality') add(c);
-  }
+  });
   return out;
 }
 

@@ -9,7 +9,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { equals, show } from '../src/core/formula';
-import { type Line, checkProof, structure } from '../src/core/proof';
+import { type Line, checkProof, dryLineCount, structure } from '../src/core/proof';
 import { RECIPES, type Binding, type Env, type RecipeId, bind, emptyBinding, fire, freeMetas } from '../src/core/recipes';
 import { genericTest, truth } from '../src/core/world';
 import { ALL_LEVELS, LEVELS, PLAYABLE_WORLDS, RAW_LEVELS, UNSUPPORTED_LEVELS } from '../src/levels';
@@ -21,10 +21,10 @@ const RECIPES_FOR_RULE = (rule: string): RecipeId[] =>
   (Object.keys(RECIPES) as RecipeId[]).filter((id) => RECIPES[id].rule === rule);
 
 describe('curriculum data', () => {
-  it('has 73 levels; the Opus 7 Turba sessions are not loadable yet; the game plays the playable worlds', () => {
+  it('has 73 levels, all loadable (the Opus 7 Turba sessions too); the game plays the playable worlds', () => {
     expect(RAW_LEVELS).toHaveLength(73);
-    expect(UNSUPPORTED_LEVELS.map((u) => u.id)).toEqual(['7.1', '7.2', '7.3', '7.4', '7.6', '7.7', '7.9', '7.11', '7.12']);
-    expect(ALL_LEVELS).toHaveLength(73 - UNSUPPORTED_LEVELS.length);
+    expect(UNSUPPORTED_LEVELS).toEqual([]);
+    expect(ALL_LEVELS).toHaveLength(73);
     expect(UNSUPPORTED_LEVELS.every((u) => !PLAYABLE_WORLDS.has(Number(u.id.split('.')[0])))).toBe(true);
     expect(LEVELS.map((l) => l.id)).toEqual(RAW_LEVELS.filter((l) => PLAYABLE_WORLDS.has(l.world)).map((l) => l.id));
     expect(LEVELS.filter((l) => l.world === 4).map((l) => `${l.id} ${l.title}`)).toEqual([
@@ -51,13 +51,13 @@ describe('curriculum data', () => {
         expect(equals(last.formula, L.goal)).toBe(true);
       });
 
-      it('par counts every line', () => {
-        expect(L.solution.length).toBe(L.par);
+      it('par counts every dry line (wet ink is blotted)', () => {
+        expect(dryLineCount(L.solution)).toBe(L.par);
       });
 
       it('premises and tests agree with the hidden world', () => {
         for (const f of L.book) expect(truthOf(f), show(f)).toBe(true);
-        if (raw.claims.length === 0) for (const f of L.givens) expect(truthOf(f), show(f)).toBe(true);
+        for (const f of L.givens) expect(truthOf(f), show(f)).toBe(true);
         raw.proof.forEach((r, i) => {
           if (r.rule === 'TEST') {
             const f = L.solution[i]!.formula;

@@ -57,6 +57,17 @@ export type Source =
   /** several known facts about one stone, recalled together as one ∧ line (from 4.7); props: their families, in order */
   | { kind: 'recalls'; props: readonly string[] }
   | { kind: 'assume' }
+  /**
+   * Opus 7: a mask's testimony, "X speaks truly ↔ words", taken down from its speech card ("Take the oath").
+   * Top level and solid (dry), like a book page; it counts when added.
+   */
+  | { kind: 'oath'; mask: string }
+  /**
+   * Opus 7: wet ink, a mask's words alone ("Copy the words", or 7.3's pre-placed line). A wet line and every line
+   * that cites one (a seal through its last line only) is wet: it never counts, never enters the codex, never
+   * deciphers a sign and never reaches the goal (see wetLines).
+   */
+  | { kind: 'claim'; mask: string }
   | { kind: 'rule'; rule: RuleId; lines: readonly number[]; subproofs: readonly (readonly [number, number])[] };
 
 export interface Line {
@@ -183,11 +194,17 @@ function checkLine(proof: Proof, st: Structure, i: number, opts: CheckOptions): 
   const here = st.enclosing[i]!;
   switch (src.kind) {
     case 'premise':
-      return ln.depth === 0 && proof.slice(0, i).every((l) => l.source.kind === 'premise')
+      // 7.3: the scribe's wet ink may stand above the givens
+      return ln.depth === 0 && proof.slice(0, i).every((l) => l.source.kind === 'premise' || (l.source.kind === 'claim' && l.depth === 0))
         ? null
         : 'Premises come first, outside every seal.';
-    case 'book':
+    case 'oath':
+      return ln.depth === 0 && ln.formula.kind === 'iff' && isHonestyAtom(ln.formula.left) ? null : 'A testimony is taken down on the outer sheet.';
     case 'test':
+      // honesty is deduce-only: no instrument reads a mask
+      return isHonestyAtom(ln.formula.kind === 'not' ? ln.formula.arg : ln.formula) ? 'No instrument can test a mask’s honesty.' : null;
+    case 'claim':
+    case 'book':
     case 'recall':
     case 'assume':
       return null;
@@ -290,11 +307,58 @@ function checkLine(proof: Proof, st: Structure, i: number, opts: CheckOptions): 
   }
 }
 
-/** A proof proves `goal` when it checks and the goal stands on a line outside every seal. */
+const isHonestyAtom = (f: Formula) => f.kind === 'atom' && f.pred === 'hon';
+
+/**
+ * Wet ink (Opus 7, as the curriculum checker engine.py): the indices of the wet (dashed) lines. A claim line is
+ * wet; a rule line is wet when a line it cites directly is wet, or when the LAST line of a seal it cites is wet.
+ * An assumption is never wet, so a seal with a wet scratch line inside still closes dry unless its last line is
+ * wet. No dry line can cite a wet one, so blotting the wet lines leaves a sound proof.
+ */
+export function wetLines(proof: Proof): Set<number> {
+  const wet = new Set<number>();
+  proof.forEach((l, i) => {
+    const s = l.source;
+    if (s.kind === 'claim') wet.add(i);
+    else if (s.kind === 'rule' && (s.lines.some((k) => wet.has(k)) || s.subproofs.some(([, b]) => wet.has(b)))) wet.add(i);
+  });
+  return wet;
+}
+
+/** the dry lines (par counts these; provisional, lead to confirm: wet ink is blotted at the end) */
+export const dryLineCount = (proof: Proof): number => proof.length - wetLines(proof).size;
+
+/**
+ * After blotting: the proof without its wet lines, every citation renumbered. Sound, because no dry line cites a
+ * wet one. `map[i]` is the new index of old line i (null for a wet line).
+ */
+export function blot(proof: Proof): { proof: Line[]; map: (number | null)[] } {
+  const wet = wetLines(proof);
+  const map: (number | null)[] = [];
+  let k = 0;
+  proof.forEach((_, i) => map.push(wet.has(i) ? null : k++));
+  const m = (i: number) => map[i] ?? i;
+  const out: Line[] = [];
+  proof.forEach((l, i) => {
+    if (wet.has(i)) return;
+    const s = l.source;
+    out.push(s.kind === 'rule' ? { ...l, source: { ...s, lines: s.lines.map(m), subproofs: s.subproofs.map(([a, b]) => [m(a), lastDry(b, a)] as const) } } : l);
+  });
+  // a cited seal whose last line was wet cannot be cited by a dry line, so its end is always dry; kept for safety
+  function lastDry(b: number, a: number): number {
+    let j = b;
+    while (j > a && map[j] === null) j--;
+    return m(j);
+  }
+  return { proof: out, map };
+}
+
+/** A proof proves `goal` when it checks and the goal stands on a dry line outside every seal. */
 export function proves(proof: Proof, goal: Formula, opts: CheckOptions = {}): boolean {
   const equals = eqFor(opts.orderFree);
+  const wet = wetLines(proof);
   return (
-    checkProof(proof, opts).length === 0 && proof.some((l) => l.depth === 0 && equals(l.formula, goal))
+    checkProof(proof, opts).length === 0 && proof.some((l, i) => l.depth === 0 && !wet.has(i) && equals(l.formula, goal))
   );
 }
 
@@ -318,6 +382,10 @@ export function justificationText(proof: Proof, i: number): string {
       return 'Recalled facts';
     case 'assume':
       return 'AS';
+    case 'oath':
+      return 'oath';
+    case 'claim':
+      return 'wet ink';
     case 'rule': {
       const parts = [
         ...s.lines.map((k) => String(k + 1)),

@@ -18,10 +18,10 @@
  * Pure: no Node APIs. Used by the CI tests and by scripts/verify-curriculum.ts.
  */
 import { type Formula, conjunctsOf, eqFor, equals, show } from '../core/formula';
-import { checkProof } from '../core/proof';
+import { checkProof, dryLineCount, proves } from '../core/proof';
 import { RECIPES, type RecipeId } from '../core/recipes';
 import { type Family, VALUE_FAMILY, factParts, truth } from '../core/world';
-import { ALL_LEVELS, type LevelDef, RAW_LEVELS, type RawLevel } from '../levels';
+import { ALL_LEVELS, type LevelDef, RAW_LEVELS, type RawLevel, parseC } from '../levels';
 
 export type Category = 'logic' | 'unlocks' | 'world' | 'sources' | 'par';
 
@@ -100,21 +100,22 @@ export function checkLevel(L: LevelDef, raw: RawLevel, unlocks: Unlocks): LevelV
   for (const d of checkProof(proof, { orderFree: L.orderFree })) add('logic', d.message, d.line + 1);
   const last = proof[proof.length - 1];
   if (!last || last.depth !== 0 || !eqFor(L.orderFree)(last.formula, L.goal)) add('logic', 'The last line is not the goal at the outermost scope.');
-  if (proof.length !== L.par) add('par', `Par ${L.par} but the model proof has ${proof.length} lines.`);
+  // par counts dry lines only (Opus 7: wet ink is blotted at the end; provisional, lead to confirm)
+  const dry = dryLineCount(proof);
+  if (dry !== L.par) add('par', `Par ${L.par} but the model proof has ${dry} dry lines.`);
+  if (proves(proof, L.goal, { orderFree: L.orderFree }) === false && last && last.depth === 0 && eqFor(L.orderFree)(last.formula, L.goal))
+    add('logic', 'The goal is reached only in wet ink.');
 
-  // fixed lines first: givens and claims, exactly once each
-  const fixed = L.givens;
+  // fixed lines first: wet ink pre-placed by the scribe (7.3), then the givens, exactly once each
+  const fixed: { f: Formula; kind: 'claim' | 'premise' }[] = [...L.claims.map((c) => ({ f: c.formula, kind: 'claim' as const })), ...L.givens.map((f) => ({ f, kind: 'premise' as const }))];
   fixed.forEach((g, i) => {
     const ln = proof[i];
-    if (!ln || ln.source.kind !== 'premise' || !equals(ln.formula, g)) add('sources', `Given/claim ${show(g)} is not line ${i + 1}.`, i + 1);
+    if (!ln || ln.source.kind !== g.kind || !equals(ln.formula, g.f)) add('sources', `Given/claim ${show(g.f)} is not line ${i + 1}.`, i + 1);
   });
 
-  // 3. world: premises
-  for (const g of raw.given.map((_, i) => L.givens[i]!)) if (!truthOf(g)) add('world', `Given premise is false in the world: ${show(g)}`);
-  raw.claims.forEach((_, i) => {
-    const c = L.givens[raw.given.length + i]!;
-    if (truthOf(c)) add('world', `Turba claim is actually true: ${show(c)}`);
-  });
+  // 3. world: premises (a wet-ink claim may be true or false: it is only words)
+  for (const g of L.givens) if (!truthOf(g)) add('world', `Given premise is false in the world: ${show(g)}`);
+  for (const o of raw.oath ?? []) if (!truthOf(parseC(o))) add('world', `Testimony is false in the world: ${o}`);
   for (const b of L.book) if (!truthOf(b)) add('world', `Book page is false in the world: ${show(b)}`);
   if (!truthOf(L.goal) && !(L.goal.kind === 'bot' && raw.claims.length > 0)) add('world', `Goal is false in the world: ${show(L.goal)}`);
 
@@ -136,15 +137,19 @@ export function checkLevel(L: LevelDef, raw: RawLevel, unlocks: Unlocks): LevelV
     const ln = proof[i]!;
     const f = ln.formula;
     const n = i + 1;
+    // wet ink (engine.py): a claim; a line citing a wet line directly, or a seal whose last line is wet
     if (r.rule === 'CLAIM') tainted.add(i);
-    for (const c of r.cites) {
-      const span = Array.isArray(c) ? Array.from({ length: c[1] - c[0] + 1 }, (_, k) => c[0] - 1 + k) : [c - 1];
-      if (span.some((k) => tainted.has(k))) tainted.add(i);
-    }
+    for (const c of r.cites) if (tainted.has(Array.isArray(c) ? c[1] - 1 : c - 1)) tainted.add(i);
     switch (r.rule) {
       case 'GIVEN':
-      case 'CLAIM':
         if (ln.depth !== 0) add('sources', 'Premise inside a seal.', n);
+        break;
+      case 'CLAIM':
+        if (!L.speech.some((sp) => sp.claim && equals(sp.claim, f))) add('sources', `Wet ink that no mask said: ${show(f)}`, n);
+        break;
+      case 'OATH':
+        if (ln.depth !== 0) add('sources', 'A testimony inside a seal.', n);
+        if (!(raw.oath ?? []).some((o) => equals(parseC(o), f))) add('sources', `Not a testimony of this session: ${show(f)}`, n);
         break;
       case 'BOOK':
         if (!L.book.some((b) => equals(b, f))) add('sources', `Not a page of this level's book: ${show(f)}`, n);
@@ -156,7 +161,7 @@ export function checkLevel(L: LevelDef, raw: RawLevel, unlocks: Unlocks): LevelV
         const a = f.kind === 'not' ? f.arg : f;
         const p = factParts(a);
         if (!p) {
-          add('unlocks', `Only facts about materials can be tested: ${show(f)}`, n);
+          add('unlocks', `Only facts about materials can be tested (honesty never): ${show(f)}`, n);
           break;
         }
         if (r.rule === 'TEST' && f.kind !== 'atom') add('unlocks', 'A generic test only gives positive facts.', n);
@@ -188,7 +193,7 @@ export function checkLevel(L: LevelDef, raw: RawLevel, unlocks: Unlocks): LevelV
   });
   if (tests > L.supply) add('unlocks', `Uses ${tests} tests, supply is ${L.supply}.`);
   void VALUE_FAMILY;
-  return { id: L.id, title: L.title, par: L.par, lines: proof.length, issues };
+  return { id: L.id, title: L.title, par: L.par, lines: dryLineCount(proof), issues };
 }
 
 /** Check every level in campaign order. */

@@ -2,10 +2,13 @@ import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { key } from '../core/formula';
 import { SHEET, nodeOf, svgFor } from '../art/vessels';
 import { eqFor } from '../core/formula';
-import { type Line, RULE_LABEL, justificationText, structure, subproofEnd } from '../core/proof';
+import { type Line, RULE_LABEL, blot, justificationText, structure, subproofEnd, wetLines } from '../core/proof';
+import { WET_COPY, blotStainSvg, blotterSvg, wetBlotSvg } from '../art/w7Ink';
+import { oathIconSvg, rulingIconSvg } from '../art/w7Turba';
+import { SheetCtx, useSheet } from './sheetView';
 import { RECIPES, type RecipeId } from '../core/recipes';
-import { cursor, nextModelLine, openSeals } from '../core/game';
-import { FAMILY_NAME, type Family, readFormula } from '../core/world';
+import { type GameState, cursor, goalOnlyWet, twinMatches, lineCount, nextModelLine, openSeals, wetCount } from '../core/game';
+import { FAMILY_NAME, type Family, MASK_READ, honestyOf, mentionsHonesty, readFormula } from '../core/world';
 import { levelById } from '../levels';
 import { GIVEN_SOURCE } from '../levels/opus5';
 import { activeSpots, spotAnnouncement } from '../levels/whatsNew';
@@ -23,8 +26,18 @@ const RULE_NAME: Partial<Record<string, string>> = Object.fromEntries(
 
 export function sourceName(l: Line, levelId?: string): string {
   switch (l.source.kind) {
-    case 'premise':
+    case 'premise': {
+      // Opus 7: a testimony given in Sessions I–III, or the Assembly's ruling
+      const f = l.formula;
+      const m = f.kind === 'iff' ? honestyOf(f.left)?.mask : undefined;
+      if (m) return `testimony · ${MASK_READ[m]}`;
+      if (mentionsHonesty(f)) return 'ruling';
       return (levelId && GIVEN_SOURCE[levelId]) || 'given';
+    }
+    case 'oath':
+      return `testimony · ${MASK_READ[l.source.mask] ?? l.source.mask}`;
+    case 'claim':
+      return `${MASK_READ[l.source.mask] ?? 'the scribe'} · copied`;
     case 'book':
       return 'old book';
     case 'test':
@@ -59,10 +72,51 @@ export type GoalShow = 'pending' | 'celebrate' | null;
  * (`still`: reduced motion, a static highlight instead). Rows are never marked before a click.
  * `goal`: see GoalShow; when the level is solved the goal box becomes the final line.
  */
+/**
+ * Blotting (Opus 7, OPUS7-DESIGN §3.1): once the goal is reached in dry ink and the win's own show is over, the wet
+ * rows are blotted one by one ('blotting'), then the sheet is drawn without them, numbers closed up ('blotted'),
+ * with the old numbers struck through for a moment ('renum' true). Reduced motion: no blotter, a short fade.
+ */
+function useBlot(on: boolean, n: number, still: boolean, key: string): { phase: 'none' | 'blotting' | 'blotted'; renum: boolean } {
+  const [phase, setPhase] = useState<'none' | 'blotting' | 'blotted'>('none');
+  const [renum, setRenum] = useState(false);
+  useEffect(() => {
+    if (!on) {
+      setPhase('none');
+      setRenum(false);
+      return;
+    }
+    setPhase('blotting');
+    const t1 = window.setTimeout(
+      () => {
+        setPhase('blotted');
+        setRenum(!still);
+      },
+      still ? 250 : 150 * (n - 1) + 1350,
+    );
+    const t2 = window.setTimeout(() => setRenum(false), (still ? 250 : 150 * (n - 1) + 1350) + 1500);
+    return () => {
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+    };
+  }, [on, key]);
+  return { phase, renum };
+}
+
 export function ProofSheet({ rowMaxW, arriving = null, still = false, goal = null, coachOn = false }: { rowMaxW?: number; arriving?: number | null; still?: boolean; goal?: GoalShow; coachOn?: boolean }) {
   const session = useStore((s) => s.session)!;
   const L = levelById(session.levelId)!;
-  const st = current(session);
+  const real = current(session);
+  const wetAll = wetLines(real.lines);
+  const { phase, renum } = useBlot(session.won && wetAll.size > 0 && goal === null, wetAll.size, still, `${session.levelId}|${session.index}`);
+  const blotted = phase === 'blotted' ? blot(real.lines) : null;
+  const st: GameState = blotted ? { ...real, lines: blotted.proof, pairs: undefined, lastAdded: undefined } : real;
+  const wet = blotted ? new Set<number>() : wetAll;
+  const wetOrder = [...wetAll];
+  const was: (number | null)[] | null = blotted && renum ? blotted.proof.map((_, k) => {
+    const old = blotted.map.indexOf(k);
+    return old !== k ? old : null;
+  }) : null;
   const lines = st.lines;
   const structureInfo = structure(lines);
   const sheetRef = useRef<HTMLDivElement>(null);
@@ -81,7 +135,8 @@ export function ProofSheet({ rowMaxW, arriving = null, still = false, goal = nul
   const twins = (st.pairs ?? []).filter((p) => !isMirror(p));
   const orLines = new Map(twins.map((p) => [p.or, (p.active + 1) as 1 | 2]));
   const startOf = new Map<number, { n: 1 | 2; or: number }>();
-  for (const p of twins) p.starts.forEach((x, k) => startOf.set(x, { n: (k + 1) as 1 | 2, or: p.or }));
+  // (7.5: a reused retort keeps the label of the pair it was made for)
+  for (const p of twins) p.starts.forEach((x, k) => p.reused !== k && startOf.set(x, { n: (k + 1) as 1 | 2, or: p.or }));
   // a mirror seal's starting line: "Seal forth starts here" (open or closed pair)
   const mirrorStart = new Map<number, MirrorSide>();
   for (const p of st.pairs ?? []) if (isMirror(p)) p.starts.forEach((x, k) => mirrorStart.set(x, k === 0 ? 'forth' : 'back'));
@@ -133,6 +188,9 @@ export function ProofSheet({ rowMaxW, arriving = null, still = false, goal = nul
             {renderRange(i, end, depth + 1)}
           </SealBox>,
         );
+        // wet ink inside a closed seal: say whether the seal closes dry (only its last line counts)
+        const inner = [...wet].filter((k) => k > i && k <= end);
+        if (!open.has(i) && inner.length) out.push(<SealNote key={`sn${i}`} last={end} wetInside={inner} wetLast={wet.has(end)} />);
         i = end + 1;
       } else {
         out.push(
@@ -146,6 +204,9 @@ export function ProofSheet({ rowMaxW, arriving = null, still = false, goal = nul
             orActive={orLines.get(i)}
             startOf={startOf.get(i)}
             mirrorSide={mirrorStart.get(i)}
+            wet={wet.has(i) ? (l.source.kind === 'claim' ? 'source' : 'smear') : null}
+            blotting={phase === 'blotting' && wet.has(i) ? wetOrder.indexOf(i) : null}
+            was={was?.[i] ?? null}
           />,
         );
         i++;
@@ -167,6 +228,7 @@ export function ProofSheet({ rowMaxW, arriving = null, still = false, goal = nul
   const ghost = session.hintTier >= 3 ? nextModelLine(st, L.solution) : null;
 
   return (
+    <SheetCtx.Provider value={{ st, was }}>
     <div className={`sheet ${pairsOpen || closed.size || closedM.size ? 'w4ctx' : ''} ${L.world === 1 ? 'words' : ''}`} role="list" aria-label="Proof sheet" ref={sheetRef} data-coach="sheet">
       {(pairsOpen || closed.size > 0) && <SourceConnectors sheet={sheetRef} version={`${session.index}|${lines.length}|${JSON.stringify(st.pairs ?? [])}`} />}
       {renderRange(0, lastRow - 1, 0)}
@@ -185,6 +247,22 @@ export function ProofSheet({ rowMaxW, arriving = null, still = false, goal = nul
       <GoalDivider solved={goalAt !== null && goal !== 'pending'} />
       <GoalRow at={goalAt} show={goal} still={still} rowMaxW={rowMaxW} />
     </div>
+    </SheetCtx.Provider>
+  );
+}
+
+/** under a closed seal that holds wet ink: it closes dry unless its last line is wet (OPUS7-DESIGN §3) */
+function SealNote({ last, wetInside, wetLast }: { last: number; wetInside: number[]; wetLast: boolean }) {
+  const others = wetInside.filter((k) => k !== last).map((k) => k + 1);
+  const list = others.length > 1 ? `Lines ${others.slice(0, -1).join(', ')} and ${others[others.length - 1]}` : `Line ${others[0]}`;
+  return (
+    <p className="w7sealnote">
+      <span className={wetLast ? 'w7chipwet' : 'w7chipdry'}>{wetLast ? 'wet' : 'dry'}</span>
+      <span>
+        {wetLast ? WET_COPY.sealWet(last + 1) : WET_COPY.sealDry(last + 1)}
+        {!wetLast && others.length > 0 && ` ${list} ${others.length > 1 ? 'are' : 'is'} wet, but the seal does not end on ${others.length > 1 ? 'them' : 'it'}.`}
+      </span>
+    </p>
   );
 }
 
@@ -197,7 +275,16 @@ function Row({
   orActive,
   startOf,
   mirrorSide,
+  wet = null,
+  blotting = null,
+  was = null,
 }: {
+  /** wet ink (Opus 7): the copied words ('source') or a line that cites wet ink ('smear') */
+  wet?: 'source' | 'smear' | null;
+  /** blotting at the win: this wet row's turn (0, 1, …) */
+  blotting?: number | null;
+  /** after the blot: the row's number before the numbers closed up */
+  was?: number | null;
   index: number;
   line: Line;
   closed: boolean;
@@ -214,13 +301,21 @@ function Row({
   const session = useStore((s) => s.session)!;
   const clickRow = useStore((s) => s.clickRow);
   const read = useRead();
-  const lines = current(session).lines;
+  const lines = useSheet(session).lines;
+  const wetSet = wet === 'smear' ? wetLines(lines) : null;
+  const citesWet = wetSet && line.source.kind === 'rule' ? [...line.source.lines, ...line.source.subproofs.map(([, b]) => b)].filter((k) => wetSet.has(k)).map((k) => k + 1) : [];
   const fb = session.feedback?.kind === 'mismatch' && session.feedback.row === index ? session.feedback : null;
   const boundAs = session.binding?.bound.findIndex((t) => t && ((t.kind === 'line' && t.index === index) || (t.kind === 'seal' && t.start <= index && index <= t.end)));
   const picking = session.picked !== null && !!session.card && !session.won;
   // no lasting "newest" frame (lead decision): a new line gets only its arrival glow, then looks like any other line
   const reading = read(line.formula);
-  const just = justificationText(lines, index);
+  const turba = levelById(session.levelId)!.world === 7;
+  // Opus 7: testimonies and rulings are givens (OPUS7-DESIGN §7); the copied words read "wet ink · the Lion"
+  const just = turba && line.source.kind === 'premise' ? 'given' : justificationText(lines, index);
+  const name = sourceName(line, session.levelId);
+  const nameIcon =
+    turba && (line.source.kind === 'oath' || name.startsWith('testimony')) ? oathIconSvg(14, '#c9a04a') : turba && name === 'ruling' ? rulingIconSvg(14, '#9cc7a8') : null;
+  const shownName = line.source.kind === 'claim' && index < current(session).locked ? MASK_READ[line.source.mask] ?? name : name;
   const cls = [
     'row',
     line.source.kind === 'assume' ? 'w4as' : '',
@@ -230,6 +325,10 @@ function Row({
     fb ? (fb.why.kind === 'outOfReach' ? 'sealedbounce' : 'fog') : '',
     boundAs !== undefined && boundAs >= 0 ? 'bound' : '',
     arrival ? `arrived ${arrival}` : '',
+    wet ? 'w7wet' : '',
+    wet === 'smear' ? 'w7taint' : '',
+    blotting !== null ? 'w7blotting' : '',
+    was !== null ? 'w7renum' : '',
   ].join(' ');
   const act = () => clickRow(index);
   return (
@@ -238,22 +337,47 @@ function Row({
       data-line={index}
       className={cls}
       key={fb ? fb.at : undefined}
+      {...(wet ? { 'aria-description': 'wet ink: does not count' } : {})}
+      style={blotting !== null ? ({ ['--d' as string]: `${blotting * 150}ms` } as React.CSSProperties) : undefined}
     >
+      {blotting !== null && (
+        <>
+          <span className="w7blotter" aria-hidden="true" dangerouslySetInnerHTML={{ __html: blotterSvg(100) }} />
+          <span className="w7stain" aria-hidden="true" dangerouslySetInnerHTML={{ __html: blotStainSvg(index + 3) }} />
+        </>
+      )}
       <button
         type="button"
         className="rowbtn"
         onClick={act}
         disabled={!picking}
-        aria-label={`Line ${index + 1}${extra?.say ? `, ${extra.say}` : ''}: ${reading}. ${just}, ${startOf ? `starts with bulb ${startOf.n === 1 ? 'I' : 'II'} of line ${startOf.or + 1}` : mirrorSide ? `seal ${mirrorSide} starts here` : sourceName(line, session.levelId)}.${orActive ? ' Open in Twin Retorts below.' : ''}${picking ? ' Press to put this line in the picked blank.' : ''}`}
+        aria-label={`Line ${index + 1}${extra?.say ? `, ${extra.say}` : ''}${wet ? ', wet ink' : ''}: ${reading}. ${just}, ${startOf ? `starts with bulb ${startOf.n === 1 ? 'I' : 'II'} of line ${startOf.or + 1}` : mirrorSide ? `seal ${mirrorSide} starts here` : sourceName(line, session.levelId)}.${orActive ? ' Open in Twin Retorts below.' : ''}${picking ? ' Press to put this line in the picked blank.' : ''}`}
       >
-        <span className="num">{index + 1}</span>
+        {wet ? (
+          <span className="num">
+            <span className="w7blot" aria-hidden="true" dangerouslySetInnerHTML={{ __html: wetBlotSvg(wet, 26) }} />
+            <b>{index + 1}</b>
+          </span>
+        ) : was !== null ? (
+          <span className="num">
+            <b>{index + 1}</b>
+            <span className="w7was" aria-hidden="true">
+              {was + 1}
+            </span>
+          </span>
+        ) : (
+          <span className="num">{index + 1}</span>
+        )}
         <span className="formula">{orActive ? <TaggedOrArt f={line.formula} active={orActive} /> : <FormulaArt f={line.formula} labelled={false} />}</span>
         <span className="say">
           {reading}
           {orActive && <SourceNote />}
         </span>
         <span className="just">
-          <span className="rule">{just}</span>
+          <span className="rule">
+            {just}
+            {citesWet.length > 0 && <span className="w7chipwet">wet · cites {citesWet.join(', ')}</span>}
+          </span>
           <span className="rname">
             {startOf ? (
               <>
@@ -266,7 +390,10 @@ function Row({
                 Seal {mirrorSide} starts here
               </>
             ) : (
-              sourceName(line, session.levelId)
+              <>
+                {nameIcon && <span className="art w7nameicon" aria-hidden="true" dangerouslySetInnerHTML={{ __html: nameIcon }} />}
+                {shownName}
+              </>
             )}
           </span>
         </span>
@@ -286,10 +413,15 @@ function SealBox({ start, end, depth, open, innermost, locked, children }: { sta
   const closeWith = useStore((s) => s.closeSealWith);
   const deciphered = useDeciphered();
   const L = levelById(session.levelId)!;
-  const st = current(session);
+  const st = useSheet(session);
   const hyp = st.lines[start]!.formula;
   const last = st.lines[end]!.formula;
   const canClose = open && innermost && end > start && !session.won;
+  // 7.5: the open retort of Twin Retorts that reuse a closed seal is drawn as a plain seal, with its own close bar
+  const closeRetorts = useStore((s) => s.closeRetorts);
+  const reuseIdx = (st.pairs ?? []).findIndex((p) => p.reused !== undefined && p.starts[1 - p.reused] === start);
+  const reusePair = reuseIdx >= 0 ? st.pairs![reuseIdx]! : null;
+  const reusedRange = reusePair ? [reusePair.starts[reusePair.reused!], subproofEnd(structure(st.lines), reusePair.starts[reusePair.reused!])] : null;
   // the close menu offers only cards that fit the seal's first and last lines (A2)
   const closers: RecipeId[] = (['alembic', 'calcination', 'philosophersStone'] as RecipeId[]).filter((id) => {
     if (!L.cards.includes(id)) return false;
@@ -311,8 +443,24 @@ function SealBox({ start, end, depth, open, innermost, locked, children }: { sta
         <span className="stopper" aria-hidden="true" />
       )}
       {open && <span className="shimmer" aria-hidden="true" />}
+      {reusePair && reusedRange && (
+        <span className="w7reusetag">
+          Retort {reusePair.reused === 0 ? 'II' : 'I'} of line {reusePair.or + 1} · Retort {reusePair.reused === 0 ? 'I' : 'II'} is lines {reusedRange[0]! + 1}–{reusedRange[1]! + 1}
+        </span>
+      )}
       <div className="sealrows">{children}</div>
-      {canClose && closers.length > 0 && (
+      {reusePair && open && (
+        <div className="closebar">
+          {twinMatches(st, reuseIdx) ? (
+            <button type="button" className="btn small primary" onClick={() => closeRetorts(reuseIdx)} disabled={session.won}>
+              <ToolIcon k="cases" size={20} color="#1a140a" /> Close both retorts → line {Math.max(end, reusedRange![1]!) + 2}
+            </button>
+          ) : (
+            <span>End this retort as lines {reusedRange![0]! + 1}–{reusedRange![1]! + 1} end, then close both.</span>
+          )}
+        </div>
+      )}
+      {canClose && !reusePair && closers.length > 0 && (
         <div className="closebar">
           <span>Close this seal with…</span>
           {closers.map((id) => (
@@ -348,7 +496,11 @@ function GhostRow({ line, n, twin = false, mirror = false }: { line: Line; n: nu
             ? 'Recall'
             : src.kind === 'book'
               ? 'Old book'
-              : 'given';
+              : src.kind === 'oath'
+                ? `Take the oath: ${MASK_READ[src.mask] ?? src.mask}`
+                : src.kind === 'claim'
+                  ? 'Copy the words (wet ink)'
+                  : 'given';
   return (
     <div className="row ghost" role="note" aria-label={`Hint: next line ${n} would be ${readFormula(line.formula, deciphered)}, by ${what}`} style={{ marginLeft: line.depth * 36 }}>
       <span className="num">{n}</span>
@@ -424,8 +576,13 @@ function GoalRow({ at, show, still, rowMaxW }: { at: number | null; show: GoalSh
   const L = levelById(session.levelId)!;
   const wide = useWideGoal(L.goal, rowMaxW);
   const maxW = wide ? goalArtMax(rowMaxW) : undefined;
-  const lines = current(session).lines;
+  const view = useSheet(session);
+  const lines = view.lines;
   const reading = readFormula(L.goal, deciphered);
+  // Opus 7: the goal stands on the sheet only in wet ink (it does not count)
+  const wetAt = at === null ? goalOnlyWet(view, L.goal) : null;
+  const dry = lineCount(view);
+  const wet = wetCount(view);
   const solved = at !== null && show !== 'pending';
   if (solved) {
     const line = lines[at]!;
@@ -459,15 +616,17 @@ function GoalRow({ at, show, still, rowMaxW }: { at: number | null; show: GoalSh
     );
   }
   // while the card that wrote it is still up, the goal keeps its unsolved look (its line is not shown yet)
-  const n = at !== null ? at : lines.length;
+  const n = at !== null ? at : dry;
   return (
-    <div className={`row goalrow unsolved${wide ? ' widegoal' : ''}`} role="listitem" data-coach="goal" aria-label={`Goal, not reached yet: ${reading}. ${n} ${n === 1 ? 'line' : 'lines'} so far, par ${L.par}.`}>
+    <>
+    <div className={`row goalrow unsolved${wide ? ' widegoal' : ''}${wetAt !== null ? ' w7wetgoal' : ''}`} role="listitem" data-coach="goal" aria-label={`Goal, not reached yet: ${reading}. ${n} ${n === 1 ? 'line' : 'lines'} so far${wet ? `, and ${wet} wet` : ''}, par ${L.par}.`}>
       <div className="rowbtn">
         <span className="num goalgutter">
           <span className="goallbl">Goal</span>
           <span className="goalpar">par {L.par}</span>
           <span className="goalpar">
             {n} {n === 1 ? 'line' : 'lines'}
+            {wet > 0 && at === null ? ` · +${wet} wet` : ''}
           </span>
         </span>
         <span className="formula">
@@ -476,6 +635,13 @@ function GoalRow({ at, show, still, rowMaxW }: { at: number | null; show: GoalSh
         <span className="say">{reading}</span>
       </div>
     </div>
+    {wetAt !== null && (
+      <p className="w7goalmsg" role="note">
+        <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: wetBlotSvg('source', 20) }} />
+        The goal is on line {wetAt + 1}, but only in wet ink. {WET_COPY.goalWet}
+      </p>
+    )}
+    </>
   );
 }
 
@@ -509,12 +675,15 @@ export function LineAnnouncer() {
     prev.current = { levelId: session.levelId, index: session.index, n };
     if (p.levelId !== session.levelId) return setMsg('');
     if (p.index === session.index) return;
-    const count = `${n} ${n === 1 ? 'line' : 'lines'}, par ${L.par}.`;
+    const dry = lineCount(st);
+    const count = `${dry} ${dry === 1 ? 'line' : 'lines'}${dry !== n ? `, ${n - dry} wet` : ''}, par ${L.par}.`;
     if (session.index > p.index && n > p.n) {
       const at = st.lastAdded ?? n - 1;
       const line = st.lines[at]!;
       const reached = goalLineIndex(st.lines, L.goal, session.won, L.orderFree) === at ? ' Goal reached!' : '';
-      setMsg(`Line ${at + 1} written: ${readFormula(line.formula, deciphered)}. ${justificationText(st.lines, at)}, ${sourceName(line)}.${reached} ${count}`);
+      const wet = wetLines(st.lines);
+      const wetSay = !wet.has(at) ? '' : line.source.kind === 'claim' ? ' Wet ink: it does not count.' : ` Line ${at + 1} is wet: it cites wet ink.`;
+      setMsg(`Line ${at + 1} written: ${readFormula(line.formula, deciphered)}. ${justificationText(st.lines, at)}, ${sourceName(line)}.${wetSay}${reached} ${count}`);
     } else setMsg(count);
   }, [session.levelId, session.index, n]);
   return (

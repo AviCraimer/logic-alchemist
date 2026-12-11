@@ -52,7 +52,10 @@ export type CoachAnchor =
   | 'twin:head'
   | 'mirror:head'
   | 'card:switch'
-  | 'picker';
+  | 'picker'
+  | 'speech'
+  | 'oath'
+  | 'copy';
 
 /** what a step's predicates can see */
 export interface CoachCtx {
@@ -385,6 +388,12 @@ export function spotAnchor(id: SpotId): CoachAnchor {
       return 'rail:laws';
     case 'value':
       return 'top:test';
+    case 'speech':
+      return 'speech';
+    case 'oath':
+      return 'oath';
+    case 'copy':
+      return 'copy';
   }
   return 'top:test';
 }
@@ -480,6 +489,16 @@ export const MOVE_TIPS: Record<string, Partial<Record<SpotId, MoveTip>>> = {
       spot: 'New card: **Sublimation** forges a bond (↔) from two seals, one each way. Open it.',
       inCard: '**New card.** Tap the bond under **MAKE** to choose it. Both seals open at once, each the other’s mirror.',
       inCardAnchor: 'card:make',
+    },
+  },
+  '7.1': {
+    speech: {
+      spot: 'New: **masks**. Each speaks truly exactly when its words are true: its **testimony** is on your sheet. Honesty is deduced, never tested.',
+    },
+  },
+  '7.4': {
+    oath: {
+      spot: 'New: **Take the oath** writes a mask’s testimony on your sheet, in dry ink. Take only the ones you need.',
     },
   },
   '5.4': {

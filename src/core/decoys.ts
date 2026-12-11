@@ -85,6 +85,13 @@ const shapeOf = (f: Formula) => (f.kind === 'atom' || f.kind === 'sign' ? 'atom'
 
 /** one fact changed: the same stone with another value of the family, or the same value on another stone in play */
 function perturbAtom(a: Formula, ctx: PickContext): Formula[] {
+  // Opus 7: another mask of the same session ("the Peacock speaks truly" for "the Lion speaks truly")
+  if (a.kind === 'atom' && a.pred === 'hon') {
+    const out: Formula[] = [];
+    for (const f of [ctx.goal, ...ctx.sheet, ...ctx.book])
+      for (const b of atomsOf(f)) if (b.kind === 'atom' && b.pred === 'hon' && b.args[0] === a.args[0] && b.args[1] !== a.args[1] && !out.some((o) => equals(o, b))) out.push(b);
+    return out;
+  }
   const p = factParts(a);
   if (!p) return [];
   const out: Formula[] = [];

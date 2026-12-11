@@ -66,6 +66,32 @@ Levels 6.1–6.9 from the curriculum (`curriculum.json`), playable end to end (s
 7. 6.8's foreshadowing line is its own short card after the win (`AFTER_WIN_6` in `src/levels/opus6.ts`).
 Also (developer's choices): the twist/boss intro cards show on every entry until the level is first won; when a mirror seal reaches its mark, new lines go to its twin (as in the design mockup).
 
+## Opus 7 · Turba Lapidum (built 12 Dec, overnight)
+
+Levels 7.1–7.12 from the curriculum (`curriculum.json`; the loader no longer skips anything), playable end to end (store test plays every model proof through the UI at par with 3 stars; real-browser playthrough at 390×844 and 1280×800). Build log: `outputs/claude/dev/opus7/LOG.md`.
+- [x] Honesty facts `hon.<session>.<mask>` ("the Lion speaks truly"; the bell jar: "speaks falsely"): the designer's roundel + speech tag on the sheet (vessels.ts hook), per-session truth table (world.py HON), deduce-only (the checker rejects a test of it; no bench card, never in Recall or the codex).
+- [x] Testimony lines "X speaks truly ↔ words": givens in Sessions I–III, oaths from Session IV (**Take the oath**: top level, dry, once per mask, counts like a book page). Speech cards (wide: side column, one open at a time, folded while a recipe card is in hand; phone: a bar of medallions above the sheet). The Assembly's ruling card. 7.11's Eagle: "Nothing here to weigh".
+- [x] Wet ink: **Copy the words** (at the cursor, may go inside a seal) and 7.3's pre-placed line. Taint as engine.py (direct cites; a seal only through its last line). Dashed rows with blot/smear and "WET · CITES n", the seal note (dry/wet), the wet-goal message, the counter "N lines · +M wet · par P"; wet ink never enters the codex, the Roll or a decipher; the first wet line brings the Archivist's note. Blotting at the win (rocker blotter row by row, then the sheet redrawn without the wet rows and the numbers closed up, old numbers struck through for 1.5 s; reduced motion: a short fade); Undo brings the wet rows back.
+- [x] 7.5 (par 11): Twin Retorts can **reuse a closed seal** as one retort (the ☽Ⅳ retort serves both ∨E): binding a dumbbell whose bulb a closed, citable seal already assumes asks "Reuse lines 4–5" / "Two new retorts".
+- [x] Session intro cards (I–IX), emblem plates (7.5, 7.8, 7.10; the plate also heads the Book dialog), the Roll of the Assembly (Notebook page: level list and the Opus 7 rail), 7.3 discussion card, Sealed Door II after 7.8 (opens 8.4), deciphers ✶Ⅱ (7.4) and ✶Ⅲ (7.7), Opus 7 node emblem, crumb "7.4 IV · The Lion's Recipe", Next: "Session IV", chair's win lines.
+- [x] Spotlight/tips: the masks (7.1), Take the oath (7.4, with a slip) and Copy the words (7.4, pulse only); tier-2 hint points at the oath to take; ghost row names it. Grimoire page lists the Precipitation runs of 7.6 (8), 7.7 (11), 7.9 (9), 7.12 (16) once reached.
+- [x] Verifier: no more Keep-testing bundles (the game's provisional-discovery rule): **6.5 is now OPTIMAL at par 5**. Oaths are premise-like moves; claims are left out (wet ink never helps a dry goal). See `docs/curriculum-verification.md`.
+- [ ] Mask-slip animation (`w7slip`): only the 0.3 s cross-fade is built (decision 7).
+- [ ] Testimony lines whose words are a big recipe (7.4's Lion, 7.11's Peacock) are still very wide on phones (they scroll in their row, like other wide formulas).
+- [ ] Challenges (7.3 "never cite line 1", the Grimoire runs) are not judged yet (as everywhere: challenge tracking is still to do).
+- [ ] Writer's pass on the plate verses and mottos (designer's draft copy) and on the session chair lines.
+
+**Decisions (provisional, lead to confirm; each lives in one place):**
+1. Par counts dry lines only; wet lines are blotted at the end and shown as "+N wet"; the goal must be reached in dry ink (`lineCount`/`wetLines` in `src/core/game.ts`/`proof.ts`; the counter in Play.tsx).
+2. Copy the words is built alongside Take the oath (`copyWords` in the store; `.w7copy` in Opus7Screens.tsx).
+3. All 12 levels kept.
+4. Testimony twin alembics (one side an honesty fact) size each bulb to its own contents; other twin alembics keep equal bulbs (`own` in `vessels.ts`).
+5. A speaker's portrait follows what the player has proved (dry, top level, or on the Roll), never the hidden answer (`maskState` in Opus7Screens.tsx).
+6. Plate verses/mottos: the designer's draft copy (`PLATES` in `src/art/w7Plates.ts`), flagged for a writer's pass.
+7. Mask slip: a simple cross-fade (`.w7portrait`, CSS).
+8. 7.11's Eagle: the oath button disabled, "Nothing here to weigh".
+Also (developer's choices): session intros and plates show on every entry until the level is first won; the 7.5 reuse is offered as a question when Twin Retorts are bound; a won level's portraits keep their Roll state on replay.
+
 ## World 3 fixes (Stage 1 details — done 9 Dec)
 
 - [x] **Swap 3.7 and 3.8:** Pelican comes first (3.7), then The Forgery (3.8), because the Forger's cheat is a misuse of Pelican. Already checked in a scratch copy of the curriculum checker: all 70 levels pass and the decipher order is unchanged. Apply in `research/tools/v2/levels.py`, re-export the game data, and move the intros and the forgery screen with the level.
@@ -142,7 +168,7 @@ The lead's call: par stays as it is, computed with basic rules only. Shortcuts d
 - [x] Twin Retorts layout: stacked on phones, side by side on wide screens.
 - [x] World 4 playable (4.1–4.9).
 - [x] Opus 5 (5.1–5.10).
-- [ ] Opus 6–8.
+- [ ] Opus 8 (Opus 6 and 7 done).
 - [ ] Notebook › Recipes "Laws of the glass" page (for now the order-free tutorial is re-opened from a "Laws of the glass" entry at the foot of the recipe box, in levels from 4.7).
 - [ ] **One book for the Codex and the Notebook** (lead's idea): a single "Alchemist's Notebook" opened from one button, with sections (tabs) for Stones (the Codex pages), Signs (deciphered and still-mysterious symbols, n/16), the Recipes (the recipe box) and the Cabinet. The book is handwritten; the old printed books stay separate. Deciphering a sign also stamps the fact on that stone's page as DEDUCED, with links both ways. Update the design boards to match.
   - **Recipes section adds real logic** (lead's idea): each recipe's page shows its official name (e.g. Projection: *Conditional elimination*, modus ponens, →E), the rule written in standard notation (A → B, A ⊢ B, with the Fitch/forall x layout), a short plain-language explanation of why it is valid, and a line of history or context where there is one (e.g. modus ponens, ex falso quodlibet, De Morgan, Peirce's law; why IP is classical). Grimoire pages also show the derivation that earned the shortcut. Aim for 3–5 short paragraphs per rule at a 12–17 reading level. The text should be written by the curriculum designer and checked by a logician.
@@ -153,7 +179,7 @@ The lead's call: par stays as it is, computed with basic rules only. Shortcuts d
 
 - A level's discoveries (test results, top-level facts, deciphered signs) join the codex only when the level is won; until then Recall does not offer them, and Restart, Undo past the discovery or leaving the level drops them. A result tested but not written down stays addable as a Test line from the Test dialog in that attempt.
 - A one-test choice only bites on the first playthrough: a won level's discoveries are permanent, so replays can recall them.
-- [ ] **6.5 before World 6 is built:** its model proof Keep-tests two Salamander facts and bundles them with Recall in the same level, which provisional discoveries no longer allow (the par search models this too: `keepTestable` bundle parts in `src/verify/search.ts`). Either let the multi-fact Recall tick this attempt's unwritten test results, or redesign 6.5 (and then drop `keepTestable` from the search).
+- [x] **6.5:** redesigned in the curriculum (par 5); the par search no longer bundles parts tested in the same attempt (12 Dec), and finds 6.5 OPTIMAL.
 
 ## Verification
 

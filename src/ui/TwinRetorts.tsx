@@ -6,6 +6,7 @@
  * Everything here is presentational: the state lives in the store (GameState.pairs). Animations
  * (balance swing, chain snap/heal, seal tap → line) never hold up a state change and have reduced-motion paths.
  */
+import { useSheet } from './sheetView';
 import React, { type KeyboardEvent, type MouseEvent, type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { type Formula, eqFor, key } from '../core/formula';
 import { type GameState, type TwinPair, cursor, isMirror, retortLast, retortRange } from '../core/game';
@@ -14,7 +15,7 @@ import { structure } from '../core/proof';
 import { SHEET, type Style, nodeOf, svgFor } from '../art/vessels';
 import { type LinkState, closedPairChainSvg, twinSourceBracketSvg, conclusionSealSvg, dumbbellBulbs, linkStateFor, retortSvg, retortTagSvg, taggedOrSvg, twinLinkSvg } from '../art/w4Retorts';
 import { TWIN_CAPTION, type Tilt, twinBalanceSvg, twinFigureLabel, twinState, twinStatusText, twinTilt } from '../art/w4Gauge';
-import { current, useStore } from '../state/store';
+import { useStore } from '../state/store';
 import { readFormula } from '../core/world';
 import { FormulaArt, ToolIcon, useDeciphered, useOrderFree, useRead } from './Art';
 import { prefersReducedMotion } from './fireSequence';
@@ -38,7 +39,8 @@ export function Svg({ markup, className, reading }: { markup: string; className?
 
 /** the pair a line opens: index of the open pair whose Retort I starts at line i */
 export function openPairAt(st: GameState, i: number): number {
-  return (st.pairs ?? []).findIndex((p) => p.starts[0] === i);
+  // (7.5: Twin Retorts that reuse a closed seal draw their open retort as a plain seal, ProofSheet SealBox)
+  return (st.pairs ?? []).findIndex((p) => p.starts[0] === i && p.reused === undefined);
 }
 
 export interface ClosedPair {
@@ -76,6 +78,7 @@ export function retortRowInfo(st: GameState): Map<number, { cls: string[]; say?:
     const lasts: [number | null, number | null] = [retortLast(st, p, 0), retortLast(st, p, 1)];
     const matched = lasts[0] !== null && lasts[1] !== null && eq(st.lines[lasts[0]]!.formula, st.lines[lasts[1]]!.formula);
     ([0, 1] as const).forEach((side) => {
+      if (p.reused === side) return; // 7.5: a reused retort belongs to the pair it was made for
       add(p.starts[side], 'w4start', `starting line of Retort ${ROMAN[side]}`);
       const l = lasts[side];
       if (l !== null) add(l, matched ? 'w4last w4lastmatch' : 'w4last', `last line of Retort ${ROMAN[side]}`);
@@ -133,7 +136,7 @@ export function TwinPairOpen({ pair, index, depth, renderRange }: { pair: TwinPa
   const setActive = useStore((s) => s.setActiveRetort);
   const closeRetorts = useStore((s) => s.closeRetorts);
   const read = useRead();
-  const st = current(session);
+  const st = useSheet(session);
   const lines = st.lines;
   const struct = structure(lines);
   const eq = eqFor(st.orderFree);
@@ -318,7 +321,7 @@ function TwinHead({ orLine, active, closed }: { orLine: number; active?: 1 | 2; 
   const session = useStore((s) => s.session)!;
   const deciphered = useDeciphered();
   const flat = useOrderFree();
-  const f = current(session).lines[orLine]!.formula;
+  const f = useSheet(session).lines[orLine]!.formula;
   const read = useRead();
   const mini = useMemo(() => {
     const st: Style = { ...SHEET, deciphered };
@@ -343,7 +346,7 @@ function TwinHead({ orLine, active, closed }: { orLine: number; active?: 1 | 2; 
 export function TwinPairClosed({ pair, depth, renderRange }: { pair: ClosedPair; depth: number; renderRange: (from: number, to: number, depth: number) => ReactNode[] }) {
   const session = useStore((s) => s.session)!;
   const read = useRead();
-  const lines = current(session).lines;
+  const lines = useSheet(session).lines;
   const [open, setOpen] = useState<[boolean, boolean]>([false, false]);
   const concl = lines[pair.r1[1]]!.formula;
   const sealArt = useArt(concl);

@@ -93,6 +93,7 @@ interface Setup {
   fixed: number[];
   premiseMoves: Premise[]; // tests, recalls, bundles (any depth)
   bookMoves: number[]; // top level only
+  oathMoves: { id: number; mask: string }[]; // top level only (Opus 7: Take the oath)
   assumptions: number[];
   rules: Set<RuleId>;
   supply: number;
@@ -104,7 +105,10 @@ export function setupLevel(L: LevelDef, unlocks: Unlocks): Setup {
   const U = new Universe(L.orderFree ? orderFreeKey : key);
   const negs = NEG_CARDS.some((c) => L.cards.includes(c));
   const base: Formula[] = [];
-  for (const f of [...L.givens, ...L.book, L.goal]) for (const s of subformulas(f)) if (!base.some((g) => equals(g, s))) base.push(s);
+  // Opus 7: the testimonies waiting on speech cards (Take the oath) are premise-like moves too. Wet ink (claims,
+  // Copy the words) never helps: a line citing it is wet, and par counts dry lines and needs a dry goal.
+  const oaths = L.speech.filter((sp) => sp.testimony && !sp.given).map((sp) => ({ f: sp.testimony!, mask: sp.mask }));
+  for (const f of [...L.givens, ...L.book, ...oaths.map((o) => o.f), L.goal]) for (const s of subformulas(f)) if (!base.some((g) => equals(g, s))) base.push(s);
   for (const f of base) U.add(f);
   if (negs) {
     for (const f of base) if (f.kind !== 'bot') U.add({ kind: 'not', arg: f });
@@ -135,19 +139,15 @@ export function setupLevel(L: LevelDef, unlocks: Unlocks): Setup {
       if (node.kind !== 'and') continue;
       const parts: Formula[] = conjunctsOf(node.f);
       const mats = new Set(parts.map((p) => factParts(p.kind === 'not' ? p.arg : p)?.material));
-      // each part is known already, or learned now by Keep testing (one from the supply, no line)
+      // each part must be known at the start of the level: as in the game, a fact tested in this attempt is
+      // provisional (it goes in the codex only when the level is won), so Recall never offers it in the same attempt
       const known = (p: Formula) => L.knownAtStart.some((k) => equals(k, p));
-      const keepTestable = (p: Formula) => {
-        const at = p.kind === 'not' ? p.arg : p;
-        const fp = factParts(at);
-        if (!fp || !L.tests.includes(fp.family as Family) || !unlocks.tests.has(fp.family)) return false;
-        return p.kind === 'not' ? unlocks.value && !truth(at) : truth(at);
-      };
-      if (parts.length >= 2 && mats.size === 1 && !mats.has(undefined) && parts.every((p) => known(p) || keepTestable(p)))
+      if (parts.length >= 2 && mats.size === 1 && !mats.has(undefined) && parts.every((p) => known(p)))
         premiseMoves.push({ id: U.id(node.f)!, source: { kind: 'recalls', props: parts.map((p) => (p.kind === 'not' ? p.arg : p).kind === 'atom' ? ((p.kind === 'not' ? p.arg : p) as { pred: string }).pred : '?') }, cost: parts.filter((p) => !known(p)).length });
     }
   }
   const bookMoves = L.book.map((b) => U.id(b)!);
+  const oathMoves = oaths.map((o) => ({ id: U.id(o.f)!, mask: o.mask }));
 
   // assumptions that some rule could discharge into C
   const assumptions = new Set<number>();
@@ -174,6 +174,7 @@ export function setupLevel(L: LevelDef, unlocks: Unlocks): Setup {
     fixed: L.givens.map((g) => U.id(g)!),
     premiseMoves,
     bookMoves,
+    oathMoves,
     assumptions: [...assumptions],
     rules,
     supply: L.supply,
@@ -287,6 +288,7 @@ export function searchShortest(L: LevelDef, unlocks: Unlocks, budgetMs: number, 
     for (const f of frames) for (const id of f.have.keys()) for (const x of subs[id]!) E.add(x);
     for (const m of S.premiseMoves) if (supplyUsed + m.cost <= S.supply) for (const x of subs[m.id]!) E.add(x);
     for (const b of S.bookMoves) for (const x of subs[b]!) E.add(x);
+    for (const o of S.oathMoves) for (const x of subs[o.id]!) E.add(x);
     // anything a single line move makes right now (rules on closed seals, X from an existing ⊥, …)
     for (const [id] of moves) E.add(id);
     const memoLb = new Map<number, number>();
@@ -373,7 +375,7 @@ export function searchShortest(L: LevelDef, unlocks: Unlocks, budgetMs: number, 
   };
 
   const isPremiseLike = (src: Source, isAssumption: boolean) =>
-    !isAssumption && (src.kind === 'test' || src.kind === 'recall' || src.kind === 'recalls' || src.kind === 'book' || (src.kind === 'rule' && src.rule === 'R'));
+    !isAssumption && (src.kind === 'test' || src.kind === 'recall' || src.kind === 'recalls' || src.kind === 'book' || src.kind === 'oath' || (src.kind === 'rule' && src.rule === 'R'));
   const rule = (r: RuleId, ls: number[], sps: [number, number][] = []): Source => ({ kind: 'rule', rule: r, lines: ls, subproofs: sps });
 
   /** all line-producing moves at the current state: [formula id, source, isR] */
@@ -439,6 +441,7 @@ export function searchShortest(L: LevelDef, unlocks: Unlocks, budgetMs: number, 
     if (inPrefix && depth() === 0) {
       for (const m of S.premiseMoves) if (supplyUsed + m.cost <= S.supply && m.id > lastPrefix) push(m.id, m.source, m.cost);
       for (const b of S.bookMoves) if (b > lastPrefix) push(b, { kind: 'book', book: 'old book' });
+      for (const o of S.oathMoves) if (o.id > lastPrefix) push(o.id, { kind: 'oath', mask: o.mask });
     }
     // Pelican: move an accessible formula to the last line of the current seal
     if (depth() > 0 && R.has('R')) {
@@ -551,7 +554,9 @@ export function renderProof(lines: Line[]): string {
                 ? 'AS'
                 : l.source.kind === 'book'
                   ? 'old book'
-                  : 'given';
+                  : l.source.kind === 'oath'
+                    ? `oath: ${l.source.mask}`
+                    : 'given';
       return `${String(i + 1).padStart(2)}  ${'│ '.repeat(l.depth)}${show(l.formula)}   ;  ${just}`;
     })
     .join('\n');

@@ -165,8 +165,64 @@ export const SIGNS: Record<string, { glyph: string; alch: string; numeral: strin
   salt1: { glyph: '🜔', alch: 'salt', numeral: '', means: 'sap.salt' },
 };
 
+// ---------------------------------------------------------------- the Turba (Opus 7): honesty atoms
+/**
+ * hon.<session>.<mask>: "in that session, the <mask> speaks truly". A deduce-only fact: no instrument tests it.
+ * The Forger changes masks between sessions, so each session has its own atoms (curriculum world.py HON).
+ * The atom is { kind: 'atom', pred: 'hon', args: [session, mask] } (as art/w7Honesty.honestyParts reads it).
+ */
+export const HONESTY: Record<string, boolean> = {
+  's1.lion': true, 's1.eagle': false,
+  's2.lion': true, 's2.eagle': false,
+  's3.lion': true, 's3.stag': true,
+  's4.lion': true, 's4.peacock': false,
+  's5.swan': false, 's5.toad': true,
+  's6.swan': true, 's6.toad': false, 's6.stag': true,
+  's7.swan': true, 's7.stag': true,
+  's8.peacock': false, 's8.eagle': true,
+  's9.dragon': false, 's9.unicorn': false, 's9.stag': true, 's9.lion': true,
+};
+/** the masks' names, as read on the sheet ("the Lion speaks truly"); the art has the same table (w7Masks.MASK_NAME) */
+export const MASK_READ: Record<string, string> = {
+  lion: 'the Lion',
+  eagle: 'the Eagle',
+  stag: 'the Stag',
+  swan: 'the Swan',
+  toad: 'the Toad',
+  peacock: 'the Peacock',
+  unicorn: 'the Unicorn',
+  dragon: 'the Dragon',
+};
+/** an honesty atom's session and mask, or null */
+export function honestyOf(f: Formula): { session: string; mask: string } | null {
+  return f.kind === 'atom' && f.pred === 'hon' && f.args.length === 2 ? { session: f.args[0]!, mask: f.args[1]! } : null;
+}
+/** an honesty fact or its bell jar ("the Lion speaks falsely") */
+export const isHonestyFact = (f: Formula): boolean => !!honestyOf(f.kind === 'not' ? f.arg : f);
+/** a formula mentions some mask's honesty */
+export function mentionsHonesty(f: Formula): boolean {
+  switch (f.kind) {
+    case 'atom':
+      return f.pred === 'hon';
+    case 'not':
+      return mentionsHonesty(f.arg);
+    case 'and':
+    case 'or':
+    case 'imp':
+    case 'iff':
+      return mentionsHonesty(f.left) || mentionsHonesty(f.right);
+    default:
+      return false;
+  }
+}
+
 // ---------------------------------------------------------------- compact keys <-> atoms
 export function atomFromKey(k: string): Formula {
+  if (k.startsWith('hon.')) {
+    const [, session, mask] = k.split('.');
+    if (!session || !mask || !(`${session}.${mask}` in HONESTY)) throw new Error(`bad honesty atom ${k}`);
+    return { kind: 'atom', pred: 'hon', args: [session, mask] };
+  }
   if (k.startsWith('@')) {
     const key = k.slice(1);
     if (!SIGNS[key]) throw new Error(`unknown sign ${k}`);
@@ -188,6 +244,7 @@ export function atomKey(f: Formula): string {
   if (f.kind === 'sign') return `@${f.key}`;
   if (f.kind !== 'atom') throw new Error('not an atom');
   if (f.pred === 'scratches') return `rel.${f.args[0]}.scr.${f.args[1]}`;
+  if (f.pred === 'hon') return `hon.${f.args[0]}.${f.args[1]}`;
   const fam = f.pred as Family;
   const mat = f.args[0]!;
   const value = UNARY.has(fam) ? FAMILY_VALUES[fam][0]! : f.args[1]!;
@@ -212,6 +269,8 @@ export function factParts(f: Formula): FactParts | null {
 /** Truth in the hidden world. Signs are true iff the fact they hide is. */
 export function truth(f: Formula): boolean {
   if (f.kind === 'sign') return truth(atomFromKey(SIGNS[f.key]!.means));
+  const h = honestyOf(f);
+  if (h) return HONESTY[`${h.session}.${h.mask}`] ?? false;
   if (f.kind === 'atom' && f.pred === 'scratches') {
     const rank = (m: string) => HRANK[WORLD[m as MaterialKey].hardness]!;
     return rank(f.args[0]!) > rank(f.args[1]!);
@@ -291,6 +350,9 @@ export function readingOf(f: Formula, neg = false, deciphered: ReadonlySet<strin
   if (f.kind === 'atom' && f.pred === 'scratches') {
     return `${MATERIAL_NAME[f.args[0] as MaterialKey]} ${neg ? 'does not scratch' : 'scratches'} ${MATERIAL_NAME[f.args[1] as MaterialKey]}`;
   }
+  // "the Lion speaks truly" / "the Lion speaks falsely" (lower case: readFormula capitalises a sentence's start)
+  const h = honestyOf(f);
+  if (h) return `${MASK_READ[h.mask] ?? h.mask} speaks ${neg ? 'falsely' : 'truly'}`;
   const p = factParts(f);
   if (!p) return '?';
   const n = MATERIAL_NAME[p.material];
@@ -343,14 +405,15 @@ export function readFormula(f: Formula, deciphered: ReadonlySet<string> = new Se
       return top ? s.charAt(0).toUpperCase() + s.slice(1) : s;
     }
   }
+  const cap = (s: string) => (top ? s.charAt(0).toUpperCase() + s.slice(1) : s);
   switch (f.kind) {
     case 'atom':
     case 'sign':
-      return readingOf(f, false, deciphered);
+      return cap(readingOf(f, false, deciphered));
     case 'bot':
       return 'the Caput Mortuum (⊥)';
     case 'not':
-      if (f.arg.kind === 'atom' || (f.arg.kind === 'sign' && deciphered.has(f.arg.key))) return readingOf(f.arg, true, deciphered);
+      if (f.arg.kind === 'atom' || (f.arg.kind === 'sign' && deciphered.has(f.arg.key))) return cap(readingOf(f.arg, true, deciphered));
       // a jar in a jar: the inner reading in brackets ("not (Citrine is not ruled by the Sun)")
       if (f.arg.kind === 'not') return `not (${readFormula(f.arg, deciphered, false, opts)})`;
       return `not ${readFormula(f.arg, deciphered, false, opts)}`;

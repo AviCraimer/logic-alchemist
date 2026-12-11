@@ -187,13 +187,17 @@ function playModelLine(L: (typeof LEVELS)[number], target: Line, i: number) {
   const src = target.source;
   // givens and the scaffolded seal are already on the sheet (5.2: the seal is the model's line 2, its Recall goes above it)
   if (src.kind === 'premise') return;
+  // 7.3: the scribe's wet ink is on the sheet already
+  if (src.kind === 'claim' && i < L.claims.length) return;
   if (src.kind === 'assume' && L.scaffoldAssume && equals(target.formula, L.scaffoldAssume) && target.depth === 1 && !L.solution.slice(0, i).some((l) => l.source.kind === 'assume')) return;
   const st = current(S().session!);
   // Twin Retorts: the first retort's start opens the pair (from the dumbbell), the second is already there
-  const orE = L.solution.find((l) => l.source.kind === 'rule' && l.source.rule === 'orE' && l.source.subproofs[0]![0] === i);
+  // (7.5: one retort serves two ∨E lines; the outermost one opens here)
+  const orE = [...L.solution].reverse().find((l) => l.source.kind === 'rule' && l.source.rule === 'orE' && l.source.subproofs[0]![0] === i);
   if (src.kind === 'assume' && orE && orE.source.kind === 'rule') {
     S().selectCard('twinRetorts');
     S().clickRow(orE.source.lines[0]!);
+    if (S().session!.reuseOffer) S().answerReuse(false);
     expect(lines()[i]!.source.kind, `${L.id}: retort I starts at line ${i + 1}`).toBe('assume');
     expect(equals(lines()[i]!.formula, target.formula)).toBe(true);
     return;
@@ -215,6 +219,16 @@ function playModelLine(L: (typeof LEVELS)[number], target: Line, i: number) {
     expect(equals(lines()[i]!.formula, target.formula), `${L.id}: ↔I at ${i + 1}`).toBe(true);
     return;
   }
+  // 7.5: a retort II whose retort I is a closed seal already on the sheet: Twin Retorts reuse it
+  const reuseOr = L.solution.find((l) => l.source.kind === 'rule' && l.source.rule === 'orE' && l.source.subproofs[1]![0] === i && l.source.subproofs[0]![1] + 1 !== i);
+  if (src.kind === 'assume' && reuseOr && reuseOr.source.kind === 'rule' && !(st.pairs ?? []).some((q) => q.starts[1] === i)) {
+    S().selectCard('twinRetorts');
+    S().clickRow(reuseOr.source.lines[0]!);
+    expect(S().session!.reuseOffer, `${L.id}: reuse offered at ${i + 1}`).toBeTruthy();
+    S().answerReuse(true);
+    expect(equals(lines()[i]!.formula, target.formula), `${L.id}: reused retort, new retort at ${i + 1}`).toBe(true);
+    return;
+  }
   if (src.kind === 'assume' && secondRetorts(L.solution).has(i)) {
     const p = st.pairs!.findIndex((q) => q.starts[1] === i);
     expect(p, `${L.id}: pair for retort II at ${i + 1}`).toBeGreaterThanOrEqual(0);
@@ -222,7 +236,7 @@ function playModelLine(L: (typeof LEVELS)[number], target: Line, i: number) {
     return;
   }
   if (src.kind === 'rule' && src.rule === 'orE') {
-    const p = st.pairs!.findIndex((q) => q.starts[0] === src.subproofs[0]![0]);
+    const p = st.pairs!.findIndex((q) => q.starts[0] === src.subproofs[0]![0] && q.starts[1] === src.subproofs[1]![0]);
     S().closeRetorts(p);
     expect(equals(lines()[i]!.formula, target.formula), `${L.id}: ∨E at ${i + 1}`).toBe(true);
     return;
@@ -230,6 +244,13 @@ function playModelLine(L: (typeof LEVELS)[number], target: Line, i: number) {
   switch (src.kind) {
     case 'book':
       S().addBookPage(target.formula);
+      return;
+    case 'oath':
+      S().takeOath(src.mask);
+      expect(equals(lines()[current(S().session!).lastAdded!]!.formula, target.formula), `${L.id}: oath at ${i + 1}`).toBe(true);
+      return;
+    case 'claim':
+      S().copyWords(src.mask);
       return;
     case 'test':
       expect(S().runTest()).toBe(true);
@@ -302,7 +323,7 @@ function playModelLine(L: (typeof LEVELS)[number], target: Line, i: number) {
 }
 
 describe('every playable level can be won through the UI actions, at par with 3 stars', () => {
-  it('plays Opus 1–6 in order', () => {
+  it('plays Opus 1–7 in order', () => {
     for (const L of LEVELS) {
       S().openLevel(L.id);
       L.solution.forEach((t, i) => playModelLine(L, t, i));

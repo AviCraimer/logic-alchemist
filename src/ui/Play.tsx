@@ -10,6 +10,10 @@ import { DOORS, SPEECH } from '../levels/opus5';
 import { AfterWinScreen, GrimoirePage, SpeechCard, ThreeDoors, UnderParStamp, grimoireVisible, owedScreen } from './Opus5Screens';
 import { BossEmblem, LevelIntro } from './Opus6Screens';
 import { BOSS_LEVEL, LEVEL_INTRO } from '../levels/opus6';
+import { Intro7, ReuseRetort, RollPage, TurbaCards, rollVisible } from './Opus7Screens';
+import { crumbTitle, hasIntro7 } from '../levels/opus7';
+import { assemblyEmblemSvg } from '../art/w7Turba';
+import { lineCount, wetCount } from '../core/game';
 import { grimoireEmblemSvg } from '../art/w5Grimoire';
 import { forgerMaskIconSvg } from '../art/w5Forger';
 import { valueTestIconSvg } from '../art/w5Value';
@@ -90,6 +94,12 @@ export function Play() {
       : null;
   const [lawOpen, setLawOpen] = useState(false);
   const [grimoireOpen, setGrimoireOpen] = useState(false);
+  const [rollOpen, setRollOpen] = useState(false);
+  // Opus 7: the masks' speech cards (Take the oath / Copy the words); the tier-2 hint points at an oath to take
+  const turba = L.world === 7 && L.speech.length > 0;
+  const pointOath = nextModel?.source.kind === 'oath' ? nextModel.source.mask : null;
+  const dry = lineCount(st);
+  const wet = wetCount(st);
   // the recipe box: the level's cards, then the Grimoire shortcuts earned before this attempt
   const cards = sessionCards(L, session);
   const speech = SPEECH[L.id];
@@ -209,8 +219,9 @@ export function Play() {
         </button>
         <Crumb L={L} />
         <span className="spacer" />
-        <span className="linecount">
-          {st.lines.length} {st.lines.length === 1 ? 'line' : 'lines'} · par {L.par}
+        <span className="linecount" title={wet ? 'Par counts dry lines only: wet ink is blotted at the end.' : undefined}>
+          {dry} {dry === 1 ? 'line' : 'lines'}
+          {wet > 0 && <span className="w7wetcount"> · +{wet} wet</span>} · par {L.par}
         </span>
         <button
           type="button"
@@ -345,6 +356,11 @@ export function Play() {
               {newTag(lawSpot, 'rail:laws')}
             </button>
           )}
+          {L.world === 7 && (
+            <button type="button" className="railbtn lawbtn rolllink" onClick={() => setRollOpen(true)} aria-label="Open the Roll of the Assembly">
+              <span className="grow small muted">Roll of the Assembly · who was unmasked</span>
+            </button>
+          )}
           {L.world >= 5 && grimoireVisible(s.progress) && (
             <button type="button" className="railbtn lawbtn grimoirelink" onClick={() => setGrimoireOpen(true)} aria-label="Open the Grimoire">
               <span className="grow small muted">Grimoire · shortcuts and Sealed Doors</span>
@@ -354,6 +370,7 @@ export function Play() {
 
         <main className="main">
           {INTROS[L.id] && st.lines.length <= st.locked && <p className="intro">{INTROS[L.id]}</p>}
+          {turba && narrow && <TurbaCards L={L} compact point={pointOath} />}
           {speech && narrow && !speechHidden && <SpeechCard speech={speech} compact onHide={() => setSpeechHidden(true)} onSeal={session.won ? undefined : () => s.setPanel('seal')} />}
           <ProofSheet coachOn={!!coach} rowMaxW={sheetW} arriving={seqv.arriving} still={seqv.reduced} goal={seqv.goalPending ? 'pending' : seqv.celebrating ? 'celebrate' : null} />
           <LineAnnouncer />
@@ -361,9 +378,10 @@ export function Play() {
 
         <aside className="side" aria-label="Bench and recipe card">
           {speech && !narrow && <SpeechCard speech={speech} onSeal={session.won ? undefined : () => s.setPanel('seal')} />}
+          {turba && !narrow && <TurbaCards L={L} point={pointOath} />}
           {!narrow && (
             <div className="cardslot">
-              {card ?? (speech ? null : (
+              {card ?? (speech || turba ? null : (
                 <div className="cardplaceholder">
                   {L.cards.length === 0 ? (
                     <p>
@@ -443,6 +461,9 @@ export function Play() {
       {grimoireOpen && <GrimoirePage onClose={() => setGrimoireOpen(false)} />}
       {session.doors === 'pending' && DOORS[L.id] && <ThreeDoors L={L} />}
       {session.introCard === 'pending' && LEVEL_INTRO[L.id] && <LevelIntro L={L} />}
+      {session.introCard === 'pending' && hasIntro7(L.id) && <Intro7 L={L} />}
+      {session.reuseOffer && <ReuseRetort />}
+      {rollOpen && <RollPage onClose={() => setRollOpen(false)} />}
       <Toast />
       <CoachLayer view={coach} narrow={narrow} />
       {session.forgery === 'pending' || session.forgery === 'spotted' ? <ForgeryScreen /> : null}
@@ -522,12 +543,12 @@ function Crumb({ L }: { L: LevelDef }) {
     return () => ro?.disconnect();
   }, [L.id]);
   return (
-    <span className={`crumb ${mode}`} ref={ref} title={`Opus ${L.world} · ${WORLD_TITLE[L.world]} / ${L.id} ${L.title}`}>
+    <span className={`crumb ${mode}`} ref={ref} title={`Opus ${L.world} · ${WORLD_TITLE[L.world]} / ${L.id} ${L.title}`} aria-label={`Opus ${L.world} · ${WORLD_TITLE[L.world]} / ${L.id} ${L.title}`}>
       <span className="crumbn">Opus {L.world}</span>
       <span className="crumbworld">{`\u00a0· ${WORLD_TITLE[L.world]}`}</span>
       <span className="sep">{'\u00a0/\u00a0'}</span>
       <b>
-        {L.id} {L.title}
+        {L.id} {crumbTitle(L)}
       </b>
     </span>
   );
@@ -541,6 +562,7 @@ export function LevelSelect() {
   const replay = useStore((s) => s.replayTutorial);
   const worlds = [...new Set(LEVELS.map((l) => l.world))];
   const [grimoireOpen, setGrimoireOpen] = useState(false);
+  const [rollOpen, setRollOpen] = useState(false);
   // where to go next: "Start here" on a fresh profile, then "Continue" on the first level without stars
   const fresh = Object.keys(progress.levels).length === 0;
   const nextId = LEVELS.find((l) => !progress.levels[l.id])?.id;
@@ -568,11 +590,17 @@ export function LevelSelect() {
               Grimoire (shortcuts and Sealed Doors)
             </button>
           )}
+          {rollVisible(progress) && (
+            <button type="button" className="howtoplay" onClick={() => setRollOpen(true)}>
+              Roll of the Assembly (who was unmasked)
+            </button>
+          )}
         </div>
       </header>
       {worlds.map((w) => (
         <section key={w} className="world">
           <h2>
+            {w === 7 && <span className="art w7node" aria-hidden="true" dangerouslySetInnerHTML={{ __html: assemblyEmblemSvg(40) }} />}
             Opus {w} · {WORLD_TITLE[w]}
           </h2>
           <div className="levelgrid">
@@ -622,6 +650,7 @@ export function LevelSelect() {
       ))}
       {owed && <OrderFreeTutorial mode="reward" onDone={() => markSeen('orderFree')} />}
       {grimoireOpen && <GrimoirePage onClose={() => setGrimoireOpen(false)} />}
+      {rollOpen && <RollPage onClose={() => setRollOpen(false)} />}
       <footer className="selectfoot">
         <span className="muted small">All levels are open for play-testing. Progress is saved in this browser.</span>
         <button

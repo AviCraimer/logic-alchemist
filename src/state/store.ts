@@ -11,6 +11,10 @@ import {
   type GameState,
   activateFor,
   addBook,
+  addClaim,
+  addOath,
+  lineCount,
+  rollLearned,
   addRecall,
   addRecalls,
   addTestLine,
@@ -27,7 +31,9 @@ import {
   isSolved,
   openSeal,
   openTwin,
+  openTwinReusing,
   retortRange,
+  reusableRetort,
   setActive,
   spendTest,
   stars,
@@ -55,9 +61,12 @@ import {
   unbind,
 } from '../core/recipes';
 import { parse } from '../core/parse';
+import { wetLines } from '../core/proof';
+import { WET_COPY } from '../art/w7Ink';
 import { FORGERIES, type LevelDef, levelById } from '../levels';
 import { DOORS, SPEECH } from '../levels/opus5';
 import { LEVEL_INTRO } from '../levels/opus6';
+import { hasIntro7 } from '../levels/opus7';
 import { type CoachFlags, TUTORIAL, type TutorialProgress, emptyTutorial, inCardSeenId, tipsFor, tutorialLiveAtOpen } from '../levels/tutorial';
 
 // ---------------------------------------------------------------- persisted progress
@@ -94,6 +103,11 @@ export interface Progress {
   grimoireOff?: boolean;
   /** the Archivist's notes (src/levels/tutorial.ts): skip and tips switches, acks, completed tutorial levels, tips seen */
   tutorial?: TutorialProgress;
+  /**
+   * the Roll of the Assembly (Opus 7): honesty facts proved in dry ink on a winning sheet, per session,
+   * `hon.<session>.<mask>` → true (speaks truly) / false (speaks falsely: the Forger). Written only on a win.
+   */
+  roll?: Record<string, boolean>;
 }
 const emptyProgress = (): Progress => ({ v: 1, levels: {}, codex: [], deciphered: [], cardsUsed: [], instrumentsUsed: [], seen: {}, spotsDone: [], tutorial: emptyTutorial() });
 
@@ -185,6 +199,11 @@ export interface Session {
    * before it drops it. They go into the codex, with the top-level facts on the sheet, when the level is won.
    */
   tested: TestedFact[];
+  /**
+   * 7.5: Twin Retorts were bound to a dumbbell while a closed seal on the sheet already assumes one of its bulbs:
+   * the player chooses to reuse it as that retort or to open two new ones
+   */
+  reuseOffer?: { or: number; side: 0 | 1; seal: [number, number] } | null;
 }
 
 export interface TestedFact {
@@ -258,12 +277,18 @@ interface Store {
   setActiveRetort: (pair: number, side: 0 | 1) => void;
   /** Twin Retorts: close both retorts of open pair `pair` (only on a match) */
   closeRetorts: (pair: number) => void;
+  /** 7.5: reuse the closed seal as one retort (true) or open two new retorts (false) */
+  answerReuse: (reuse: boolean) => void;
   /** Sublimation: open the bond picker ("Which bond will you forge?") */
   openBondPicker: () => void;
   /** Sublimation: open a mirror pair for the bond (both seals at once, seal forth active) */
   openMirrorWith: (bond: Formula) => void;
   /** Sublimation: close the mirror pair `pair` (only at full moon): ↔I */
   closeMirrorPair: (pair: number) => void;
+  /** Opus 7: Take the oath: the mask's testimony goes on the outer sheet (dry) */
+  takeOath: (mask: string) => void;
+  /** Opus 7: Copy the words: the mask's words alone, in wet ink, at the cursor */
+  copyWords: (mask: string) => void;
   /** confirm the proposition picker's choice */
   confirmPick: (f: Formula) => void;
   /** Cibation's forth / back switch: the bond (first ingredient) stays bound, the other blank is picked again */
@@ -314,7 +339,7 @@ export const sessionCards = (L: LevelDef, s: Session): RecipeId[] => [...L.cards
 function newSession(L: LevelDef, tutorial?: TutorialProgress, progress?: Pick<Progress, 'levels' | 'grimoireOff'>): Session {
   return {
     levelId: L.id,
-    history: [initialState({ givens: L.givens, scaffoldAssume: L.scaffoldAssume, orderFree: L.orderFree })],
+    history: [initialState({ givens: L.givens, scaffoldAssume: L.scaffoldAssume, orderFree: L.orderFree, claims: L.claims })],
     index: 0,
     hintTier: 0,
     card: null,
@@ -329,7 +354,8 @@ function newSession(L: LevelDef, tutorial?: TutorialProgress, progress?: Pick<Pr
     won: false,
     forgery: FORGERIES[L.id] ? 'pending' : null,
     doors: DOORS[L.id] ? 'pending' : null,
-    introCard: LEVEL_INTRO[L.id] && !progress?.levels[L.id] ? 'pending' : null,
+    // Opus 6's twist and boss, Opus 7's session intros and plates: until the level is first won
+    introCard: (LEVEL_INTRO[L.id] || hasIntro7(L.id)) && !progress?.levels[L.id] ? 'pending' : null,
     grimoire: progress ? grimoireFor(L, progress) : [],
     sealNudge: null,
     fired: null,
@@ -432,6 +458,12 @@ export const useStore = create<Store>()(
           if (!progress.deciphered.includes(sign) && !before.includes(sign)) feedback = { kind: 'decipher', sign, at: now() };
         }
         const won = isSolved(next, L.goal);
+        // Opus 7: the first wet line the player writes brings the Archivist's word on wet ink (once)
+        if (next.lastAdded !== undefined && next.lines.length > current(s).lines.length && wetLines(next.lines).has(next.lastAdded) && !progress.seen?.['note:wetink'] && (!feedback || feedback.kind === 'note')) {
+          const copied = next.lines[next.lastAdded]!.source.kind === 'claim';
+          feedback = { kind: 'archivist', text: copied ? 'Wet ink: these are only the words. Anything that cites wet ink is wet too, and it never counts.' : WET_COPY.firstTime, at: now() };
+          progress.seen = { ...(progress.seen ?? {}), 'note:wetink': true };
+        }
         if (won) {
           // the level's discoveries become permanent: deciphered signs, top-level facts, this attempt's test results
           progress.deciphered = [...new Set([...progress.deciphered, ...decipheredBy(next)])];
@@ -439,14 +471,21 @@ export const useStore = create<Store>()(
           for (const f of factsLearned(next)) codex.add(key(f));
           for (const t of tested) codex.add(key(t.fact));
           progress.codex = [...codex];
-          const st = stars(true, next.lines.length, L.par, s.hintTier > 0);
+          // honesty facts proved in dry ink go on the Roll of the Assembly (Opus 7)
+          const roll = rollLearned(next);
+          if (Object.keys(roll).length) progress.roll = { ...(progress.roll ?? {}), ...roll };
+          // par counts dry lines only (Opus 7: wet ink is blotted; provisional, lead to confirm)
+          const n = lineCount(next);
+          const st = stars(true, n, L.par, s.hintTier > 0);
           const prev = progress.levels[L.id];
           progress.levels = {
             ...progress.levels,
-            [L.id]: { stars: Math.max(prev?.stars ?? 0, st), bestLines: Math.min(prev?.bestLines ?? Infinity, next.lines.length) },
+            [L.id]: { stars: Math.max(prev?.stars ?? 0, st), bestLines: Math.min(prev?.bestLines ?? Infinity, n) },
           };
           // a tutorial level is complete once won: its notes do not come back unless replayed
           // (this session keeps showing them, so the win's own note still appears)
+          // Opus 7: the masks' cards stop being new once a session is won
+          if (L.world === 7 && !(progress.spotsDone ?? []).includes('speech')) progress.spotsDone = [...(progress.spotsDone ?? []), 'speech'];
           const t = progress.tutorial ?? emptyTutorial();
           if (TUTORIAL[L.id] && !t.levels.includes(L.id)) progress.tutorial = { ...t, levels: [...t.levels, L.id] };
         }
@@ -539,7 +578,7 @@ export const useStore = create<Store>()(
         undo: () => {
           const s = get().session;
           if (!s || s.index === 0) return;
-          set({ session: { ...s, index: s.index - 1, binding: s.card ? emptyBinding(s.card) : null, picked: null, makeIndex: null, free: {}, won: false, feedback: null, fired: null, switched: null } });
+          set({ session: { ...s, index: s.index - 1, binding: s.card ? emptyBinding(s.card) : null, picked: null, makeIndex: null, free: {}, won: false, feedback: null, fired: null, switched: null, reuseOffer: null } });
         },
         redo: () => {
           const s = get().session;
@@ -580,7 +619,7 @@ export const useStore = create<Store>()(
           // Sublimation picks no row either: its bond is chosen in the picker (from the card's MAKE)
           const picked = id && !closesSeal(id) && id !== 'bondForge' ? 0 : null;
           if (id) get().markSpot(`card:${id}`);
-          set({ session: { ...s, card: id, binding: id ? emptyBinding(id) : null, picked, makeIndex: null, free: {}, feedback: null } });
+          set({ session: { ...s, card: id, binding: id ? emptyBinding(id) : null, picked, makeIndex: null, free: {}, feedback: null, reuseOffer: null } });
         },
         pickIngredient: (i) => {
           const s = get().session;
@@ -645,6 +684,12 @@ export const useStore = create<Store>()(
             }
           }
           if (r.ok && card === 'twinRetorts') {
+            // 7.5: a closed seal already assumes one bulb: offer to reuse it as that retort
+            const ru = reusableRetort(st, row);
+            if (ru) {
+              set({ session: { ...s, reuseOffer: { or: row, ...ru } } });
+              return;
+            }
             // binding the dumbbell opens the two retorts at once, each starting with one bulb
             const o = openTwin(st, row);
             if (!o.ok) {
@@ -764,6 +809,27 @@ export const useStore = create<Store>()(
           get().markSpot('book');
           push(r.state, { panel: null });
         },
+        takeOath: (mask) => {
+          const s = get().session;
+          if (!s || s.won) return;
+          const sp = levelById(s.levelId)!.speech.find((x) => x.mask === mask);
+          if (!sp?.testimony || sp.given) return;
+          const r = addOath(current(s), sp.testimony, mask);
+          if (!r.ok) {
+            set({ session: { ...s, feedback: { kind: 'note', text: r.reason, at: now() } } });
+            return;
+          }
+          get().markSpot('oath');
+          push(r.state, { panel: null });
+        },
+        copyWords: (mask) => {
+          const s = get().session;
+          if (!s || s.won) return;
+          const sp = levelById(s.levelId)!.speech.find((x) => x.mask === mask);
+          if (!sp?.claim) return;
+          get().markSpot('copy');
+          push(addClaim(current(s), sp.claim, mask), { panel: null });
+        },
         openSealWith: (f) => {
           const s = get().session;
           if (!s) return;
@@ -878,6 +944,20 @@ export const useStore = create<Store>()(
           const used = get().progress.cardsUsed;
           if (!used.includes('twinRetorts')) set({ progress: { ...get().progress, cardsUsed: [...used, 'twinRetorts'] } });
           push(r.state, { panel: null, fired: firedOf('twinRetorts', binding, s, r.state, false) });
+        },
+        answerReuse: (reuse) => {
+          const s = get().session;
+          const ro = s?.reuseOffer;
+          if (!s || !ro || s.won) return;
+          const st = current(s);
+          const o = reuse ? openTwinReusing(st, ro.or, ro) : openTwin(st, ro.or);
+          if (!o.ok) {
+            set({ session: { ...s, reuseOffer: null, feedback: { kind: 'note', text: o.reason, at: now() } } });
+            return;
+          }
+          const used = get().progress.cardsUsed;
+          if (!used.includes('twinRetorts')) set({ progress: { ...get().progress, cardsUsed: [...used, 'twinRetorts'] } });
+          push(o.state, { panel: null, card: null, reuseOffer: null });
         },
         openBondPicker: () => {
           const s = get().session;

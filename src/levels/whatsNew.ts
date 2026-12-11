@@ -21,7 +21,8 @@ import { INSTRUMENT, type Family } from '../core/world';
 import { ALL_LEVELS, type LevelDef } from './index';
 import { closesSeal } from '../core/recipes';
 
-export type SpotId = `card:${RecipeId}` | 'test' | 'recall' | 'book' | 'seal' | 'multiRecall' | 'laws' | 'value';
+/** Opus 7: 'speech' the masks' cards (7.1), 'oath' Take the oath and 'copy' Copy the words (7.4) */
+export type SpotId = `card:${RecipeId}` | 'test' | 'recall' | 'book' | 'seal' | 'multiRecall' | 'laws' | 'value' | 'speech' | 'oath' | 'copy';
 
 export interface Spot {
   id: SpotId;
@@ -67,6 +68,9 @@ const LABEL: Record<Exclude<SpotId, `card:${string}` | 'test'>, string> = {
   multiRecall: 'Recall several facts at once',
   laws: 'Laws of the glass',
   value: 'Tinted glass (Test)',
+  speech: 'the masks of the Assembly',
+  oath: 'Take the oath',
+  copy: 'Copy the words',
 };
 
 function spotLabel(id: SpotId, L: LevelDef, instruments: Family[]): string {
@@ -92,6 +96,10 @@ function spotOfLine(L: LevelDef, i: number): SpotId | null {
       return 'multiRecall';
     case 'book':
       return 'book';
+    case 'oath':
+      return 'oath';
+    case 'claim':
+      return 'copy';
     case 'assume': {
       // an assumption that starts a twin retort is made by the Twin Retorts card
       const twin = L.solution.some((l) => l.source.kind === 'rule' && l.source.rule === 'orE' && l.source.subproofs.some(([a]) => a === i));
@@ -122,6 +130,9 @@ export function whatsNew(L: LevelDef): Spot[] {
   if (firstIndex((l) => l.multiRecall) === i) ids.push('multiRecall');
   if (firstIndex((l) => l.orderFree) === i) ids.push('laws');
   if (firstIndex((l) => l.valueTests) === i) ids.push('value');
+  if (firstIndex((l) => l.speech.length > 0) === i) ids.push('speech');
+  if (firstIndex((l) => l.speech.some((sp) => sp.testimony && !sp.given)) === i) ids.push('oath');
+  if (firstIndex((l) => l.speech.some((sp) => sp.claim && !sp.given)) === i) ids.push('copy');
   const o = SPOT_OVERRIDES[L.id];
   const final = [...ids.filter((id) => !o?.remove?.includes(id)), ...(o?.add ?? []).filter((id) => !ids.includes(id))];
   // the first thing to do: the first new element the model solution uses (the scaffolded seal of 3.2 is already there)

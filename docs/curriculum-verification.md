@@ -11,6 +11,8 @@ Do not edit by hand: change the level data or the verifier and re-run.
 
 Par values and level data are unchanged. The project lead decides what to do with the findings below.
 
+**Opus 7 update (12 Dec 2026, Turba Lapidum built):** the Opus 7 rows (old numbering replaced) and 6.5 were re-run with `--only=6.5,7.1,…,7.12 --budget=90000` (547 s; full report in `outputs/claude/dev/opus7/verify-opus7.md`). 12/12 Opus 7 model proofs valid; **no par mismatch**. 7.1, 7.2, 7.3 (par 7, dry lines), 7.8, 7.10, 7.11 OPTIMAL, and 7.5 OPTIMAL at par 11 (re-run alone with `--budget=300000`: 243 s); 7.4, 7.6, 7.7, 7.9, 7.12 INCONCLUSIVE within the 90 s cap (no proof ≤ 9 lines; the curriculum's hand arguments in OPUS-5-7-PROPOSAL.md §Verification cover them). The verifier now models the game: par counts dry lines (wet ink is blotted; provisional), the goal must be dry, testimonies on speech cards are premise-like moves (Take the oath), wet ink is left out (a line citing it is wet), and a Bundle (Recall several) only uses facts known at the start of the level (a fact tested in the attempt is provisional). With that last fix **6.5 is OPTIMAL at par 5** (the 3-line route found before is gone). 7.5's model proof cites one closed seal in two ∨E lines: the game now lets Twin Retorts reuse a closed seal as one retort.
+
 ## What is checked
 
 **Model-proof validity** (also in `npm test`, so it runs in CI): the whole campaign is replayed in order (`src/verify/validity.ts`).
@@ -77,22 +79,23 @@ Par values and level data are unchanged. The project lead decides what to do wit
 | 6.2 | Mirror of the Moon | 3 | valid | **OPTIMAL** | <0.1 s |
 | 6.3 | Forge a Bond | 7 | valid | **OPTIMAL** | <0.1 s |
 | 6.4 | The Dark Chamber | 3 | valid | **OPTIMAL** | <0.1 s |
-| 6.5 | The Salamander Speaks | 5 | valid | **SHORTER FOUND**: 3 lines (not playable: see the Opus 6 note) | <0.1 s |
+| 6.5 | The Salamander Speaks | 5 | valid | **OPTIMAL** | <0.1 s |
 | 6.6 | The Second Moon | 3 | valid | **OPTIMAL** | <0.1 s |
 | 6.7 | Negation Bond | 12 | valid | **OPTIMAL** | 99.2 s |
 | 6.8 | The Liar's Crystal | 8 | valid | **OPTIMAL** | <0.1 s |
 | 6.9 | The Great Work | 21 | valid | INCONCLUSIVE: no proof with ≤ 10 lines (20 not reached) | 240.0 s |
-| 7.1 | Importation | 7 | valid | **OPTIMAL** | <0.1 s |
-| 7.2 | The Ruby Emblem | 3 | valid | **OPTIMAL** | <0.1 s |
-| 7.3 | Three Doors | 7 | valid | **OPTIMAL** | <0.1 s |
-| 7.4 | The Green Lion | 8 | valid | **OPTIMAL** | <0.1 s |
-| 7.5 | Reverse Factoring | 13 | valid | **SHORTER FOUND**: 11 lines | 239.6 s |
-| 7.6 | Grimoire Sprint | 8 | valid | **OPTIMAL** | 0.1 s |
-| 7.7 | De Morgan's Wall | 9 | valid | **OPTIMAL** | 0.3 s |
-| 7.8 | Material Shadow | 9 | valid | **OPTIMAL** | 0.2 s |
-| 7.9 | The Scratch Test | 5 | valid | **OPTIMAL** | <0.1 s |
-| 7.10 | The Unbreakable Middle | 8 | valid | **OPTIMAL** | <0.1 s |
-| 7.11 | The Great Work | 21 | valid | INCONCLUSIVE: no proof with ≤ 10 lines (20 not reached) | 300.0 s |
+| 7.1 | Session I · The Assembly Convenes | 3 | valid | **OPTIMAL** | <0.1 s |
+| 7.2 | Session II · The Mask Slips | 6 | valid | **OPTIMAL** | <0.1 s |
+| 7.3 | Session III · Wet Ink | 7 | valid | **OPTIMAL** | <0.1 s |
+| 7.4 | Session IV · The Lion's Recipe | 12 | valid | INCONCLUSIVE: no proof with ≤ 9 lines (11 not reached) | 90.0 s |
+| 7.5 | Plate · Reverse Factoring | 11 | valid | **OPTIMAL** | 243.3 s |
+| 7.6 | Session V · The Swan's Boast | 11 | valid | INCONCLUSIVE: no proof with ≤ 9 lines (10 not reached) | 90.0 s |
+| 7.7 | Session VI · The Starry Sapphire | 16 | valid | INCONCLUSIVE: no proof with ≤ 9 lines (15 not reached) | 90.0 s |
+| 7.8 | Plate · Material Shadow | 9 | valid | **OPTIMAL** | 0.3 s |
+| 7.9 | Session VII · Stand or Fall Together | 14 | valid | INCONCLUSIVE: no proof with ≤ 9 lines (13 not reached) | 90.0 s |
+| 7.10 | Plate · The Scratch Test | 5 | valid | **OPTIMAL** | <0.1 s |
+| 7.11 | Session VIII · Denying the Middle | 10 | valid | **OPTIMAL** | 6.7 s |
+| 7.12 | Session IX · The Great Assembly | 18 | valid | INCONCLUSIVE: no proof with ≤ 9 lines (17 not reached) | 90.0 s |
 | 8.1 | The Philosopher's Stone | 4 | valid | **OPTIMAL** | <0.1 s |
 | 8.2 | Rebis | 8 | valid | **OPTIMAL** | <0.1 s |
 | 8.3 | What Burns | 6 | valid | **OPTIMAL** | <0.1 s |
@@ -104,16 +107,6 @@ Par values and level data are unchanged. The project lead decides what to do wit
 | B.1 | Dummett's Choice (secret) | 12 | valid | INCONCLUSIVE: no proof with ≤ 10 lines (11 not reached) | 300.0 s |
 
 ## Shorter proofs found
-
-### 6.5 The Salamander Speaks: 3 lines (par 5) — not a route in the game
-
-| # | Formula | Reading | Justification |
-| ---: | --- | --- | --- |
-| 1 | light(sal) ∧ colour(sal, red) | Salamander stone shines in the dark and Salamander stone is red | Recalled facts |
-| 2 | (light(sal) ∧ colour(sal, red)) ↔ @sulphur0 | (Salamander stone shines in the dark and Salamander stone is red) exactly when 🜍Ⅰ | book |
-| 3 | @sulphur0 | 🜍Ⅰ | ↔E 2, 1 |
-
-Line 1 needs "shines in the dark" to be recallable, which the search gets by Keep testing in the same attempt. In the game a test result is provisional until the level is won (Recall does not offer it), so this proof cannot be played; the played optimum is the model's 5 lines (test, recall, Conjunction, Cibation).
 
 ### 5.5 Unmask the Forger: 6 lines (par 7)
 
@@ -129,24 +122,6 @@ The goal line depends on a Turba claim (it would be dashed).
 | 4 | ruling(sap, stars) ∧ ruling(sap, moon) | Sapphire is ruled by the fixed stars and Sapphire is ruled by the Moon | ∧I 3, 2 |
 | 5 | ⊥ | the dead head (⊥) | ¬E 4, 1 |
 | 6 | ¬ruling(sap, moon) | Sapphire is not ruled by the Moon | X 5 |
-
-### 7.5 Reverse Factoring: 11 lines (par 13)
-
-It cites the seal 4–5 in more than one rule: valid in forall x, but the game's seal UI must allow re-using a closed seal.
-
-| # | Formula | Reading | Justification |
-| ---: | --- | --- | --- |
-| 1 | (@moon3 ∨ colour(sil, white)) ∧ (@moon3 ∨ lustre(sil)) | (☽Ⅲ or Silver is white) and (☽Ⅲ or Silver is lustrous) | book |
-| 2 | @moon3 ∨ colour(sil, white) | ☽Ⅲ or Silver is white | ∧E 1 |
-| 3 | @moon3 ∨ lustre(sil) | ☽Ⅲ or Silver is lustrous | ∧E 1 |
-| 4 | │ @moon3 | ☽Ⅲ | AS |
-| 5 | │ @moon3 ∨ (colour(sil, white) ∧ lustre(sil)) | ☽Ⅲ or (Silver is white and Silver is lustrous) | ∨I 4 |
-| 6 | │ colour(sil, white) | Silver is white | AS |
-| 7 | │ │ lustre(sil) | Silver is lustrous | AS |
-| 8 | │ │ colour(sil, white) ∧ lustre(sil) | Silver is white and Silver is lustrous | ∧I 6, 7 |
-| 9 | │ │ @moon3 ∨ (colour(sil, white) ∧ lustre(sil)) | ☽Ⅲ or (Silver is white and Silver is lustrous) | ∨I 8 |
-| 10 | │ @moon3 ∨ (colour(sil, white) ∧ lustre(sil)) | ☽Ⅲ or (Silver is white and Silver is lustrous) | ∨E 3, 4–5, 7–9 |
-| 11 | @moon3 ∨ (colour(sil, white) ∧ lustre(sil)) | ☽Ⅲ or (Silver is white and Silver is lustrous) | ∨E 2, 4–5, 6–10 |
 
 ### 8.7 The Recipe Unmasked: 10 lines (par 15)
 
@@ -186,6 +161,6 @@ The search is exhaustive over a **restricted space**. "OPTIMAL" means that no sh
    - canonical form: Test, Recall, Bundle and book lines (always on the outermost sheet) go first, in a fixed order, because moving them earlier never changes the line count or breaks a citation; and a Pelican line always ends a seal.
 
    The CI tests cross-check these: for every level with par ≤ 8, the search with all pruning off gives the same answer, and searching up to par finds a proof of at most par lines.
-7. **Claims.** A shorter proof may use a Turba claim. The game allows that, but such lines are dashed, and the report flags it when the goal depends on a claim.
+7. **Wet ink and oaths (Opus 7).** Par counts dry lines only and the goal must be dry. A line that cites wet ink is wet, so a dry proof never uses wet ink: the search leaves the claims (7.3's pre-placed line, Copy the words) out, and counts the lines it writes, which are all dry. The testimonies on the speech cards (Take the oath) are premise-like moves on the outermost sheet, like book pages. Honesty facts are never tested (no instrument reads a mask).
 8. **∧ is binary here.** From the Bundle unlock (4.5) on, the curriculum's v2 checker flattens ∧ into an n-ary flask, and Separation takes any conjunct in one line. The game's core still uses binary ∧ (n-ary ∧ is on the backlog). The search therefore needs two Separations to take a conjunct from inside a three-fact flask, where v2 needs one. For levels after 4.5, a proof that uses n-ary Separation could be shorter than "OPTIMAL" says. Every model proof is valid under both readings.
-9. **Keep testing** (supply spent, no line) is modelled for Bundle parts, as in 6.5. Keep-testing a fact only to Recall it later is never better than a Test line, so the search does not need that move.
+9. **Provisional discoveries.** As in the game, a fact tested in an attempt is provisional until the level is won: Recall (and Recall several) offers only facts known at the start of the level. (Until Opus 7 the search let a Bundle use a part learned by Keep testing in the same attempt, which found a 3-line 6.5 the game does not allow.)

@@ -14,6 +14,7 @@ import { SIGNS, factParts } from '../core/world';
 import type { Meta } from '../core/recipes';
 import { alch, fact, relation } from './materials';
 import { caputMortuumMarkup } from './caputMortuum';
+import { honestyLeaf, honestyParts } from './w7Honesty';
 import { type Pt, THEME, blob, circle, f1, glyphPath, pts } from './svg';
 
 // ---------------------------------------------------------------- drawable tree
@@ -132,9 +133,18 @@ function leaf(n: Node, st: Style): Box {
   }
   if (f.kind === 'atom' && f.pred === 'scratches')
     return { w: u * 2, h: u, draw: (x, y) => relation(f.args[0]!, f.args[1]!, x, y, u * 2, u) };
+  // Opus 7: "the Lion speaks truly", the mask's roundel with a gold speech tag (the designer's honesty fact)
+  const hp = honestyParts(f);
+  if (hp) return honestyLeaf(hp.mask, u);
   const p = factParts(f);
   if (!p) return { w: u, h: u, draw: () => '' };
   return { w: u * 1.2, h: u, draw: (x, y) => fact(p.material, p.family, p.value, x, y, u * 1.2, u) };
+}
+
+/** a leaf holding an honesty fact, bare or under its bell jar (Opus 7) */
+function isHonestyNode(n: Node): boolean {
+  if (n.t === 'not') return isHonestyNode(n.a);
+  return n.t === 'formula' && !!honestyParts(n.f);
 }
 
 // ---------------------------------------------------------------- vessel helpers
@@ -308,7 +318,10 @@ export function layout(n: Node, st: Style): Box {
       const twin = n.t === 'iff';
       let E1 = bulb(a, a, pad);
       let E2 = bulb(b, b, pad);
-      if (twin) E1 = E2 = bulb(a, b, pad);
+      // Opus 7 testimony lines ("the Lion speaks truly ↔ words"): each bulb is sized to its own contents, so a small
+      // medallion does not swell to the size of the words (decision 4, provisional; other twin alembics keep equal bulbs)
+      const own = twin && (isHonestyNode(n.a) || isHonestyNode(n.b));
+      if (twin && !own) E1 = E2 = bulb(a, b, pad);
       const headH = Math.max(u * 0.5, E1.ry * 0.38);
       const neck = u * 0.3;
       sealR = sealFor(Math.max(a.w, b.w), Math.max(a.h, b.h));
@@ -317,11 +330,13 @@ export function layout(n: Node, st: Style): Box {
       const gap = Math.max(sealR * 2 + u * 0.5, (E1.rx + E2.rx) * 0.15);
       const archH = twin ? sealR * 2 + u * 0.2 : 0;
       const c1x = sw + E1.rx;
-      const c1y = archH + headH + neck + E1.ry;
+      // unequal twin bulbs stand on one bench: their bottoms line up, under the taller one's head
+      const headH2 = own ? Math.max(u * 0.5, E2.ry * 0.38) : headH;
+      const bottom = own ? archH + Math.max(headH + neck + 2 * E1.ry, headH2 + neck + 2 * E2.ry) : archH + headH + neck + 2 * E1.ry;
+      const c1y = bottom - E1.ry;
       const c2x = c1x + E1.rx + gap + E2.rx;
-      const bottom = c1y + E1.ry;
-      const c2y = twin ? c1y : bottom - E2.ry;
-      const rec2Top = twin ? c2y - E2.ry - neck - headH : c2y - E2.ry - E2.ry * 0.6;
+      const c2y = twin && !own ? c1y : bottom - E2.ry;
+      const rec2Top = twin ? c2y - E2.ry - neck - headH2 : c2y - E2.ry - E2.ry * 0.6;
       const shift = Math.max(0, -Math.min(0, rec2Top));
       const w = c2x + E2.rx + sw;
       const h = shift + Math.max(bottom + flameH + sw, c2y + E2.ry + (twin ? flameH : 0) + sw);
@@ -333,7 +348,7 @@ export function layout(n: Node, st: Style): Box {
           const Y = (v: number) => y + shift + v;
           const sws = sw * 0.8;
           let out = '';
-          const flask = (cx: number, cy: number, e: Ell) => {
+          const flask = (cx: number, cy: number, e: Ell, headH: number) => {
             const nw = Math.min(e.rx * 0.26, u * 0.38);
             const yj = cy - e.ry * Math.sqrt(1 - (nw / e.rx) ** 2);
             const neckTop = cy - e.ry - neck;
@@ -342,11 +357,11 @@ export function layout(n: Node, st: Style): Box {
             const head = `M${f1(cx - hw)} ${f1(neckTop + 1)}Q${f1(cx - hw * 1.1)} ${f1(neckTop - headH)} ${f1(cx)} ${f1(neckTop - headH)}Q${f1(cx + hw * 1.1)} ${f1(neckTop - headH)} ${f1(cx + hw)} ${f1(neckTop + 1)}Z`;
             return { markup: glass(body, st, sw) + glass(head, st, sw), headY: neckTop - headH * 0.55, hw };
           };
-          const L = flask(X(c1x), Y(c1y), E1);
+          const L = flask(X(c1x), Y(c1y), E1, headH);
           out += L.markup;
           let sealAt: Pt;
           if (twin) {
-            const R = flask(X(c2x), Y(c2y), E2);
+            const R = flask(X(c2x), Y(c2y), E2, headH2);
             out += R.markup;
             const p1: Pt = [X(c1x) + L.hw * 0.7, L.headY];
             const p2: Pt = [X(c2x) - R.hw * 0.7, R.headY];
@@ -359,7 +374,7 @@ export function layout(n: Node, st: Style): Box {
               sws,
             );
             sealAt = [mx, (top + p1[1]) / 2 + sealR * 0.3];
-            out += vapour(X(c2x), R.headY + headH * 0.3, Math.min(E2.rx, u * 1.5) * 0.6);
+            out += vapour(X(c2x), R.headY + headH2 * 0.3, Math.min(E2.rx, u * 1.5) * 0.6);
             out += flame(X(c2x), Y(c2y + E2.ry + flameH), Math.max(u * 0.42, E2.ry * 0.3) * 0.85);
           } else {
             // receiver: round flask, neck tilted up toward the beak

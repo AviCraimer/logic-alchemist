@@ -12,7 +12,7 @@ import { alch, species } from '../art/materials';
 import { SIGNS, factParts } from '../core/world';
 import { GRIMOIRE, RECIPES, type RecipeId } from '../core/recipes';
 import { readFormula } from '../core/world';
-import { type LevelDef, levelById } from '../levels';
+import { LEVELS, type LevelDef, levelById } from '../levels';
 import { DISCUSSION, DOORS, SEALED_DOORS, type Speech, counterExample } from '../levels/opus5';
 import { HOWTO, howtoFormulas } from '../levels/tutorial';
 import { type Progress, useStore } from '../state/store';
@@ -411,7 +411,14 @@ export function SealedDoorArt({ size }: { size: number }) {
 /** the challenge runs a Grimoire shortcut makes possible (lines with the shortcut; par stays as it is) */
 const RUNS: Partial<Record<RecipeId, { level: string; lines: number; replay?: boolean }[]>> = {
   descension: [{ level: '5.7', lines: 4 }],
-  precipitation: [{ level: '5.8', lines: 3, replay: true }],
+  precipitation: [
+    { level: '5.8', lines: 3, replay: true },
+    // Opus 7, where Precipitation earns its keep (curriculum challenges)
+    { level: '7.6', lines: 8 },
+    { level: '7.7', lines: 11 },
+    { level: '7.9', lines: 9 },
+    { level: '7.12', lines: 16 },
+  ],
 };
 
 export function GrimoirePage({ onClose }: { onClose: () => void }) {
@@ -457,7 +464,7 @@ export function GrimoirePage({ onClose }: { onClose: () => void }) {
                   {g.law}. Earned in {g.earnedIn} {levelById(g.earnedIn)?.title}.
                 </span>
                 <div className="w5runs">
-                  {(RUNS[g.id] ?? []).map((run) => {
+                  {(RUNS[g.id] ?? []).filter((run) => reached(run.level, progress)).map((run) => {
                     const L = levelById(run.level)!;
                     const best = progress.levels[run.level]?.bestLines;
                     const done = best !== undefined && best < L.par;
@@ -491,7 +498,7 @@ export function GrimoirePage({ onClose }: { onClose: () => void }) {
           {doors.map((d) => (
             <div key={d.id} className="w5entry grimoireentry door">
               <h3>
-                <SealedDoorArt size={34} /> The Sealed Door
+                <SealedDoorArt size={34} /> The Sealed Door{SEALED_DOORS.length > 1 ? ` ${['I', 'II', 'III'][SEALED_DOORS.indexOf(d)]}` : ''}
               </h3>
               <span className="w5rule">{d.law}</span>
               <span className="w5earn">{d.says}</span>
@@ -523,6 +530,13 @@ export function UnderParStamp({ size, lines, par }: { size: number; lines?: numb
 }
 
 const RULE_NAME: Partial<Record<RecipeId, string>> = { descension: 'MT', precipitation: 'DS' };
+
+/** a challenge run is listed once its level is won or is the next to play (no spoilers of later Opera) */
+function reached(id: string, p: Progress): boolean {
+  if (p.levels[id]) return true;
+  const i = LEVELS.findIndex((l) => l.id === id);
+  return i <= 0 || !!p.levels[LEVELS[i - 1]!.id];
+}
 
 /** whether the Grimoire page has anything to show yet (an Opus 5 level won) */
 export function grimoireVisible(p: Progress): boolean {

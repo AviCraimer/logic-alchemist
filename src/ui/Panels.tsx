@@ -9,7 +9,10 @@ import { w6ToolIconSvg } from '../art/w6Tools';
 import { darkChamberSvg, qualitiesTokenSvg, type Element as W6Element, type Quality } from '../art/w6Lunar';
 import { forgerMaskIconSvg } from '../art/w5Forger';
 import { SealTileArt } from './SealTileArt';
-import { stars, starsWhy, strategyHint } from '../core/game';
+import { lineCount, stars, starsWhy, strategyHint, wetCount } from '../core/game';
+import { WET_COPY, wetBlotSvg } from '../art/w7Ink';
+import { plateOf, shortTitle } from '../levels/opus7';
+import { platePictureSvg } from '../art/w7Plates';
 import { FAMILY_NAME, FAMILY_VALUES, type Family, INSTRUMENT, MATERIAL_NAME, type MaterialKey, SIGNS, UNARY, atomFromKey, factParts, genericTest, readFormula, truth } from '../core/world';
 import { FORGERIES, levelById, LEVELS } from '../levels';
 import { WIN_LINES } from '../levels/opus5';
@@ -447,8 +450,22 @@ export function BookDialog() {
   const addPage = useStore((s) => s.addBookPage);
   const deciphered = useDeciphered();
   const st = current(session);
+  const plate = plateOf(L.id);
   return (
-    <Modal title={L.world === 3 ? 'Liber de Igne Secreto is open' : 'An old book is open'} onClose={() => setPanel(null)} wide>
+    <Modal title={L.world === 3 ? 'Liber de Igne Secreto is open' : plate ? `The plate on the hall wall · ${plate.motto}` : 'An old book is open'} onClose={() => setPanel(null)} wide>
+      {plate && (
+        <div className="w7bookplate">
+          <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: platePictureSvg(plate.key, window.innerWidth <= 640 ? 180 : 220) }} />
+          <p className="w7verse">
+            {plate.verse.map((v) => (
+              <span key={v}>
+                {v}
+                <br />
+              </span>
+            ))}
+          </p>
+        </div>
+      )}
       <p className="muted">Each page you add becomes a line on your sheet. Pages always go on the outermost sheet: if a seal is open, the page lands just above it.</p>
       <ul className="factlist book">
         {L.book.map((f) => {
@@ -701,7 +718,9 @@ export function WinOverlay() {
   const restart = useStore((s) => s.restart);
   const undo = useStore((s) => s.undo);
   const L = levelById(session.levelId)!;
-  const lines = current(session).lines.length;
+  // par counts dry lines only (Opus 7: the wet ink is blotted from the finished sheet)
+  const lines = lineCount(current(session));
+  const wet = wetCount(current(session));
   const hinted = session.hintTier > 0;
   const got = stars(true, lines, L.par, hinted);
   const idx = LEVELS.findIndex((l) => l.id === L.id);
@@ -717,7 +736,7 @@ export function WinOverlay() {
       <div className="grow">
         <b className="wintitle">
           {/* a very long goal (6.9) is named by its level title: the goal box above already reads it in full */}
-          Goal reached: {readFormula(L.goal, deciphered).length > 110 ? L.title : readFormula(L.goal, deciphered)}
+          Goal reached{wet > 0 ? ' in dry ink' : ''}: {readFormula(L.goal, deciphered).length > 110 ? L.title : readFormula(L.goal, deciphered)}
           {lines < L.par && <UnderParStamp size={56} lines={lines} par={L.par} />}
         </b>
         {WIN_LINES[L.id] && <i className="winline">{WIN_LINES[L.id]}</i>}
@@ -728,6 +747,13 @@ export function WinOverlay() {
           {lines > L.par ? ' · can you do it in fewer?' : hinted ? ' · replay without a hint for three stars' : lines < L.par ? '!' : ''}
           {progress.levels[L.id] && progress.levels[L.id]!.stars > got ? ` · best: ${progress.levels[L.id]!.stars}★` : ''}
         </span>
+        {wet > 0 && (
+          <div className="w7blotbar" role="status">
+            <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: wetBlotSvg('source', 22) }} />
+            {WET_COPY.blotted(wet)}
+          </div>
+        )}
+
       </div>
       <button type="button" className="btn" onClick={undo}>
         Undo
@@ -737,7 +763,7 @@ export function WinOverlay() {
       </button>
       {next ? (
         <button type="button" className="btn primary" onClick={() => open(next.id)} autoFocus>
-          Next: {next.id} {next.title}
+          Next: {next.id} {shortTitle(next)}
         </button>
       ) : (
         <button type="button" className="btn primary" onClick={toSelect} autoFocus>

@@ -6,6 +6,7 @@
 import { type Formula, atomsOf, evaluate, key } from '../core/formula';
 import { parseC } from './index';
 import { SPEAKER_NAME } from '../art/w5Forger';
+import { DISCUSSION_7, SEALED_DOOR_II, WIN_LINES_7 } from './opus7';
 
 // ---------------------------------------------------------------- speech cards (5.4; reused in Opus 7)
 export interface Speech {
@@ -68,8 +69,9 @@ export interface Discussion {
   paras: string[];
 }
 
-/** 5.3's discussion card: why anything follows from the Caput Mortuum */
+/** 5.3's discussion card: why anything follows from the Caput Mortuum (and 7.3's, src/levels/opus7.ts) */
 export const DISCUSSION: Record<string, Discussion> = {
+  ...DISCUSSION_7,
   '5.3': {
     kicker: 'From the Archivist’s margin · 5.3',
     title: 'Why may anything follow from the Caput Mortuum?',
@@ -102,6 +104,8 @@ export const SEALED_DOORS: SealedDoor[] = [
     says: 'Two bell jars, one inside the other, should give back the thing itself. You can build a double jar, but you cannot yet take one apart.',
     opensIn: '8.1',
   },
+  // Sealed Door II (7.8, the converse; opens in 8.4)
+  SEALED_DOOR_II,
 ];
 
 /** where a level's given premises come from, when it is not just "given" (5.4: the Academy's teaching) */
@@ -109,5 +113,6 @@ export const GIVEN_SOURCE: Record<string, string> = { '5.4': 'the Academy' };
 
 /** a line said when the level is won, beside the stars */
 export const WIN_LINES: Record<string, string> = {
+  ...WIN_LINES_7,
   '5.4': 'The mask slips. Whatever he says next, seal it first.',
 };

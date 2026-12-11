@@ -11,7 +11,7 @@ import raw from './curriculum.json';
 import { type Formula, key } from '../core/formula';
 import type { Line, RuleId, Source } from '../core/proof';
 import type { RecipeId } from '../core/recipes';
-import { type Family, SIGNS, atomFromKey, atomKey } from '../core/world';
+import { type Family, SIGNS, atomFromKey, atomKey, honestyOf } from '../core/world';
 
 // ---------------------------------------------------------------- raw shape
 interface RawRow {
@@ -145,14 +145,25 @@ function conjuncts(f: Formula): Formula[] {
   return f.kind === 'and' ? [...conjuncts(f.left), ...conjuncts(f.right)] : [f];
 }
 
-/** Converts a curriculum proof row into a core line. */
+/** the mask whose testimony this is ("hon.s4.lion <> …" → lion), or '' */
+function oathMask(f: Formula): string {
+  return f.kind === 'iff' ? (honestyOf(f.left)?.mask ?? '') : '';
+}
+
+/** Converts a curriculum proof row into a core line (a wet-ink CLAIM line: whose words it copies is filled in by buildLevels). */
 export function rowToLine(r: RawRow): Line {
+  const claimMask = '';
   const formula = parseC(r.f);
   let source: Source;
   switch (r.rule) {
     case 'GIVEN':
-    case 'CLAIM':
       source = { kind: 'premise' };
+      break;
+    case 'CLAIM':
+      source = { kind: 'claim', mask: claimMask };
+      break;
+    case 'OATH':
+      source = { kind: 'oath', mask: oathMask(formula) };
       break;
     case 'BOOK':
       source = { kind: 'book', book: 'old book' };
@@ -231,6 +242,25 @@ export interface LevelDef {
   testsKnown: Family[];
   /** value tests (tinted glass, from 5.1): a test asks for one exact value and the answer is A or ¬A */
   valueTests: boolean;
+  /** Opus 7: the Turba session (honesty atoms hon.<session>.*), or null */
+  session: string | null;
+  /** Opus 7: the masks that speak, in card order, with their words and testimony (null: a jibe with nothing to weigh) */
+  speech: SpeakerDef[];
+  /** Opus 7 (7.3): wet ink already on the sheet, above the givens */
+  claims: { formula: Formula; mask: string }[];
+}
+
+/** a mask on a speech card (Opus 7) */
+export interface SpeakerDef {
+  mask: string;
+  /** the words, as spoken */
+  words: string;
+  /** "X speaks truly ↔ words", or null when there is nothing to weigh (7.11's Eagle) */
+  testimony: Formula | null;
+  /** the words as a proposition (the testimony's right side): Copy the words writes this in wet ink */
+  claim: Formula | null;
+  /** the testimony is a given already on the sheet (Sessions I–III); otherwise it waits on the card (an oath) */
+  given: boolean;
 }
 
 /** When each card first appears (Rule & move inventory). */
@@ -256,8 +286,8 @@ const order = (id: string) => RAW_LEVELS.findIndex((l) => l.id === id);
 /** levels that open with their first seal already open and locked (3.2: →I; 5.2: ¬E inside a seal) */
 const SCAFFOLD = new Set(['3.2', '5.2']);
 
-/** The worlds the game plays so far (Stage 1: Worlds 1–3; Stage 2 adds World 4; Opus 5 Caput Corvi; Opus 6 Speculum Lunae). */
-export const PLAYABLE_WORLDS = new Set([1, 2, 3, 4, 5, 6]);
+/** The worlds the game plays so far (Stage 1: Worlds 1–3; Stage 2 adds World 4; Opus 5 Caput Corvi; Opus 6 Speculum Lunae; Opus 7 Turba Lapidum). */
+export const PLAYABLE_WORLDS = new Set([1, 2, 3, 4, 5, 6, 7]);
 
 /**
  * Data the game cannot load yet (the Opus 7 Turba sessions: honesty atoms hon.*, oath lines, wet ink).
@@ -265,13 +295,10 @@ export const PLAYABLE_WORLDS = new Set([1, 2, 3, 4, 5, 6]);
  * the top-level facts it can read from it, so later levels' Recall stays as the curriculum has it.
  */
 export function unsupportedReason(L: RawLevel): string | null {
-  if (L.oath?.length) return 'testimony (oath) lines';
-  if (L.dashed?.length) return 'wet-ink (dashed) lines';
-  if (L.speech && Object.keys(L.speech).length && L.world !== 5) return 'Turba speech cards';
   try {
-    L.proof.forEach(rowToLine);
+    L.proof.forEach((r) => rowToLine(r));
     parseC(L.goal);
-    [...L.given, ...L.book, ...L.claims].forEach(parseC);
+    [...L.given, ...L.book, ...L.claims, ...(L.oath ?? [])].forEach(parseC);
   } catch (e) {
     return e instanceof Error ? e.message : String(e);
   }
@@ -311,14 +338,22 @@ function buildLevels(): LevelDef[] {
       });
       return;
     }
-    const solution = L.proof.map(rowToLine);
+    const speech = speakersOf(L);
+    const claimMask = (f: string) => speech.find((sp) => sp.claim && key(sp.claim) === key(parseC(f)))?.mask ?? '';
+    const solution = L.proof.map((r) => {
+      const ln = rowToLine(r);
+      return r.rule === 'CLAIM' ? { ...ln, source: { kind: 'claim' as const, mask: claimMask(r.f) } } : ln;
+    });
     const cards = CARD_INTRO.filter(([, at]) => order(at) <= idx).map(([c]) => c);
     out.push({
       id: L.id,
       world: L.world,
       title: L.title,
       role: L.role,
-      givens: [...L.given, ...L.claims].map(parseC),
+      givens: L.given.map(parseC),
+      claims: L.claims.map((c) => ({ formula: parseC(c), mask: claimMask(c) })),
+      session: sessionOf(L),
+      speech,
       book: L.book.map(parseC),
       goal: parseC(L.goal),
       par: L.par,
@@ -328,7 +363,8 @@ function buildLevels(): LevelDef[] {
       challenge: L.star === '—' ? '' : L.star,
       intro: L.novelty,
       newText: L.new === '—' ? '' : L.new,
-      materials: L.materials,
+      // the Turba is not a stone on the bench
+      materials: L.materials.filter((m) => m !== 'turba'),
       solution,
       cards,
       // the model's first seal, opened for the player (5.2: the Recall line goes above it, onto the outer sheet)
@@ -349,15 +385,15 @@ function buildLevels(): LevelDef[] {
       const f = parseC(k);
       known.set(key(f), f);
     }
+    // wet ink (engine.py): a claim, and any line citing a wet line directly or a seal whose last line is wet
     const tainted = new Set<number>();
     L.proof.forEach((r, i) => {
       if (r.rule === 'CLAIM') tainted.add(i);
-      for (const c of r.cites) {
-        const span = Array.isArray(c) ? range(c[0] - 1, c[1] - 1) : [c - 1];
-        if (span.some((k) => tainted.has(k))) tainted.add(i);
-      }
+      for (const c of r.cites) if (tainted.has(Array.isArray(c) ? c[1] - 1 : c - 1)) tainted.add(i);
       const f = solution[i]!.formula;
       if (r.d !== 0 || tainted.has(i)) return;
+      // honesty facts go on the Roll of the Assembly, never in the codex (they never carry over: each session has its own)
+      if (honestyOf(f.kind === 'not' ? f.arg : f)) return;
       const a = f.kind === 'not' ? f.arg : f;
       if (a.kind === 'sign') {
         if (f.kind === 'sign' && !deciphered.includes(a.key)) {
@@ -373,10 +409,20 @@ function buildLevels(): LevelDef[] {
   return out;
 }
 
-function range(a: number, b: number): number[] {
-  const r: number[] = [];
-  for (let i = a; i <= b; i++) r.push(i);
-  return r;
+/** the Turba session of a level (from its honesty atoms), or null */
+function sessionOf(L: RawLevel): string | null {
+  const m = /hon\.(s\d+)\./.exec([L.goal, ...L.given, ...(L.oath ?? []), ...L.proof.map((r) => r.f)].join(' '));
+  return m ? m[1]! : null;
+}
+
+/** the speech cards of an Opus 7 session, in the curriculum's order */
+function speakersOf(L: RawLevel): SpeakerDef[] {
+  const testimonies = [...L.given.map((g) => ({ f: parseC(g), given: true })), ...(L.oath ?? []).map((o) => ({ f: parseC(o), given: false }))];
+  return Object.entries(L.speech ?? {}).flatMap(([mask, words]) => {
+    if (L.world !== 7) return [];
+    const t = testimonies.find((x) => oathMask(x.f) === mask);
+    return [{ mask, words, testimony: t?.f ?? null, claim: t && t.f.kind === 'iff' ? t.f.right : null, given: !!t?.given }];
+  });
 }
 
 function signMeaning(k: string): string {
