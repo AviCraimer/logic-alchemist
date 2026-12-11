@@ -4,13 +4,15 @@
  * - CourierButton: the level list's button (between Library and How to play), glowing until the first copy;
  *   CourierShelf: the scroll in its brass rack on the Library's "Your books" shelf, beside the trophy stone.
  * - CourierDialog: the panel (tap the scroll or the button to copy; the link itself is the fallback), the reveal
- *   after Opus 1, a scroll arriving (welcome on an empty device; overwrite on one with progress), a damaged scroll.
+ *   after Opus 1, a scroll arriving (an empty device takes it in at once: the welcome pop-up; a device with progress
+ *   is asked first: the overwrite prompt), a damaged scroll.
  * - CourierToastView: copied / taken in / kept.
  * - useScrollArrival: on load, a scroll in the URL fragment is read, and the fragment stripped at once.
  * - useCourierReveal: the reveal on the level list for a player past Opus 1 who has not seen it (the win card's
  *   Next opens it after 1.7 itself).
  */
 import { type KeyboardEvent as ReactKeyboardEvent, type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { COURIER_COPY, compareSaves, courierIconSvg, courierShelfSvg, scrollSvg } from '../art/libCourier';
 import { SIGNS } from '../core/world';
 import { COURIER_COPIED, COURIER_REVEAL_SEEN, type ScrollResult, type ScrollSummary, courierRevealDue, courierShown, decodeScroll, encodeScroll, hasProgress, scrollInHash, scrollLink, stripScrollFromUrl, summarize } from '../state/courier';
@@ -28,24 +30,36 @@ function Art({ html, cls = 'art' }: { html: string; cls?: string }) {
 }
 
 // ---------------------------------------------------------------- arrival
-/** what a scroll's arrival opens: welcome on a device with no progress, the overwrite prompt otherwise */
+/**
+ * What a scroll's arrival does. A device with no progress takes it in at once (lead, Dec 11: nothing to lose, so no
+ * question) and says so with the welcome pop-up; a device with progress asks first (the overwrite prompt). The view
+ * is set in the same store update as the progress, so the pop-up cannot be lost between the two.
+ */
 export function receiveScroll(r: ScrollResult): void {
   const st = useStore.getState();
   if (!r.ok) return st.setCourier({ mode: 'damaged', why: r.why });
   // whoever carried their work over knows the scroll: its reveal is not shown on this device
   const progress: Progress = { ...r.progress, seen: { ...(r.progress.seen ?? {}), [COURIER_REVEAL_SEEN]: true } };
-  st.setCourier(hasProgress(st.progress) ? { mode: 'overwrite', progress } : { mode: 'welcome', progress });
+  if (hasProgress(st.progress)) st.setCourier({ mode: 'overwrite', progress });
+  else st.adoptProgress(progress, { mode: 'welcome' });
 }
-/** read a scroll in the URL fragment, once, on load; the fragment is stripped first (a reload does not read it again) */
+/** read a scroll in the URL fragment; the fragment is stripped first (a reload does not read it again) */
 export async function arriveFromUrl(): Promise<void> {
   const code = scrollInHash(location.hash);
   if (code === null) return;
   stripScrollFromUrl();
   receiveScroll(await decodeScroll(code));
 }
+/**
+ * On load, and whenever the fragment changes: a scroll link pasted into a tab where the game is already open is a
+ * same-document navigation (no reload), so only `hashchange` sees it.
+ */
 export function useScrollArrival(): void {
   useEffect(() => {
     void arriveFromUrl();
+    const onHash = () => void arriveFromUrl();
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
   }, []);
 }
 
@@ -202,12 +216,13 @@ function CourierCard({ labelledBy, alert, onEscape, children }: { labelledBy: st
       f[0]!.focus();
     }
   };
-  return (
+  return createPortal(
     <div className="scrim courscrim" onClick={() => esc.current()}>
       <div className="courcard" role={alert ? 'alertdialog' : 'dialog'} aria-modal="true" aria-labelledby={labelledBy} ref={ref} onKeyDown={onKey} onClick={(e) => e.stopPropagation()}>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -283,7 +298,7 @@ function Reveal({ onDone }: { onDone: () => void }) {
   );
 }
 
-function Side({ title, sum, other, scroll }: { title: string; sum: ScrollSummary; other?: ScrollSummary; scroll?: boolean }) {
+function Side({ title, sum, other, scroll, compare = !!other }: { title: string; sum: ScrollSummary; other?: ScrollSummary; scroll?: boolean; compare?: boolean }) {
   const more = (k: 'levels' | 'stars' | 'signs') => (other && sum[k] > other[k] ? 'courmore' : undefined);
   return (
     <div className={`courside${scroll ? ' courscroll' : ''}`}>
@@ -297,17 +312,17 @@ function Side({ title, sum, other, scroll }: { title: string; sum: ScrollSummary
         <dt>Stars</dt>
         <dd className={more('stars')}>{sum.stars}</dd>
         <dt>Signs read</dt>
-        <dd className={more('signs')}>{other ? `${sum.signs}/${SIGN_COUNT}` : `${sum.signs} of ${SIGN_COUNT}`}</dd>
+        <dd className={more('signs')}>{compare ? `${sum.signs}/${SIGN_COUNT}` : `${sum.signs} of ${SIGN_COUNT}`}</dd>
       </dl>
-      {sum.furthest && <span className="courfar">Furthest: {other ? sum.furthestId : sum.furthest}</span>}
+      {sum.furthest && <span className="courfar">Furthest: {compare ? sum.furthestId : sum.furthest}</span>}
     </div>
   );
 }
 
-function Welcome({ incoming, onClose }: { incoming: Progress; onClose: () => void }) {
-  const adopt = useStore((s) => s.adoptProgress);
-  const toast = useStore((s) => s.setCourierToast);
-  const sum = summarize(incoming);
+/** the welcome pop-up: the scroll has been taken in (an empty device); what it brought, the same numbers as the overwrite prompt */
+export const WELCOME_BEGIN = 'Begin';
+function Welcome({ onClose }: { onClose: () => void }) {
+  const sum = summarize(useStore((s) => s.progress));
   return (
     <CourierCard labelledBy="courwelcome-t" onEscape={onClose}>
       <span className="w4kick">{COURIER_COPY.welcomeKick}</span>
@@ -315,23 +330,11 @@ function Welcome({ incoming, onClose }: { incoming: Progress; onClose: () => voi
       <p className="courlead">{COURIER_COPY.welcomeLead}</p>
       <div className="courwelcome">
         <Art html={scrollSvg(150, 'open')} />
-        <Side title={COURIER_COPY.colScroll} sum={sum} scroll />
+        <Side title={COURIER_COPY.colScroll} sum={sum} compare scroll />
       </div>
       <div className="courrow">
-        <button type="button" className="btn" onClick={onClose}>
-          {COURIER_COPY.welcomeNo}
-        </button>
-        <button
-          type="button"
-          className="btn courprimary courunrollbtn"
-          data-default
-          onClick={() => {
-            adopt(incoming);
-            onClose();
-            toast({ text: COURIER_COPY.done });
-          }}
-        >
-          {COURIER_COPY.welcomeYes}
+        <button type="button" className="btn courprimary courbegin" data-default onClick={onClose}>
+          {WELCOME_BEGIN}
         </button>
       </div>
     </CourierCard>
@@ -450,7 +453,7 @@ export function CourierDialog() {
         />
       );
     case 'welcome':
-      return <Welcome incoming={view.progress} onClose={close} />;
+      return <Welcome onClose={close} />;
     case 'overwrite':
       return <Overwrite key={view.confirm ? 'confirm' : 'choose'} incoming={view.progress} confirm={view.confirm} onClose={close} />;
     case 'damaged':
@@ -467,13 +470,14 @@ export function CourierToastView() {
     return () => clearTimeout(id);
   }, [t?.at]);
   if (!t) return null;
-  return (
+  return createPortal(
     <div className="courtoast" role="status">
       <Art html={courierIconSvg(22, ICON)} />
       <span>
         <b>{t.text}</b>
         {t.note && <span className="muted">{t.note}</span>}
       </span>
-    </div>
+    </div>,
+    document.body,
   );
 }

@@ -316,13 +316,13 @@ export function decipheredNow(progress: Progress, s: Session | null): string[] {
 
 /**
  * The Courier scroll's dialog (src/ui/Courier.tsx): the panel (make and copy a scroll), the reveal after Opus 1
- * (`then`: the level the win card's Next was opening), a scroll arriving on an empty device (welcome) or on one with
+ * (`then`: the level the win card's Next was opening), a scroll taken in on an empty device (welcome) or arriving on one with
  * progress (overwrite; `confirm`: the extra question before replacing a device that is ahead), one that cannot be read.
  */
 export type CourierView =
   | { mode: 'make' }
   | { mode: 'reveal'; then?: string }
-  | { mode: 'welcome'; progress: Progress }
+  | { mode: 'welcome' }
   | { mode: 'overwrite'; progress: Progress; confirm?: boolean }
   | { mode: 'damaged'; why: 'damaged' | 'newer' };
 /** the Courier's toast (copied, taken in, kept): a status line for a few seconds */
@@ -347,7 +347,7 @@ interface Store {
    * progress brought by a Courier scroll replaces this device's: the open level is closed (its sheet belongs to the
    * old progress) and the tab forgets it, so a reload does not reopen it
    */
-  adoptProgress: (p: Progress) => void;
+  adoptProgress: (p: Progress, courier?: CourierView | null) => void;
 
   openLevel: (id: string) => void;
   toLevelSelect: () => void;
@@ -786,9 +786,9 @@ export const useStore = create<Store>()(
         setCourier: (courier) => set({ courier }),
         courierToast: null,
         setCourierToast: (t) => set({ courierToast: t ? { ...t, at: now() } : null }),
-        adoptProgress: (progress) => {
+        adoptProgress: (progress, courier) => {
           rememberOpenLevel(null);
-          set({ progress, session: null, screen: 'select', libraryView: null });
+          set({ progress, session: null, screen: 'select', libraryView: null, ...(courier !== undefined ? { courier } : {}) });
         },
 
         openLevel: (id) => {

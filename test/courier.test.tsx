@@ -13,7 +13,7 @@ import { COURIER_COPIED, COURIER_REVEAL_SEEN, crc32, decodeScroll, deflate, enco
 import { inflateRaw } from '../src/state/inflate';
 import { type Progress, SAVE_VERSION, rememberOpenLevel, useStore } from '../src/state/store';
 import { App } from '../src/ui/App';
-import { arriveFromUrl } from '../src/ui/Courier';
+import { WELCOME_BEGIN, arriveFromUrl } from '../src/ui/Courier';
 import { LevelSelect } from '../src/ui/Play';
 import { LibraryScreen } from '../src/ui/Library';
 
@@ -157,7 +157,8 @@ describe('writing and reading a scroll', () => {
 
 // ---------------------------------------------------------------- arriving
 describe('a scroll arriving by link', () => {
-  it('the fragment is stripped at once (path kept; a reload reads nothing), and the tab’s open level is kept', async () => {
+  it('the fragment is stripped at once (path kept; a reload reads nothing); while the prompt waits, the tab’s open level is kept', async () => {
+    useStore.setState({ progress: save(upTo('1.3')) });
     rememberOpenLevel('2.1');
     const code = await encodeScroll(save(upTo('3.2')));
     await withHash(code);
@@ -168,26 +169,62 @@ describe('a scroll arriving by link', () => {
     await act(async () => await arriveFromUrl());
     expect(S().courier).toBeNull();
   });
-  it('an empty device: welcome, with what the scroll holds; “Unroll it here” takes it in, with a toast', async () => {
+  it('an empty device takes the scroll in at once and says so: the welcome pop-up, with the comparison’s numbers', async () => {
     const p = save(upTo('4.5'));
     await withHash(await encodeScroll(p));
-    expect(S().courier?.mode).toBe('welcome');
-    expect(Object.keys(S().progress.levels)).toEqual([]); // nothing taken in before the player says so
+    expect(S().progress.levels).toEqual(p.levels); // no question first (lead, Dec 11)
+    expect(S().courier).toEqual({ mode: 'welcome' });
     mount(<App />);
+    const card = $('.courcard')!;
+    expect(card.parentElement!.parentElement).toBe(document.body); // portalled above every layer of the game
     expect($('.courcard h2')!.textContent).toBe(COURIER_COPY.welcomeTitle);
-    expect($('.courcard .courside')!.textContent).toContain(String(Object.keys(p.levels).length));
-    expect($('.courcard .courfar')!.textContent).toBe('Furthest: 4.5 Constructive Dilemma');
-    expect(document.activeElement?.textContent).toBe(COURIER_COPY.welcomeYes);
-    click(button(COURIER_COPY.welcomeYes));
-    expect(S().progress.levels).toEqual(p.levels);
+    const dd = $$('.courcard .courside dd').map((d) => d.textContent);
+    const sum = summarize(S().progress);
+    expect(dd).toEqual([String(sum.levels), String(sum.stars), `${sum.signs}/16`]);
+    expect($('.courcard .courfar')!.textContent).toBe('Furthest: 4.5');
+    expect(document.activeElement?.textContent).toBe(WELCOME_BEGIN);
+    click(button(WELCOME_BEGIN));
     expect($('.courcard')).toBeNull();
-    expect($('.courtoast')!.textContent).toContain(COURIER_COPY.done);
+    expect(S().progress.levels).toEqual(p.levels);
   });
-  it('“Not now” leaves the empty device as it was', async () => {
-    await withHash(await encodeScroll(save(upTo('2.2'))));
+  it('the welcome pop-up also closes with Esc and with a tap outside it; the progress stays', async () => {
+    const p = save(upTo('2.2'));
+    await withHash(await encodeScroll(p));
     mount(<App />);
-    click(button(COURIER_COPY.welcomeNo));
-    expect(S().progress.levels).toEqual({});
+    act(() => void $('.courcard')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
+    expect($('.courcard')).toBeNull();
+    S().setCourier({ mode: 'welcome' });
+    mount(<App />);
+    click($('.courscrim'));
+    expect($('.courcard')).toBeNull();
+    expect(S().progress.levels).toEqual(p.levels);
+  });
+  it('REGRESSION (live, Dec 11: the scroll did nothing visible): a link pasted into a tab where the game is already open is a hash change, not a load', async () => {
+    mount(<App />);
+    await settle();
+    expect(S().courier).toBeNull();
+    const p = save(upTo('3.4'));
+    const code = await encodeScroll(p);
+    act(() => {
+      location.hash = `#scroll=${code}`;
+    });
+    await settle();
+    expect(S().progress.levels).toEqual(p.levels);
+    expect($('.courcard h2')!.textContent).toBe(COURIER_COPY.welcomeTitle);
+    expect(location.hash).toBe('');
+  });
+  it('REGRESSION: with a level open (the tab’s resume, or a level opened meanwhile) the pop-up still shows, over the level list', async () => {
+    rememberOpenLevel('1.2');
+    history.replaceState(null, '', `/logic-alchemist/#scroll=${await encodeScroll(save(upTo('4.5')))}`);
+    mount(<App />);
+    await settle();
+    expect(S().screen).toBe('select');
+    expect(S().session).toBeNull();
+    expect(sessionStorage.getItem('logic-alchemist.open-level')).toBeNull();
+    expect($('.courcard h2')!.textContent).toBe(COURIER_COPY.welcomeTitle);
+    // opening a level afterwards does not lose it either: the pop-up belongs to the app, not to a screen
+    act(() => S().openLevel('2.1'));
+    expect($('.courcard')).not.toBeNull();
   });
   it('a device with progress, the scroll further along: overwrite prompt, Replace is the default; replacing closes the open level', async () => {
     useStore.setState({ progress: save(upTo('1.5')) });

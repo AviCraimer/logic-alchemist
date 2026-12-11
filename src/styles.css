@@ -2316,7 +2316,7 @@ section.w4retort .row .formula svg { max-width: 100%; height: auto; }
 }
 @media (max-width: 640px) { .courtoast { left: 10px; right: 10px; transform: none; max-width: none; } @keyframes courtoast { from { transform: translateY(10px); opacity: 0; } } }
 /* ---- Courier scroll: the game's own additions (the mockups' inline styles as classes) ---- */
-.courscrim { z-index: 50; }
+.courscrim { z-index: 80; }   /* portalled to <body>: above the coach layer (59–62) */
 .courhead { display: flex; align-items: center; gap: 10px; }
 .courhead h2 { flex: 1; }
 .courplain { margin: 0; font-size: 14.5px; }
