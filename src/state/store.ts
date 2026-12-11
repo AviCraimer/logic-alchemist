@@ -437,8 +437,12 @@ export const useStore = create<Store>()(
           const L = levelById(id);
           if (!L) return;
           set({ session: newSession(L, get().progress.tutorial), screen: 'play' });
+          rememberOpenLevel(id);
         },
-        toLevelSelect: () => set({ screen: 'select' }),
+        toLevelSelect: () => {
+          rememberOpenLevel(null);
+          set({ screen: 'select' });
+        },
         restart: () => {
           const s = get().session;
           if (!s) return;
@@ -673,7 +677,10 @@ export const useStore = create<Store>()(
           const s = get().session;
           if (s) set({ session: { ...s, feedback: null } });
         },
-        resetProgress: () => set({ progress: emptyProgress(), session: null, screen: 'select' }),
+        resetProgress: () => {
+          rememberOpenLevel(null);
+          set({ progress: emptyProgress(), session: null, screen: 'select' });
+        },
         setForgery: (forgery) => {
           const s = get().session;
           if (s) set({ session: { ...s, forgery } });
@@ -791,6 +798,28 @@ export const useStore = create<Store>()(
     },
   ),
 );
+
+/**
+ * The level open in this tab, kept in sessionStorage so an accidental reload (e.g. a pull-to-refresh) reopens
+ * it instead of dropping the player on the level list. Per tab: a fresh visit still starts at the list.
+ */
+const OPEN_LEVEL_KEY = 'logic-alchemist.open-level';
+export function rememberOpenLevel(id: string | null) {
+  try {
+    if (id) sessionStorage.setItem(OPEN_LEVEL_KEY, id);
+    else sessionStorage.removeItem(OPEN_LEVEL_KEY);
+  } catch {
+    /* storage unavailable: nothing to remember */
+  }
+}
+export function openLevelToResume(): string | null {
+  try {
+    const id = sessionStorage.getItem(OPEN_LEVEL_KEY);
+    return id && levelById(id) ? id : null;
+  } catch {
+    return null;
+  }
+}
 
 function firedOf(card: RecipeId, binding: Binding, s: Session, next: GameState, shown: boolean): Fired {
   return { seq: ++fireSeq, card, binding, at: s.index + 1, row: next.lastAdded ?? next.lines.length - 1, shown };

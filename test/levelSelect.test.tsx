@@ -48,3 +48,33 @@ describe('level list scroll position', () => {
     expect(div.querySelector('.levelbtn[aria-current]')).toBeNull();
   });
 });
+
+describe('reload resumes the open level (e.g. after an accidental pull-to-refresh)', () => {
+  it('remembers the level open in this tab and forgets it on the way back to the list', async () => {
+    const { openLevelToResume } = await import('../src/state/store');
+    S().openLevel('2.3');
+    expect(openLevelToResume()).toBe('2.3');
+    S().toLevelSelect();
+    expect(openLevelToResume()).toBeNull();
+  });
+  it('the app reopens the remembered level on start', async () => {
+    (globalThis as unknown as { ResizeObserver: unknown }).ResizeObserver = class {
+      observe() {}
+      disconnect() {}
+    };
+    const { App } = await import('../src/ui/App');
+    sessionStorage.setItem('logic-alchemist.open-level', '1.4');
+    useStore.setState({ session: null, screen: 'select' });
+    div = document.createElement('div');
+    document.body.appendChild(div);
+    root = createRoot(div);
+    act(() => root.render(<App />));
+    expect(S().screen).toBe('play');
+    expect(S().session?.levelId).toBe('1.4');
+  });
+  it('ignores an unknown remembered level', async () => {
+    const { openLevelToResume } = await import('../src/state/store');
+    sessionStorage.setItem('logic-alchemist.open-level', '99.9');
+    expect(openLevelToResume()).toBeNull();
+  });
+});

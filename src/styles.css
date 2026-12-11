@@ -24,6 +24,8 @@
 * { box-sizing: border-box; }
 html, body, #root { margin: 0; height: 100%; }
 html, body { overflow-x: clip; }
+/* no browser pull-to-refresh: a downward swipe in a level must not reload the game */
+html, body { overscroll-behavior-y: none; }
 body { background: var(--bg); color: var(--txt); font: 15px/1.45 Inter, system-ui, sans-serif; }
 h1, h2, h3, p { margin: 0; }
 h1, h2, h3 { font-family: var(--sg); }
