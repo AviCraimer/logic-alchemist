@@ -288,7 +288,19 @@ const ELEMENTS: Record<string, string> = { fire: '#FF7A33', water: '#4DB0FF', ea
 /** the element family's field: a neutral umber (not fiery red), warmer and lighter than the glow niche's brown */
 const ELEMENT_FIELD = '#5A4330';
 const ELEMENT_RIM = '#B8956A';
-const FINE_BLUE = '#2F8CFF';
+/** fineness: a royal-purple shield (no longer beige) with lavender-white chevrons; a lilac rim holds it on the dark sheet */
+const FINE_FIELD = '#55298F';
+const FINE_RIM = '#B99BE8';
+const FINE_CHEV = '#EADFFF';
+/** quality: a light field, a shade darker than the old parchment; pictures dark enough for ≥ 3:1 on it */
+const QUALITY_FIELD = '#E6D8BC';
+const QUALITY_RIM = INK;
+const Q_HEAT = '#D8432B';
+const Q_COAL = '#C0392B';
+const Q_COAL_D = '#8E2B22';
+const Q_ICE = '#0878B0'; // ice / electric blue (cyan): never the indigo of the wet drops
+const Q_WET = '#2340C8';
+const Q_DRY = '#8A5424';
 const COBALT = '#1F4FB8';
 const SUN_YELLOW = '#FFD23F';
 const MOON_SILVER = '#C9CFD9';
@@ -398,13 +410,13 @@ export function tag(family: string, value: string, cx: number, cy: number, s: nu
     const y = cy - h / 2;
     const d = `M${f1(x)} ${f1(y)}H${f1(x + w)}V${f1(y + h * 0.55)}Q${f1(x + w)} ${f1(y + h * 0.85)} ${f1(cx)} ${f1(y + h)}Q${f1(x)} ${f1(y + h * 0.85)} ${f1(x)} ${f1(y + h * 0.55)}Z`;
     const n = LEVEL[value] ?? 1;
-    out += `<path d="${d}" fill="${PAPER}" stroke="${INK}" stroke-width="${f1(sw)}" stroke-linejoin="round"/>`;
+    out += `<path d="${d}" fill="${FINE_FIELD}" stroke="${FINE_RIM}" stroke-width="${f1(sw * 1.2)}" stroke-linejoin="round"/>`;
     // chevrons pointing UP, stacked from the bottom: one for base, two for middling, three for fine. No empty
     // slots, so the count reads at a glance even at 22 px.
     for (let i = 0; i < n; i++) {
       // the original stroke and spacing (the gaps between chevrons carry the count)
       const py = y + h * (0.66 - i * 0.2);
-      out += `<path d="M${f1(cx - w * 0.26)} ${f1(py + h * 0.08)}L${f1(cx)} ${f1(py)}L${f1(cx + w * 0.26)} ${f1(py + h * 0.08)}" fill="none" stroke="${FINE_BLUE}" stroke-width="${f1(s * 0.09)}" stroke-linecap="round" stroke-linejoin="round"/>`;
+      out += `<path d="M${f1(cx - w * 0.26)} ${f1(py + h * 0.08)}L${f1(cx)} ${f1(py)}L${f1(cx + w * 0.26)} ${f1(py + h * 0.08)}" fill="none" stroke="${FINE_CHEV}" stroke-width="${f1(s * 0.09)}" stroke-linecap="round" stroke-linejoin="round"/>`;
     }
     eye = [x + w * 0.2, y + h * 0.12];
   } else if (family === 'hardness') {
@@ -463,7 +475,7 @@ export function tag(family: string, value: string, cx: number, cy: number, s: nu
     eye = [cx - s * 0.33, cy - s * 0.33];
   } else if (family === 'quality') {
     const r = s * 0.46;
-    out += `<polygon points="${pts([[cx, cy - r], [cx + r, cy], [cx, cy + r], [cx - r, cy]])}" fill="${PAPER}" stroke="${INK}" stroke-width="${f1(sw)}" stroke-linejoin="round"/>`;
+    out += `<polygon points="${pts([[cx, cy - r], [cx + r, cy], [cx, cy + r], [cx - r, cy]])}" fill="${QUALITY_FIELD}" stroke="${QUALITY_RIM}" stroke-width="${f1(sw)}" stroke-linejoin="round"/>`;
     const q = r * 0.42;
     const small = s < 26;
     if (value === 'hot') {
@@ -477,14 +489,14 @@ export function tag(family: string, value: string, cx: number, cy: number, s: nu
         const hh = (y0 - y1) / 2;
         d += `M${f1(x0)} ${f1(y0)}Q${f1(x0 + q * 0.28)} ${f1(y0 - hh * 0.5)} ${f1(x0)} ${f1(y0 - hh)}T${f1(x0)} ${f1(y1)}`;
       }
-      out += `<path d="${d}" fill="none" stroke="#D8432B" stroke-width="${f1(lw)}" stroke-linecap="round"/>`;
-      for (const [dx, rw, col] of [[-0.6, 0.42, '#8E2B22'], [0.6, 0.42, '#8E2B22'], [0, 0.5, '#C0392B']] as const)
+      out += `<path d="${d}" fill="none" stroke="${Q_HEAT}" stroke-width="${f1(lw)}" stroke-linecap="round"/>`;
+      for (const [dx, rw, col] of [[-0.6, 0.42, Q_COAL_D], [0.6, 0.42, Q_COAL_D], [0, 0.5, Q_COAL]] as const)
         out += `<path d="M${f1(cx + (dx - rw) * q)} ${f1(cy + q * 0.95)}A${f1(rw * q)} ${f1(rw * q * 0.9)} 0 0 1 ${f1(cx + (dx + rw) * q)} ${f1(cy + q * 0.95)}Z" fill="${col}"/>`;
       if (!small) out += circle(cx, cy + q * 0.74, q * 0.12, '#FFB347') + circle(cx - q * 0.62, cy + q * 0.8, q * 0.09, '#FF8A3D') + circle(cx + q * 0.58, cy + q * 0.78, q * 0.09, '#FF8A3D');
     } else if (value === 'wet') {
       // several small droplets (one big drop is water, the element)
       const drop = (x0: number, y0: number, dr: number) =>
-        `<path d="M${f1(x0)} ${f1(y0 - dr * 1.5)}Q${f1(x0 + dr * 1.05)} ${f1(y0 - dr * 0.2)} ${f1(x0 + dr)} ${f1(y0 + dr * 0.25)}A${f1(dr)} ${f1(dr)} 0 0 1 ${f1(x0 - dr)} ${f1(y0 + dr * 0.25)}Q${f1(x0 - dr * 1.05)} ${f1(y0 - dr * 0.2)} ${f1(x0)} ${f1(y0 - dr * 1.5)}Z" fill="#2E78E0"/>`;
+        `<path d="M${f1(x0)} ${f1(y0 - dr * 1.5)}Q${f1(x0 + dr * 1.05)} ${f1(y0 - dr * 0.2)} ${f1(x0 + dr)} ${f1(y0 + dr * 0.25)}A${f1(dr)} ${f1(dr)} 0 0 1 ${f1(x0 - dr)} ${f1(y0 + dr * 0.25)}Q${f1(x0 - dr * 1.05)} ${f1(y0 - dr * 0.2)} ${f1(x0)} ${f1(y0 - dr * 1.5)}Z" fill="${Q_WET}"/>`;
       out += small
         ? drop(cx - q * 0.42, cy - q * 0.05, q * 0.4) + drop(cx + q * 0.42, cy + q * 0.3, q * 0.4) // two drops: three merge at 22 px
         : drop(cx - q * 0.55, cy - q * 0.3, q * 0.28) + drop(cx + q * 0.4, cy - q * 0.55, q * 0.24) + drop(cx + q * 0.55, cy + q * 0.4, q * 0.28) + drop(cx - q * 0.2, cy + q * 0.62, q * 0.24);
@@ -500,10 +512,10 @@ export function tag(family: string, value: string, cx: number, cy: number, s: nu
         d += `M${P(0, 0)}L${P(q * 1.05, 0)}M${P(q * 0.55, 0)}L${P(q * 0.86, q * 0.27)}M${P(q * 0.55, 0)}L${P(q * 0.86, -q * 0.27)}`;
         if (!small) d += `M${P(q * 0.28, 0)}L${P(q * 0.44, q * 0.16)}M${P(q * 0.28, 0)}L${P(q * 0.44, -q * 0.16)}`;
       }
-      out += `<path d="${d}" fill="none" stroke="#3F86D6" stroke-width="${f1(lw)}" stroke-linecap="round"/>`;
+      out += `<path d="${d}" fill="none" stroke="${Q_ICE}" stroke-width="${f1(lw)}" stroke-linecap="round"/>`;
     }
     else
-      out += `<path d="M${f1(cx - q)} ${f1(cy - q * 0.3)}L${f1(cx - q * 0.3)} ${f1(cy + q * 0.2)}L${f1(cx + q * 0.1)} ${f1(cy - q * 0.4)}L${f1(cx + q * 0.5)} ${f1(cy + q * 0.3)}L${f1(cx + q)} ${f1(cy - q * 0.1)}" fill="none" stroke="#A0662E" stroke-width="${f1(s * 0.06)}" stroke-linecap="round" stroke-linejoin="round"/>`;
+      out += `<path d="M${f1(cx - q)} ${f1(cy - q * 0.3)}L${f1(cx - q * 0.3)} ${f1(cy + q * 0.2)}L${f1(cx + q * 0.1)} ${f1(cy - q * 0.4)}L${f1(cx + q * 0.5)} ${f1(cy + q * 0.3)}L${f1(cx + q)} ${f1(cy - q * 0.1)}" fill="none" stroke="${Q_DRY}" stroke-width="${f1(s * 0.06)}" stroke-linecap="round" stroke-linejoin="round"/>`;
     eye = [cx, cy - r];
   } else {
     // principle: a parchment roundel with the principle's alchemical sign (🜍 sulphur, ☿ mercury, 🜔 salt),

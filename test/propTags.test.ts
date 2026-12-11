@@ -40,6 +40,35 @@ describe('property tags: eye points unchanged (facts still tie on)', () => {
   });
 });
 
+// WCAG relative luminance contrast
+const lum = (hex: string) => {
+  const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * c[0]! + 0.7152 * c[1]! + 0.0722 * c[2]!;
+};
+const contrast = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x! + 0.05) / (y! + 0.05); };
+
+describe('property tags: fineness on royal purple, quality on a light field', () => {
+  it('fields: purple shield; a light quality field a shade darker than the old parchment', () => {
+    for (const v of FAMILY_VALUES.fineness) {
+      const m = tag('fineness', v, CX, CY, S)[0];
+      expect(m).toContain('fill="#55298F"');
+      expect(m).not.toContain('#F3E9D4');
+    }
+    for (const v of FAMILY_VALUES.quality) {
+      const m = tag('quality', v, CX, CY, S)[0];
+      expect(m).toContain('fill="#E6D8BC"');
+      expect(lum('#E6D8BC')).toBeLessThan(lum('#F3E9D4'));
+      expect(lum('#E6D8BC')).toBeGreaterThan(0.6); // still a light field
+    }
+  });
+  it('pictures contrast with their field (chevrons ≥ 4.5:1, quality pictures ≥ 3:1); cold and wet differ in hue', () => {
+    expect(contrast('#EADFFF', '#55298F')).toBeGreaterThanOrEqual(4.5);
+    for (const c of ['#D8432B', '#C0392B', '#8E2B22', '#0878B0', '#2340C8', '#8A5424']) expect(contrast(c, '#E6D8BC')).toBeGreaterThanOrEqual(3);
+    const hue = (hex: string) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)); return Math.atan2(Math.sqrt(3) * (g! - b!), 2 * r! - g! - b!) * 180 / Math.PI; };
+    expect(Math.abs(hue('#0878B0') - hue('#2340C8'))).toBeGreaterThan(20);
+  });
+});
+
 describe('property tags: the new pictures', () => {
   it('every value draws at 64, 22 and on the sheet, deterministically and with no NaN', () => {
     for (const [fam, vals] of Object.entries(FAMILY_VALUES))
@@ -79,11 +108,11 @@ describe('property tags: the new pictures', () => {
     const count = { base: 1, middling: 2, fine: 3 } as Record<string, number>;
     for (const v of FAMILY_VALUES.fineness) {
       const m = tag('fineness', v, CX, CY, S)[0];
-      expect((m.match(/#2F8CFF/g) ?? []).length).toBe(count[v]);
+      expect((m.match(/#EADFFF/g) ?? []).length).toBe(count[v]);
       expect(m).not.toContain('#C9BFAE');
       expect(m).toContain(`stroke-width="${(S * 0.09).toFixed(1).replace(/\.0$/, '')}"`); // the original weight
       // up: the middle point of each chevron is higher than its ends
-      for (const d of [...m.matchAll(/M([\d.]+) ([\d.]+)L([\d.]+) ([\d.]+)L[\d.]+ [\d.]+" fill="none" stroke="#2F8CFF"/g)]) expect(Number(d[4])).toBeLessThan(Number(d[2]));
+      for (const d of [...m.matchAll(/M([\d.]+) ([\d.]+)L([\d.]+) ([\d.]+)L[\d.]+ [\d.]+" fill="none" stroke="#EADFFF"/g)]) expect(Number(d[4])).toBeLessThan(Number(d[2]));
     }
   });
   it('hardness: lighter plate, only filled bars', () => {
@@ -116,8 +145,8 @@ describe('property tags: the new pictures', () => {
     expect((hot.match(/T/g) ?? []).length).toBe(3);
     expect(hot).toContain('#C0392B');
     const cold = tag('quality', 'cold', CX, CY, S)[0];
-    expect((/d="([^"]+)" fill="none" stroke="#3F86D6"/.exec(cold)![1]!.match(/M/g) ?? []).length).toBe(6 * 5);
-    expect((tag('quality', 'wet', CX, CY, 40)[0].match(/fill="#2E78E0"/g) ?? []).length).toBe(4);
-    expect((tag('quality', 'wet', CX, CY, 18)[0].match(/fill="#2E78E0"/g) ?? []).length).toBe(2);
+    expect((/d="([^"]+)" fill="none" stroke="#0878B0"/.exec(cold)![1]!.match(/M/g) ?? []).length).toBe(6 * 5);
+    expect((tag('quality', 'wet', CX, CY, 40)[0].match(/fill="#2340C8"/g) ?? []).length).toBe(4);
+    expect((tag('quality', 'wet', CX, CY, 18)[0].match(/fill="#2340C8"/g) ?? []).length).toBe(2);
   });
 });
