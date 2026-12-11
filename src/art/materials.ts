@@ -418,10 +418,16 @@ export function tag(family: string, value: string, cx: number, cy: number, s: nu
       out += `<path d="M${f1(cx - q)} ${f1(cy - q * 0.3)}L${f1(cx - q * 0.3)} ${f1(cy + q * 0.2)}L${f1(cx + q * 0.1)} ${f1(cy - q * 0.4)}L${f1(cx + q * 0.5)} ${f1(cy + q * 0.3)}L${f1(cx + q)} ${f1(cy - q * 0.1)}" fill="none" stroke="#A0662E" stroke-width="${f1(s * 0.06)}" stroke-linecap="round" stroke-linejoin="round"/>`;
     eye = [cx, cy - r];
   } else {
-    // principle and anything else: a parchment roundel with the value's initial
+    // principle: a parchment roundel with the principle's alchemical sign (🜍 sulphur, ☿ mercury, 🜔 salt),
+    // drawn from ALCH so it never depends on a font; anything else falls back to the value's initial
     const r = s * 0.46;
     out += circle(cx, cy, r, PAPER, ` stroke="${INK}" stroke-width="${f1(sw)}"`);
-    out += `<text x="${f1(cx)}" y="${f1(cy + r * 0.35)}" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-weight="700" font-size="${f1(r)}" fill="${INK}">${value.charAt(0).toUpperCase()}</text>`;
+    const glyph = family === 'principle' ? ALCH[value === 'sulphur' ? 'sulfur' : value] : undefined;
+    if (glyph) {
+      const k = (r * 1.5) / 40; // ALCH paths live in a 40×40 box
+      out += `<path d="${glyph}" transform="translate(${f1(cx - 20 * k)} ${f1(cy - 20 * k)}) scale(${(k).toFixed(4)})" fill="none" stroke="${INK}" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>`;
+    } else
+      out += `<text x="${f1(cx)}" y="${f1(cy + r * 0.35)}" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-weight="700" font-size="${f1(r)}" fill="${INK}">${value.charAt(0).toUpperCase()}</text>`;
     eye = [cx - r * 0.7, cy - r * 0.7];
   }
   return [out, eye];
