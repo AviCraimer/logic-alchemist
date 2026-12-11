@@ -31,18 +31,7 @@ for (const L of ALL_LEVELS) {
   const r = searchShortest(L, unlocks.get(L.id)!, budget);
   let note = '';
   if (r.kind === 'shorter') {
-    // does the shorter proof lean on a Turba claim (dashed, never enters the codex)?
-    const raw = RAW_LEVELS.find((x) => x.id === L.id)!;
-    const claimLines = new Set(raw.claims.map((_, i) => raw.given.length + i));
-    const tainted = new Set<number>(claimLines);
-    r.lines.forEach((ln, i) => {
-      if (ln.source.kind === 'rule') {
-        const cited = [...ln.source.lines, ...ln.source.subproofs.flatMap(([a, b]) => Array.from({ length: b - a + 1 }, (_, k) => a + k))];
-        if (cited.some((c) => tainted.has(c))) tainted.add(i);
-      }
-    });
     const notes: string[] = [];
-    if (tainted.has(r.lines.length - 1)) notes.push('The goal line depends on a Turba claim (it would be dashed).');
     // deciphering happens when a sign stands alone on a top-level line
     const alone = new Set(r.lines.filter((l) => l.depth === 0 && l.formula.kind === 'sign').map((l) => (l.formula as { key: string }).key));
     const skipped = L.deciphers.filter((k) => !alone.has(k));
@@ -86,9 +75,9 @@ Par values and level data are unchanged. The project lead decides what to do wit
 ## What is checked
 
 **Model-proof validity** (also in \`npm test\`, so it runs in CI): the whole campaign is replayed in order (\`src/verify/validity.ts\`).
-- Logic: every line checks under the forall x: Calgary rules (the game's own checker); the last line is the goal at the outermost scope; par equals the number of lines.
+- Logic: every line checks under the forall x: Calgary rules (the game's own checker); the last line is the goal at the outermost scope, in dry ink; par equals the number of dry lines (wet ink is blotted).
 - Unlocks: every rule line uses a recipe card the level has; every assumption is opened with a seal card the level has; every test uses an instrument offered by the level and unlocked by then; value tests and Bundle appear only after their unlocks; tests stay within the supply.
-- World: given and book premises are true in the hidden world table; Turba claims are false; test results are true; every top-level line that does not depend on a claim is true; the goal is true.
+- World: given and book premises and testimonies are true in the hidden world table; test results are true; every top-level line that does not depend on a claim is true; the goal is true.
 - Sources: Recall and Bundle only use facts the campaign knows by then; givens and claims are the first lines, exactly as listed; book lines are pages of the level's book, outside every seal.
 
 **Par minimality** (\`src/verify/search.ts\`): an iterative-deepening search on the total line count, counted exactly as par counts (every line on the sheet, givens included). It uses the game's move set: Test (generic; value tests from World 5), Recall, Bundle and book pages, the level's recipe cards, Pelican (R), opening a seal, and ending a seal. Test, Recall, Bundle and book lines always go on the outermost sheet: made inside a seal, they are inserted above the outermost open seal, as the game does. It searches every total from the fixed lines + 1 up to par − 1.
@@ -134,9 +123,9 @@ The search is exhaustive over a **restricted space**. "OPTIMAL" means that no sh
    - canonical form: Test, Recall, Bundle and book lines (always on the outermost sheet) go first, in a fixed order, because moving them earlier never changes the line count or breaks a citation; and a Pelican line always ends a seal.
 
    The CI tests cross-check these: for every level with par ≤ 8, the search with all pruning off gives the same answer, and searching up to par finds a proof of at most par lines.
-7. **Claims.** A shorter proof may use a Turba claim. The game allows that, but such lines are dashed, and the report flags it when the goal depends on a claim.
+7. **Wet ink and oaths (Opus 7).** Par counts dry lines only and the goal must be dry. A line that cites wet ink is wet, so a dry proof never uses wet ink: the search leaves the claims (7.3's pre-placed line, Copy the words) out, and counts the lines it writes, which are all dry. The testimonies on the speech cards (Take the oath) are premise-like moves on the outermost sheet, like book pages. Honesty facts are never tested (no instrument reads a mask).
 8. **∧ is binary here.** From the Bundle unlock (4.5) on, the curriculum's v2 checker flattens ∧ into an n-ary flask, and Separation takes any conjunct in one line. The game's core still uses binary ∧ (n-ary ∧ is on the backlog). The search therefore needs two Separations to take a conjunct from inside a three-fact flask, where v2 needs one. For levels after 4.5, a proof that uses n-ary Separation could be shorter than "OPTIMAL" says. Every model proof is valid under both readings.
-9. **Keep testing** (supply spent, no line) is modelled for Bundle parts, as in 6.5. Keep-testing a fact only to Recall it later is never better than a Test line, so the search does not need that move.
+9. **Provisional discoveries.** As in the game, a fact tested in an attempt is provisional until the level is won: Recall (and Recall several) offers only facts known at the start of the level. (Until Opus 7 the search let a Bundle use a part learned by Keep testing in the same attempt, which found a 3-line 6.5 the game does not allow.)
 `;
 
 writeFileSync(out, md);
