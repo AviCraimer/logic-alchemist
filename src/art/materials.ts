@@ -367,27 +367,30 @@ export function tag(family: string, value: string, cx: number, cy: number, s: nu
     let er: number;
     if (value === 'fire') {
       shape = [[cx, top], [cx + r * 1.04, cy + r * 0.78], [cx - r * 1.04, cy + r * 0.78]];
-      c = [cx, cy + r * 0.3];
-      er = r * 0.5;
+      // centred on the triangle's incentre, with room to the sides
+      c = [cx, cy + r * 0.2];
+      er = r * 0.4;
     } else if (value === 'water') {
       shape = [[cx - r * 1.04, top], [cx + r * 1.04, top], [cx, cy + r * 0.9]];
-      c = [cx, cy - r * 0.4];
-      er = r * 0.5;
+      // a drop is round at the bottom, where the triangle narrows: sit it high
+      c = [cx, cy - r * 0.46];
+      er = r * 0.38;
     } else if (value === 'earth') {
       shape = [[cx - r * 0.86, top], [cx + r * 0.86, top], [cx + r * 0.86, cy + r * 0.72], [cx - r * 0.86, cy + r * 0.72]];
       c = [cx, cy - r * 0.14];
       er = r * 0.62;
     } else {
-      // golden rhombus: height / width = φ
-      const hw = r / 1.618;
-      shape = [[cx, top], [cx + hw, cy], [cx, cy + r], [cx - hw, cy]];
-      er = r * 0.34;
-      c = [cx - er * 0.1, cy]; // the wind strokes reach further right than left
+      // a HORIZONTAL golden rhombus (width / height = φ), lying like the wind it holds
+      const hh = r / 1.618;
+      shape = [[cx - r, cy], [cx, cy - hh], [cx + r, cy], [cx, cy + hh]];
+      er = r * 0.38;
+      c = [cx - er * 0.12, cy + er * 0.02]; // the wind strokes reach further right than left
     }
     // a light tan rim, so the shape itself (the element's sign) reads on the dark sheet and in greyscale
     out += `<polygon points="${pts(shape)}" fill="${ELEMENT_FIELD}" stroke="${ELEMENT_RIM}" stroke-width="${f1(sw * 1.3)}" stroke-linejoin="round"/>`;
     out += emblem(value, c[0], c[1], er, ELEMENTS[value] ?? '#fff');
-    eye = [cx, top];
+    // the eyelet: the top of the shape (for air, the rhombus's upper vertex, lower than the others)
+    eye = value === 'air' ? [cx, cy - r / 1.618] : [cx, top];
   } else if (family === 'fineness') {
     const w = s * 0.78;
     const h = s;
@@ -399,8 +402,9 @@ export function tag(family: string, value: string, cx: number, cy: number, s: nu
     // chevrons pointing UP, stacked from the bottom: one for base, two for middling, three for fine. No empty
     // slots, so the count reads at a glance even at 22 px.
     for (let i = 0; i < n; i++) {
-      const py = y + h * (0.64 - i * 0.21);
-      out += `<path d="M${f1(cx - w * 0.28)} ${f1(py + h * 0.09)}L${f1(cx)} ${f1(py - h * 0.03)}L${f1(cx + w * 0.28)} ${f1(py + h * 0.09)}" fill="none" stroke="${FINE_BLUE}" stroke-width="${f1(s * 0.12)}" stroke-linecap="round" stroke-linejoin="round"/>`;
+      // the original stroke and spacing (the gaps between chevrons carry the count)
+      const py = y + h * (0.66 - i * 0.2);
+      out += `<path d="M${f1(cx - w * 0.26)} ${f1(py + h * 0.08)}L${f1(cx)} ${f1(py)}L${f1(cx + w * 0.26)} ${f1(py + h * 0.08)}" fill="none" stroke="${FINE_BLUE}" stroke-width="${f1(s * 0.09)}" stroke-linecap="round" stroke-linejoin="round"/>`;
     }
     eye = [x + w * 0.2, y + h * 0.12];
   } else if (family === 'hardness') {
@@ -445,8 +449,9 @@ export function tag(family: string, value: string, cx: number, cy: number, s: nu
       out += circle(cx - mr * 0.12, cy, mr, MOON_SILVER) + circle(cx + mr * 0.36, cy - mr * 0.18, mr * 0.84, COBALT);
     } else {
       const lo = R * 0.78;
-      const sh = R * 0.44;
-      const inn = R * 0.16;
+      // small sizes: longer short points, so the star never reads as a cross
+      const sh = R * (small ? 0.58 : 0.44);
+      const inn = R * (small ? 0.2 : 0.16);
       const p: Pt[] = [];
       for (let k = 0; k < 16; k++) {
         const t = -Math.PI / 2 + (k * Math.PI) / 8;
@@ -481,7 +486,7 @@ export function tag(family: string, value: string, cx: number, cy: number, s: nu
       const drop = (x0: number, y0: number, dr: number) =>
         `<path d="M${f1(x0)} ${f1(y0 - dr * 1.5)}Q${f1(x0 + dr * 1.05)} ${f1(y0 - dr * 0.2)} ${f1(x0 + dr)} ${f1(y0 + dr * 0.25)}A${f1(dr)} ${f1(dr)} 0 0 1 ${f1(x0 - dr)} ${f1(y0 + dr * 0.25)}Q${f1(x0 - dr * 1.05)} ${f1(y0 - dr * 0.2)} ${f1(x0)} ${f1(y0 - dr * 1.5)}Z" fill="#2E78E0"/>`;
       out += small
-        ? drop(cx - q * 0.45, cy - q * 0.2, q * 0.36) + drop(cx + q * 0.45, cy - q * 0.05, q * 0.36) + drop(cx - q * 0.02, cy + q * 0.62, q * 0.36)
+        ? drop(cx - q * 0.42, cy - q * 0.05, q * 0.4) + drop(cx + q * 0.42, cy + q * 0.3, q * 0.4) // two drops: three merge at 22 px
         : drop(cx - q * 0.55, cy - q * 0.3, q * 0.28) + drop(cx + q * 0.4, cy - q * 0.55, q * 0.24) + drop(cx + q * 0.55, cy + q * 0.4, q * 0.28) + drop(cx - q * 0.2, cy + q * 0.62, q * 0.24);
     } else if (value === 'cold') {
       // a six-armed snowflake with side branches (no longer the ✶ of the fixed stars)
