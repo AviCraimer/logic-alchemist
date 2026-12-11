@@ -210,3 +210,9 @@ The lead's call: par stays as it is, computed with basic rules only. Shortcuts d
 
 - [ ] Par still unproven by the game's verifier for 8.6, 8.8 and B.1 (Opus 8 rewrite, 120 s cap; 8.4 and 8.5 are OPTIMAL in the curriculum's longer `parsearch.py` runs; 7.11 is OPTIMAL since the Opus 7 run). Re-run with a larger budget, or accept par on the curriculum's hand arguments.
 - [ ] Re-run `npm run verify:curriculum` after n-ary ∧ and the seal/naming changes.
+
+## Future idea (lead, Dec 11): later books unlock under-par replays
+Not a priority yet. A page in a later Opus's volume could let the player beat par on an earlier level when replaying it, giving another reason to read the Library and replay levels. Needs:
+- a rule for which volumes a replay may draw premises from (today, provisionally, only the level's own Opus volume);
+- curriculum work choosing such pages on purpose and verifying the new routes, without making the first playthrough easier;
+- a way to surface these routes, e.g. as Grimoire-style "Where it beats par" entries or as feats.
