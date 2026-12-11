@@ -509,7 +509,7 @@ export function LevelSelect() {
         <Logo size={64} />
         <div>
           <h1>Logic Alchemist</h1>
-          <p className="muted">Prove what is true about stones, one honest step at a time: test them, then combine what you find with recipe cards.</p>
+          <p className="muted">Test and prove to discover the truth of the stones</p>
           <button type="button" className="howtoplay" onClick={() => replay('opus1')}>
             How to play (replay the tutorial)
           </button>
