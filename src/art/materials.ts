@@ -284,7 +284,14 @@ export const COLOURS: Record<string, [string, string | null]> = {
   white: ['#ECE8DA', null],
   black: ['#1C1A22', 'speck'],
 };
-const ELEMENTS: Record<string, string> = { fire: '#FF6B2C', water: '#3BA4FF', earth: '#8FB34A', air: '#CFE3F5' };
+const ELEMENTS: Record<string, string> = { fire: '#FF7A33', water: '#4DB0FF', earth: '#9CC456', air: '#DDEBF7' };
+/** the element family's field: a neutral umber (not fiery red), warmer and lighter than the glow niche's brown */
+const ELEMENT_FIELD = '#5A4330';
+const ELEMENT_RIM = '#B8956A';
+const FINE_BLUE = '#2F8CFF';
+const COBALT = '#1F4FB8';
+const SUN_YELLOW = '#FFD23F';
+const MOON_SILVER = '#C9CFD9';
 const LEVEL: Record<string, number> = { base: 1, middling: 2, fine: 3, nail: 1, file: 2, hard: 3 };
 
 function emblem(kind: string, cx: number, cy: number, r: number, col: string): string {
@@ -333,7 +340,9 @@ export function tag(family: string, value: string, cx: number, cy: number, s: nu
     const c = w * 0.28;
     const pl: Pt[] = [[x + c, y], [x + w, y], [x + w, y + h], [x, y + h], [x, y + c]];
     const [col, pat] = COLOURS[value] ?? ['#888', null];
-    out += `<polygon points="${pts(pl)}" fill="${col}" stroke="${INK}" stroke-width="${f1(sw)}" stroke-linejoin="round"/>`;
+    // black gets a light grey edge so it still shows on the dark sheet
+    const black = value === 'black';
+    out += `<polygon points="${pts(pl)}" fill="${col}" stroke="${black ? '#9A93A8' : INK}" stroke-width="${f1(black ? sw * 1.4 : sw)}" stroke-linejoin="round"/>`;
     if (pat) {
       const cid = uid('tc');
       out += `<defs><clipPath id="${cid}"><polygon points="${pts(pl)}"/></clipPath></defs><g clip-path="url(#${cid})">${pattern(pat, x, y + c, w, h - c, s * 0.12)}</g>`;
@@ -348,12 +357,37 @@ export function tag(family: string, value: string, cx: number, cy: number, s: nu
     out += `<path d="M${f1(cx)} ${f1(cy - r * 0.62)}Q${f1(cx)} ${f1(cy)} ${f1(cx + r * 0.62)} ${f1(cy)}Q${f1(cx)} ${f1(cy)} ${f1(cx)} ${f1(cy + r * 0.62)}Q${f1(cx)} ${f1(cy)} ${f1(cx - r * 0.62)} ${f1(cy)}Q${f1(cx)} ${f1(cy)} ${f1(cx)} ${f1(cy - r * 0.62)}Z" fill="${INK}"/>`;
     eye = [cx - r * 0.7, cy - r * 0.7];
   } else if (family === 'element') {
+    // each element in its own alchemical shape: fire an upward triangle, water a downward one, earth a square,
+    // air a golden-ratio rhombus. One neutral umber field for the family; the picture in the element's colour.
+    // Every shape touches (cx, cy - r) at the top: the eyelet, exactly where the old hexagon's top vertex was.
     const r = s * 0.5;
-    const hexp: Pt[] = Array.from({ length: 6 }, (_, k) => [cx + r * Math.cos(Math.PI / 6 + (k * Math.PI) / 3), cy + r * Math.sin(Math.PI / 6 + (k * Math.PI) / 3)]);
-    out += `<polygon points="${pts(hexp)}" fill="#7A1F22" stroke="${INK}" stroke-width="${f1(sw)}" stroke-linejoin="round"/>`;
-    out += circle(cx, cy, r * 0.66, '#962A2C');
-    out += emblem(value, cx, cy, r * 0.46, ELEMENTS[value] ?? '#fff');
-    eye = hexp[4]!;
+    const top = cy - r;
+    let shape: Pt[];
+    let c: Pt;
+    let er: number;
+    if (value === 'fire') {
+      shape = [[cx, top], [cx + r * 1.04, cy + r * 0.78], [cx - r * 1.04, cy + r * 0.78]];
+      c = [cx, cy + r * 0.3];
+      er = r * 0.5;
+    } else if (value === 'water') {
+      shape = [[cx - r * 1.04, top], [cx + r * 1.04, top], [cx, cy + r * 0.9]];
+      c = [cx, cy - r * 0.4];
+      er = r * 0.5;
+    } else if (value === 'earth') {
+      shape = [[cx - r * 0.86, top], [cx + r * 0.86, top], [cx + r * 0.86, cy + r * 0.72], [cx - r * 0.86, cy + r * 0.72]];
+      c = [cx, cy - r * 0.14];
+      er = r * 0.62;
+    } else {
+      // golden rhombus: height / width = φ
+      const hw = r / 1.618;
+      shape = [[cx, top], [cx + hw, cy], [cx, cy + r], [cx - hw, cy]];
+      er = r * 0.34;
+      c = [cx - er * 0.1, cy]; // the wind strokes reach further right than left
+    }
+    // a light tan rim, so the shape itself (the element's sign) reads on the dark sheet and in greyscale
+    out += `<polygon points="${pts(shape)}" fill="${ELEMENT_FIELD}" stroke="${ELEMENT_RIM}" stroke-width="${f1(sw * 1.3)}" stroke-linejoin="round"/>`;
+    out += emblem(value, c[0], c[1], er, ELEMENTS[value] ?? '#fff');
+    eye = [cx, top];
   } else if (family === 'fineness') {
     const w = s * 0.78;
     const h = s;
@@ -362,9 +396,11 @@ export function tag(family: string, value: string, cx: number, cy: number, s: nu
     const d = `M${f1(x)} ${f1(y)}H${f1(x + w)}V${f1(y + h * 0.55)}Q${f1(x + w)} ${f1(y + h * 0.85)} ${f1(cx)} ${f1(y + h)}Q${f1(x)} ${f1(y + h * 0.85)} ${f1(x)} ${f1(y + h * 0.55)}Z`;
     const n = LEVEL[value] ?? 1;
     out += `<path d="${d}" fill="${PAPER}" stroke="${INK}" stroke-width="${f1(sw)}" stroke-linejoin="round"/>`;
-    for (let i = 0; i < 3; i++) {
-      const py = y + h * (0.22 + i * 0.2);
-      out += `<path d="M${f1(cx - w * 0.26)} ${f1(py)}L${f1(cx)} ${f1(py + h * 0.08)}L${f1(cx + w * 0.26)} ${f1(py)}" fill="none" stroke="${2 - i < n ? '#2E78E0' : '#C9BFAE'}" stroke-width="${f1(s * 0.09)}" stroke-linecap="round" stroke-linejoin="round"/>`;
+    // chevrons pointing UP, stacked from the bottom: one for base, two for middling, three for fine. No empty
+    // slots, so the count reads at a glance even at 22 px.
+    for (let i = 0; i < n; i++) {
+      const py = y + h * (0.64 - i * 0.21);
+      out += `<path d="M${f1(cx - w * 0.28)} ${f1(py + h * 0.09)}L${f1(cx)} ${f1(py - h * 0.03)}L${f1(cx + w * 0.28)} ${f1(py + h * 0.09)}" fill="none" stroke="${FINE_BLUE}" stroke-width="${f1(s * 0.12)}" stroke-linecap="round" stroke-linejoin="round"/>`;
     }
     eye = [x + w * 0.2, y + h * 0.12];
   } else if (family === 'hardness') {
@@ -372,12 +408,13 @@ export function tag(family: string, value: string, cx: number, cy: number, s: nu
     const x = cx - w / 2;
     const y = cy - w / 2;
     const n = LEVEL[value] ?? 1;
-    out += `<rect x="${f1(x)}" y="${f1(y)}" width="${f1(w)}" height="${f1(w)}" rx="${f1(w * 0.1)}" fill="#8F99A8" stroke="${INK}" stroke-width="${f1(sw)}"/>`;
+    out += `<rect x="${f1(x)}" y="${f1(y)}" width="${f1(w)}" height="${f1(w)}" rx="${f1(w * 0.1)}" fill="#CDD3DC" stroke="${INK}" stroke-width="${f1(sw)}"/>`;
     for (const [px, py] of [[x + w * 0.15, y + w * 0.15], [x + w * 0.85, y + w * 0.15], [x + w * 0.15, y + w * 0.85], [x + w * 0.85, y + w * 0.85]] as const)
-      out += circle(px, py, w * 0.05, '#4B5260');
-    for (let i = 0; i < 3; i++) {
-      const nx = x + w * (0.3 + i * 0.2);
-      out += `<path d="M${f1(nx)} ${f1(y + w * 0.3)}V${f1(y + w * 0.72)}" stroke="${i < n ? '#20242C' : '#B7BFCB'}" stroke-width="${f1(w * 0.1)}" stroke-linecap="round"/>`;
+      out += circle(px, py, w * 0.05, '#7A8292');
+    // only the filled bars, centred: one (nail), two (file), three (hard)
+    for (let i = 0; i < n; i++) {
+      const nx = cx + (i - (n - 1) / 2) * w * 0.22;
+      out += `<path d="M${f1(nx)} ${f1(y + w * 0.26)}V${f1(y + w * 0.74)}" stroke="#1B1E25" stroke-width="${f1(w * 0.12)}" stroke-linecap="round"/>`;
     }
     eye = [x + w * 0.5, y];
   } else if (family === 'light') {
@@ -385,28 +422,81 @@ export function tag(family: string, value: string, cx: number, cy: number, s: nu
     out += g;
     eye = e;
   } else if (family === 'ruling') {
-    const r = s * 0.3;
-    for (let k = 0; k < 12; k++) {
-      const t0 = (2 * Math.PI * k) / 12;
-      out += `<polygon points="${pts([[cx + r * 1.05 * Math.cos(t0 - 0.17), cy + r * 1.05 * Math.sin(t0 - 0.17)], [cx + r * 1.62 * Math.cos(t0), cy + r * 1.62 * Math.sin(t0)], [cx + r * 1.05 * Math.cos(t0 + 0.17), cy + r * 1.05 * Math.sin(t0 + 0.17)]])}" fill="#D9AE52" stroke="${INK}" stroke-width="${f1(sw * 0.5)}"/>`;
+    // a cobalt dodecagon (no longer a sun-disc) holding the ruler: a yellow sun with curly rays, a silver
+    // crescent, or a white eight-pointed star (as on the Star card of the Rider–Waite tarot)
+    const R = s * 0.48;
+    const dod: Pt[] = Array.from({ length: 12 }, (_, k) => [cx + R * Math.cos(Math.PI / 12 + (k * Math.PI) / 6), cy + R * Math.sin(Math.PI / 12 + (k * Math.PI) / 6)]);
+    out += `<polygon points="${pts(dod)}" fill="${COBALT}" stroke="${INK}" stroke-width="${f1(sw)}" stroke-linejoin="round"/>`;
+    const small = s < 26;
+    if (value === 'sun') {
+      const d = R * 0.32;
+      let rays = '';
+      for (let k = 0; k < 8; k++) {
+        const t = (2 * Math.PI * k) / 8;
+        const ux = Math.cos(t);
+        const uy = Math.sin(t);
+        const P = (a: number, b: number) => `${f1(cx + ux * a - uy * b)} ${f1(cy + uy * a + ux * b)}`;
+        rays += small ? `M${P(d * 1.3, 0)}L${P(R * 0.82, 0)}` : `M${P(d * 1.3, 0)}Q${P(d * 1.68, d * 0.34)} ${P(d * 2.06, 0)}T${P(R * 0.82, 0)}`;
+      }
+      out += `<path d="${rays}" fill="none" stroke="${SUN_YELLOW}" stroke-width="${f1(Math.max(small ? 1.1 : 0.9, s * 0.05))}" stroke-linecap="round"/>`;
+      out += circle(cx, cy, d, SUN_YELLOW);
+    } else if (value === 'moon') {
+      const mr = R * 0.58;
+      out += circle(cx - mr * 0.12, cy, mr, MOON_SILVER) + circle(cx + mr * 0.36, cy - mr * 0.18, mr * 0.84, COBALT);
+    } else {
+      const lo = R * 0.78;
+      const sh = R * 0.44;
+      const inn = R * 0.16;
+      const p: Pt[] = [];
+      for (let k = 0; k < 16; k++) {
+        const t = -Math.PI / 2 + (k * Math.PI) / 8;
+        const rr = k % 2 ? inn : k % 4 === 0 ? lo : sh;
+        p.push([cx + rr * Math.cos(t), cy + rr * Math.sin(t)]);
+      }
+      out += `<polygon points="${pts(p)}" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="${f1(Math.max(0.3, s * 0.012))}" stroke-linejoin="round"/>`;
     }
-    out += circle(cx, cy, r * 1.12, '#B68A3A', ` stroke="${INK}" stroke-width="${f1(sw)}"`);
-    const er = r * 0.62;
-    if (value === 'moon')
-      out += `<path d="M${f1(cx + er * 0.3)} ${f1(cy - er)}A${f1(er)} ${f1(er)} 0 1 0 ${f1(cx + er * 0.3)} ${f1(cy + er)}A${f1(er * 0.75)} ${f1(er * 0.75)} 0 1 1 ${f1(cx + er * 0.3)} ${f1(cy - er)}Z" fill="#F3EEF8"/>`;
-    else if (value === 'sun')
-      out += circle(cx, cy, er, 'none', ` stroke="#FFF1B8" stroke-width="${f1(s * 0.05)}"`) + circle(cx, cy, er * 0.25, '#FFF1B8');
-    else
-      out += `<path d="M${f1(cx)} ${f1(cy - er)}V${f1(cy + er)}M${f1(cx - er * 0.87)} ${f1(cy - er * 0.5)}L${f1(cx + er * 0.87)} ${f1(cy + er * 0.5)}M${f1(cx - er * 0.87)} ${f1(cy + er * 0.5)}L${f1(cx + er * 0.87)} ${f1(cy - er * 0.5)}" stroke="#DCE8FF" stroke-width="${f1(s * 0.06)}" stroke-linecap="round"/>`;
-    eye = [cx - r * 1.1, cy - r * 1.1];
+    eye = [cx - s * 0.33, cy - s * 0.33];
   } else if (family === 'quality') {
     const r = s * 0.46;
     out += `<polygon points="${pts([[cx, cy - r], [cx + r, cy], [cx, cy + r], [cx - r, cy]])}" fill="${PAPER}" stroke="${INK}" stroke-width="${f1(sw)}" stroke-linejoin="round"/>`;
     const q = r * 0.42;
-    if (value === 'hot') out += emblem('fire', cx, cy, q, '#E5532D');
-    else if (value === 'wet') out += emblem('water', cx, cy, q, '#2E78E0');
-    else if (value === 'cold')
-      out += `<path d="M${f1(cx)} ${f1(cy - q)}V${f1(cy + q)}M${f1(cx - q * 0.87)} ${f1(cy - q * 0.5)}L${f1(cx + q * 0.87)} ${f1(cy + q * 0.5)}M${f1(cx - q * 0.87)} ${f1(cy + q * 0.5)}L${f1(cx + q * 0.87)} ${f1(cy - q * 0.5)}" stroke="#5B9BE0" stroke-width="${f1(s * 0.06)}" stroke-linecap="round"/>`;
+    const small = s < 26;
+    if (value === 'hot') {
+      // three heat lines rising from a bed of red coals (not a flame: that is fire, the element)
+      const lw = Math.max(small ? 1.3 : 0.8, s * 0.05);
+      let d = '';
+      for (const dx of [-0.55, 0, 0.55]) {
+        const x0 = cx + dx * q;
+        const y0 = cy + q * 0.3;
+        const y1 = cy - q * 1.05;
+        const hh = (y0 - y1) / 2;
+        d += `M${f1(x0)} ${f1(y0)}Q${f1(x0 + q * 0.28)} ${f1(y0 - hh * 0.5)} ${f1(x0)} ${f1(y0 - hh)}T${f1(x0)} ${f1(y1)}`;
+      }
+      out += `<path d="${d}" fill="none" stroke="#D8432B" stroke-width="${f1(lw)}" stroke-linecap="round"/>`;
+      for (const [dx, rw, col] of [[-0.6, 0.42, '#8E2B22'], [0.6, 0.42, '#8E2B22'], [0, 0.5, '#C0392B']] as const)
+        out += `<path d="M${f1(cx + (dx - rw) * q)} ${f1(cy + q * 0.95)}A${f1(rw * q)} ${f1(rw * q * 0.9)} 0 0 1 ${f1(cx + (dx + rw) * q)} ${f1(cy + q * 0.95)}Z" fill="${col}"/>`;
+      if (!small) out += circle(cx, cy + q * 0.74, q * 0.12, '#FFB347') + circle(cx - q * 0.62, cy + q * 0.8, q * 0.09, '#FF8A3D') + circle(cx + q * 0.58, cy + q * 0.78, q * 0.09, '#FF8A3D');
+    } else if (value === 'wet') {
+      // several small droplets (one big drop is water, the element)
+      const drop = (x0: number, y0: number, dr: number) =>
+        `<path d="M${f1(x0)} ${f1(y0 - dr * 1.5)}Q${f1(x0 + dr * 1.05)} ${f1(y0 - dr * 0.2)} ${f1(x0 + dr)} ${f1(y0 + dr * 0.25)}A${f1(dr)} ${f1(dr)} 0 0 1 ${f1(x0 - dr)} ${f1(y0 + dr * 0.25)}Q${f1(x0 - dr * 1.05)} ${f1(y0 - dr * 0.2)} ${f1(x0)} ${f1(y0 - dr * 1.5)}Z" fill="#2E78E0"/>`;
+      out += small
+        ? drop(cx - q * 0.45, cy - q * 0.2, q * 0.36) + drop(cx + q * 0.45, cy - q * 0.05, q * 0.36) + drop(cx - q * 0.02, cy + q * 0.62, q * 0.36)
+        : drop(cx - q * 0.55, cy - q * 0.3, q * 0.28) + drop(cx + q * 0.4, cy - q * 0.55, q * 0.24) + drop(cx + q * 0.55, cy + q * 0.4, q * 0.28) + drop(cx - q * 0.2, cy + q * 0.62, q * 0.24);
+    } else if (value === 'cold') {
+      // a six-armed snowflake with side branches (no longer the ✶ of the fixed stars)
+      const lw = Math.max(small ? 1 : 0.7, s * 0.04);
+      let d = '';
+      for (let k = 0; k < 6; k++) {
+        const t = -Math.PI / 2 + (k * Math.PI) / 3;
+        const ux = Math.cos(t);
+        const uy = Math.sin(t);
+        const P = (a: number, b: number) => `${f1(cx + ux * a - uy * b)} ${f1(cy + uy * a + ux * b)}`;
+        d += `M${P(0, 0)}L${P(q * 1.05, 0)}M${P(q * 0.55, 0)}L${P(q * 0.86, q * 0.27)}M${P(q * 0.55, 0)}L${P(q * 0.86, -q * 0.27)}`;
+        if (!small) d += `M${P(q * 0.28, 0)}L${P(q * 0.44, q * 0.16)}M${P(q * 0.28, 0)}L${P(q * 0.44, -q * 0.16)}`;
+      }
+      out += `<path d="${d}" fill="none" stroke="#3F86D6" stroke-width="${f1(lw)}" stroke-linecap="round"/>`;
+    }
     else
       out += `<path d="M${f1(cx - q)} ${f1(cy - q * 0.3)}L${f1(cx - q * 0.3)} ${f1(cy + q * 0.2)}L${f1(cx + q * 0.1)} ${f1(cy - q * 0.4)}L${f1(cx + q * 0.5)} ${f1(cy + q * 0.3)}L${f1(cx + q)} ${f1(cy - q * 0.1)}" fill="none" stroke="#A0662E" stroke-width="${f1(s * 0.06)}" stroke-linecap="round" stroke-linejoin="round"/>`;
     eye = [cx, cy - r];
