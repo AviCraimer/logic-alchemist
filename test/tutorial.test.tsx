@@ -374,6 +374,15 @@ describe('skip, replay and memory', () => {
     expect(view()).toBeNull();
   });
 
+  it('migration v3 → v4: every tutorial level the save had won stays done; a guided level it had not won (9.1) still guides', () => {
+    const won = { '1.2': { stars: 3, bestLines: 3 }, '9.1': { stars: 3, bestLines: 4 } };
+    const a = migrateProgress({ progress: { v: 1, levels: won, codex: [], deciphered: [], cardsUsed: [] } }, 3).progress;
+    expect(a.tutorial!.levels).toEqual(expect.arrayContaining(['1.1', '1.2', '1.3', '9.1']));
+    const b = migrateProgress({ progress: { v: 1, levels: { '3.5': { stars: 3, bestLines: 6 } }, codex: [], deciphered: [], cardsUsed: [] } }, 3).progress;
+    expect(b.tutorial!.levels).toEqual(['1.1', '1.2', '1.3']);
+    expect(b.tutorial!.levels).not.toContain('9.1');
+  });
+
   it('migration v3 → v4: a v3 save with no level won still gets the tutorial; a v4 save is kept as it is', () => {
     const fresh = migrateProgress({ progress: { v: 1, levels: {}, codex: [], deciphered: [], cardsUsed: [] } }, 3).progress;
     expect(fresh.tutorial).toEqual(emptyTutorial());

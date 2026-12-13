@@ -1671,10 +1671,11 @@ export function migrateProgress(persisted: unknown, version: number): { progress
 export function migrateTutorial(p: Progress): TutorialProgress {
   const t = emptyTutorial();
   if (Object.keys(p.levels ?? {}).length > 0) {
-    // (Opus 1's first-run tutorial only: 9.1's guide is about a move that came long after v4)
-    const first = Object.keys(TUTORIAL).filter((id) => id.startsWith('1.'));
-    t.levels = first;
-    t.acked = first.map((id) => `${id}/intro`);
+    // Opus 1's first-run tutorial, and the tutorial of any level the save had won (a v3 save cannot have won 9.1,
+    // so 9.1's guide still shows)
+    const done = Object.keys(TUTORIAL).filter((id) => id.startsWith('1.') || !!p.levels?.[id]);
+    t.levels = done;
+    t.acked = done.map((id) => `${id}/intro`);
   }
   t.tipsSeen = [...(p.cardsUsed ?? []).map((id) => inCardSeenId(`card:${id}`)), ...((p.spotsDone ?? []).includes('seal') ? [inCardSeenId('seal')] : [])];
   return t;
