@@ -9,7 +9,7 @@ import { CANON_COPY, CUTSCENE_COPY, DECANT_COPY, ELIXIR_COPY } from '../levels/o
 import { canonStampSvg, elixirWashSvg } from '../art/q9Opus';
 import { WORLD } from '../core/world';
 import { useEffect, useRef, useState } from 'react';
-import { CUTSCENE_MS, cutsceneSvg } from './opus9Cutscene';
+import { CUTSCENE_MS, cutsceneSvg } from '../art/q9Cutscene';
 import { prefersReducedMotion } from './fireSequence';
 import { pearlStoneSvg } from '../art/qTincture';
 import { whiteShape } from '../art/qJar';

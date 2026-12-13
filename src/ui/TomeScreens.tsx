@@ -16,19 +16,16 @@ import { readFormula } from '../core/world';
 import { levelById } from '../levels';
 import { TOME_NAME } from '../levels/opus9';
 import { INSCRIBE_WHY, PAGE_BLOCK, TOME_CAP, activePages, inscribable, inscribeWhy, pageBlock, pageFormula, roman, scrappedPages, type TomePage } from '../levels/tome';
-import { TOME_COPY, tomeCoverSvg, tomeTileSvg } from '../art/q9Opus';
-import { quillMarkup, quillSvg } from '../art/qTinker';
+import { TOME_COPY, masterStampSvg, tomeCoverSvg, tomeTileSvg } from '../art/q9Opus';
+import { quillSvg } from '../art/qTinker';
 import { current, useStore } from '../state/store';
 import { FormulaArt } from './Art';
 import { Modal } from './Panels';
 
 const Html = ({ html, cls = '' }: { html: string; cls?: string }) => <span className={`art ${cls}`} aria-hidden="true" dangerouslySetInnerHTML={{ __html: html }} />;
 
-/** the Master's stamp: a gold ring with the quill (under par with a page of your own) */
-export function masterStampSvg(size = 40): string {
-  const ring = `<circle cx="20" cy="20" r="17.5" fill="#2A2233" stroke="#F2C46D" stroke-width="2.4"/><circle cx="20" cy="20" r="13.8" fill="none" stroke="#F2C46D" stroke-width=".8" stroke-dasharray="1.6 1.6"/>`;
-  return `<svg width="${size}" height="${size}" viewBox="0 0 40 40" aria-hidden="true" focusable="false" style="display:block;overflow:visible">${ring}${quillMarkup(8, 8, 24, 'ready')}</svg>`;
-}
+/** the Master's stamp (designer's art, q9Opus.masterStampSvg): under par with a page of your own */
+export { masterStampSvg };
 export function MasterStamp({ size = 40 }: { size?: number }) {
   return <span className="art q9master" role="img" aria-label="Master’s stamp: under par with a page of your own" dangerouslySetInnerHTML={{ __html: masterStampSvg(size) }} />;
 }

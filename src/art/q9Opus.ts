@@ -17,7 +17,7 @@
  *
  * Deterministic; no ids, gradients, <text> or images; aria-hidden unless labelled.
  */
-import { circle, f1, sparkle } from './svg';
+import { circle, f1, mix, sparkle } from './svg';
 import { tag } from './materials';
 import { bottleMarkup } from './qTincture';
 
@@ -216,4 +216,41 @@ export function elixirWashSvg(width = 600, height = 260): string {
   s += `<path d="M${f1(w * 0.52)} 0C${f1(w * 0.7)} ${f1(h * 0.3)} ${f1(w * 0.62)} ${f1(h * 0.7)} ${f1(w * 0.78)} ${f1(h)}" fill="none" stroke="#FFFFFF" stroke-width="5" opacity=".75"/>`;
   for (const [x, y, r] of [[0.6, 0.2, 7], [0.66, 0.55, 5], [0.72, 0.85, 6], [0.5, 0.4, 4]] as const) s += sparkle(w * x, h * y, r, '#FFFFFF', 0.95);
   return svg(w, h, `0 0 ${f1(w)} ${f1(h)}`, s);
+}
+
+// ================================================================ the Master's stamp
+/**
+ * The Master's stamp: a win under par that used a page of your own Tome (win bar, level tile). A heraldic SHIELD in the
+ * Tome's ivory with a gilt rim, a gold quill laid across it and the Tome's green ribbon as a banner over the point.
+ * Distinct in shape and colour from the Grimoire's round violet UNDER PAR stamp and the Canon's pearl seal.
+ * Drawn for its size: below 36 px the shield, a heavy quill silhouette and a plain ribbon band only.
+ * masterStampSvg(size = 40, o): same signature as the developer's placeholder (TomeScreens.masterStampSvg).
+ */
+export function masterStampSvg(size = 40, o: { label?: string; dim?: boolean } = {}): string {
+  const small = size < 36;
+  const G = TOME.gold;
+  const GD = '#8A6A2A';
+  const GH = '#F6E3A6';
+  const R = TOME.ribbon;
+  const sw = (k: number) => f1(small ? k * 1.5 : k);
+  // shield on a 48 grid: flat top with two shoulders, curving to a point
+  const shield = 'M8 6H40Q41 6 41 8V22C41 33 33 40 24 44C15 40 7 33 7 22V8Q7 6 8 6Z';
+  let s = `<path d="${shield}" transform="translate(.8 1.4)" fill="#000000" opacity=".35"/>`;
+  s += `<path d="${shield}" fill="${TOME.leather}" stroke="${GD}" stroke-width="${sw(1.6)}" stroke-linejoin="round"/>`;
+  s += `<path d="M10.5 9H37.5V22C37.5 31 31 37 24 40.4C17 37 10.5 31 10.5 22Z" fill="none" stroke="${G}" stroke-width="${sw(small ? 1.2 : 1.1)}" stroke-linejoin="round"/>`;
+  // the quill, nib down-left, laid across the shield
+  const vane = 'M35 9C28 11 21 17 17.5 27L20.5 25.4C23 24.6 26 22.6 28 20L25.6 19.6L30 17.6C33 15 34.8 12.2 35 9Z';
+  s += `<path d="${vane}" fill="${small ? G : GH}" stroke="${GD}" stroke-width="${sw(1)}" stroke-linejoin="round"/>`;
+  if (!small) s += `<path d="M24 21.5L28 19.6M22.6 24L25.6 22.6" stroke="${GD}" stroke-width=".7" opacity=".7"/>`;
+  s += `<path d="M32.5 11.5L15 31" stroke="${GD}" stroke-width="${sw(1.2)}" stroke-linecap="round"/>`;
+  s += `<path d="M15.8 30.2L13.2 33.4" stroke="${GD}" stroke-width="${sw(1.8)}" stroke-linecap="round"/>`;
+  // the green ribbon banner over the lower shield, tails folded behind
+  s += `<path d="M4 30L9 31.2L8 35.6L3 34.6L5.4 32.4Z M44 30L39 31.2L40 35.6L45 34.6L42.6 32.4Z" fill="${mix(R, '#000000', 0.3)}"/>`;
+  s += `<path d="M8 29.4Q24 34 40 29.4L40.6 34.4Q24 39 7.4 34.4Z" fill="${R}" stroke="${mix(R, '#000000', 0.35)}" stroke-width="${sw(0.8)}" stroke-linejoin="round"/>`;
+  if (!small) {
+    s += `<path d="M11 32.6Q24 36.4 37 32.6" fill="none" stroke="#9FD3C2" stroke-width=".7" opacity=".7"/>`;
+    s += sparkle(39.5, 7.5, 3.4, '#FFF3C4');
+  }
+  const body = o.dim ? `<g opacity=".4">${s}</g>` : s;
+  return svg(size, size, '0 0 48 48', body, o.label);
 }
