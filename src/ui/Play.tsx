@@ -14,7 +14,7 @@ import { Intro7, ReuseRetort, TurbaCards } from './Opus7Screens';
 import { crumbTitle, hasIntro7 } from '../levels/opus7';
 import { Intro8, MutusToggle, SecretShelf, SecretTile, secretShown } from './Opus8Screens';
 import { MUTUS_COPY, SECRET_LEVEL, WET_WAY_CHALLENGE, dryWayMarks, hasIntro8, isMutus, plateNumeral } from '../levels/opus8';
-import { WAYS_COPY, doorBadge, dryWayMarkSvg, mutusIcon, opus8Emblem, secretDoor, wetWayIcon, wetWayMarkSvg } from './opus8Art';
+import { WAYS_COPY, doorBadge, dryWayMarkSvg, mutusIcon, secretDoor, wetWayIcon, wetWayMarkSvg } from './opus8Art';
 import { assemblyEmblemSvg } from '../art/w7Turba';
 import { lineCount, wetCount } from '../core/game';
 import { grimoireEmblemSvg } from '../art/w5Grimoire';
@@ -751,8 +751,6 @@ export function LevelSelect() {
       {worlds.map((w) => (
         <section key={w} className="world">
           <h2>
-            {w === 7 && <span className="art w7node" aria-hidden="true" dangerouslySetInnerHTML={{ __html: assemblyEmblemSvg(40) }} />}
-            {w === 8 && <span className="art w7node w8node" aria-hidden="true" dangerouslySetInnerHTML={{ __html: opus8Emblem(40) }} />}
             Opus {w} · {WORLD_TITLE[w]}
           </h2>
           <div className="levelgrid">
