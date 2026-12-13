@@ -20,7 +20,7 @@
  *  - QUANT_GLYPH, quantBadge(q, cx, cy, r): the ∀ / ∃ badge on a jar's shoulder.
  *  - TINCTURE: the colours. Deterministic; no ids, gradients, <text> or images (species() of Quicksilver aside).
  */
-import { type Pt, THEME, circle, f1, pts } from './svg';
+import { type Pt, THEME, blob, circle, f1, pts } from './svg';
 import { species, tag } from './materials';
 
 export type Quant = 'all' | 'ex';
@@ -841,17 +841,29 @@ export function bottleRelation(a: Slot, b: Slot, x: number, y: number, w: number
 
 // ---------------------------------------------------------------- the jar's badge
 /** ∀ and ∃ on a 40 grid (stroked) */
+/**
+ * The ∀ / ∃ glyphs on the 40 grid of the connective seals (svg.glyphPath: ∧ spans 8–32). ∀ is a little wider than ∧
+ * and its crossbar sits at the middle of the glyph (y 19 of 7–33), 14 units clear of the point, spanning just past the
+ * legs; ∃ has three bars 12 units apart and a closed spine.
+ */
 export const QUANT_GLYPH: Record<Quant, string> = {
-  all: 'M10 8L20 32L30 8M14.5 19H25.5',
-  ex: 'M10 8H29V32H10M13 20H29',
+  all: 'M7 7L20 33L33 7M11.5 19H28.5',
+  ex: 'M9 8H31V32H9M14 20H31',
 };
+/**
+ * The badge on a quantifier jar's shoulder: the SAME red wax seal as the connective seals (vessels.ts seal(): a wax
+ * blob in THEME.WAX, a darker rim and inner ring, a cream glyph), with ∀ or ∃ on it (lead, 13 Dec). The glyph stroke is
+ * r × 0.15 (at least 1.2 px), lighter than the connective seals' single-stroke glyphs, so ∀'s crossbar and ∃'s three
+ * bars stay open down to the smallest badge; below r 7 the inner ring is left out to give the glyph room.
+ */
 export function quantBadge(q: Quant, cx: number, cy: number, r: number): string {
-  const fill = q === 'all' ? TINCTURE.white : TINCTURE.rose;
-  const edge = q === 'all' ? TINCTURE.whiteEdge : TINCTURE.roseEdge;
+  const d = blob(cx, cy, r, r * 0.96, Math.round(r * 7) + 3, 11, 0.07);
   const k = (r * 1.15) / 40;
+  const sw = Math.max(1.2, r * 0.15);
   return (
-    circle(cx, cy, r, fill, ` stroke="${edge}" stroke-width="${f1(Math.max(1, r * 0.1))}"`) +
-    `<path d="${QUANT_GLYPH[q]}" transform="translate(${f1(cx - 20 * k)} ${f1(cy - 20 * k)}) scale(${k.toFixed(4)})" fill="none" stroke="#2A2333" stroke-width="${f1(Math.max(3.2, 4.2))}" stroke-linecap="round" stroke-linejoin="round"/>`
+    `<path d="${d}" fill="${THEME.WAX}" stroke="${THEME.WAXD}" stroke-width="${f1(Math.max(1, r * 0.08))}"/>` +
+    (r >= 7 ? circle(cx, cy, r * 0.78, 'none', ` stroke="${THEME.WAXD}" stroke-width="${f1(Math.max(0.8, r * 0.05))}" opacity=".7"`) : '') +
+    `<path d="${QUANT_GLYPH[q]}" transform="translate(${f1(cx - 20 * k)} ${f1(cy - 20 * k)}) scale(${k.toFixed(4)})" fill="none" stroke="${THEME.WAXINK}" stroke-width="${f1(sw / k)}" stroke-linecap="round" stroke-linejoin="round"/>`
   );
 }
 

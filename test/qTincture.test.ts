@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // PROTOTYPE art for predicate logic (not wired): design/quantifiers/QUANTIFIERS-DESIGN.md
 import { describe, expect, it } from 'vitest';
-import { BOTTLE_SHAPES, QUANT_GLYPH, Q_TOOL_PATHS, VAR_SHAPE, qToolIconSvg, bottleFact, bottleMarkup, bottleRelation, bottleSvg } from '../src/art/qTincture';
+import { BOTTLE_SHAPES, QUANT_GLYPH, quantBadge, Q_TOOL_PATHS, VAR_SHAPE, qToolIconSvg, bottleFact, bottleMarkup, bottleRelation, bottleSvg } from '../src/art/qTincture';
 import { THEME } from '../src/art/svg';
 
 const ok = (s: string) => {
@@ -51,5 +51,17 @@ describe('qTincture', () => {
       expect(Q_TOOL_PATHS[k]).toMatch(/^M[MLHVQCAZ0-9.\s-]+$/);
       ok(qToolIconSvg(k, 26));
     }
+  });
+  it('the quantifier badge is the red wax seal with a cream glyph; ∀’s crossbar sits mid-glyph', () => {
+    for (const q of ['all', 'ex'] as const) for (const r of [5, 8, 12, 22]) {
+      const b = quantBadge(q, 50, 50, r);
+      expect(b).toContain('fill="#8E2B22"');
+      expect(b).toContain('stroke="#F6E7C8"');
+      expect(b).not.toMatch(/NaN|undefined|\bid=|Gradient/);
+    }
+    const ys = QUANT_GLYPH.all.match(/[\d.]+/g)!.map(Number);
+    const bar = ys[7]!; // M11.5 19 …: the crossbar's y
+    expect(bar).toBeGreaterThan(17);
+    expect(33 - bar).toBeGreaterThanOrEqual(13);
   });
 });
