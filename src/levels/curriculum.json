@@ -6608,10 +6608,10 @@
   "par": 4,
   "tests": [],
   "supply": 0,
-  "new": "The Alkahest (bench tile next to the Hermetic Seal): it opens a seal on a White Stone, an arbitrary stone with no name. Distillation (∀I) closes it: the White Stone's spirit is drawn up into the white tincture bottle under the apothecary jar. Scaffolded: the first Alkahest seal is opened for you",
+  "new": "The Alkahest (bench tile next to the Hermetic Seal): it opens a seal on a White Stone, an arbitrary stone with no name. Distillation (∀I) closes it: the White Stone's spirit is drawn up into the white tincture bottle under the apothecary jar. The player opens the Alkahest seal (guided by the tutorial, lead 13 Dec). No book yet: the Opus 9 volume first appears in 9.2",
   "novelty": "After the cut scene (the alkahest dissolves a heap of stones into one White Stone): what logic alone guarantees, for every stone at once. The goal is 3.2's kind of theorem, now with a jar on it",
   "star": "—",
-  "hint": "Inside the Alkahest seal, seal \"fire-aligned and hot\" and take out \"hot\". Then distil.",
+  "hint": "Open the Alkahest seal, then a Hermetic Seal inside it on \"the white stone is fire-aligned and hot\". Separation takes out \"hot\"; the Alembic closes the inner seal; Distillation closes the Alkahest seal into the law.",
   "keep": [],
   "given": [],
   "book": [],
@@ -6664,8 +6664,6 @@
     ]
    }
   ],
-  "volume": 9,
-  "hintPages": [],
   "tomeOpen": false
  },
  {
@@ -6680,7 +6678,7 @@
   "new": "Decantation (∀E): pour a law from the book onto a real stone. The law's bottle becomes that stone",
   "novelty": "The first law of the Opus 9 book, poured onto Quicksilver (whose principle ☿Ⅱ read in 8.9): a fact no instrument has given you",
   "star": "Use no hints",
-  "hint": "Decant the law onto Quicksilver, then project.",
+  "hint": "Open the new book and add its law about mercury. Decant it onto Quicksilver, then project.",
   "keep": [],
   "given": [],
   "book": [

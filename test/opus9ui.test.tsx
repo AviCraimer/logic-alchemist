@@ -93,14 +93,17 @@ describe('quantified lines on the sheet', () => {
 });
 
 describe('the Alkahest, Distillation and Decantation in play', () => {
-  it('9.1: the clear seal on the white stone is open from the start; the seal closes with Distillation alone; the level is won', () => {
+  it('9.1: the Alkahest opens a clear seal on the white stone (the player opens it: lead, 13 Dec); it closes with Distillation alone; the level is won', () => {
     S().openLevel('9.1');
     mount();
-    expect(worldHeading(9)).toBe('Opus 9');
+    expect(lines()).toHaveLength(0);
+    // no book on 9.1's bench: the Opus 9 volume first appears in 9.2
+    expect(div!.querySelector('[data-coach="bench:book"]')).toBeNull();
+    expect(worldHeading(9)).toBe('Opus 9 · The Albedo');
     const tile = div!.querySelector<HTMLButtonElement>('[data-coach="bench:alkahest"]')!;
     expect(tile).toBeTruthy();
     expect(tile.getAttribute('aria-label')).toMatch(/^Alkahest: open a seal around a white stone/);
-    // (lead, 13 Dec) 9.1 opens with its Alkahest seal already open, as 3.2's first seal was
+    act(() => tile.click());
     expect(lines()).toHaveLength(1);
     expect(lines()[0]!.source).toEqual({ kind: 'assume', white: 'ws1' });
     expect(div!.querySelector('.seal.wyakseal')?.getAttribute('aria-label')).toMatch(/Alkahest seal: a white stone/);
@@ -189,8 +192,9 @@ describe('the Alkahest, Distillation and Decantation in play', () => {
 describe('cards, spots and copy', () => {
   it('9.1 spotlights the Alkahest and Distillation; 9.2 Decantation; both cards have How it works', () => {
     expect(whatsNew(levelById('9.1')!).map((s) => s.id)).toContain('card:distillation');
-    expect(whatsNew(levelById('9.1')!).map((s) => s.id)).not.toContain('alkahest'); // scaffolded there
-    expect(whatsNew(levelById('9.4')!).map((s) => s.id)).toContain('alkahest');
+    expect(whatsNew(levelById('9.1')!).map((s) => s.id)).toContain('alkahest'); // the player opens it (lead, 13 Dec)
+    expect(whatsNew(levelById('9.1')!).map((s) => s.id)).not.toContain('book'); // no book on 9.1
+    expect(whatsNew(levelById('9.2')!).map((s) => s.id)).toContain('book'); // the new book is spotlit in 9.2
     expect(whatsNew(levelById('9.2')!).map((s) => s.id)).toContain('card:decantation');
     for (const id of ['decantation', 'distillation'] as RecipeId[]) expect(HOWTO[id], id).toBeTruthy();
   });
@@ -232,6 +236,7 @@ describe('Opus 9 content (M3)', () => {
     const { canonOf } = await import('../src/levels/opus9');
     S().openLevel('9.1');
     act(() => S().setIntroCard('done'));
+    act(() => S().openAlkahestSeal());
     act(() => S().setPanel('seal'));
     act(() => S().confirmPick(parseC('ws1.fire & ws1.hot')));
     act(() => {
@@ -367,5 +372,30 @@ describe('lead requests (13 Dec): the rail shows the newest cards first; five wh
     const tile = div!.querySelector('[data-coach="bench:alkahest"]')!;
     expect(tile.className).toMatch(/\bcapped\b/);
     expect(tile.getAttribute('aria-label')).toContain('Five white stones');
+  });
+});
+
+describe('9.1’s guide (lead, 13 Dec)', () => {
+  it('points at the Alkahest, then the white stone, then the Hermetic Seal, and stops once that seal is open; Distillation’s tip waits for the inner seal to close', async () => {
+    const { coachFor } = await import('../src/levels/tutorial');
+    S().openLevel('9.1');
+    act(() => S().setIntroCard('done'));
+    const view = () => coachFor(levelById('9.1')!, S().session!, S().progress);
+    expect(view()).toMatchObject({ kind: 'step', anchor: 'bench:alkahest' });
+    act(() => S().openAlkahestSeal());
+    expect(view()).toMatchObject({ kind: 'step', anchor: 'seal:wax' });
+    act(() => S().coachAck('9.1/white'));
+    expect(view()).toMatchObject({ kind: 'step', anchor: 'bench:seal' });
+    act(() => S().setPanel('seal'));
+    act(() => S().confirmPick(parseC('ws1.fire & ws1.hot')));
+    expect(view()).toBeNull(); // the guide is done; Distillation's tip waits
+    act(() => {
+      S().selectCard('separation');
+      S().pickIngredient(0);
+      S().clickRow(1);
+    });
+    act(() => S().chooseMake(1));
+    act(() => S().closeSealWith('alembic'));
+    expect(view()).toMatchObject({ kind: 'tip', anchor: 'rail:distillation' });
   });
 });

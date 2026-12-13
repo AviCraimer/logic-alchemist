@@ -101,7 +101,8 @@ export const spineName = (id: BookId) => (BOOKS[id].spine.length ? BOOKS[id].spi
 function useDeskBook(): BookId | null {
   return useStore((s) => {
     if (!s.session || s.screen !== 'play') return null;
-    const b = volumeBook(levelById(s.session.levelId)!.world);
+    const v = levelById(s.session.levelId)!.volume;
+    const b = v ? volumeBook(v) : null;
     return b && isFound(s.progress, b) ? b : null;
   });
 }
@@ -867,7 +868,7 @@ function HintConfirm({ onYes, onNo }: { onYes: () => void; onNo: () => void }) {
 export function BookJust({ levelId, f }: { levelId: string; f: Formula }) {
   const open = useStore((s) => s.openLibrary);
   const L = levelById(levelId);
-  const b = L ? volumeBook(L.world) : null;
+  const b = L?.volume ? volumeBook(L.volume) : null;
   const v = b ? volumeOfBook(b) : null;
   if (!b || !v) return null;
   const i = leafIndexOf(v, f);

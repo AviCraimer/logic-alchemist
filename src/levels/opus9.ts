@@ -7,8 +7,8 @@ import { ALKAHEST_COPY } from '../art/w8Alkahest';
 import { type Formula, equals } from '../core/formula';
 import { type Proof, wetLines } from '../core/proof';
 
-/** the Opus 9 heading (the lead may approve "Tinctura Alba" later) */
-export const OPUS9_TITLE = 'Opus 9';
+/** the Opus 9 title (lead, 13 Dec): headings read "Opus 9 · The Albedo" (WORLD_TITLE) */
+export const OPUS9_TITLE = 'The Albedo';
 /** the tome's provisional name (M4) */
 export const TOME_NAME = 'Liber Magistri';
 

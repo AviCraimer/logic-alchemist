@@ -130,7 +130,8 @@ describe('volumes (the curriculum’s volumes.json: one per Opus, one leaf per p
   });
   it('the book hints agree with the exported curriculum (hintPages) and with the levels’ own pages', () => {
     for (const raw of RAW_LEVELS) {
-      if (raw.world < 3) continue;
+      // (9.1 has no book: lead, 13 Dec)
+      if (raw.world < 3 || raw.id === '9.1') continue;
       const exported = (raw as unknown as { hintPages?: string[] }).hintPages;
       expect(exported, raw.id).toBeDefined();
       expect(hintPages(raw.id), raw.id).toEqual(exported);

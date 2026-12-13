@@ -203,7 +203,8 @@ export function Play() {
   const heldGrim = !!session.card && session.grimoire.includes(shownCard(session.card));
   const pointedGrim = !!pointerCard && session.grimoire.includes(pointerCard);
   const tabNow: 'box' | 'grimoire' = !tabbed ? 'box' : heldGrim || pointedGrim ? 'grimoire' : railTab;
-  const book = volumeBook(L.world);
+  // the level's volume (9.1 has none: the Opus 9 volume first appears in 9.2)
+  const book = L.volume ? volumeBook(L.volume) : null;
   const library = useStore((st) => st.libraryView !== null);
 
   // spotlight: what this level newly introduces pulses gold until it is used or opened (src/levels/whatsNew.ts)

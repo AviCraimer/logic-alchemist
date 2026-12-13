@@ -15,7 +15,7 @@ import { parse } from '../core/parse';
 import { type BookId, BOOKS, OLD_VOLUMES } from '../art/libShelf';
 import { AURA_COPY, AURA_LEVELS, auraLevel } from './aura';
 import { ALL_VOLUMES } from './volumes';
-import { PLAYABLE_WORLDS } from './index';
+import { PLAYABLE_WORLDS, levelById } from './index';
 import { ACHIEVEMENTS } from './achievements';
 import { discoveredRecipes } from './recipeBook';
 
@@ -310,7 +310,8 @@ export function discoverBooks(lib: LibraryProgress | undefined, levels: Record<s
   let l = lib ?? emptyLibrary();
   if (!l.books.notebook) l = { ...l, books: { ...l.books, notebook: ['@open'] } };
   for (const id of Object.keys(levels)) {
-    const b = volumeBook(worldOf(id));
+    const v = levelById(id)?.volume;
+    const b = v ? volumeBook(v) : null;
     if (b) l = findBook(l, b, false);
   }
   if (opts.opened !== undefined) {

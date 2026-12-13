@@ -51,6 +51,8 @@ export interface RawLevel {
   tomeOpen?: boolean;
   /** Opus 9: winning this level hands over the tome (9.6) */
   unlocksTome?: boolean;
+  /** the Opus whose volume the level reads (Opus 3–9; none on 1.x, 2.x and 9.1) */
+  volume?: number;
 }
 export const RAW_LEVELS = raw as unknown as RawLevel[];
 
@@ -277,6 +279,8 @@ export interface LevelDef {
   tomeOpen: boolean;
   /** Opus 9: winning this level hands over the tome (9.6) */
   unlocksTome: boolean;
+  /** the Opus whose volume is on the bench (its Book tile), or null (Opus 1–2; 9.1: the volume first appears in 9.2) */
+  volume: number | null;
 }
 
 /** a mask on a speech card (Opus 7) */
@@ -316,8 +320,8 @@ const CARD_INTRO: [RecipeId, string][] = [
 
 const order = (id: string) => RAW_LEVELS.findIndex((l) => l.id === id);
 
-/** levels that open with their first seal already open and locked (3.2: →I; 5.2: ¬E inside a seal; 9.1: the Alkahest seal, lead 13 Dec) */
-const SCAFFOLD = new Set(['3.2', '5.2', '9.1']);
+/** levels that open with their first seal already open and locked (3.2: →I; 5.2: ¬E inside a seal). (9.1's Alkahest seal is opened by the player, guided: lead 13 Dec) */
+const SCAFFOLD = new Set(['3.2', '5.2']);
 
 /** The worlds the game plays so far (Stage 1: Worlds 1–3; Stage 2 adds World 4; Opus 5 Caput Corvi; Opus 6 Speculum Lunae; Opus 7 Turba Lapidum). */
 export const PLAYABLE_WORLDS = new Set([1, 2, 3, 4, 5, 6, 7, 8, 9]);
@@ -414,6 +418,7 @@ function buildLevels(): LevelDef[] {
       valueTests,
       tomeOpen: L.tomeOpen !== false,
       unlocksTome: !!L.unlocksTome,
+      volume: L.volume ?? null,
     });
     L.unlockAfter.forEach(unlock);
     // what this level teaches the codex: Keep-testing results, then top-level facts untainted by claims
@@ -485,7 +490,8 @@ export const WORLD_TITLE: Record<number, string> = {
   7: 'Turba Lapidum',
   8: 'The Scorching Way',
   // provisional (lead): the heading reads just "Opus 9" ("Tinctura Alba" if approved later): see worldHeading
-  9: '',
+  // lead, 13 Dec
+  9: 'The Albedo',
 };
 /** "Opus 8 · The Scorching Way"; an Opus without a title yet reads just "Opus 9" */
 export const worldHeading = (w: number): string => (WORLD_TITLE[w] ? `Opus ${w} · ${WORLD_TITLE[w]}` : `Opus ${w}`);

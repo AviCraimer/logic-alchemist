@@ -50,9 +50,8 @@ export interface SpotProgress {
 export const SPOT_OVERRIDES: Record<string, { add?: SpotId[]; remove?: SpotId[] }> = {
   '3.2': { remove: ['seal'] },
   '3.3': { add: ['seal'] },
-  // Opus 9: 9.1 opens with its Alkahest seal already open (lead, 13 Dec); 9.4 is the first level that opens one
-  '9.1': { remove: ['alkahest'] },
-  '9.4': { add: ['alkahest'] },
+  // Opus 9 (lead, 13 Dec): 9.1 has no book; the Opus 9 volume, a new kind of book, is spotlit when it first appears (9.2)
+  '9.2': { add: ['book'] },
 };
 
 const idx = (L: LevelDef) => ALL_LEVELS.findIndex((l) => l.id === L.id);

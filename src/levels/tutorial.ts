@@ -105,6 +105,8 @@ export interface LevelTutorial {
   /** the number of main steps (for "n / N") */
   total: number;
   steps: CoachStep[];
+  /** once the steps are done, the level's move tips take over (9.1: Distillation's tip when the inner seal closes) */
+  thenTips?: boolean;
 }
 
 // ---------------------------------------------------------------- helpers for the predicates
@@ -120,6 +122,9 @@ const boundRow = (c: CoachCtx, i: number) => {
   const t = c.s.binding?.bound[i];
   return t && t.kind === 'line' ? t.index + 1 : 0;
 };
+
+/** 9.1: a Hermetic seal stands inside an Alkahest seal */
+const hermeticInAlkahest = (c: CoachCtx) => c.st.lines.some((l) => l.source.kind === 'assume' && !l.source.white && l.depth >= 2);
 
 // ---------------------------------------------------------------- Opus 1: levels 1.1 to 1.3 (exact copy, design §4)
 export const TUTORIAL: Record<string, LevelTutorial> = {
@@ -343,6 +348,38 @@ export const TUTORIAL: Record<string, LevelTutorial> = {
       },
     ],
   },
+  // Opus 9 (lead, 13 Dec): the player opens the Alkahest seal; the guide stops once the Hermetic Seal is open inside it
+  '9.1': {
+    total: 3,
+    thenTips: true,
+    steps: [
+      {
+        id: '9.1/alkahest',
+        n: 1,
+        anchor: 'bench:alkahest',
+        text: 'New: the **Alkahest**. Tap it to open a seal on a **white stone**: any stone at all.',
+        show: (c) => c.s.panel === null && c.s.card === null,
+        done: (c) => c.s.won || c.st.lines.some((l) => l.source.kind === 'assume' && !!l.source.white),
+      },
+      {
+        id: '9.1/white',
+        n: 2,
+        anchor: 'seal:wax',
+        pointer: '↑ the white stone',
+        ack: 'Got it',
+        text: 'Whatever you prove about this stone holds for **every stone**.',
+        done: (c) => c.acked('9.1/white') || c.s.won || hermeticInAlkahest(c),
+      },
+      {
+        id: '9.1/seal',
+        n: 3,
+        anchor: 'bench:seal',
+        text: 'Now open a **Hermetic Seal** inside it: suppose the white stone is fire-aligned and hot.',
+        show: (c) => c.s.panel === null && c.s.card === null,
+        done: (c) => c.s.won || hermeticInAlkahest(c),
+      },
+    ],
+  },
 };
 
 /** the levels with tutorial steps, in order */
@@ -360,6 +397,8 @@ export interface MoveTip {
   inCardAnchor?: CoachAnchor;
   /** when the in-card slip shows (default: this spot's card is open) */
   inCardShow?: (c: CoachCtx) => boolean;
+  /** when the spot slip may show (default: always while the spot is active) */
+  spotShow?: (c: CoachCtx) => boolean;
 }
 
 /** the default anchor of a spotlit element */
@@ -495,19 +534,16 @@ export const MOVE_TIPS: Record<string, Partial<Record<SpotId, MoveTip>>> = {
   },
   // Opus 9 (∀): the Alkahest and Distillation (9.1), Decantation (9.2)
   '9.1': {
+    // (the tutorial guides 9.1 up to the Hermetic Seal inside the Alkahest seal; this tip waits for the inner seal to close)
     'card:distillation': {
-      spot: 'An **Alkahest seal** is open around a **white stone**: a stone with no name. Prove something of it, then close the seal with **Distillation**.',
-      spotAnchor: 'seal:wax',
+      spot: 'New card: **Distillation** closes the Alkahest seal: what you proved of the white stone becomes a law for **every stone**.',
+      spotShow: (c) => c.st.lines.some((l) => l.source.kind === 'rule' && l.source.rule === 'impI' && l.depth === 1),
       inCard: '**New card.** Tap the Alkahest seal to close it. What you proved of the white stone goes under the **white jar**: true of every stone.',
       inCardAnchor: 'card:slot:0',
     },
   },
-  '9.4': {
-    alkahest: {
-      spot: 'Now you open the seal yourself. Tap the **Alkahest**: it opens a seal around a new **white stone**.',
-    },
-  },
   '9.2': {
+    book: { spot: 'A new book: **laws that hold for every stone**. Open it, and add the page you need.' },
     'card:decantation': {
       spot: 'New card: **Decantation** pours a law onto one stone. Open it.',
       inCard: '**New card.** Bring a line in the **white jar**, then choose the stone to pour it onto. Every bottle the lid binds becomes that stone.',
@@ -870,9 +906,9 @@ export function coachFor(L: LevelDef, s: Session, p: Progress, idle = true): Coa
         foot: 'skip',
       };
     }
-    return null;
+    if (!tut.thenTips) return null;
   }
-  if (t.tips === false || s.won || tut) return null;
+  if (t.tips === false || s.won || (tut && !tut.thenTips)) return null;
   const tips = tipsFor(L);
   const spots: Spot[] = activeSpots(L, p, s.won);
   // the in-card slip, the first time its card (or picker, or retorts) opens
@@ -882,7 +918,7 @@ export function coachFor(L: LevelDef, s: Session, p: Progress, idle = true): Coa
     if (showing) return { kind: 'tip', id: inCardSeenId(id), anchor: tip.inCardAnchor ?? 'card', text: tip.inCard, foot: 'tips' };
   }
   // the slip on the first spotlit control that has a tip
-  const first = spots.find((sp) => tips[sp.id]);
+  const first = spots.find((sp) => tips[sp.id] && (tips[sp.id]!.spotShow?.(c) ?? true));
   if (first && s.panel === null && s.card === null) {
     const tip = tips[first.id]!;
     return { kind: 'tip', id: `spot:${first.id}`, anchor: tip.spotAnchor ?? spotAnchor(first.id), text: tip.spot, foot: 'tips' };

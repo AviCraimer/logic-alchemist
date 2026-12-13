@@ -180,9 +180,9 @@ export const VOLUMES: readonly Volume[] = ALL_VOLUMES.filter((v) => PLAYABLE_WOR
 /** the volume of an Opus, or null (Opus 1–2 have none) */
 export const volumeOf = (opus: number): Volume | null => ALL_VOLUMES.find((v) => v.opus === opus) ?? null;
 /** the volume a level reads from: its Opus's */
-export const volumeFor = (L: { world: number }): Volume | null => volumeOf(L.world);
+export const volumeFor = (L: { world: number; volume?: number | null }): Volume | null => ('volume' in L ? (L.volume ? volumeOf(L.volume) : null) : volumeOf(L.world));
 /** the pages a level may add as premises: its whole volume (provisional: only its Opus's volume) */
-export const premisePages = (L: { world: number; book: readonly Formula[] }): Formula[] => {
+export const premisePages = (L: { world: number; volume?: number | null; book: readonly Formula[] }): Formula[] => {
   const v = volumeFor(L);
   const out = v ? v.pages.map((p) => p.formula) : [];
   // a level's own pages are always offered (a volume that left one out would otherwise strand the model proof)

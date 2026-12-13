@@ -630,6 +630,8 @@ export function strategyHint(goal: Formula): string {
       return 'Your goal is a bell jar: seal what is inside it, reach the Caput Mortuum (⊥), then close the seal with Calcination.';
     case 'iff':
       return 'Your goal is a twin alembic: two seals, one each way.';
+    case 'all':
+      return 'Your goal is a law in the white jar: open the Alkahest on your bench, prove it of the white stone inside the seal, then close the seal with Distillation.';
     default:
       return 'Your goal is a single fact. Which line or recipe could produce it?';
   }

@@ -909,7 +909,7 @@ export const useStore = create<Store>()(
           if (!L) return;
           const p = get().progress;
           // entering an Opus puts its old book on the Library's shelf
-          const library = discoverBooks(p.library, p.levels, { opened: L.world, grimoire: grimoireFound(p) });
+          const library = discoverBooks(p.library, p.levels, { ...(L.volume ? { opened: L.volume } : {}), grimoire: grimoireFound(p) });
           set({ session: newSession(L, p.tutorial, p), screen: 'play', ...(library !== p.library ? { progress: { ...p, library } } : {}) });
           rememberOpenLevel(id);
         },
@@ -941,7 +941,8 @@ export const useStore = create<Store>()(
           if (!s) return;
           // the level's book is read in the Library (src/ui/Library.tsx): it opens at the page last read
           if (panel === 'book') {
-            const b = volumeBook(levelById(s.levelId)!.world);
+            const v = levelById(s.levelId)!.volume;
+            const b = v ? volumeBook(v) : null;
             if (b) set({ libraryView: { book: b }, session: { ...s, panel: null } });
             return;
           }
@@ -1670,8 +1671,10 @@ export function migrateProgress(persisted: unknown, version: number): { progress
 export function migrateTutorial(p: Progress): TutorialProgress {
   const t = emptyTutorial();
   if (Object.keys(p.levels ?? {}).length > 0) {
-    t.levels = Object.keys(TUTORIAL);
-    t.acked = Object.keys(TUTORIAL).map((id) => `${id}/intro`);
+    // (Opus 1's first-run tutorial only: 9.1's guide is about a move that came long after v4)
+    const first = Object.keys(TUTORIAL).filter((id) => id.startsWith('1.'));
+    t.levels = first;
+    t.acked = first.map((id) => `${id}/intro`);
   }
   t.tipsSeen = [...(p.cardsUsed ?? []).map((id) => inCardSeenId(`card:${id}`)), ...((p.spotsDone ?? []).includes('seal') ? [inCardSeenId('seal')] : [])];
   return t;

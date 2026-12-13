@@ -405,7 +405,8 @@ export function CoachLayer({ view, narrow }: { view: CoachView | null; narrow: b
         const bottom = bar && bar.top < vh ? bar.top : vh;
         style = { left: 12, top: Math.max(M, bottom - h - 10), width: vw - 24, maxWidth: 'none' };
         arrow = false;
-        pointer = DOCK_POINTER[floating.anchor];
+        // the step's own pointer first (9.1: "↑ the white stone"), else the anchor's
+        pointer = ('pointer' in floating && floating.pointer) || DOCK_POINTER[floating.anchor];
         p = { ...p, side: 'top' };
       } else {
         style = {
