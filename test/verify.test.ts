@@ -3,7 +3,7 @@
  * `npm run verify:curriculum`, not in CI).
  */
 import { describe, expect, it } from 'vitest';
-import { checkProof } from '../src/core/proof';
+import { checkProof, dryLineCount } from '../src/core/proof';
 import { ALL_LEVELS, RAW_LEVELS, parseC } from '../src/levels';
 import { searchShortest, setupLevel } from '../src/verify/search';
 import { volumeFor } from '../src/levels/volumes';
@@ -29,7 +29,7 @@ describe('par search', () => {
     const r = searchShortest(L, U.get(L.id)!, BUDGET(L), undefined, { maxLines: L.par, book: L.book });
     expect(r.kind).toBe('shorter');
     if (r.kind === 'shorter') {
-      expect(r.lines.length).toBeLessThanOrEqual(L.par);
+      expect(dryLineCount(r.lines)).toBeLessThanOrEqual(L.par);
       expect(checkProof(r.lines, { orderFree: L.orderFree })).toEqual([]);
     }
   }, SLOW);

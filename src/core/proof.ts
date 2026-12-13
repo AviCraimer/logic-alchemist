@@ -188,6 +188,11 @@ export function endCursor(proof: Proof, depth: number, st: Structure = structure
 export interface CheckOptions {
   /** order-free ∧ (levels from 4.7) */
   orderFree?: boolean;
+  /**
+   * Opus 9 (lead, 13 Dec): the stones on the level's bench. Decantation pours only onto one of them (or a White Stone in
+   * reach). Left out (no level in view), any stone of the world.
+   */
+  stones?: readonly string[];
 }
 
 // ---------------------------------------------------------------- the checker
@@ -364,8 +369,10 @@ function checkLine(proof: Proof, st: Structure, i: number, opts: CheckOptions): 
       if (!need(1, 0) || a?.kind !== 'all') return bad;
       const t = instanceTerm(a.body, a.v, C, equals);
       if (t === undefined) return bad;
-      // poured onto a stone of the world (met or not) or a White Stone ('' : a jar without its bottle, any stone)
+      // poured onto a stone of the bench (lead, 13 Dec; any stone of the world when no level is in view) or a White
+      // Stone in reach ('' : a jar without its bottle, any stone)
       if (t !== '' && !isWhiteStone(t) && !isStone(t)) return 'Decantation pours onto a stone.';
+      if (t !== '' && !isWhiteStone(t) && opts.stones && !opts.stones.includes(t)) return 'Decantation pours onto a stone on your bench.';
       return null;
     }
     case 'allI': {
@@ -450,8 +457,16 @@ export function wetLines(proof: Proof): Set<number> {
   return wet;
 }
 
-/** the dry lines (par counts these; provisional, lead to confirm: wet ink is blotted at the end) */
-export const dryLineCount = (proof: Proof): number => proof.length - wetLines(proof).size;
+/**
+ * Opus 9 (lead, 13 Dec): an Alkahest seal's first line (the white stone) introduces a name and asserts nothing, so it
+ * is never counted as a line (the Hermetic Seal's assumption is). It still stands on the sheet and can be cited.
+ */
+export const isUncounted = (l: Line): boolean => l.source.kind === 'assume' && !!l.source.white;
+/** the lines par counts: dry ink (wet ink is blotted at the end), not an Alkahest seal's white stone */
+export const dryLineCount = (proof: Proof): number => {
+  const wet = wetLines(proof);
+  return proof.filter((l, i) => !wet.has(i) && !isUncounted(l)).length;
+};
 
 /**
  * After blotting: the proof without its wet lines, every citation renumbered. Sound, because no dry line cites a
@@ -489,7 +504,7 @@ export function proves(proof: Proof, goal: Formula, opts: CheckOptions = {}): bo
 
 /** Steps = lines after the premises (tests, recalls, assumptions and rule lines all count). */
 export function stepCount(proof: Proof): number {
-  return proof.filter((l) => l.source.kind !== 'premise').length;
+  return proof.filter((l) => l.source.kind !== 'premise' && !isUncounted(l)).length;
 }
 
 export function justificationText(proof: Proof, i: number): string {

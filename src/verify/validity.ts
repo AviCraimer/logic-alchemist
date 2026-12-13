@@ -81,7 +81,7 @@ export function checkLevel(L: LevelDef, raw: RawLevel, unlocks: Unlocks): LevelV
   const cardRules = new Set(L.cards.map((c) => RECIPES[c].rule));
 
   // 1. logic (order-free ∧ from 4.7, as the game plays it)
-  for (const d of checkProof(proof, { orderFree: L.orderFree })) add('logic', d.message, d.line + 1);
+  for (const d of checkProof(proof, { orderFree: L.orderFree, stones: L.materials })) add('logic', d.message, d.line + 1);
   const last = proof[proof.length - 1];
   if (!last || last.depth !== 0 || !eqFor(L.orderFree)(last.formula, L.goal)) add('logic', 'The last line is not the goal at the outermost scope.');
   // par counts dry lines only (Opus 7: wet ink is blotted at the end; provisional, lead to confirm)

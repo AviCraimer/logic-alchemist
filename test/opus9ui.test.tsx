@@ -8,7 +8,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { type Formula, equals, termsOf, isVar } from '../src/core/formula';
-import { checkProof } from '../src/core/proof';
+import { checkProof, dryLineCount } from '../src/core/proof';
 import { type RecipeId } from '../src/core/recipes';
 import { levelById, parseC, worldHeading } from '../src/levels';
 import { HOWTO } from '../src/levels/tutorial';
@@ -124,7 +124,8 @@ describe('the Alkahest, Distillation and Decantation in play', () => {
     act(() => S().closeSealWith('distillation'));
     expect(S().session!.won).toBe(true);
     expect(checkProof(lines())).toEqual([]);
-    expect(lines()).toHaveLength(levelById('9.1')!.par);
+    expect(lines()).toHaveLength(levelById('9.1')!.par + 1); // the white stone's line is on the sheet but not counted
+    expect(dryLineCount(lines())).toBe(levelById('9.1')!.par);
   });
 
   it('9.2: Decantation asks for the stone, pours onto it, and closing the picker lets the law go', () => {
@@ -313,5 +314,26 @@ describe('tap targets (M4)', () => {
     for (const w of pads) expect(w).toBeGreaterThanOrEqual(32);
     const own = [...m.matchAll(/class="qhit" data-bind="ws:ws1" x="[\d.-]+" y="[\d.-]+" width="([\d.]+)"/g)].map((x) => Number(x[1]));
     for (const w of own) expect(w).toBeLessThan(32);
+  });
+});
+
+describe('hotfix 13 Dec: a law in the goal box is never squeezed by its reading', () => {
+  it('the goal box and the rows of an Opus 9 level carry qfit and their 55% floor (--qmin); the CSS lets the reading wrap', async () => {
+    S().openLevel('9.1');
+    act(() => S().setIntroCard('done'));
+    mount();
+    const goal = div!.querySelector<HTMLElement>('.row.goalrow')!;
+    expect(goal.className).toMatch(/\bqfit\b/);
+    const art = goal.querySelector<HTMLElement>('.formula')!;
+    const natural = Number(art.querySelector('svg')!.getAttribute('viewBox')!.split(' ')[2]);
+    expect(parseInt(art.style.getPropertyValue('--qmin'), 10)).toBe(Math.round(natural * 0.55));
+    // (the stylesheet is read from disk: vitest gives CSS imports no text)
+    const fsName = 'node:fs';
+    const fs = (await import(/* @vite-ignore */ fsName)) as { readFileSync: (p: string, e: string) => string };
+    const css = fs.readFileSync('src/styles.css', 'utf8');
+    // the art cell keeps at least its floor at every width, the reading wraps under it rather than squeezing it
+    expect(css).toMatch(/\.row\.qfit \.rowbtn \{ flex-wrap: wrap; \}/);
+    expect(css).toMatch(/\.row\.qfit \.formula \{[^}]*min-width: min\(var\(--qmin, 0px\), 100%\)/);
+    expect(css).not.toMatch(/@media \(max-width: 640px\) \{\s*\/\* a wide law/);
   });
 });

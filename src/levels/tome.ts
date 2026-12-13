@@ -15,7 +15,7 @@
  *    from the interface while it is scrapped and come back when it is recovered (lead's decision, §9.3).
  */
 import { type Formula, conjunctsOf, equals, isQuantified, isVar, isWhiteStone, key, termsOf } from '../core/formula';
-import { type Proof, dryWayLines, wetLines } from '../core/proof';
+import { type Proof, dryLineCount, dryWayLines, wetLines } from '../core/proof';
 import { parse } from '../core/parse';
 import { factParts } from '../core/world';
 import type { LevelDef } from './index';
@@ -169,7 +169,7 @@ export function inscribe(t: TomeState, lines: Proof, i: number, level: string, d
     law: key(f),
     level,
     day,
-    lines: lines.length,
+    lines: dryLineCount(lines),
     dry: dryWayLines(lines).has(i),
     state: 'active',
     at: clock,

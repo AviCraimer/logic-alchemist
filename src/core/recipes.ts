@@ -753,6 +753,8 @@ export function separationChoices(proof: Proof, b: Binding, orderFree: boolean |
 export interface FireOptions {
   /** order-free ∧ (levels from 4.7) */
   orderFree?: boolean;
+  /** Opus 9: the bench's stones (Decantation pours only onto one of them, or a White Stone in reach) */
+  stones?: readonly string[];
 }
 
 /** All ingredients bound and choices made: produce the new line. */
@@ -782,6 +784,7 @@ export function fire(proof: Proof, at: At, b: Binding, choice: Choice, opts: Fir
   // Opus 9: a White Stone may be poured onto only inside its own seal
   if (choice.term && isWhiteStone(choice.term) && !place.scope.some((k) => (proof[k]!.source as { white?: string }).white === choice.term))
     return { ok: false, reason: 'The White Stone is not in reach here.' };
+  if (choice.term && !isWhiteStone(choice.term) && opts.stones && !opts.stones.includes(choice.term)) return { ok: false, reason: 'Pour onto a stone on your bench.' };
   const lines: number[] = [];
   const subproofs: [number, number][] = [];
   for (const t of b.bound) {

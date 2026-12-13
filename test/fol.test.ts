@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { type Formula, all, atom, canonical, equals, imp, instanceTerm, key, orderFreeKey, show, subst, termsOf, whiteLine } from '../src/core/formula';
 import { parse } from '../src/core/parse';
-import { type Line, checkProof, proves } from '../src/core/proof';
+import { type Line, checkProof, dryLineCount, proves } from '../src/core/proof';
 import { type Binding, RECIPES, autoSealBind, bind, emptyBinding, fire } from '../src/core/recipes';
 import { DOMAIN, readFormula, termName, truthOf } from '../src/core/world';
 import { ALL_LEVELS, PLAYABLE_WORLDS, RAW_LEVELS, parseC, rowToLine } from '../src/levels';
@@ -92,7 +92,8 @@ describe('Opus 9 levels load from the export', () => {
     for (const L of ALL_LEVELS.filter((l) => l.world === 9)) {
       expect(checkProof(L.solution), L.id).toEqual([]);
       expect(proves(L.solution, L.goal), L.id).toBe(true);
-      expect(L.solution.length, L.id).toBe(L.par);
+      // (the Alkahest seal's white stone is not a counted line: lead, 13 Dec)
+      expect(dryLineCount(L.solution), L.id).toBe(L.par);
     }
   });
   it('cards: Distillation from 9.1, Decantation from 9.2; the tome flags', () => {
@@ -252,5 +253,36 @@ describe('the cards: Decantation (choose the stone) and Distillation (close the 
     expect(autoSealBind(P([[1, '[ws1]', 'WS'], [1, 'cit.fire > cit.fire', '>I', [[1, 1]]]]).slice(0, 1), 1, 'alembic')?.ok ?? false).toBe(false);
     expect(RECIPES.distillation.rule).toBe('allI');
     expect(RECIPES.decantation.rule).toBe('allE');
+  });
+});
+
+describe('lead decisions (13 Dec): the white stone’s line is not counted; Decantation pours onto the bench', () => {
+  it('an Alkahest seal’s first line is on the sheet and citable, but no counted line (a Hermetic Seal’s assumption is)', () => {
+    const ls = P([
+      [1, '[ws1]', 'WS'],
+      [2, 'ws1.fire & ws1.hot', 'AS'],
+      [2, 'ws1.hot', '&E', [2]],
+      [1, '(ws1.fire & ws1.hot) > ws1.hot', '>I', [[2, 3]]],
+      [0, 'A x ((x.fire & x.hot) > x.hot)', 'AI', [[1, 4]]],
+    ]);
+    expect(checkProof(ls)).toEqual([]);
+    expect(ls).toHaveLength(5);
+    expect(dryLineCount(ls)).toBe(4);
+    expect(ALL_LEVELS.find((l) => l.id === '9.1')!.par).toBe(4);
+  });
+  it('with the bench in view, Decantation pours only onto a bench stone or a White Stone in reach', () => {
+    const law = [0, LAW, 'GIVEN'] as Row;
+    expect(checkProof(P([law, [0, 'sti.fire > sti.hot', 'AE', [1]]]), { stones: ['cit', 'rub'] }).map((d) => d.line)).toEqual([1]);
+    expect(checkProof(P([law, [0, 'cit.fire > cit.hot', 'AE', [1]]]), { stones: ['cit', 'rub'] })).toEqual([]);
+    expect(
+      checkProof(P([law, [1, '[ws1]', 'WS'], [1, 'ws1.fire > ws1.hot', 'AE', [1]], [0, LAW, 'AI', [[2, 3]]]]), { stones: ['cit'] }),
+    ).toEqual([]);
+    // the card agrees with the checker
+    const lines = P([law]);
+    const b = (bind(lines, 0, emptyBinding('decantation'), 0, 0) as { binding: Binding }).binding;
+    expect(fire(lines, 0, b, { makeIndex: 0, free: {}, term: 'sti' }, { stones: ['cit', 'rub'] }).ok).toBe(false);
+    expect(fire(lines, 0, b, { makeIndex: 0, free: {}, term: 'rub' }, { stones: ['cit', 'rub'] }).ok).toBe(true);
+    // every Opus 9 model proof keeps to its bench
+    for (const L of ALL_LEVELS.filter((l) => l.world === 9)) expect(checkProof(L.solution, { stones: L.materials }), L.id).toEqual([]);
   });
 });

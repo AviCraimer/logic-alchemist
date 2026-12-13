@@ -529,7 +529,7 @@ export const sessionCards = (L: LevelDef, s: Session): RecipeId[] => [
 function newSession(L: LevelDef, tutorial?: TutorialProgress, progress?: Pick<Progress, 'levels' | 'grimoireOff' | 'tome'>): Session {
   return {
     levelId: L.id,
-    history: [initialState({ givens: L.givens, scaffoldAssume: L.scaffoldAssume, orderFree: L.orderFree, claims: L.claims })],
+    history: [initialState({ givens: L.givens, scaffoldAssume: L.scaffoldAssume, orderFree: L.orderFree, claims: L.claims, stones: L.materials })],
     index: 0,
     hintTier: 0,
     bookHint: false,

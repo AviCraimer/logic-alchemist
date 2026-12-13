@@ -132,7 +132,15 @@ export function setupLevel(L: LevelDef, unlocks: Unlocks, book: readonly Formula
   const premiseKeys = new Set([...L.givens, ...book].map(key));
   const bottles = (f: Formula): number => (f.kind === 'all' ? 1 + bottles(f.body) : 0);
   let needed = 0;
-  for (const f of [...L.givens, ...book, L.goal]) for (const g of subformulas(f)) if (g.kind === 'all' && !premiseKeys.has(key(g))) needed += bottles(g);
+  // (only a closed law counts: the inner jar of ∀x∀y φ, with x free, is no law of its own)
+  const binders = (f: Formula, acc: Set<string> = new Set()): Set<string> => {
+    if (f.kind === 'all') acc.add(f.v), binders(f.body, acc);
+    else if (f.kind === 'not') binders(f.arg, acc);
+    else if (f.kind === 'and' || f.kind === 'or' || f.kind === 'imp' || f.kind === 'iff') binders(f.left, acc), binders(f.right, acc);
+    return acc;
+  };
+  const closed = (g: Formula) => [...termsOf(g)].every((t) => !/^[xyzwv]$/.test(t) || binders(g).has(t));
+  for (const f of [...L.givens, ...book, L.goal]) for (const g of subformulas(f)) if (g.kind === 'all' && closed(g) && !premiseKeys.has(key(g))) needed += bottles(g);
   const whites = rules0.has('allI') ? Math.min(WHITES, needed) : 0;
   const terms = [...stones, ...Array.from({ length: whites }, (_, i) => `ws${i + 1}`)];
   /** subformulas, with a ∀'s instances (on every term) in place of its open body */
@@ -374,8 +382,8 @@ export function searchShortest(L: LevelDef, unlocks: Unlocks, budgetMs: number, 
       if (n.kind === 'not' && R0.has('notI')) v = Math.min(v, 3);
       if (n.kind === 'iff' && R0.has('iffI')) v = Math.min(v, 5);
       if (n.kind === 'bot' && R0.has('notE')) v = Math.min(v, 1);
-      // Opus 9: a law needs an Alkahest seal: the White Stone, at least one line, and Distillation
-      if (n.kind === 'all' && R0.has('allI')) v = Math.min(v, 3);
+      // Opus 9: a law needs an Alkahest seal: the white stone (not counted), at least one line, and Distillation
+      if (n.kind === 'all' && R0.has('allI') && S.whites > 0) v = Math.min(v, 2);
       memoLb.set(id, v);
       return v;
     };
@@ -587,7 +595,8 @@ export function searchShortest(L: LevelDef, unlocks: Unlocks, budgetMs: number, 
       }
     }
     // 2b. Opus 9: open an Alkahest seal on a new White Stone (room for it, one line inside, Distillation)
-    if (!mustClose && S.rules.has('allI') && hasLaw && whitesUsed < S.whites && budget >= 2 + (d + 1)) {
+    // (lead, 13 Dec: the white stone's line is not counted, so opening the seal costs no budget)
+    if (!mustClose && S.rules.has('allI') && hasLaw && whitesUsed < S.whites && budget >= 1 + (d + 1)) {
       const ws = `ws${whitesUsed + 1}`;
       const a = S.whiteNode.get(ws)!;
       const fr: Frame = { assume: a, have: new Map([[a, lines.length]]), pairs: [], last: a, lastIdx: lines.length, n: 1, idxs: [lines.length], white: ws };
@@ -596,7 +605,7 @@ export function searchShortest(L: LevelDef, unlocks: Unlocks, budgetMs: number, 
       lineIds.push(a);
       frames.push(fr);
       whitesUsed++;
-      const ok = dfs(budget - 1);
+      const ok = dfs(budget);
       if (ok) return true;
       whitesUsed--;
       frames.pop();
@@ -633,7 +642,7 @@ export function searchShortest(L: LevelDef, unlocks: Unlocks, budgetMs: number, 
           if (!OF || src.kind !== 'rule' || src.rule !== 'andI') return l;
           return { ...l, formula: { kind: 'and' as const, left: lines[src.lines[0]!]!.formula, right: lines[src.lines[1]!]!.formula } };
         });
-        const diags = checkProof(proof, { orderFree: OF });
+        const diags = checkProof(proof, { orderFree: OF, stones: L.materials });
         if (diags.length) throw new Error(`search produced an invalid proof for ${L.id}: ${diags.map((x) => x.message).join('; ')}`);
         return { kind: 'shorter', lines: proof, nodes, ms: now() - t0 };
       }

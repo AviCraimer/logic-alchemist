@@ -8,7 +8,7 @@
  */
 import { type Formula, atomsOf, key } from '../core/formula';
 import type { Proof, RuleId } from '../core/proof';
-import { wetLines } from '../core/proof';
+import { isUncounted, wetLines } from '../core/proof';
 import { GRIMOIRE, RECIPES, type RecipeId, shownCard } from '../core/recipes';
 import { MATERIAL_NAME, type MaterialKey, SIGNS, atomFromKey, factParts } from '../core/world';
 import { parse } from '../core/parse';
@@ -141,7 +141,8 @@ export function winRecord(lines: Proof, opts: { onOffer: readonly RecipeId[]; hi
   let n = 0;
   lines.forEach((l, i) => {
     if (wet.has(i)) return;
-    n++;
+    // (an Alkahest seal's white stone is not a counted line)
+    if (!isUncounted(l)) n++;
     const s = l.source;
     if (s.kind === 'recalls') bundles++;
     if (s.kind === 'rule' && s.rule === 'DNE') dne++;
