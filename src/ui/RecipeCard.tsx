@@ -96,7 +96,7 @@ export function RecipeCard({ id, compact = false, onClose, done, closing = false
 
   const ingredientLabel = (ing: Ingredient, i: number) => {
     if (sealCard) {
-      if (noSeal) return 'The sealed flask: no seal is open. Open one with the Hermetic Seal on your bench first.';
+      if (noSeal) return id === 'distillation' ? 'The Alkahest seal: no seal is open. Open one with the Alkahest on your bench first.' : 'The sealed flask: no seal is open. Open one with the Hermetic Seal on your bench first.';
       const s = innermostOpenSeal(st.lines, cur);
       const at = s ? `the seal ${s.start + 1}–${s.end + 1}` : 'the seal you are working in';
       return `The sealed flask: ${at}. Press to close it with ${r.name}.`;
@@ -269,7 +269,13 @@ export function RecipeCard({ id, compact = false, onClose, done, closing = false
       {!compact && r.note && <p className="redink">{r.note}</p>}
       {sealCard && session.card === id && !session.won && !coach && (
         <p className="cardhint" aria-live="polite">
-          {noSeal ? 'No seal is open. Open one with the Hermetic Seal on your bench.' : 'Tap the flask to close the seal you are working in.'}
+          {id === 'distillation'
+            ? noSeal
+              ? 'No seal is open. Open one with the Alkahest on your bench.'
+              : 'Tap the Alkahest seal to close the one you are working in.'
+            : noSeal
+              ? 'No seal is open. Open one with the Hermetic Seal on your bench.'
+              : 'Tap the flask to close the seal you are working in.'}
         </p>
       )}
       {id === 'bondForge' && session.card === id && !session.won && !coach && (
@@ -342,7 +348,7 @@ export function HowToSide({ id, onBack }: { id: RecipeId; onBack: () => void }) 
           {f.seal ? (
             [f.seal, ...(f.seal2 ? [f.seal2] : [])].map((sl, i) => (
               <span key={i} className="hseal">
-                <span className="hlbl">{f.seal2 ? (id === 'rebis' ? (i === 0 ? 'Retort I: assume' : 'Retort II: assume') : i === 0 ? 'forth: assume' : 'back: assume') : 'assume'}</span>
+                <span className="hlbl">{f.seal2 ? (id === 'rebis' ? (i === 0 ? 'Retort I: assume' : 'Retort II: assume') : i === 0 ? 'forth: assume' : 'back: assume') : id === 'distillation' ? 'the white stone' : 'assume'}</span>
                 <FormulaArt f={sl.assume} maxW={110} maxH={f.seal2 ? 40 : 50} labelled={false} />
                 <span className="hlbl">reach</span>
                 <FormulaArt f={sl.reach} maxW={110} maxH={f.seal2 ? 40 : 50} labelled={false} />
@@ -365,7 +371,7 @@ export function HowToSide({ id, onBack }: { id: RecipeId; onBack: () => void }) 
         </span>
       </div>
       <p className="cap">
-        <i>From level {h.from}:</i> {h.bindings ? <CoachText text={h.bindings} /> : null}
+        <i>From {/^[\d.B]+$/.test(h.from) ? `level ${h.from}` : h.from}:</i> {h.bindings ? <CoachText text={h.bindings} /> : null}
       </p>
       <div className="hfoot">
         {h.note && <span className="note">{h.note}</span>}
@@ -432,17 +438,21 @@ function SealedFlask({ ing, env }: { ing: Extract<Ingredient, { kind: 'seal' }>;
     const h = A.h + B.h + 74;
     const neck = w * 0.22;
     const body = `M${f1(w / 2 - neck)} ${f1(14)}V${f1(24)}Q${f1(4)} ${f1(30)} ${f1(4)} ${f1(46)}V${f1(h - 14)}Q${f1(4)} ${f1(h - 3)} ${f1(18)} ${f1(h - 3)}H${f1(w - 18)}Q${f1(w - 4)} ${f1(h - 3)} ${f1(w - 4)} ${f1(h - 14)}V${f1(46)}Q${f1(w - 4)} ${f1(30)} ${f1(w / 2 + neck)} ${f1(24)}V${f1(14)}Z`;
+    // Opus 9: an Alkahest seal is clear glass with a prismatic sheen and no wax; its first line is the white stone
+    const alk = ing.assume.kind === 'white';
     const wax = blob(w / 2, 10, neck * 1.5, 8, 41, 9, 0.12);
     const dots = [0, 1].map((i) => `<circle cx="${f1(w / 2)}" cy="${f1(42 + A.h + 8 + i * 7)}" r="2" fill="${THEME.INKM}"/>`).join('');
     const svg =
-      `<path d="${body}" fill="#FFFFFF" fill-opacity=".25" stroke="${THEME.INK_GLASS}" stroke-width="2"/><path d="${wax}" fill="${THEME.WAX}" stroke="${THEME.WAXD}" stroke-width="1.2"/>` +
+      (alk
+        ? `<path d="${body}" fill="#EAF6FA" fill-opacity=".55" stroke="#5F7A96" stroke-width="2"/><path d="M${f1(w / 2 - neck)} 18H${f1(w / 2 + neck)}" stroke="#A9CBF2" stroke-width="3" stroke-linecap="round"/><path d="M${f1(w / 2 - neck * 0.6)} 18H${f1(w / 2 + neck * 0.2)}" stroke="#F4B9CB" stroke-width="3" stroke-linecap="round"/>`
+        : `<path d="${body}" fill="#FFFFFF" fill-opacity=".25" stroke="${THEME.INK_GLASS}" stroke-width="2"/><path d="${wax}" fill="${THEME.WAX}" stroke="${THEME.WAXD}" stroke-width="1.2"/>`) +
       A.draw((w - A.w) / 2, 36) +
       dots +
       B.draw((w - B.w) / 2, h - 12 - B.h);
-    const labels = `<text x="${f1(w + 4)}" y="${f1(36 + A.h / 2 + 4)}" font-family="Kalam, cursive" font-size="12" fill="${THEME.INKM}">assume</text><text x="${f1(w + 4)}" y="${f1(h - 12 - B.h / 2 + 4)}" font-family="Kalam, cursive" font-size="12" fill="${THEME.INKM}">reach</text>`;
-    const W = w + 52;
+    const labels = `<text x="${f1(w + 4)}" y="${f1(36 + A.h / 2 + 4)}" font-family="Kalam, cursive" font-size="12" fill="${THEME.INKM}">${alk ? 'white stone' : 'assume'}</text><text x="${f1(w + 4)}" y="${f1(h - 12 - B.h / 2 + 4)}" font-family="Kalam, cursive" font-size="12" fill="${THEME.INKM}">reach</text>`;
+    const W = w + (alk ? 74 : 52);
     const k = Math.min(1, 170 / W, 170 / h);
-    return `<svg width="${Math.ceil(W * k)}" height="${Math.ceil(h * k)}" viewBox="0 0 ${Math.ceil(W)} ${Math.ceil(h)}" role="img" aria-label="A sealed flask: assume, then reach" style="display:block;overflow:visible">${svg}${labels}</svg>`;
+    return `<svg width="${Math.ceil(W * k)}" height="${Math.ceil(h * k)}" viewBox="0 0 ${Math.ceil(W)} ${Math.ceil(h)}" role="img" aria-label="${alk ? 'An Alkahest seal: the white stone, then reach' : 'A sealed flask: assume, then reach'}" style="display:block;overflow:visible">${svg}${labels}</svg>`;
   }, [JSON.stringify(ing), Object.entries(env).map(([m, f]) => `${m}=${f ? key(f as never) : ''}`).join(';'), [...deciphered].join(',')]);
   // bound: the overlay reads the seal it stands for
   const a = instantiate(ing.assume, env as never);

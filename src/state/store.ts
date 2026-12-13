@@ -6,7 +6,7 @@
  */
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { type Formula, atomsOf, eqFor, equals, key } from '../core/formula';
+import { type Formula, atomsOf, eqFor, equals, isWhiteStone, key, subst, termsOf } from '../core/formula';
 import {
   type GameState,
   activateFor,
@@ -30,6 +30,8 @@ import {
   initialState,
   isSolved,
   openSeal,
+  openAlkahest,
+  whiteOf,
   openTwin,
   openTwinReusing,
   openRebis,
@@ -197,7 +199,7 @@ export interface Fired {
   goal?: boolean;
 }
 
-export type Panel = null | 'test' | 'recall' | 'book' | 'seal' | 'hint' | 'choose';
+export type Panel = null | 'test' | 'recall' | 'book' | 'seal' | 'hint' | 'choose' | 'pour';
 
 /** the proposition picker's five options, computed once when it opens (WORLD4-DESIGN §2.5) */
 export interface Picker {
@@ -230,6 +232,8 @@ export interface Session {
   /** extra step after binding: which result (Separation) and free shapes (Dissolution) */
   makeIndex: number | null;
   free: Env;
+  /** Opus 9, Decantation: the stone chosen to pour the white tincture onto (null: not chosen yet) */
+  term: string | null;
   mismatchesByCard: Partial<Record<RecipeId, number>>;
   archivistSeen: string[];
   feedback: Feedback | null;
@@ -247,6 +251,8 @@ export interface Session {
   sealNudge: number | null;
   /** the card that just fired, for the put-down animation; null after any other change of line */
   fired: Fired | null;
+  /** Opus 9: the bench nudge points at the Alkahest (Distillation tapped with no seal open) */
+  alkNudge?: boolean;
   /** goes up on Restart and on opening the level again: seeds the picker's order */
   attempt: number;
   /** the open proposition picker */
@@ -388,6 +394,8 @@ interface Store {
   clickRow: (row: number) => void;
   chooseMake: (i: number) => void;
   chooseFree: (m: Meta, f: Formula) => void;
+  /** Opus 9, Decantation: pour onto this stone (a stone key, or a White Stone in reach) */
+  chooseTerm: (t: string) => void;
   cancelPick: () => void;
 
   runTest: () => boolean;
@@ -398,6 +406,8 @@ interface Store {
   recall: (fact: Formula, family: string) => void;
   addBookPage: (f: Formula) => void;
   openSealWith: (f: Formula) => void;
+  /** Opus 9: the Alkahest opens a seal around a new White Stone */
+  openAlkahestSeal: () => void;
   closeSealWith: (id: RecipeId) => void;
   /** tap the jar on a seal-closing card (Alembic, Calcination…): close the open seal, or nudge the bench */
   tapSealCard: (id: RecipeId) => void;
@@ -496,6 +506,7 @@ function newSession(L: LevelDef, tutorial?: TutorialProgress, progress?: Pick<Pr
     picked: null,
     makeIndex: null,
     free: {},
+    term: null,
     mismatchesByCard: {},
     archivistSeen: [],
     feedback: null,
@@ -542,7 +553,7 @@ function makePicker(s: Session, L: LevelDef, codex: readonly string[], use: Pick
   let options = s.pickerMemo[memoKey];
   // a speech card's words (5.4): the seal picker lists them first
   const speech = use === 'seal' ? SPEECH[L.id] : undefined;
-  const stoneFirst: Formula | null = use === 'seal' && L.world >= 8 && depth === 0 ? { kind: 'not', arg: L.goal } : null;
+  const stoneFirst: Formula | null = use === 'seal' && L.world === 8 && depth === 0 ? { kind: 'not', arg: L.goal } : null;
   if (!options) {
     const answer =
       use === 'seal'
@@ -554,12 +565,20 @@ function makePicker(s: Session, L: LevelDef, codex: readonly string[], use: Pick
           : use === 'multiply'
           ? multiplyAnswer(L.solution, st.lines, depth, L.goal, eq)
           : dissolveAnswer(L.solution, haveF!, side!, [L.goal, ...L.book, ...sheet], eq);
+    // Opus 9: the model's white stone may carry another number than the player's: use the innermost one in reach
+    const whites = cursor(st).scope.map((i) => whiteOf(st.lines, i)).filter((w): w is string => !!w);
+    const fixWhite = (f: Formula | null): Formula | null => {
+      if (!f) return f;
+      const ws = [...termsOf(f)].filter(isWhiteStone);
+      if (ws.every((w) => whites.includes(w))) return f;
+      return ws.length === 1 && whites.length ? subst(f, ws[0]!, whites[whites.length - 1]!) : null;
+    };
     options = pickOptions({
       use,
       levelId: L.id,
       attempt: s.attempt,
       anchor,
-      answer,
+      answer: fixWhite(answer),
       goal: L.goal,
       sheet,
       book: L.book,
@@ -568,6 +587,7 @@ function makePicker(s: Session, L: LevelDef, codex: readonly string[], use: Pick
       families: nameableFamilies(L, sheet),
       negation: L.world >= 5,
       orderFree: !!st.orderFree,
+      whites,
       ...(haveF && use === 'dissolve' ? { have: haveF } : {}),
     }).options;
     if (speech) options = [speech.claim, ...options.filter((o) => !equals(o, speech.claim))].slice(0, options.length);
@@ -761,6 +781,7 @@ export const useStore = create<Store>()(
             picked: null,
             makeIndex: null,
             free: {},
+            term: null,
             feedback,
             won,
             ...(won && !s.won ? { libNews } : {}),
@@ -797,7 +818,12 @@ export const useStore = create<Store>()(
           set({ session: { ...s, panel: 'choose', picker, pickerMemo: memo } });
           return;
         }
-        const r = applyRecipe(current(s), s.binding, { makeIndex: mk, free: s.free });
+        // Decantation: the stone to pour onto is chosen in its own picker
+        if (recipe.make[mk]?.kind === 'pour' && !s.term) {
+          set({ session: { ...s, panel: 'pour' } });
+          return;
+        }
+        const r = applyRecipe(current(s), s.binding, { makeIndex: mk, free: s.free, ...(s.term ? { term: s.term } : {}) });
         if (!r.ok) {
           set({ session: { ...s, feedback: { kind: 'note', text: r.reason, at: now() } } });
           return;
@@ -848,7 +874,7 @@ export const useStore = create<Store>()(
         undo: () => {
           const s = get().session;
           if (!s || s.index === 0) return;
-          set({ session: { ...s, index: s.index - 1, binding: s.card ? emptyBinding(s.card) : null, picked: null, makeIndex: null, free: {}, won: false, feedback: null, fired: null, switched: null, reuseOffer: null } });
+          set({ session: { ...s, index: s.index - 1, binding: s.card ? emptyBinding(s.card) : null, picked: null, makeIndex: null, free: {}, term: null, won: false, feedback: null, fired: null, switched: null, reuseOffer: null } });
         },
         redo: () => {
           const s = get().session;
@@ -879,7 +905,10 @@ export const useStore = create<Store>()(
               : // Multiplication's picker closed without a choice: the ⊥ line is let go, so tapping a line starts again
                 panel === null && s.panel === 'choose' && s.card === 'ashes'
                 ? { binding: emptyBinding('ashes'), picked: 0, free: {} }
-                : {};
+                : // Decantation's stone picker closed without a choice: the law is let go, so tapping a line starts again
+                  panel === null && s.panel === 'pour' && s.card
+                  ? { binding: emptyBinding(s.card), picked: 0, term: null }
+                  : {};
           set({ session: { ...s, panel, ...backToSides, ...(panel === null ? { picker: null } : {}), ...(panel !== s.panel ? { coachFlags: {} } : {}) } });
         },
         takeHint: () => {
@@ -951,7 +980,7 @@ export const useStore = create<Store>()(
           // Sublimation picks no row either: its bond is chosen in the picker (from the card's MAKE)
           const picked = id && !closesSeal(id) && id !== 'bondForge' && id !== 'rebis' ? 0 : null;
           if (id) get().markSpot(`card:${id}`);
-          set({ session: { ...s, card: id, binding: id ? emptyBinding(id) : null, picked, makeIndex: null, free: {}, feedback: null, reuseOffer: null } });
+          set({ session: { ...s, card: id, binding: id ? emptyBinding(id) : null, picked, makeIndex: null, free: {}, term: null, feedback: null, reuseOffer: null } });
         },
         pickIngredient: (i) => {
           const s = get().session;
@@ -960,7 +989,7 @@ export const useStore = create<Store>()(
           if (s.card === 'twinRetorts' && i !== 0) return;
           // clicking a bound ingredient releases it
           const binding = s.binding.bound[i] ? unbind(s.binding, i) : s.binding;
-          set({ session: { ...s, binding, picked: i, makeIndex: null, free: {}, feedback: null } });
+          set({ session: { ...s, binding, picked: i, makeIndex: null, free: {}, term: null, feedback: null } });
         },
         cancelPick: () => {
           const s = get().session;
@@ -1078,6 +1107,12 @@ export const useStore = create<Store>()(
           set({ session: { ...s, makeIndex: i } });
           tryFire();
         },
+        chooseTerm: (t) => {
+          const s = get().session;
+          if (!s) return;
+          set({ session: { ...s, term: t, panel: null } });
+          tryFire();
+        },
         chooseFree: (m, f) => {
           const s = get().session;
           if (!s) return;
@@ -1101,7 +1136,7 @@ export const useStore = create<Store>()(
           if (!now_ || now_ === dir) return;
           const card: RecipeId = dir === 'forth' ? 'bondCrossL' : 'bondCrossR';
           const bond = s.binding?.bound[0] ?? null;
-          set({ session: { ...s, card, binding: { recipe: card, bound: [bond, null] }, picked: bond ? 1 : 0, makeIndex: null, free: {}, feedback: null } });
+          set({ session: { ...s, card, binding: { recipe: card, bound: [bond, null] }, picked: bond ? 1 : 0, makeIndex: null, free: {}, term: null, feedback: null } });
         },
         runTest: () => {
           const s = get().session;
@@ -1180,6 +1215,12 @@ export const useStore = create<Store>()(
           get().markSpot('seal');
           push(openSeal(current(s), f), { panel: null });
         },
+        openAlkahestSeal: () => {
+          const s = get().session;
+          if (!s || s.won) return;
+          get().markSpot('alkahest');
+          push(openAlkahest(current(s)), { panel: null });
+        },
         closeSealWith: (id) => {
           const s = get().session;
           if (!s || s.won) return;
@@ -1217,7 +1258,8 @@ export const useStore = create<Store>()(
           const st = current(s);
           if (cursor(st).scope.length === 0) {
             // no seal is open: put the card down and point at the bench's Hermetic Seal
-            set({ session: { ...s, card: null, binding: null, picked: null, makeIndex: null, free: {}, feedback: null, sealNudge: now() } });
+            // (Distillation points at the Alkahest, every other seal card at the Hermetic Seal)
+            set({ session: { ...s, card: null, binding: null, picked: null, makeIndex: null, free: {}, term: null, feedback: null, sealNudge: now(), alkNudge: id === 'distillation' } });
             return;
           }
           get().closeSealWith(id);

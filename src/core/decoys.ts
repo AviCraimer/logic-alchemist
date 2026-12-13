@@ -7,7 +7,7 @@
  * computes the options once, when the picker opens, and keeps them in the session, so re-renders
  * and re-opening the same picker in the same attempt never reshuffle.
  */
-import { type Formula, atomsOf, equals, key, orderFreeEquals, subformulas } from './formula';
+import { type Formula, atomsOf, equals, isVar, isWhiteStone, key, orderFreeEquals, subformulas, subst, termsOf } from './formula';
 import type { Proof } from './proof';
 import { FAMILY_VALUES, type Family, UNARY, atomFromKey, factParts } from './world';
 
@@ -70,9 +70,23 @@ export interface PickContext {
   have?: Formula;
   /** order-free ∧ (from 4.7): a decoy that is the answer's flask in another order would be the answer too */
   orderFree?: boolean;
+  /** Opus 9: the White Stones whose Alkahest seal is open here (a law's instances on them are offered) */
+  whites?: readonly string[];
 }
 
 export const OPTION_COUNT = 5;
+
+/**
+ * Opus 9: the closed subformulas of f: a law ∀x φ gives itself and its instances φ(t) on the level's stones and the
+ * White Stones in reach (never φ(x) with the bottle left open).
+ */
+function closedSubs(f: Formula, terms: readonly string[], acc: Formula[] = []): Formula[] {
+  for (const g of subformulas(f)) {
+    if (g.kind === 'all') for (const t of terms) closedSubs(subst(g.body, g.v, t), terms, acc);
+    if (![...termsOf(g)].some(isVar)) acc.push(g);
+  }
+  return acc;
+}
 
 /** connective count */
 const size = (f: Formula): number => subformulas(f).filter((s) => s.kind !== 'atom' && s.kind !== 'sign' && s.kind !== 'bot').length;
@@ -129,6 +143,8 @@ export function pickOptions(ctx: PickContext): PickResult {
   const fits = (c: Formula, strictSize: boolean): boolean => {
     if (seen.some((s) => (ctx.orderFree ? orderFreeEquals(s, c) : equals(s, c)))) return false;
     if (c.kind === 'bot') return false;
+    // Opus 9: never a bottle left open, and a White Stone only inside its own seal
+    if ([...termsOf(c)].some((t) => isVar(t) || (isWhiteStone(t) && !(ctx.whites ?? []).includes(t)))) return false;
     // Sublimation forges a bond: only twin alembics are offered
     if (ctx.use === 'bond' && c.kind !== 'iff') return false;
     if (!ctx.negation && subformulas(c).some((s) => s.kind === 'not' || s.kind === 'bot')) return false;
@@ -148,7 +164,7 @@ export function pickOptions(ctx: PickContext): PickResult {
   if (A) {
     const t1: Formula[] = [];
     if (A.kind === 'and' || A.kind === 'or' || A.kind === 'imp' || A.kind === 'iff') t1.push({ kind: A.kind, left: A.right, right: A.left });
-    if (A.kind !== 'atom' && A.kind !== 'sign') t1.push(...subformulas(A).slice(1));
+    if (A.kind !== 'atom' && A.kind !== 'sign') t1.push(...closedSubs(A, [...ctx.materials, ...(ctx.whites ?? [])]).slice(1));
     if (ctx.negation) t1.push(A.kind === 'not' ? A.arg : { kind: 'not', arg: A });
     // a bond: the same bond with one side under the bell jar (or out of it)
     if (ctx.use === 'bond' && A.kind === 'iff' && ctx.negation)
@@ -166,7 +182,7 @@ export function pickOptions(ctx: PickContext): PickResult {
     tiers.push(t1);
   }
   const t2: Formula[] = [];
-  for (const f of [ctx.goal, ...ctx.book, ...ctx.sheet]) t2.push(...subformulas(f));
+  for (const f of [ctx.goal, ...ctx.book, ...ctx.sheet]) t2.push(...closedSubs(f, [...ctx.materials, ...(ctx.whites ?? [])]));
   if (ctx.have) t2.push(ctx.have);
   tiers.push(t2);
   const t3: Formula[] = [...ctx.known];
@@ -231,11 +247,14 @@ export function sealAnswer(model: Proof, sheet: Proof, depth: number, goal: Form
   const twins = retortStarts(model);
   for (let i = 0; i < model.length; i++) {
     const l = model[i]!;
-    if (l.source.kind !== 'assume' || twins.has(i) || l.depth !== depth + 1) continue;
+    // (an Alkahest seal's white stone is opened by the Alkahest, never chosen in the picker)
+    if (l.source.kind !== 'assume' || l.source.white || twins.has(i) || l.depth !== depth + 1) continue;
     const onSheet = sheet.some((m) => m.source.kind === 'assume' && m.depth === l.depth && eq(m.formula, l.formula));
     if (!onSheet) return l.formula;
   }
   for (const s of subformulas(goal)) {
+    // (never a part with a bottle left open: Opus 9's laws)
+    if ([...termsOf(s)].some(isVar)) continue;
     if (s.kind === 'imp') return s.left;
     if (s.kind === 'not') return s.arg;
   }

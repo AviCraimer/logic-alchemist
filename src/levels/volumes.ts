@@ -193,7 +193,7 @@ export const premisePages = (L: { world: number; book: readonly Formula[] }): Fo
 export const hintPages = (levelId: string): string[] => LOADED.hints[levelId] ?? [];
 export const pageById = (id: string): VolumePage | undefined => ALL_VOLUMES.flatMap((v) => v.pages).find((p) => p.id === id);
 /** the volume of a book id ('v4'), or null */
-export const volumeOfBook = (b: string): Volume | null => VOLUMES.find((v) => v.id === b) ?? null;
+export const volumeOfBook = (b: string): Volume | null => ALL_VOLUMES.find((v) => v.id === b) ?? null;
 /** the leaf (1-based index into volume.leaves) a statement is on */
 export function leafIndexOf(v: Volume, f: Formula): number {
   const i = v.leaves.findIndex((l) => l.items.some((p) => equals(p.formula, f)));

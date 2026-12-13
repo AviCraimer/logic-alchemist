@@ -357,8 +357,8 @@ export const RECIPES: Record<RecipeId, Recipe> = {
     tool: 'decant',
     have: [line({ kind: 'jar', m: 'tri' })],
     make: [{ kind: 'pour', m: 'tri' }],
-    explain: 'Pour the white tincture onto one stone: every bottle of that shape in the jar becomes the stone.',
-    note: 'Choose the stone: any stone, or the White Stone of a seal you are in.',
+    explain: 'Pour the white tincture onto one stone: every bottle the lid binds becomes that stone, and the jar lifts away.',
+    note: 'Choose the stone: any stone of your bench, or the white stone of a seal you are working in.',
   },
   distillation: {
     id: 'distillation',
@@ -367,8 +367,8 @@ export const RECIPES: Record<RecipeId, Recipe> = {
     tool: 'distil',
     have: [seal({ kind: 'white', m: 'rho' }, Q)],
     make: [{ kind: 'distil', of: 'sq', by: 'rho' }],
-    explain: 'Close the Alkahest seal: what you proved of the White Stone holds of every stone. It becomes the white elixir under the white jar.',
-    note: 'Open an Alkahest seal with the Alkahest on your bench. The White Stone cannot leave its seal.',
+    explain: 'Close the Alkahest seal: what you proved of the white stone holds of every stone. The white stone dissolves into white tincture, and the white jar closes over the line.',
+    note: 'Open the seal with the Alkahest on your bench. The white stone can’t leave its seal.',
   },
   descension: {
     id: 'descension',

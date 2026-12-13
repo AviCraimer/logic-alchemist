@@ -714,7 +714,7 @@ export function WinOverlay() {
   const next = LEVELS.slice(idx + 1).find((l) => l.id !== SECRET_LEVEL || secretShown(progress));
   // Opus 8: the dry way's mark on the finished sheet, and the wet-way challenges (8.2, 8.8)
   const marks = L.world >= 8 ? dryWayMarks(current(session).lines) : null;
-  const wetWayNow = L.world >= 8 && (proofWetWay(current(session).lines, L.goal, current(session).orderFree) || !!WET_WAY_CHALLENGE[L.id]?.met(current(session).lines));
+  const wetWayNow = L.world === 8 && (proofWetWay(current(session).lines, L.goal, current(session).orderFree) || !!WET_WAY_CHALLENGE[L.id]?.met(current(session).lines));
   const deciphered = useDeciphered();
   return (
     <div className="winbar" role="region" aria-label="Level complete">

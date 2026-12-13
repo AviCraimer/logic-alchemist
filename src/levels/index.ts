@@ -477,7 +477,11 @@ export const WORLD_TITLE: Record<number, string> = {
   6: 'Speculum Lunae',
   7: 'Turba Lapidum',
   8: 'The Scorching Way',
+  // provisional (lead): the heading reads just "Opus 9" ("Tinctura Alba" if approved later): see worldHeading
+  9: '',
 };
+/** "Opus 8 · The Scorching Way"; an Opus without a title yet reads just "Opus 9" */
+export const worldHeading = (w: number): string => (WORLD_TITLE[w] ? `Opus ${w} · ${WORLD_TITLE[w]}` : `Opus ${w}`);
 
 export { atomKey };
 

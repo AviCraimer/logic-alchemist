@@ -26,9 +26,9 @@ import { ALCH } from './materials';
 const aria = (label?: string) => (label ? `role="img" aria-label="${label.replace(/"/g, '&quot;')}"` : 'aria-hidden="true"');
 
 // ---------------------------------------------------------------- the books
-export type BookId = 'notebook' | 'grimoire' | 'v3' | 'v4' | 'v5' | 'v6' | 'v7' | 'v8';
-export const BOOK_IDS: readonly BookId[] = ['notebook', 'grimoire', 'v3', 'v4', 'v5', 'v6', 'v7', 'v8'];
-export const OLD_VOLUMES: readonly BookId[] = ['v3', 'v4', 'v5', 'v6', 'v7', 'v8'];
+export type BookId = 'notebook' | 'grimoire' | 'v3' | 'v4' | 'v5' | 'v6' | 'v7' | 'v8' | 'v9';
+export const BOOK_IDS: readonly BookId[] = ['notebook', 'grimoire', 'v3', 'v4', 'v5', 'v6', 'v7', 'v8', 'v9'];
+export const OLD_VOLUMES: readonly BookId[] = ['v3', 'v4', 'v5', 'v6', 'v7', 'v8', 'v9'];
 
 export interface BookInfo {
   id: BookId;
@@ -116,11 +116,20 @@ export const BOOKS: Record<BookId, BookInfo> = {
     cover: '#3A2418', coverD: '#21140C', coverHi: '#5A3A26', tool: '#8E6A48',
     paper: '#EDE3CC', ink: '#3A2A1C', inkSoft: '#7E6A52', accent: '#8E6A48', face: 'mute',
   },
+  // (developer, Opus 9: the law volume, colours from q9Opus LAW_VOLUME; title a placeholder until the lead decides.
+  // The shelf shows it once Opus 9 is playable or the book is found: levels/library.ts shelfVolumes.)
+  v9: {
+    id: 'v9', title: 'Canones', gloss: 'The Canons (title to be decided)', opus: 9, w: 50, h: 204,
+    spine: ['Canones'],
+    blurb: 'Slate-blue cloth on silver ribs: laws for every stone, the ones you have met and the ones you have not.',
+    cover: '#34445E', coverD: '#1E2A3E', coverHi: '#4C6080', tool: '#D6DCE6',
+    paper: '#F2F0EA', ink: '#22283A', inkSoft: '#5E6578', accent: '#5F7AA6', face: 'fell',
+  },
 };
 export const bookOf = (id: BookId): BookInfo => BOOKS[id];
 
 /** the old volume of each Opus (Opus 3–8; Opus 1–2 have none) */
-export const VOLUME_OF_OPUS: Record<number, BookId> = { 3: 'v3', 4: 'v4', 5: 'v5', 6: 'v6', 7: 'v7', 8: 'v8' };
+export const VOLUME_OF_OPUS: Record<number, BookId> = { 3: 'v3', 4: 'v4', 5: 'v5', 6: 'v6', 7: 'v7', 8: 'v8', 9: 'v9' };
 /** which volume a level reads from ('3.5' → 'v3'; B.1 is Opus 8) */
 export function volumeOfLevel(levelId: string): BookId | null {
   const n = levelId.startsWith('B') ? 8 : Number(levelId.split('.')[0]);
@@ -153,6 +162,7 @@ export function spineLabelBox(id: BookId): { top: number; bottom: number } | nul
     case 'v6': return { top: 0.26, bottom: 0.26 };
     case 'v7': return { top: 0.2, bottom: 0.2 };
     case 'v8': return null;
+    case 'v9': return { top: 0.24, bottom: 0.24 };
   }
 }
 

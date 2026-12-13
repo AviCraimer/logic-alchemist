@@ -33,7 +33,12 @@ export const FIRE_TIMING = {
   celebrate: 1500,
   /** reduced motion: how long the static highlight stays */
   still: 700,
+  /** Opus 9: the new row's pour (Decantation) or distillation (Distillation) */
+  quant: 1300,
 } as const;
+
+/** Opus 9: the cards whose new row plays its own arrival (the white tincture poured, or distilled) */
+export const QUANT_ARRIVAL: Partial<Record<string, 'qpour' | 'qdistil'>> = { decantation: 'qpour', distillation: 'qdistil' };
 
 export type FirePhase = 'result' | 'closing' | 'arrive' | 'celebrate' | 'idle';
 
@@ -70,22 +75,34 @@ export function useFireSequence(): FireView {
   const cardOpen = !!session?.card;
   if (cardOpen && (phase === 'result' || phase === 'closing')) phase = landing;
   const seq = fired?.seq ?? 0;
+  // Opus 9: a pour or a distillation plays on the new row (1.3 s); a tap or key press jumps to its end
+  const quant = !!(fired?.card && QUANT_ARRIVAL[fired.card]);
 
   // advance through the phases; every timer is cleared on change or unmount
   useEffect(() => {
     if (!seq || phase === 'idle') return;
     const ms =
-      phase === 'result' ? FIRE_TIMING.result : phase === 'closing' ? FIRE_TIMING.close : reduced ? FIRE_TIMING.still : phase === 'celebrate' ? FIRE_TIMING.celebrate : FIRE_TIMING.arrive;
+      phase === 'result'
+        ? FIRE_TIMING.result
+        : phase === 'closing'
+          ? FIRE_TIMING.close
+          : reduced
+            ? FIRE_TIMING.still
+            : phase === 'celebrate'
+              ? FIRE_TIMING.celebrate
+              : quant
+                ? FIRE_TIMING.quant
+                : FIRE_TIMING.arrive;
     const next: FirePhase = phase === 'result' ? 'closing' : phase === 'closing' ? landing : 'idle';
     const t = window.setTimeout(() => setSt({ seq, phase: next }), ms);
     return () => window.clearTimeout(t);
-  }, [seq, phase, reduced, landing]);
+  }, [seq, phase, reduced, landing, quant]);
 
   // a tap or key press while the card is still up fast-forwards to the new row (input is never blocked);
   // one during the goal's celebration ends it
   useEffect(() => {
-    if (!seq || (phase !== 'result' && phase !== 'closing' && phase !== 'celebrate')) return;
-    const to: FirePhase = phase === 'celebrate' ? 'idle' : landing;
+    if (!seq || (phase !== 'result' && phase !== 'closing' && phase !== 'celebrate' && !(phase === 'arrive' && quant))) return;
+    const to: FirePhase = phase === 'celebrate' || phase === 'arrive' ? 'idle' : landing;
     const skip = () => setSt({ seq, phase: to });
     window.addEventListener('pointerdown', skip, true);
     window.addEventListener('keydown', skip, true);
@@ -93,7 +110,7 @@ export function useFireSequence(): FireView {
       window.removeEventListener('pointerdown', skip, true);
       window.removeEventListener('keydown', skip, true);
     };
-  }, [seq, phase, landing]);
+  }, [seq, phase, landing, quant]);
 
   // the new row (or the goal box that became it) comes into view: smoothly, and only if it is not already fully visible
   const row = fired?.row ?? -1;

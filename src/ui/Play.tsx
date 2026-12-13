@@ -3,7 +3,7 @@ import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 're
 import { RULE_LABEL } from '../core/proof';
 import { RECIPES, type RecipeId, closesSeal, shownCard } from '../core/recipes';
 import { MATERIAL_NAME, type MaterialKey } from '../core/world';
-import { LEVELS, WORLD_TITLE, levelById } from '../levels';
+import { LEVELS, WORLD_TITLE, levelById, worldHeading } from '../levels';
 import { INTROS } from '../levels/intros';
 import { current, sessionCards, useStore } from '../state/store';
 import { DOORS, SPEECH } from '../levels/opus5';
@@ -61,6 +61,9 @@ function Logo({ size }: { size: number }) {
 }
 import { RecipeCard } from './RecipeCard';
 import { SealTileArt } from './SealTileArt';
+import { alkahestTileSvg } from '../art/w8Alkahest';
+import { ALKAHEST_TILE } from '../levels/opus9';
+import { PourPicker } from './Opus9Screens';
 
 function useWidth() {
   const [w, setW] = useState(() => window.innerWidth);
@@ -140,6 +143,8 @@ export function Play() {
   const mismatches = session.card ? (session.mismatchesByCard[session.card] ?? 0) : 0;
   // the Hermetic Seal bench move is unlocked together with the first seal-closing card (Alembic, 3.2)
   const sealMove = L.cards.some(closesSeal);
+  // Opus 9: the Alkahest (beside the Hermetic Seal) opens a seal around a White Stone, for Distillation (∀I)
+  const alkahestMove = L.cards.includes('distillation');
   const nm = session.hintTier >= 2 ? nextModelLine(st, L.solution) : null;
   const nextModel = nm?.kind === 'next' ? nm.line : undefined;
   // a model assumption that starts a Twin Retort is made by the Twin Retorts card, not the Hermetic Seal
@@ -212,6 +217,7 @@ export function Play() {
   const stoneSpot = testSpot ?? recallSpot;
   const bookSpot = spotOf('book');
   const sealSpot = spotOf('seal');
+  const alkahestSpot = spotOf('alkahest');
   const lawSpot = spotOf('laws');
   const testNew = newInstruments(L, s.progress.instrumentsUsed).length > 0;
   // on opening the level, bring every spotlit element into view (the first thing to do last, so it wins);
@@ -518,7 +524,7 @@ export function Play() {
                 </span>
               )}
             </div>
-            {/* the bench, left to right, each only when present: Book · Hermetic Seal · Forger / the Assembly · the stones */}
+            {/* the bench, left to right, each only when present: Book · (Tome, M4) · Hermetic Seal · Alkahest · Forger / the Assembly · the stones */}
             <div className="benchgrid">
               {book && (
                 <BookTile
@@ -534,7 +540,7 @@ export function Play() {
                   ref={sealTileRef}
                   type="button"
                   data-coach="bench:seal"
-                  className={`benchcard sealtile ${session.sealNudge ? 'nudged' : ''} ${pointerSeal ? 'pointed' : ''}${spotCls(sealSpot, 'bench:seal')}`}
+                  className={`benchcard sealtile ${session.sealNudge && !session.alkNudge ? 'nudged' : ''} ${pointerSeal ? 'pointed' : ''}${spotCls(sealSpot, 'bench:seal')}`}
                   onClick={() => s.setPanel('seal')}
                   disabled={session.won}
                   aria-label={`Hermetic Seal: open a new seal${sealSpot ? ', new' : ''}`}
@@ -542,6 +548,20 @@ export function Play() {
                   {newTag(sealSpot, 'bench:seal')}
                   <SealTileArt size={52} disabled={session.won} />
                   <span>Hermetic Seal</span>
+                </button>
+              )}
+              {alkahestMove && (
+                <button
+                  type="button"
+                  data-coach="bench:alkahest"
+                  className={`benchcard wyaktile${session.sealNudge && session.alkNudge ? ' nudged' : ''}${spotCls(alkahestSpot, 'bench:alkahest')}`}
+                  onClick={() => s.openAlkahestSeal()}
+                  disabled={session.won}
+                  aria-label={`${ALKAHEST_TILE.name}: ${ALKAHEST_TILE.aria}${alkahestSpot ? ', new' : ''}`}
+                >
+                  {newTag(alkahestSpot, 'bench:alkahest')}
+                  <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: alkahestTileSvg(52, { disabled: session.won }) }} />
+                  <span>{ALKAHEST_TILE.name}</span>
                 </button>
               )}
               {(speech || turba) && (
@@ -623,6 +643,7 @@ export function Play() {
       {announce}
       {(session.panel === 'seal' || session.panel === 'choose') && session.picker && <PropositionPicker key={session.picker.anchor} />}
       {session.panel === 'hint' && <HintPanel />}
+      {session.panel === 'pour' && <PourPicker />}
     </div>
   );
 }
@@ -694,9 +715,9 @@ function Crumb({ L }: { L: LevelDef }) {
     return () => ro?.disconnect();
   }, [L.id]);
   return (
-    <span className={`crumb ${mode}`} ref={ref} title={`Opus ${L.world} · ${WORLD_TITLE[L.world]} / ${L.id} ${L.title}`} aria-label={`Opus ${L.world} · ${WORLD_TITLE[L.world]} / ${L.id} ${L.title}`}>
+    <span className={`crumb ${mode}`} ref={ref} title={`${worldHeading(L.world)} / ${L.id} ${L.title}`} aria-label={`${worldHeading(L.world)} / ${L.id} ${L.title}`}>
       <span className="crumbn">Opus {L.world}</span>
-      <span className="crumbworld">{`\u00a0· ${WORLD_TITLE[L.world]}`}</span>
+      {WORLD_TITLE[L.world] ? <span className="crumbworld">{`\u00a0· ${WORLD_TITLE[L.world]}`}</span> : null}
       <span className="sep">{'\u00a0/\u00a0'}</span>
       <b>
         {L.id} {crumbTitle(L)}
@@ -751,7 +772,7 @@ export function LevelSelect() {
       {worlds.map((w) => (
         <section key={w} className="world">
           <h2>
-            Opus {w} · {WORLD_TITLE[w]}
+            {worldHeading(w)}
           </h2>
           <div className="levelgrid">
             {LEVELS_BY_WORLD(w).filter(listed).map((L) => {

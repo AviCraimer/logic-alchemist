@@ -376,6 +376,8 @@ export function spotAnchor(id: SpotId): CoachAnchor {
       return 'bench:book';
     case 'seal':
       return 'bench:seal';
+    case 'alkahest':
+      return 'bench:alkahest';
     case 'laws':
       return 'rail:laws';
     case 'speech':
@@ -489,6 +491,24 @@ export const MOVE_TIPS: Record<string, Partial<Record<SpotId, MoveTip>>> = {
   '7.4': {
     oath: {
       spot: 'New: **Take the oath** writes a mask’s testimony on your sheet, in dry ink. Take only the ones you need.',
+    },
+  },
+  // Opus 9 (∀): the Alkahest and Distillation (9.1), Decantation (9.2)
+  '9.1': {
+    alkahest: {
+      spot: 'New: the **Alkahest**. Tap it to open a seal around a **white stone**, a stone with no name. What you prove of it holds for every stone.',
+    },
+    'card:distillation': {
+      spot: 'New card: **Distillation** closes an Alkahest seal and makes a law for every stone. Open it.',
+      inCard: '**New card.** Tap the Alkahest seal to close it. What you proved of the white stone goes under the **white jar**: true of every stone.',
+      inCardAnchor: 'card:slot:0',
+    },
+  },
+  '9.2': {
+    'card:decantation': {
+      spot: 'New card: **Decantation** pours a law onto one stone. Open it.',
+      inCard: '**New card.** Bring a line in the **white jar**, then choose the stone to pour it onto. Every bottle the lid binds becomes that stone.',
+      inCardAnchor: 'card',
     },
   },
   '8.1': {
@@ -633,6 +653,24 @@ export const HOWTO: Partial<Record<RecipeId, HowTo>> = {
     make: 'cit.sun',
     bindings: 'In 5.6 you built *citrine is ruled by the Sun* under two jars, and could not take them apart. Now [tri] is *citrine is ruled by the Sun*.',
     note: 'The one classical card, the first step of the dry way: its line carries the dry mark, and so does anything that rests on it.',
+  },
+  // Opus 9 (∀): the white tincture
+  decantation: {
+    caption: 'A law in the white jar holds for every stone: pour its tincture onto the one you need.',
+    from: 'the Opus 9 book of canons',
+    have: ['A x ~(x.hot & x.cold)'],
+    make: '~(gol.hot & gol.cold)',
+    bindings: 'The page says *no stone is both hot and cold*. Poured onto gold, every bottle in the jar becomes gold, and the jar lifts away.',
+    note: 'You choose the stone: any stone of your bench, or the white stone of a seal you are working in. One pour fills one bottle.',
+  },
+  distillation: {
+    caption: 'Prove something of the white stone inside an Alkahest seal: closing it makes the law for every stone.',
+    from: '3.2',
+    have: [],
+    seal: { assume: '[ws1]', reach: '(ws1.yellow & ws1.lustrous) > ws1.lustrous' },
+    make: 'A x ((x.yellow & x.lustrous) > x.lustrous)',
+    bindings: 'In 3.2 you proved this of citrine, but nothing in the proof needed citrine. Done on the white stone, it holds of every stone.',
+    note: 'Open the seal with the Alkahest on your bench. The white stone never leaves its seal: the law that comes out cannot mention it.',
   },
   philosophersStone: {
     caption: 'Close a seal on a bell jar that rots to ⊥: the thing itself comes back, in one step.',

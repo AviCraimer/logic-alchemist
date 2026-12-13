@@ -390,11 +390,15 @@ const HARD_READ: Record<string, [string, string]> = {
 };
 const RULE_READ: Record<string, string> = { sun: 'the Sun', moon: 'the Moon', stars: 'the fixed stars' };
 
-/** how a term reads: a stone's name, "the White Stone", or a bottle's letter (inside a law: "every stone x …") */
+const ORDINAL: Record<number, string> = { 2: 'second', 3: 'third', 4: 'fourth', 5: 'fifth' };
+/** how a term reads: a stone's name, "the white stone", or a bottle's letter (inside a law: "every stone x …") */
 export function termName(t: string): string {
   if (t in MATERIAL_NAME) return MATERIAL_NAME[t as MaterialKey];
   if (t in RESERVED_NAME) return RESERVED_NAME[t as ReservedKey];
-  if (isWhiteStone(t)) return t === 'ws1' ? 'the White Stone' : `the White Stone ${t.slice(2)}`;
+  if (isWhiteStone(t)) {
+    const n = Number(t.slice(2)) || 1;
+    return n === 1 ? 'the white stone' : `the ${ORDINAL[n] ?? `${n}th`} white stone`;
+  }
   return t;
 }
 

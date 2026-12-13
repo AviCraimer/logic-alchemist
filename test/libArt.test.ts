@@ -38,7 +38,7 @@ const hex = /^#[0-9A-F]{6}$/i;
 
 describe('libShelf', () => {
   it('has every book with a full look', () => {
-    expect(BOOK_IDS.length).toBe(8);
+    expect(BOOK_IDS.length).toBe(9); // Opus 9's law volume (v9) joined
     for (const id of BOOK_IDS) {
       const b = BOOKS[id];
       expect(b.id).toBe(id);
@@ -47,16 +47,17 @@ describe('libShelf', () => {
       expect(b.blurb).not.toMatch(/colou?r\b.*color|center/); // Canadian spelling in player text
     }
     // each volume looks different: no two share a cover or a paper
-    expect(new Set(BOOK_IDS.map((i) => BOOKS[i].cover)).size).toBe(8);
+    expect(new Set(BOOK_IDS.map((i) => BOOKS[i].cover)).size).toBe(9);
+    // (v9 borrows 'fell' until the designer gives the law volume its own reading face: ART-REQUESTS)
     expect(new Set(BOOK_IDS.map((i) => BOOKS[i].face)).size).toBe(8);
   });
   it('maps levels to volumes', () => {
-    expect(OLD_VOLUMES).toEqual(['v3', 'v4', 'v5', 'v6', 'v7', 'v8']);
+    expect(OLD_VOLUMES).toEqual(['v3', 'v4', 'v5', 'v6', 'v7', 'v8', 'v9']);
     expect(volumeOfLevel('3.1')).toBe('v3');
     expect(volumeOfLevel('4.10')).toBe('v4');
     expect(volumeOfLevel('B.1')).toBe('v8');
     expect(volumeOfLevel('2.4')).toBeNull();
-    expect(Object.keys(VOLUME_OF_OPUS).length).toBe(6);
+    expect(Object.keys(VOLUME_OF_OPUS).length).toBe(7);
   });
   it('icon and slips are well formed', () => {
     pathOk(LIB_ICON_PATH);

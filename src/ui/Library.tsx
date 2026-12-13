@@ -20,14 +20,14 @@ import { GRIMOIRE, RECIPES, type RecipeId } from '../core/recipes';
 import { FAMILY_NAME, FAMILY_VALUES, type Family, MATERIAL_NAME, type MaterialKey, SIGNS, atomFromKey, factParts, readFormula } from '../core/world';
 import { ALL_LEVELS, levelById } from '../levels';
 import { ACHIEVEMENTS, ACHIEVEMENTS_PROVISIONAL, type AchievementDef } from '../levels/achievements';
-import { type BookId, type LibItem, type NotebookTabId, brightestStone, codexByMaterial, isFound, newCount, newIn, newItems, provedWith, shelf, auraProofCount, volumeBook } from '../levels/library';
+import { type BookId, type LibItem, type NotebookTabId, brightestStone, codexByMaterial, isFound, shelfVolumes, newCount, newIn, newItems, provedWith, shelf, auraProofCount, volumeBook } from '../levels/library';
 import { type ExtraKey, NOTEBOOK_EXTRAS, RECIPE_BOOK_PROVISIONAL, BASIC_CARDS, GRIMOIRE_CARDS, discoveredExtras, discoveredRecipes, recipeEntry } from '../levels/recipeBook';
 import { SealTileArt } from './SealTileArt';
 import { caputMortuumSvg } from '../art/caputMortuum';
 import { type Leaf, type Volume, VOLUMES_PROVISIONAL, hintLeaves, hintPages, leafIndexOf, volumeOfBook } from '../levels/volumes';
 import { SEALED_DOORS } from '../levels/opus5';
 import { SECRET_LEVEL } from '../levels/opus8';
-import { BOOKS, LIB_COPY, OLD_VOLUMES, coverSvg, libraryIconSvg, slipSvg, spineLabelBox, spineSvg } from '../art/libShelf';
+import { BOOKS, LIB_COPY, coverSvg, libraryIconSvg, slipSvg, spineLabelBox, spineSvg } from '../art/libShelf';
 import { FEAT_KINDS, FEAT_KIND_NAME, NOTEBOOK_COPY, NOTEBOOK_TABS, SIGN_ART, SIGN_ORDER, featMedalSvg, signRoundelSvg, tapeSvg, tincturePipsSvg, tinctureSvg } from '../art/libNotebook';
 import { AURA_COPY, AURA_LEVELS, auraLabel, auraLevel, auraNext } from '../levels/aura';
 import { deskRibbonSvg, headpieceSvg, hintRibbonSvg, initialSvg, maniculeSvg, tailpieceSvg } from '../art/libOrnaments';
@@ -248,7 +248,7 @@ function Shelf() {
         <header className="libhead">
           <Html html={libraryIconSvg(phone ? 26 : 30)} />
           <h2 id="libt">{LIB_COPY.title}</h2>
-          <span className="libsub">{LIB_COPY.count(found.length, 8)}</span>
+          <span className="libsub">{LIB_COPY.count(found.length, 2 + shelfVolumes(progress).length)}</span>
           <button type="button" className="btn small" aria-label="Close the Library" onClick={() => close()}>
             ✕
           </button>
@@ -286,11 +286,11 @@ function Shelf() {
               <div className="libshelflabel">
                 {LIB_COPY.shelfOld}
                 <span className="libn">
-                  {OLD_VOLUMES.filter((b) => isFound(progress, b)).length} of {OLD_VOLUMES.length}
+                  {shelfVolumes(progress).filter((b) => isFound(progress, b)).length} of {shelfVolumes(progress).length}
                 </span>
               </div>
               <div className="librow">
-                {OLD_VOLUMES.map(spine)}
+                {shelfVolumes(progress).map(spine)}
                 <span className="libbookend" aria-hidden="true" />
               </div>
               <div className="libplank" />
@@ -367,8 +367,8 @@ export function Discovery({ book }: { book: BookId }) {
   const b = BOOKS[book];
   const h = phone ? 104 : 120;
   const levelId = session && screen === 'play' ? session.levelId : null;
-  const before = book === 'grimoire' ? (['notebook'] as BookId[]) : (['notebook', ...OLD_VOLUMES.filter((v) => v !== book && isFound(progress, v))] as BookId[]);
-  const ghosts = book === 'grimoire' ? [] : OLD_VOLUMES.filter((v) => v !== book && !isFound(progress, v));
+  const before = book === 'grimoire' ? (['notebook'] as BookId[]) : (['notebook', ...shelfVolumes(progress).filter((v) => v !== book && isFound(progress, v))] as BookId[]);
+  const ghosts = book === 'grimoire' ? [] : shelfVolumes(progress).filter((v) => v !== book && !isFound(progress, v));
   return (
     <div className="libscrim">
       <div className="libdiscover" role="dialog" aria-modal="true" aria-labelledby="libdt" ref={ref}>

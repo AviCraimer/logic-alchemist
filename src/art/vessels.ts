@@ -8,7 +8,9 @@
  *
  *   ∧ round flask · ∨ dumbbell · → alembic · ↔ twin alembic · ¬ smoked bell jar
  */
-import { type Formula, conjunctsOf } from '../core/formula';
+import { type Formula, WHITE_PRED, conjunctsOf, isVar, isWhiteStone } from '../core/formula';
+import { type Slot, bottleFact, bottleRelation, pearlStoneMarkup } from './qTincture';
+import { halo, hit, quantJar, varShape, whiteShape } from './qJar';
 import { layoutAndN } from './w4Nary';
 import { SIGNS, factParts } from '../core/world';
 import type { Meta } from '../core/recipes';
@@ -19,7 +21,10 @@ import { type Pt, THEME, blob, circle, f1, glyphPath, pts } from './svg';
 
 // ---------------------------------------------------------------- drawable tree
 export type Node =
-  | { t: 'formula'; f: Formula }
+  /** binds (Opus 9): a bottle's binder id for each variable in reach, for the hover halo */
+  | { t: 'formula'; f: Formula; binds?: Readonly<Record<string, string>> }
+  /** Opus 9: a quantifier jar around its scope; bid: its binder id (developer, promoted from design/quantifiers qvessels.ts) */
+  | { t: 'quant'; q: 'all'; v: string; a: Node; bid: string }
   | { t: 'shape'; m: Meta }
   | { t: 'choose' }
   | { t: 'mark'; child: Node; m: Meta; ring: string }
@@ -44,21 +49,27 @@ export const CARD: Style = { glass: THEME.INK_GLASS, unit: 30, deciphered: new S
  * formula → node (connectives become vessels). `flat` (order-free levels, from 4.7): every ∧ tree of
  * three or more facts, in any grouping, is one n-ary flask; two facts stay the binary flask.
  */
-export function nodeOf(f: Formula, flat = false): Node {
+export function nodeOf(f: Formula, flat = false, scope: Readonly<Record<string, string>> = {}, path = ''): Node {
   switch (f.kind) {
     case 'not':
-      return { t: 'not', a: nodeOf(f.arg, flat) };
+      return { t: 'not', a: nodeOf(f.arg, flat, scope, path + 'n') };
     case 'and': {
       const xs = flat ? conjunctsOf(f) : [];
-      if (xs.length >= 3) return { t: 'andN', items: xs.map((x) => nodeOf(x, flat)) };
-      return { t: 'and', a: nodeOf(f.left, flat), b: nodeOf(f.right, flat) };
+      if (xs.length >= 3) return { t: 'andN', items: xs.map((x, i) => nodeOf(x, flat, scope, `${path}${i}`)) };
+      return { t: 'and', a: nodeOf(f.left, flat, scope, path + 'l'), b: nodeOf(f.right, flat, scope, path + 'r') };
     }
     case 'or':
     case 'imp':
     case 'iff':
-      return { t: f.kind, a: nodeOf(f.left, flat), b: nodeOf(f.right, flat) };
+      return { t: f.kind, a: nodeOf(f.left, flat, scope, path + 'l'), b: nodeOf(f.right, flat, scope, path + 'r') };
+    case 'all': {
+      // Opus 9: the jar's binder id comes from its place in the formula, so two jars binding the same bottle shape
+      // light separately (QUANTIFIERS-DESIGN §3b: by binder identity, never by shape)
+      const bid = `q${path}`;
+      return { t: 'quant', q: 'all', v: f.v, bid, a: nodeOf(f.body, flat, { ...scope, [f.v]: bid }, path + 'b') };
+    }
     default:
-      return { t: 'formula', f };
+      return Object.keys(scope).length ? { t: 'formula', f, binds: scope } : { t: 'formula', f };
   }
 }
 
@@ -131,6 +142,8 @@ function leaf(n: Node, st: Style): Box {
     }
     return { w: u * 1.05, h: u * 1.05, draw: (x, y) => alch(s.alch, s.numeral, x, y, u * 1.05, u * 1.05) };
   }
+  // Opus 9: a fact about a bottle (a bound variable) or a White Stone takes the stone's place in the fact
+  if (f.kind === 'atom' && f.args.some((t) => isVar(t) || isWhiteStone(t))) return qLeaf(f, n.binds ?? {}, st);
   if (f.kind === 'atom' && f.pred === 'scratches')
     return { w: u * 2, h: u, draw: (x, y) => relation(f.args[0]!, f.args[1]!, x, y, u * 2, u) };
   // Opus 7: "the Lion speaks truly", the mask's roundel with a gold speech tag (the designer's honesty fact)
@@ -139,6 +152,54 @@ function leaf(n: Node, st: Style): Box {
   const p = factParts(f);
   if (!p) return { w: u, h: u, draw: () => '' };
   return { w: u * 1.2, h: u, draw: (x, y) => fact(p.material, p.family, p.value, x, y, u * 1.2, u) };
+}
+
+/**
+ * Opus 9: a fact whose subject is a bottle (bound variable: white tincture) or a White Stone (a pearly gem cut like the
+ * bottle it will become), with the halo that lights it and the target that finds its binder. The Alkahest seal's
+ * first line (white(wsN)) is the White Stone alone.
+ */
+function qLeaf(f: Extract<Formula, { kind: 'atom' }>, binds: Readonly<Record<string, string>>, st: Style): Box {
+  const u = st.unit;
+  const card = st.glass !== THEME.GLASS;
+  const o = { glass: card ? st.glass : undefined };
+  const slot = (t: string): Slot => (isVar(t) ? { bottle: varShape(t), kind: 'all' } : isWhiteStone(t) ? { pearl: whiteShape(t) } : { stone: t });
+  const bindOf = (t: string) => (isVar(t) ? binds[t] ?? '' : isWhiteStone(t) ? `ws:${t}` : '');
+  const kindOf = (t: string) => (isVar(t) ? 'all' : 'white');
+  const mark = (t: string, x: number, y: number, s: number) => {
+    const b = bindOf(t);
+    return b ? { under: halo(kindOf(t), x, y, s, card, b), over: hit(x, y, s, b) } : { under: '', over: '' };
+  };
+  if (f.pred === WHITE_PRED) {
+    const t = f.args[0]!;
+    return { w: u, h: u, draw: (x, y) => { const m = mark(t, x, y, u); return m.under + pearlStoneMarkup(whiteShape(t), x, y, u) + m.over; } };
+  }
+  if (f.pred === 'scratches') {
+    const [a, b] = [f.args[0]!, f.args[1]!];
+    const w = u * 2.1;
+    return {
+      w,
+      h: u,
+      draw: (x, y) => {
+        const g = u * 0.84;
+        const ma = mark(a, x, y + u - g, g);
+        const mb = mark(b, x + w - g, y + u - g, g);
+        return ma.under + mb.under + bottleRelation(slot(a), slot(b), x, y, w, u, o) + ma.over + mb.over;
+      },
+    };
+  }
+  const p = factParts(f);
+  if (!p) return { w: u, h: u, draw: () => '' };
+  const w = u * 1.2;
+  return {
+    w,
+    h: u,
+    draw: (x, y) => {
+      const g = u * 0.82;
+      const m = mark(p.material, x + w * 0.02, y + u - g, g);
+      return m.under + bottleFact(slot(p.material), p.family, p.value, x, y, w, u, o) + m.over;
+    },
+  };
 }
 
 /** a leaf holding an honesty fact, bare or under its bell jar (Opus 7) */
@@ -211,6 +272,9 @@ export function layout(n: Node, st: Style): Box {
     case 'shape':
     case 'choose':
       return leaf(n, st);
+
+    case 'quant':
+      return quantJar(layout(n.a, st), n.q, [n.v], st, [n.bid]);
 
     case 'mark': {
       const c = layout(n.child, st);

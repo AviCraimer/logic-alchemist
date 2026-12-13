@@ -3,7 +3,7 @@
  * supply and the locked prefix. Every function here is pure; the UI store keeps
  * a history of these states for undo/redo.
  */
-import { type Formula, conjunctsOf, eqFor, equals } from './formula';
+import { type Formula, conjunctsOf, eqFor, equals, isWhiteStone, termsOf, whiteLine } from './formula';
 import { type Cursor, type Line, type Proof, type Source, checkProof, endCursor, structure, subproofEnd, wetLines } from './proof';
 import { honestyOf } from './world';
 import { type Binding, type Choice, fire } from './recipes';
@@ -260,6 +260,25 @@ export function addClaim(s: GameState, f: Formula, mask: string): GameState {
 export function openSeal(s: GameState, f: Formula): GameState {
   return append(s, { formula: f, depth: cursor(s).scope.length + 1, source: { kind: 'assume' } });
 }
+
+/**
+ * Opus 9: the Alkahest opens a seal around a new White Stone (∀I's opening line). The stone is new to the whole sheet:
+ * the next number after every White Stone already written (ws1, ws2, …), so it is always fresh.
+ */
+export function openAlkahest(s: GameState): GameState {
+  return append(s, { formula: whiteLine(nextWhite(s.lines)), depth: cursor(s).scope.length + 1, source: { kind: 'assume', white: nextWhite(s.lines) } });
+}
+/** the next White Stone for a sheet: one past the highest written */
+export function nextWhite(lines: Proof): string {
+  let n = 0;
+  for (const l of lines) for (const t of termsOf(l.formula)) if (isWhiteStone(t)) n = Math.max(n, Number(t.slice(2)) || 0);
+  return `ws${n + 1}`;
+}
+/** Opus 9: the White Stone of an Alkahest seal opening at line i, or null (a Hermetic seal) */
+export const whiteOf = (lines: Proof, i: number): string | null => {
+  const src = lines[i]?.source;
+  return src?.kind === 'assume' && src.white ? src.white : null;
+};
 
 // ---------------------------------------------------------------- Twin Retorts (∨E)
 /**

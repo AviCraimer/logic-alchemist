@@ -50,7 +50,8 @@ describe('formulas: bottles, jars and White Stones', () => {
   });
   it('reads aloud', () => {
     expect(readFormula(parseC('A x (x.fire > x.hot)'))).toMatch(/^For every stone x/);
-    expect(termName('ws1')).toBe('the White Stone');
+    expect(termName('ws1')).toBe('the white stone');
+    expect(termName('ws2')).toBe('the second white stone');
   });
 });
 

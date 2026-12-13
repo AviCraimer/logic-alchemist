@@ -496,7 +496,8 @@ export function justificationText(proof: Proof, i: number): string {
     case 'recalls':
       return 'Recalled facts';
     case 'assume':
-      return 'AS';
+      // Opus 9: the Alkahest seal's first line assumes nothing: it names a white stone
+      return s.white ? 'white stone' : 'AS';
     case 'oath':
       return 'oath';
     case 'claim':

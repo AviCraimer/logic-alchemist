@@ -22,7 +22,7 @@ import { ALL_LEVELS, type LevelDef } from './index';
 import { closesSeal } from '../core/recipes';
 
 /** Opus 7: 'speech' the masks' cards (7.1), 'oath' Take the oath and 'copy' Copy the words (7.4) */
-export type SpotId = `card:${RecipeId}` | 'test' | 'recall' | 'book' | 'seal' | 'multiRecall' | 'laws' | 'value' | 'speech' | 'oath' | 'copy';
+export type SpotId = `card:${RecipeId}` | 'test' | 'recall' | 'book' | 'seal' | 'multiRecall' | 'laws' | 'value' | 'speech' | 'oath' | 'copy' | 'alkahest';
 
 export interface Spot {
   id: SpotId;
@@ -71,6 +71,7 @@ const LABEL: Record<Exclude<SpotId, `card:${string}` | 'test'>, string> = {
   speech: 'the masks of the Assembly',
   oath: 'Take the oath',
   copy: 'Copy the words',
+  alkahest: 'the Alkahest',
 };
 
 function spotLabel(id: SpotId, L: LevelDef, instruments: Family[]): string {
@@ -105,6 +106,8 @@ function spotOfLine(L: LevelDef, i: number): SpotId | null {
       const twin = L.solution.some((l) => l.source.kind === 'rule' && l.source.rule === 'orE' && l.source.subproofs.some(([a]) => a === i));
       // and one that starts a mirror seal by the Sublimation card
       const mirror = L.solution.some((l) => l.source.kind === 'rule' && l.source.rule === 'iffI' && l.source.subproofs.some(([a]) => a === i));
+      // Opus 9: an Alkahest seal (around a White Stone) is opened by the Alkahest tile
+      if (src.white) return 'alkahest';
       return twin ? 'card:twinRetorts' : mirror ? 'card:bondForge' : 'seal';
     }
     case 'rule': {
@@ -127,6 +130,7 @@ export function whatsNew(L: LevelDef): Spot[] {
   if (firstIndex((l) => l.solution.some((s) => s.source.kind === 'recall')) === i) ids.push('recall');
   if (firstIndex((l) => l.book.length > 0) === i) ids.push('book');
   if (firstIndex((l) => l.cards.some(closesSeal)) === i) ids.push('seal');
+  if (firstIndex((l) => l.cards.includes('distillation')) === i) ids.push('alkahest');
   if (firstIndex((l) => l.multiRecall) === i) ids.push('multiRecall');
   if (firstIndex((l) => l.orderFree) === i) ids.push('laws');
   if (firstIndex((l) => l.valueTests) === i) ids.push('value');

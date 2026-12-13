@@ -1,15 +1,17 @@
 import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { type Formula, key } from '../core/formula';
+import { type Formula, isQuantified, key } from '../core/formula';
 import { SHEET, nodeOf, svgFor } from '../art/vessels';
 import { eqFor } from '../core/formula';
 import { type Line, RULE_LABEL, blot, justificationText, structure, subproofEnd, wetLines } from '../core/proof';
 import { WAYS_COPY, dryWayMarkSvg, mutusIcon } from './opus8Art';
+import { alkahestSealMarkSvg } from '../art/w8Alkahest';
+import { ALKAHEST_TILE } from '../levels/opus9';
 import { isMutus, plateNumeral, dryWayMarks } from '../levels/opus8';
 import { WET_COPY, blotStainSvg, blotterSvg, wetBlotSvg } from '../art/w7Ink';
 import { oathIconSvg, rulingIconSvg } from '../art/w7Turba';
 import { SheetCtx, useSheet } from './sheetView';
 import { RECIPES, type RecipeId } from '../core/recipes';
-import { type GameState, cursor, goalOnlyWet, twinMatches, lineCount, nextModelLine, openSeals, wetCount } from '../core/game';
+import { type GameState, whiteOf, cursor, goalOnlyWet, twinMatches, lineCount, nextModelLine, openSeals, wetCount } from '../core/game';
 import { FAMILY_NAME, type Family, MASK_READ, honestyOf, mentionsHonesty, readFormula } from '../core/world';
 import { levelById } from '../levels';
 import { GIVEN_SOURCE } from '../levels/opus5';
@@ -50,7 +52,7 @@ export function sourceName(l: Line, levelId?: string): string {
     case 'recalls':
       return l.source.props.map((p) => FAMILY_NAME[p as Family] ?? p).join(' · ');
     case 'assume':
-      return 'Hermetic Seal';
+      return l.source.white ? 'Alkahest' : 'Hermetic Seal';
     case 'rule':
       return RULE_NAME[l.source.rule] ?? RULE_LABEL[l.source.rule];
   }
@@ -389,18 +391,22 @@ function Row({
   const shownName = mutusRow ? `Liber Mutus · plate ${plateNumeral(session.levelId)}` : line.source.kind === 'book' ? '' : line.source.kind === 'claim' && index < current(session).locked ? MASK_READ[line.source.mask] ?? name : name;
   const cls = [
     'row',
-    line.source.kind === 'assume' ? 'w4as' : '',
+    line.source.kind === 'assume' ? (line.source.white ? 'wyakrow' : 'w4as') : '',
     ...(extra?.cls ?? []),
     closed ? 'closed' : '',
     picking ? 'pickable' : '',
     fb ? (fb.why.kind === 'outOfReach' ? 'sealedbounce' : 'fog') : '',
     boundAs !== undefined && boundAs >= 0 ? 'bound' : '',
     arrival ? `arrived ${arrival}` : '',
+    // Opus 9: the white tincture poured onto a stone (∀E), or distilled under the white jar (∀I)
+    arrival && line.source.kind === 'rule' ? (line.source.rule === 'allE' ? 'qpour' : line.source.rule === 'allI' ? 'qdistil' : '') : '',
     wet ? 'w7wet' : '',
     wet === 'smear' ? 'w7taint' : '',
     blotting !== null ? 'w7blotting' : '',
     was !== null ? 'w7renum' : '',
     fit ? 'fitrow' : '',
+    // Opus 9 (provisional, lead): a wide line (a law, a white stone's flask) shrinks to fit a phone row instead of scrolling sideways
+    levelById(session.levelId)!.world >= 9 || isQuantified(line.formula) ? 'qfit' : '',
     dryWay ? 'w8stoned wydry' : '',
     dryWay === 'step' ? 'w8drop' : '',
     dryWay && spread ? 'w8spread' : '',
@@ -507,18 +513,30 @@ function SealBox({ start, end, depth, open, innermost, locked, children }: { sta
   const reusedRange = reusePair ? [reusePair.starts[reusePair.reused!], subproofEnd(structure(st.lines), reusePair.starts[reusePair.reused!])] : null;
   // the close menu offers only cards that fit the seal's first and last lines (A2)
   // (Revivification is a Grimoire shortcut from 8.2: in the recipe box when earned)
-  const closers: RecipeId[] = (['alembic', 'calcination', 'philosophersStone'] as RecipeId[]).filter((id) => {
+  // Opus 9: an Alkahest seal (around a White Stone) closes with Distillation alone; Distillation closes nothing else
+  const white = whiteOf(st.lines, start);
+  const closers: RecipeId[] = (white ? (['distillation'] as RecipeId[]) : (['alembic', 'calcination', 'philosophersStone'] as RecipeId[])).filter((id) => {
     if (!sessionCards(L, session).includes(id)) return false;
+    if (id === 'distillation') return true;
     if (id === 'alembic') return true;
     if (id === 'calcination') return last.kind === 'bot';
     return last.kind === 'bot' && hyp.kind === 'not';
   });
   return (
     <section
-      className={`seal d${Math.min(depth, 3)} ${open ? 'open' : 'closedseal'}`}
-      aria-label={`${open ? 'Open' : 'Closed'} seal, lines ${start + 1} to ${end + 1}, assuming ${readFormula(hyp, deciphered)}`}
+      className={`seal d${Math.min(depth, 3)} ${open ? 'open' : 'closedseal'}${white ? ' wyakseal' : ''}`}
+      aria-label={
+        white
+          ? `${open ? 'Open' : 'Closed'} ${ALKAHEST_TILE.sealLabel}, lines ${start + 1} to ${end + 1}`
+          : `${open ? 'Open' : 'Closed'} seal, lines ${start + 1} to ${end + 1}, assuming ${readFormula(hyp, deciphered)}`
+      }
     >
-      {open ? (
+      {open && white ? (
+        <span className="wax" title="the Alkahest: a white stone" data-coach="seal:wax">
+          <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: alkahestSealMarkSvg(30) }} />
+          <FormulaArt f={hyp} unit={22} labelled={false} />
+        </span>
+      ) : open ? (
         <span className="wax" title="the sealed fact" data-coach="seal:wax">
           <FormulaArt f={hyp} unit={20} maxW={90} maxH={46} labelled={false} />
           {locked && <Lock size={12} color="#F6E7C8" />}
@@ -573,7 +591,9 @@ function GhostRow({ line, n, twin = false, mirror = false }: { line: Line; n: nu
     : src.kind === 'rule'
       ? `${RULE_NAME[src.rule] ?? ''} ${RULE_LABEL[src.rule]}`
       : src.kind === 'assume'
-        ? 'Hermetic Seal: open a seal'
+        ? src.white
+          ? 'Alkahest: open a seal around a white stone'
+          : 'Hermetic Seal: open a seal'
         : src.kind === 'test'
           ? 'Run a test'
           : src.kind === 'recall'

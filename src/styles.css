@@ -2368,3 +2368,52 @@ section.w4retort .row .formula svg { max-width: 100%; height: auto; }
 @media (max-width: 640px) { .wyways { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { .row.wydry.w8spread .num .w8dry { animation: none !important; } }
 /* ==================== end the Two Ways ==================== */
+
+/* ---------------------------------------------------------------- Opus 9: quantifiers (∀) */
+/* the halo behind a bottle / White Stone: hidden until its binder is hovered, focused or tapped (src/ui/qHalo.ts) */
+.qhalo { display: none; }
+.qhalo.on { display: inline; }
+.qhit { cursor: help; pointer-events: all; }
+/* the Alkahest tile (beside the Hermetic Seal): a cool-tinted card (WAYS-DESIGN §8) */
+.benchcard.wyaktile { position: relative; background: linear-gradient(180deg, rgba(207, 239, 247, .07), rgba(169, 203, 242, .04)), var(--panel2); border-color: #5f7a96; }
+.benchcard.wyaktile:disabled { opacity: .55; }
+/* the Alkahest seal: clear glass with a prismatic sheen, no red wax; its first row (the white stone) has no assumption mark */
+.seal.wyakseal { border-color: #cfeff7; background: linear-gradient(100deg, rgba(244, 185, 203, .05), rgba(246, 227, 166, .05) 30%, rgba(181, 232, 200, .04) 55%, rgba(169, 203, 242, .06) 80%), rgba(207, 239, 247, .04); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06); }
+.seal.wyakseal > .wax { background: #1b2430; border: 2px solid #cfeff7; box-shadow: 0 0 12px rgba(207, 239, 247, .25), 0 4px 10px rgba(0, 0, 0, .4); }
+.seal.wyakseal.closedseal > .wax { filter: none; }
+.seal.wyakseal > .sealrows > .row:first-child { border: 1.5px dashed rgba(207, 239, 247, .55); box-shadow: none; background: rgba(207, 239, 247, .05); }
+.seal.wyakseal > .sealrows > .row:first-child .num::after { content: none; }
+.seal.wyakseal > .sealrows > .row:first-child .rule { color: #cfeff7; }
+/* Decantation's stone picker */
+.q9pour { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 10px 0; }
+.q9pouropt { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 8px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel2); color: inherit; font: inherit; cursor: pointer; }
+.q9pouropt:hover, .q9pouropt:focus-visible { border-color: #cfeff7; background: rgba(207, 239, 247, .06); }
+.q9pourname { font-size: 13px; }
+.q9pourprev { opacity: .9; }
+/* the ∀E pour (Decantation) and ∀I distillation (Distillation) on the new row: presentational, 1.3 s; the line is
+   written before it starts and a tap jumps to its end (fireSequence QUANT_ARRIVAL). Reduced motion: the still highlight. */
+.row.qpour, .row.qdistil { animation: none; }
+.row.qpour .formula, .row.qdistil .formula { position: relative; }
+.row.qpour .formula::before { content: ''; position: absolute; inset: -6px 0 0; pointer-events: none; z-index: 1; border-radius: 10px;
+  background: repeating-linear-gradient(90deg, transparent 0 18%, rgba(244, 246, 251, .85) 18% 22%, transparent 22% 40%);
+  -webkit-mask: linear-gradient(180deg, #000 0 60%, transparent 100%); mask: linear-gradient(180deg, #000 0 60%, transparent 100%);
+  transform-origin: top; animation: qribbon 1.3s cubic-bezier(.3, .6, .3, 1) both; }
+.row.qpour .formula .art { animation: qbloom 1.3s ease-out both; }
+@keyframes qribbon { 0% { transform: scaleY(0); opacity: 0; } 20% { opacity: 1; } 45% { transform: scaleY(1); opacity: 1; } 70% { opacity: .6; } 100% { transform: scaleY(1); opacity: 0; } }
+@keyframes qbloom { 0%, 40% { filter: brightness(1.9) saturate(.2); transform: scale(.94); } 62% { filter: brightness(1.5) saturate(.7); transform: scale(1.03); } 100% { filter: none; transform: none; } }
+.row.qdistil .formula::before { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 1; border-radius: 12px;
+  background: linear-gradient(0deg, rgba(244, 246, 251, .75), rgba(244, 246, 251, .25) 55%, transparent 80%);
+  transform-origin: bottom; animation: qrise 1.3s cubic-bezier(.3, .6, .3, 1) both; }
+.row.qdistil .formula .art { animation: qcap 1.3s cubic-bezier(.2, .8, .3, 1) both; }
+@keyframes qrise { 0% { transform: scaleY(0); opacity: 0; } 25% { opacity: 1; } 55% { transform: scaleY(1); opacity: 1; } 100% { transform: scaleY(1); opacity: 0; } }
+@keyframes qcap { 0%, 45% { opacity: .35; transform: translateY(-14px); filter: brightness(1.6); } 80% { opacity: 1; transform: translateY(2px); filter: brightness(1.15); } 100% { opacity: 1; transform: none; filter: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .row.qpour .formula::before, .row.qdistil .formula::before { content: none; }
+  .row.qpour .formula .art, .row.qdistil .formula .art { animation: qfade .25s ease-out both; }
+  @keyframes qfade { from { opacity: .4; } to { opacity: 1; } }
+}
+@media (max-width: 640px) {
+  /* a wide law (∀x∀y…) shrinks to the row on a phone (provisional, lead) */
+  .row.qfit .formula { overflow-x: hidden; }
+  .row.qfit .formula svg { max-width: 100%; height: auto; }
+}

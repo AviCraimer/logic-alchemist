@@ -1,0 +1,83 @@
+/**
+ * Opus 9: hovering, focusing or tapping a bottle (or a White Stone) lights its binder's bottle on the jar lid and every
+ * place that binder binds, and nothing else (QUANTIFIERS-DESIGN §3b). Presentational only.
+ *
+ *  - Instant on and off (no fade, so nothing to reduce under reduced motion).
+ *  - Bottles light within their own drawing (binder ids are per formula); a White Stone lights every place it stands on
+ *    the sheet (its id is the stone's: `ws:ws1`).
+ *  - Touch: a tap on a bottle holds the light until a tap anywhere else, and that tap is used up by the light (it does
+ *    not also pick the row for a card). A tap elsewhere on the row still picks the row.
+ *
+ * The art marks targets with `.qhit[data-bind]` and halos with `.qhalo[data-bind]` (src/art/qJar.ts).
+ */
+let installed = false;
+let pinned: string | null = null;
+let pinnedScope: ParentNode | null = null;
+
+const scopeOf = (el: Element, bind: string): ParentNode => (bind.startsWith('ws:') ? (el.closest('.sheet, .play, .card') ?? document) : (el.closest('svg') ?? document));
+
+function setLit(scope: ParentNode, bind: string, on: boolean): void {
+  scope.querySelectorAll(`.qhalo[data-bind="${CSS.escape(bind)}"]`).forEach((h) => h.classList.toggle('on', on));
+}
+function clearAll(): void {
+  document.querySelectorAll('.qhalo.on').forEach((h) => h.classList.remove('on'));
+}
+
+const targetOf = (e: Event): Element | null => (e.target instanceof Element ? e.target.closest('.qhit[data-bind]') : null);
+
+/** installs the document-level listeners once (idempotent) */
+export function installHalo(): void {
+  if (installed || typeof document === 'undefined') return;
+  installed = true;
+  document.addEventListener('pointerover', (e) => {
+    if ((e as PointerEvent).pointerType === 'touch') return;
+    const t = targetOf(e);
+    if (!t) return;
+    const bind = t.getAttribute('data-bind')!;
+    setLit(scopeOf(t, bind), bind, true);
+  });
+  document.addEventListener('pointerout', (e) => {
+    if ((e as PointerEvent).pointerType === 'touch') return;
+    const t = targetOf(e);
+    if (!t) return;
+    const bind = t.getAttribute('data-bind')!;
+    if (pinned === bind) return;
+    setLit(scopeOf(t, bind), bind, false);
+  });
+  // touch: the tap on a bottle holds the light and is used up (its click is swallowed); any other tap clears it and
+  // goes on as usual. Pointer events reach a disabled row button's art; its click may not, so the pin is on pointerup.
+  let swallow = false;
+  document.addEventListener(
+    'pointerup',
+    (e) => {
+      if ((e as PointerEvent).pointerType !== 'touch') return;
+      const t = targetOf(e);
+      if (pinned && pinnedScope) setLit(pinnedScope, pinned, false);
+      pinned = null;
+      pinnedScope = null;
+      if (!t) return;
+      const bind = t.getAttribute('data-bind')!;
+      clearAll();
+      pinned = bind;
+      pinnedScope = scopeOf(t, bind);
+      setLit(pinnedScope, bind, true);
+      swallow = true;
+      window.setTimeout(() => (swallow = false), 600);
+    },
+    true,
+  );
+  document.addEventListener(
+    'click',
+    (e) => {
+      if (!swallow) return;
+      swallow = false;
+      e.preventDefault();
+      e.stopPropagation();
+    },
+    true,
+  );
+}
+
+
+/** for tests: the binders lit now */
+export const litBinds = (): string[] => [...new Set([...document.querySelectorAll('.qhalo.on')].map((h) => h.getAttribute('data-bind') ?? ''))];

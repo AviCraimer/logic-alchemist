@@ -14,7 +14,8 @@ import { MATERIAL_NAME, type MaterialKey, SIGNS, atomFromKey, factParts } from '
 import { parse } from '../core/parse';
 import { type BookId, BOOKS, OLD_VOLUMES } from '../art/libShelf';
 import { AURA_COPY, AURA_LEVELS, auraLevel } from './aura';
-import { VOLUMES } from './volumes';
+import { ALL_VOLUMES } from './volumes';
+import { PLAYABLE_WORLDS } from './index';
 import { ACHIEVEMENTS } from './achievements';
 import { discoveredRecipes } from './recipeBook';
 
@@ -92,7 +93,8 @@ export function materialsMentioned(lines: Proof, deciphered: readonly string[] =
     if (wet.has(i)) return;
     for (const a of atomsOf(l.formula)) {
       const p = a.kind === 'sign' ? (deciphered.includes(a.key) ? factParts(atomFromKey(SIGNS[a.key]!.means)) : null) : factParts(a);
-      if (p) out.add(p.material);
+      // (Opus 9: a bottle or a white stone is no stone of the cabinet)
+      if (p && p.material in MATERIAL_NAME) out.add(p.material);
     }
   });
   return [...out].sort();
@@ -190,9 +192,11 @@ export interface LibraryInput {
 }
 
 export const isFound = (p: Pick<LibraryInput, 'library'>, b: BookId): boolean => !!p.library?.books[b];
+/** the old volumes on the shelf: those of the playable Opera, and any already found (Opus 9's before it opens) */
+export const shelfVolumes = (p: Pick<LibraryInput, 'library'>): BookId[] => OLD_VOLUMES.filter((b) => PLAYABLE_WORLDS.has(BOOKS[b].opus) || isFound(p, b));
 /** books found, in shelf order: the Notebook, the Grimoire, the old volumes by Opus */
 export function shelf(p: Pick<LibraryInput, 'library'>): BookId[] {
-  return (['notebook', 'grimoire', ...OLD_VOLUMES] as BookId[]).filter((b) => b === 'notebook' || isFound(p, b));
+  return (['notebook', 'grimoire', ...shelfVolumes(p)] as BookId[]).filter((b) => b === 'notebook' || isFound(p, b));
 }
 
 /** the facts of the codex about each material (parsed; stale keys skipped) */
@@ -295,7 +299,7 @@ export function findBook(lib: LibraryProgress | undefined, book: BookId, announc
 }
 
 /** the old volume of an Opus, or null */
-export const volumeBook = (opus: number): BookId | null => (VOLUMES.some((v) => v.opus === opus) ? (`v${opus}` as BookId) : null);
+export const volumeBook = (opus: number): BookId | null => (ALL_VOLUMES.some((v) => v.opus === opus) ? (`v${opus}` as BookId) : null);
 
 /**
  * The books a save has earned: the Notebook; the volume of every Opus with a level won, or of the Opus being

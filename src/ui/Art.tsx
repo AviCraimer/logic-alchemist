@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from 'react';
 import { levelById } from '../levels';
 import type { Formula } from '../core/formula';
-import { key } from '../core/formula';
+import { key, whiteLine } from '../core/formula';
 import { type Env, type Meta, type Pattern, instantiate } from '../core/recipes';
 import { readFormula } from '../core/world';
 import { speciesSvg, tagSvg } from '../art/materials';
@@ -9,6 +9,7 @@ import { W5_TOOL_PATHS, type W5Tool } from '../art/w5Grimoire';
 import { W6_TOOL_PATHS, type W6Tool } from '../art/w6Tools';
 import { W8_TOOL_PATHS, type W8Tool } from '../art/w8Tools';
 import { REDUCTION_ICON_PATH } from '../art/w8Ways';
+import { Q_TOOL_PATHS } from '../art/qTincture';
 import { THEME, f1, glyphPath } from '../art/svg';
 import { CARD, type Node, SHEET, type Style, layout, nodeOf, shapeMarkup } from '../art/vessels';
 import { decipheredNow, useStore } from '../state/store';
@@ -85,15 +86,20 @@ export function patternNode(p: Pattern, env: Env, ring: string = THEME.TEAL, cho
       return { t: 'formula', f: { kind: 'bot' } };
     case 'not':
       return { t: 'not', a: patternNode(p.arg, env, ring, choose, flat) };
-    case 'jar':
-    case 'white':
-    case 'pour': {
-      // Opus 9 (M1 placeholder: the jar and bottle art arrives in M2): the bound law, or its shape
+    case 'jar': {
+      // Opus 9: a law: bound, the law itself; unbound, a white jar over its shape (the bottle x on the lid)
       const f = env[p.m];
-      return f && p.kind !== 'pour' ? { t: 'mark', child: nodeOf(f, flat), m: p.m, ring } : { t: 'shape', m: p.m };
+      return f ? { t: 'mark', child: nodeOf(f, flat), m: p.m, ring } : { t: 'quant', q: 'all', v: 'x', bid: '', a: { t: 'shape', m: p.m } };
     }
+    case 'pour':
+      // Decantation's result: the shape with its jar lifted off (the stone is chosen when the card fires)
+      return { t: 'shape', m: p.m };
+    case 'white':
+      // the Alkahest seal's first line: a white stone
+      return { t: 'formula', f: env[p.m] ?? whiteLine('ws1') };
     case 'distil':
-      return { t: 'shape', m: p.of };
+      // Distillation's result: the white jar closes over what was proved of the white stone
+      return { t: 'quant', q: 'all', v: 'x', bid: '', a: { t: 'shape', m: p.of } };
     default:
       return { t: p.kind, a: patternNode(p.left, env, ring, choose, flat), b: patternNode(p.right, env, ring, choose, flat) };
   }
@@ -163,7 +169,8 @@ export function ToolIcon({ k, size = 26, color = THEME.TXT }: { k: string; size?
   // Opus 5's icons (Putrefaction, Multiplication, Descension, Precipitation) and Opus 6's (Sublimation,
   // Cibation forth/back) are the designer's path strings
   // Rectification (Opus 8, tool key 'purify'): the designer's new rail icon, two jars lifted and an arrow down to the thing
-  const d = (k === 'purify' ? REDUCTION_ICON_PATH : undefined) ?? W5_TOOL_PATHS[k as W5Tool] ?? W6_TOOL_PATHS[k as W6Tool] ?? W8_TOOL_PATHS[k as W8Tool] ?? (TOOLS[k] ?? []).map((ln) => 'M' + ln.map(([x, y]) => `${f1(x)} ${f1(y)}`).join('L')).join('');
+  // Opus 9: Decantation (∀E, the pour) and Distillation (∀I, the whitening): the designer's rail icons (qTincture)
+  const d = (k === 'purify' ? REDUCTION_ICON_PATH : k === 'decant' ? Q_TOOL_PATHS.pour : k === 'distil' ? Q_TOOL_PATHS.whiten : undefined) ?? W5_TOOL_PATHS[k as W5Tool] ?? W6_TOOL_PATHS[k as W6Tool] ?? W8_TOOL_PATHS[k as W8Tool] ?? (TOOLS[k] ?? []).map((ln) => 'M' + ln.map(([x, y]) => `${f1(x)} ${f1(y)}`).join('L')).join('');
   return (
     <Svg
       markup={`<svg width="${size}" height="${size}" viewBox="0 0 48 48" aria-hidden="true" style="display:block;flex:none"><path d="${d}" fill="none" stroke="${color}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`}
