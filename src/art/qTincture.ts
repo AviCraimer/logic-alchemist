@@ -842,12 +842,12 @@ export function bottleRelation(a: Slot, b: Slot, x: number, y: number, w: number
 // ---------------------------------------------------------------- the jar's badge
 /** ∀ and ∃ on a 40 grid (stroked) */
 /**
- * The ∀ / ∃ glyphs on the 40 grid of the connective seals (svg.glyphPath: ∧ spans 8–32). ∀ is a little wider than ∧
- * and its crossbar sits at the middle of the glyph (y 19 of 7–33), 14 units clear of the point, spanning just past the
- * legs; ∃ has three bars 12 units apart and a closed spine.
+ * The ∀ / ∃ glyphs on the 40 grid of the connective seals (svg.glyphPath: ∧ spans 8–32). ∀ follows the lead's chosen
+ * forall.svg proportions: legs 8.3–31.7 meeting at the point (y 33), crossbar at y 18.3 ending exactly on the legs
+ * (no stubs); ∃ has three bars 12 units apart and a closed spine.
  */
 export const QUANT_GLYPH: Record<Quant, string> = {
-  all: 'M7 7L20 33L33 7M11.5 19H28.5',
+  all: 'M8.3 7L20 33L31.7 7M13.4 18.3H26.6',
   ex: 'M9 8H31V32H9M14 20H31',
 };
 /**
