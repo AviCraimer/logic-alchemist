@@ -353,10 +353,10 @@ describe('skip, replay and memory', () => {
     expect(S().progress.levels['1.1']!.stars).toBe(3);
   });
 
-  it('progress is persisted (version 8, the two Ways)', () => {
+  it('progress is persisted (version 9, Rectification)', () => {
     S().coachAck('1.1/intro');
     const raw = JSON.parse(localStorage.getItem('logic-alchemist')!);
-    expect(raw.version).toBe(8);
+    expect(raw.version).toBe(9);
     expect(raw.state.progress.tutorial.acked).toContain('1.1/intro');
   });
 

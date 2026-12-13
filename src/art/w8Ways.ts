@@ -15,7 +15,7 @@
  *  - wetMarkSvg(size, { tilt }): the Wet-way mark (replaces pureMarkSvg): three indigo droplets in a pale-blue
  *      round stamp with a dashed ring. wetIconSvg(size, color): the droplets alone, for chips and lists.
  *  - twoWaysEmblemSvg(size): the 8.3 card / Opus 8 intro emblem: a roundel split dry (ochre, crack) and wet
- *      (indigo, drops), the two paths meeting at the red Stone at the foot.
+ *      (indigo, drops), the two paths meeting at the Alkahest's egg (with its knot) at the foot.
  *  - REDUCTION_ICON_PATH / reductionIconSvg: an optional rail icon for Reduction (two jars lifted, an arrow down
  *      to the thing). The existing Purification picture (w8Tools.purifyHowSvg) is kept for the card.
  *  - DRY_RULES, dryLines (= the old stone propagation), isWet (= the old isPure): renamed entry points.
@@ -24,7 +24,7 @@
  * Deterministic, no ids, gradients, <text> or images; aria-hidden unless labelled.
  */
 import { circle, f1 } from './svg';
-import { STONE_RULES, isPure, stoneGemMarkup, stoneLines, type StoneLine } from './w8Stone';
+import { STONE_RULES, isPure, stoneLines, type StoneLine } from './w8Stone';
 
 const aria = (label?: string) => (label ? `role="img" aria-label="${label.replace(/"/g, '&quot;')}"` : 'aria-hidden="true"');
 
@@ -93,7 +93,11 @@ export function twoWaysEmblemSvg(size = 96, o: { label?: string } = {}): string 
   // the two paths: a dry zigzag and a wet wave converge on the Stone at the foot
   s += `<path d="M30 14L36 30L28 46L40 62L46 76" fill="none" stroke="#F3D3A0" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>`;
   s += `<path d="M70 14Q60 26 72 36T66 58T54 76" fill="none" stroke="#C9D8FF" stroke-width="2.6" stroke-linecap="round" opacity=".9"/>`;
-  s += stoneGemMarkup(50, 80, 9, { lod: true });
+  // where the ways meet: the Alkahest's egg in silhouette (pale glass, its knot on top), a glow behind
+  s += circle(50, 80, 11, '#CFEFF7', ' opacity=".18"');
+  s += `<path d="M50 72C55 72 58.5 78 58.5 82.5C58.5 87 55 89.5 50 89.5C45 89.5 41.5 87 41.5 82.5C41.5 78 45 72 50 72Z" fill="#CFEFF7" fill-opacity=".55" stroke="#EAF6FA" stroke-width="1.6"/>`;
+  s += circle(50, 84, 2.6, '#FFFFFF');
+  s += `<path d="M50 72V69.5C50.5 67 53.5 66 53.5 63.8C53.5 61.4 46.5 61.4 46.5 63.8C46.5 66 49 67.5 51.2 68.8" fill="none" stroke="#EAF6FA" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`;
   s += `<circle cx="50" cy="50" r="44" fill="none" stroke="#C9A04A" stroke-width="3"/><path d="M50 6V68" stroke="#C9A04A" stroke-width="1.4" opacity=".6"/>`;
   return `<svg width="${f1(size)}" height="${f1(size)}" viewBox="0 0 100 100" ${aria(o.label)} focusable="false" style="display:block;overflow:visible">${s}</svg>`;
 }

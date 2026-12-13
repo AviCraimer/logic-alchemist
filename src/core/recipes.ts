@@ -59,8 +59,8 @@ export type RecipeId =
   | 'descension'
   | 'precipitation'
   | 'precipitationR'
-  /** Opus 8: Reduction (DNE), a basic card, the first step of the dry way; Rebis (LEM) and Inversion (De Morgan, four shapes) are Grimoire cards */
-  | 'reduction'
+  /** Opus 8: Rectification (DNE), a basic card, the first step of the dry way; Rebis (LEM) and Inversion (De Morgan, four shapes) are Grimoire cards */
+  | 'rectification'
   | 'rebis'
   | 'inversion'
   | 'inversionOr'
@@ -107,7 +107,7 @@ export type ToolIcon =
   | 'sublime'
   | 'cibate'
   | 'cibateBack'
-  /** Opus 8 (src/art/w8Tools.ts): Reduction (the art key is still 'purify'), Revivification, Rebis, Inversion */
+  /** Opus 8 (src/art/w8Tools.ts): Rectification (the art key is still 'purify'), Revivification, Rebis, Inversion */
   | 'purify'
   | 'revive'
   | 'rebis'
@@ -267,15 +267,15 @@ export const RECIPES: Record<RecipeId, Recipe> = {
     note: 'Grimoire: a shortcut you proved in 8.2.',
     grimoire: true,
   },
-  reduction: {
-    id: 'reduction',
+  rectification: {
+    id: 'rectification',
     rule: 'DNE',
-    name: 'Reduction',
+    name: 'Rectification',
     tool: 'purify',
     have: [line(pNot(pNot(T)))],
     make: [T],
     // the designer's WAYS_COPY.ruleCaption + ruleCard, and the card hint (WAYS-DESIGN.md §3, §4)
-    explain: 'Two jars, one inside the other: lift them off together, and the thing itself is left. If it is impossible that the thing is impossible, the thing holds. Reduction is the first step of the dry way: the wet way never takes it.',
+    explain: 'Two jars, one inside the other: lift them off together, and the thing itself is left. If it is impossible that the thing is impossible, the thing holds. Rectification is the first step of the dry way: the wet way never takes it.',
     note: 'A step of the dry way: the line it makes, and every line resting on it, carries the dry mark.',
   },
   rebis: {
@@ -376,7 +376,7 @@ export const RECIPES: Record<RecipeId, Recipe> = {
 export const GRIMOIRE: readonly { id: RecipeId; earnedIn: string; law: string; rule: string }[] = [
   { id: 'descension', earnedIn: '5.5', law: 'Modus tollens', rule: 'A → B, ¬B ⊢ ¬A' },
   { id: 'precipitation', earnedIn: '5.8', law: 'Disjunctive syllogism', rule: 'A ∨ B, ¬A ⊢ B' },
-  // Opus 8: the dry way's shortcuts (Reduction itself is a basic card, not in the Grimoire)
+  // Opus 8: the dry way's shortcuts (Rectification itself is a basic card, not in the Grimoire)
   { id: 'philosophersStone', earnedIn: '8.2', law: 'Indirect proof', rule: '¬A … ⊥ ⊢ A' },
   { id: 'rebis', earnedIn: '8.3', law: 'Excluded middle', rule: 'A … B, ¬A … B ⊢ B' },
   { id: 'inversion', earnedIn: '8.6', law: 'De Morgan’s laws', rule: '¬(A ∧ B) ⊣⊢ ¬A ∨ ¬B, ¬(A ∨ B) ⊣⊢ ¬A ∧ ¬B' },

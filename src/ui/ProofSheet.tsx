@@ -343,7 +343,7 @@ function Row({
 }: {
   /** Opus 8: the dry-way mark has just appeared on this line: it pops in once (w8spread) */
   spread?: boolean;
-  /** Opus 8: on the dry way: a dry step itself ('step': Reduction or a dry shortcut), or a line resting on one ('dust') */
+  /** Opus 8: on the dry way: a dry step itself ('step': Rectification or a dry shortcut), or a line resting on one ('dust') */
   dryWay?: 'step' | 'dust' | null;
   /** wet ink (Opus 7): the copied words ('source') or a line that cites wet ink ('smear') */
   wet?: 'source' | 'smear' | null;

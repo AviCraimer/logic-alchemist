@@ -124,17 +124,17 @@
   "name": "One Drop",
   "group": "Opus 8 · Via Sicca",
   "hidden": true,
-  "text": "Win The Recipe Unmasked (8.8) with a single Reduction, on the very last line.",
+  "text": "Win The Recipe Unmasked (8.8) with a single Rectification, on the very last line.",
   "condition": "WinRecord(level='8.8', dne=1, dryWay=[last line], grimoire=[])",
-  "route": "19 lines (par 12): seal the jar of the goal, refute the Moon, then the black, rebuild the recipe from the dead head; Calcination, Reduction. Glivenko: one dry step is always enough",
+  "route": "19 lines (par 12): seal the jar of the goal, refute the Moon, then the black, rebuild the recipe from the dead head; Calcination, Rectification. Glivenko: one dry step is always enough",
   "verified": "feats.py one-drop",
-  "records": "Reduction lines and dry-way marks per win"
+  "records": "Rectification lines and dry-way marks per win"
  },
  "two-ways": {
   "name": "Two Ways",
   "group": "Opus 8 · Via Sicca",
   "hidden": false,
-  "text": "Win Cases on the Middle (8.5) twice: once with Reduction and no Grimoire, once with Rebis.",
+  "text": "Win Cases on the Middle (8.5) twice: once with Rectification and no Grimoire, once with Rebis.",
   "condition": "WinRecord(level='8.5', grimoire=[], dne>=1) and WinRecord(level='8.5', 'rebis' in grimoire)",
   "route": "11 lines (par) and 7 lines (Rebis)",
   "verified": "model proof + stars.py 8.5",

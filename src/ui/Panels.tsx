@@ -7,7 +7,6 @@ import { caputMortuumSvg } from '../art/caputMortuum';
 import { type Tint, TINTS, discoveryRosetteSvg, fanfareSvg, tintedGlassSvg } from '../art/w5Value';
 import { w6ToolIconSvg } from '../art/w6Tools';
 import { w8ToolIconSvg } from '../art/w8Tools';
-import { stoneGemSvg } from '../art/w8Stone';
 import { darkChamberSvg, qualitiesTokenSvg, type Element as W6Element, type Quality } from '../art/w6Lunar';
 import { forgerMaskIconSvg } from '../art/w5Forger';
 import { SealTileArt } from './SealTileArt';
@@ -30,7 +29,7 @@ import { recallShown } from '../levels/whatsNew';
 import { prefersReducedMotion } from './fireSequence';
 import { WET_WAY_CHALLENGE, SECRET_LEVEL, proofWetWay, dryWayMarks } from '../levels/opus8';
 import { secretShown } from './Opus8Screens';
-import { WAYS_COPY, dryWayMarkSvg, wetWayIcon, wetWayMarkSvg } from './opus8Art';
+import { WAYS_COPY, dryWayIcon, dryWayMarkSvg, wetWayIcon, wetWayMarkSvg } from './opus8Art';
 import { courierRevealDue } from '../state/courier';
 
 // ---------------------------------------------------------------- modal shell
@@ -468,8 +467,8 @@ const CHECK_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="
 
 // the old book panel (BookDialog) is in src/ui/Library.tsx: a level reads its Opus's whole volume
 
-/** the picker's first-option tag: the Forger's mask (5.4) or, in Opus 8, the Stone (the bell jar of the goal) */
-const SPEECH_TAG_ICON = (world: number) => (world >= 8 ? stoneGemSvg(16) : forgerMaskIconSvg(16, '#c9a04a'));
+/** the picker's first-option tag: the Forger's mask (5.4) or, in Opus 8, the dry way's crack (the bell jar of the goal: its pattern) */
+const SPEECH_TAG_ICON = (world: number) => (world >= 8 ? dryWayIcon(16) : forgerMaskIconSvg(16, '#c9a04a'));
 
 // ---------------------------------------------------------------- the proposition picker (Hermetic Seal and Dissolution)
 /**

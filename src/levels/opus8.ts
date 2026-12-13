@@ -6,7 +6,7 @@
  */
 import { type Formula, eqFor, equals } from '../core/formula';
 import { type Proof, classicalInversion, dryWayLines, wetLines } from '../core/proof';
-import { WAYS_COPY } from '../art/w8Ways';
+import { WAYS_COPY } from './waysCopy';
 import type { LevelDef } from './index';
 import { parseC } from './index';
 
@@ -75,7 +75,7 @@ export const DISCUSSION_8 = {
 
 /** a line said when an Opus 8 level is won, beside the stars */
 export const WIN_LINES_8: Record<string, string> = {
-  '8.1': 'The door was never locked by a law you lacked. It was waiting for the Stone.',
+  '8.1': 'One rectification, quickly done: the jars are lifted.',
   '8.4': 'A recipe and its dumbbell are one thing, said two ways.',
   '8.7': 'The serpent has eaten its tail. The fixed stars rule the lodestone.',
   '8.9': 'The last sign is read.',
@@ -83,7 +83,7 @@ export const WIN_LINES_8: Record<string, string> = {
 };
 
 // ---------------------------------------------------------------- the two Ways: the dry way's mark, the wet-way challenges
-/** the lines on the dry way (B12): the dry steps themselves (Reduction, Revivification, Rebis, classical Inversion), and every line on it */
+/** the lines on the dry way (B12): the dry steps themselves (Rectification, Revivification, Rebis, classical Inversion), and every line on it */
 export function dryWayMarks(proof: Proof): { steps: Set<number>; onWay: Set<number> } {
   const onWay = dryWayLines(proof);
   const steps = new Set<number>();

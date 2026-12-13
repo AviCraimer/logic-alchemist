@@ -94,7 +94,7 @@ Also (developer's choices): session intros and plates show on every entry until 
 
 ## Opus 8 · Via Sicca: the two Ways (reworked 12 Dec; WAYS-DESIGN.md)
 
-- [x] **Purification → Reduction** (DNE): card id `reduction`, every player-facing mention, the recipe text (recipes.json), the tips, the spotlight, Door I, the Grimoire derivations. The card keeps the two-jars picture; its rail icon is the designer's `reductionIconSvg`.
+- [x] **Purification → Reduction → Rectification** (DNE; lead, Dec 12: "reductio" means reductio ad absurdum): card id `rectification` (save v9), every player-facing mention, the recipe text (recipes.json), the tips, the spotlight, Door I, the Grimoire derivations. The card keeps the two-jars picture; its rail icon is the designer's `reductionIconSvg`.
 - [x] **The Stone mark → the dry way's mark** (via sicca, `dryMarkSvg`): a dry step (Reduction, Revivification, Rebis, classical Inversion) carries the clod split by the crack, and a line that rests on one carries the dust. It spreads exactly as before (`dryWayLines`, `dryWayMarks` with `steps` and `onWay`), and the line number turns ochre. The red Stone is never a line mark now.
 - [x] **Pure → the wet way** (via humida, `wetMarkSvg`): the win-bar stamp, the chip and the level list. The wet-way challenges 8.2 and 8.8 (`WET_WAY_CHALLENGE`) now show as a chip while you work too.
 - [x] **8.3's card: the two Ways.** Brouwer's wet way stops at line 8; Hilbert's dry way takes line 9. It has the two-ways emblem. 8.4's margin card reads "One dry step is enough".
@@ -102,7 +102,8 @@ Also (developer's choices): session intros and plates show on every entry until 
 - [x] **Feats:** Two Schools → **Two Ways** (`two-ways`, marks `ways:*`). One Drop's text now says "a single Reduction". Both feats' group is now "Opus 8 · Via Sicca".
 - [x] **Save v8** (`migrateWays`): renames every id wherever a save keeps it (`purification` → `reduction`, `pure` → `wetWay`, `two-schools` → `two-ways`, `schools:*` → `ways:*`, `note:stone` → `note:dryway`). Stars, facts and earned feats are kept.
 - [ ] **Open (lead):**
-  - 8.1's title "The Philosopher's Stone" and its win line ("…waiting for the Stone") stay as they are until the lead decides.
+  - (decided) 8.1 is now "Rectificatio Rapida"; its win line is "One rectification, quickly done: the jars are lifted."
+  - The designer's WAYS_COPY (w8Ways.ts) still says Reduction: `legendStep`, `markLabel.step`, `firstTime`, `ruleName`, `ruleCard`, `card84.paras[1]`. The game overrides them in `src/levels/waysCopy.ts` until the designer updates them.
   - Whether the two-ways emblem keeps its small red Stone.
   - Whether "by the wet way" should count levels or proofs.
   - The designer's art modules still hold the old words in their own copy (w8Doors `DOOR_OPEN_COPY`, w8Stone `STONE_COPY`/`FINALE_COPY`). The game overrides or no longer uses them (`src/ui/opus8Art.ts`).

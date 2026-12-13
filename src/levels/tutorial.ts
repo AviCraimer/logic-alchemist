@@ -492,9 +492,9 @@ export const MOVE_TIPS: Record<string, Partial<Record<SpotId, MoveTip>>> = {
     },
   },
   '8.1': {
-    'card:reduction': {
-      spot: 'New card: **Reduction** takes a double jar apart and gives back the thing itself. Open it.',
-      inCard: '**New card.** Bring a line under **two** bell jars. Reduction lifts both off: a step of the **dry way**, and its line carries the dry mark.',
+    'card:rectification': {
+      spot: 'New card: **Rectification** takes a double jar apart and gives back the thing itself. Open it.',
+      inCard: '**New card.** Bring a line under **two** bell jars. Rectification lifts both off: a step of the **dry way**, and its line carries the dry mark.',
       inCardAnchor: 'card',
     },
   },
@@ -626,8 +626,8 @@ export const HOWTO: Partial<Record<RecipeId, HowTo>> = {
     bindings: 'In 5.8 you proved it the long way, with Twin Retorts: one retort rotted, the other held.',
     note: 'Grimoire shortcut: par never counts it.',
   },
-  reduction: {
-    caption: 'Two bell jars, one inside the other: Reduction lifts them both off and gives back the thing itself.',
+  rectification: {
+    caption: 'Two bell jars, one inside the other: Rectification lifts them both off and gives back the thing itself.',
     from: '5.6',
     have: ['~~cit.sun'],
     make: 'cit.sun',
@@ -640,7 +640,7 @@ export const HOWTO: Partial<Record<RecipeId, HowTo>> = {
     have: [],
     seal: { assume: '~@sulphur1', reach: '#' },
     make: '@sulphur1',
-    bindings: 'In 8.2 you proved it the long way: Calcination made the double jar, Reduction took it apart.',
+    bindings: 'In 8.2 you proved it the long way: Calcination made the double jar, Rectification took it apart.',
     note: 'Grimoire shortcut of the dry way: par never counts it. Its line carries the dry mark.',
   },
   rebis: {

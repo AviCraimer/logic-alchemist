@@ -270,7 +270,7 @@
    "n  │ ⊥",
    "   ¬A            ¬I m–n"
   ],
-  "explain": "To prove \"not A\", suppose A in a seal and reach the contradiction ⊥. Then close the seal and write ¬A. If A leads to something impossible, A cannot be true. This is the honest half of proof by contradiction, and both ways of logic accept it, the wet and the dry. Notice what it proves: always a \"not\" statement. Supposing ¬A and reaching ⊥ gives you ¬¬A, not A itself. Getting from ¬¬A back to A needs a further card, Reduction, which waits behind the Sealed Door until Opus 8.",
+  "explain": "To prove \"not A\", suppose A in a seal and reach the contradiction ⊥. Then close the seal and write ¬A. If A leads to something impossible, A cannot be true. This is the honest half of proof by contradiction, and both ways of logic accept it, the wet and the dry. Notice what it proves: always a \"not\" statement. Supposing ¬A and reaching ⊥ gives you ¬¬A, not A itself. Getting from ¬¬A back to A needs a further card, Rectification, which waits behind the Sealed Door until Opus 8.",
   "alchemy": "Calcining a substance burns it to a white ash: the supposition goes into the fire and comes out under the bell jar.",
   "example": "5.4 · ¬(Amethyst is ruled by the Moon ∧ by the Sun); Amethyst is ruled by the Moon ⊢ ¬(Amethyst is ruled by the Sun).",
   "explainWords": 89
@@ -325,11 +325,11 @@
   "example": "6.1 · Rock crystal is water-aligned ↔ (it is cold ∧ wet); it is water-aligned ⊢ it is cold ∧ wet.",
   "explainWords": 86
  },
- "reduction": {
+ "rectification": {
   "recipeIds": [
-   "reduction"
+   "rectification"
   ],
-  "alchemical": "Reduction",
+  "alchemical": "Rectification",
   "standard": [
    "Double negation elimination"
   ],
@@ -342,7 +342,7 @@
    "   A             DNE m"
   ],
   "explain": "From \"it is not the case that A is not true\" you may write A. Everyday reasoning takes this for granted, and classical logic accepts it: every statement is either true or false, so if A is not false, it is true. But it is a real extra rule. Constructive (intuitionistic) logicians reject it, because knowing that \"not A\" is impossible does not hand you a way to prove A. Opus 8 adds it as the one classical card, the first step of the dry way. Every line that depends on it carries the mark of the dry way, so you can always see where a proof stopped being constructive; a proof without that mark is of the wet way.",
-  "alchemy": "The alchemists knew two ways to the Stone: the long wet way (via humida) and the short dry way (via sicca), by fire alone. Reduction is the dry way's step: two bell jars, one inside the other, are lifted off together, and the thing itself comes back.",
+  "alchemy": "The alchemists knew two ways to the Stone: the long wet way (via humida) and the short dry way (via sicca), by fire alone. Rectification is the dry way's step: two bell jars, one inside the other, are lifted off together, and the thing itself comes back.",
   "example": "8.1 · ¬¬🜔 ⊢ 🜔 (Sapphire has salt as its principle).",
   "explainWords": 120
  },
@@ -430,7 +430,7 @@
    "n  │ ⊥",
    "   A             IP m–n"
   ],
-  "explain": "To prove A, suppose \"not A\" and reach a contradiction. Then A must be true. This is proof by contradiction in its full, classical form, the one mathematicians use to prove that there is no largest prime or that √2 is not a fraction of whole numbers. Compare it with Calcination: supposing A and reaching ⊥ gives ¬A, and both ways accept that. Supposing ¬A and reaching ⊥ gives A only by the dry way, because the honest result of that seal is ¬¬A. Revivification is the Calcination step and the Reduction step taken together; its line carries the mark of the dry way.",
+  "explain": "To prove A, suppose \"not A\" and reach a contradiction. Then A must be true. This is proof by contradiction in its full, classical form, the one mathematicians use to prove that there is no largest prime or that √2 is not a fraction of whole numbers. Compare it with Calcination: supposing A and reaching ⊥ gives ¬A, and both ways accept that. Supposing ¬A and reaching ⊥ gives A only by the dry way, because the honest result of that seal is ¬¬A. Revivification is the Calcination step and the Rectification step taken together; its line carries the mark of the dry way.",
   "alchemy": "Revivification brings a \"dead\" substance back to life: the jar over a thing rots, and the thing itself comes back.",
   "example": "8.2 · ¬🜍Ⅱ → Pyrite is not fire-aligned; Pyrite is fire-aligned ⊢ 🜍Ⅱ.",
   "derived": [
@@ -469,7 +469,7 @@
   "alchemy": "The Rebis (\"double thing\") is the two-headed figure of the alchemical books: a thing and its opposite held in one body.",
   "example": "8.5 · Silver is lustrous → ☽Ⅳ; Silver is not lustrous → ☽Ⅳ ⊢ ☽Ⅳ (split on \"Silver is lustrous\").",
   "derived": [
-   "   A ∨ ¬A        (8.3: nine lines, ending with Reduction)",
+   "   A ∨ ¬A        (8.3: nine lines, ending with Rectification)",
    "   │ A … C",
    "   │ ¬A … C",
    "   C             ∨E"
@@ -504,7 +504,7 @@
    "5.9 (10 lines): ¬(A ∨ B) ⊢ ¬A ∧ ¬B",
    "5.10 (10 lines): ¬A ∨ ¬B ⊢ ¬(A ∧ B)",
    "7.6, inside an unmasking: ¬A ∧ ¬B ⊢ ¬(A ∨ B)",
-   "8.6 (14 lines, one Reduction): ¬(A ∧ B) ⊢ ¬A ∨ ¬B"
+   "8.6 (14 lines, one Rectification): ¬(A ∧ B) ⊢ ¬A ∨ ¬B"
   ],
   "explainWords": 110
  }

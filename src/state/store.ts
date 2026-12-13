@@ -70,7 +70,7 @@ import { DOORS, SPEECH } from '../levels/opus5';
 import { LEVEL_INTRO } from '../levels/opus6';
 import { hasIntro7 } from '../levels/opus7';
 import { WET_WAY_CHALLENGE, hasIntro8, proofWetWay } from '../levels/opus8';
-import { WAYS_COPY } from '../art/w8Ways';
+import { WAYS_COPY } from '../levels/waysCopy';
 import { type LibraryProgress, type NotebookTabId, type AuraProofs, type WinRecord, type BookId, addAuraProof, addWin, announced, brightestStone, discoverBooks, emptyLibrary, itemsOf, markSeen, openBook, openTab, shelf, today, volumeBook, winRecord } from '../levels/library';
 import { ACHIEVEMENTS, judgeRetro, judgeWin, marksOfWin } from '../levels/achievements';
 import { AURA_COPY, auraLevel } from '../levels/aura';
@@ -606,21 +606,27 @@ const RENAMED_CARDS: Record<string, RecipeId> = { hermeticSeal: 'alembic', caput
 /** v2 → v3: a new 4.6 (Solve et Coagula) was inserted, so the old 4.6–4.8 are now 4.7–4.9 */
 const RENUMBERED_V3: Record<string, string> = { '4.6': '4.7', '4.7': '4.8', '4.8': '4.9' };
 /** the persisted save's version (a Courier scroll carries it too) */
-export const SAVE_VERSION = 8;
+export const SAVE_VERSION = 9;
 /** the one-off key of the Archivist's word on the dry way's mark (saves before v8: 'note:stone') */
 export const DRY_WAY_SEEN = 'note:dryway';
 /**
- * v7 → v8 (Dec 12, the two Ways): Purification is Reduction (card id `purification` → `reduction`), the Pure wins are
+ * v7 → v8 (Dec 12, the two Ways): Purification became Reduction (card id `purification` → `reduction`; v9 renames it on
+ * to `rectification`, so this table goes straight there), the Pure wins are
  * wet-way wins (`pure` → `wetWay`), the feat Two Schools is Two Ways (`two-schools` → `two-ways`, its marks
  * `schools:*` → `ways:*`), the dry way's note (`note:stone` → `note:dryway`). Every id is renamed wherever a save
  * keeps it (cards used, spotlights, tutorial tips, win records, Notebook slips seen, feats and their marks).
  */
 const RENAMED_V8: [RegExp, string][] = [
-  [/\bpurification\b/g, 'reduction'],
+  [/\bpurification\b/g, 'rectification'],
   [/\btwo-schools\b/g, 'two-ways'],
   [/^schools:/, 'ways:'],
   [/^note:stone$/, DRY_WAY_SEEN],
 ];
+/**
+ * v8 → v9 (Dec 12): the double-negation card Reduction is Rectification (lead: "reductio" means reductio ad absurdum),
+ * card id `reduction` → `rectification`, wherever a save keeps it (cards, spotlights, tips, win records, slips, feats).
+ */
+const RENAMED_V9: [RegExp, string][] = [[/\breduction\b/g, 'rectification']];
 /** levels whose par changed with the curriculum's Library (Dec 11): the old par, the new */
 export const PAR_CHANGED_V7: Record<string, { from: number; to: number }> = { '3.6': { from: 3, to: 5 } };
 
@@ -1516,6 +1522,7 @@ export function migrateProgress(persisted: unknown, version: number): { progress
     delete (progress as Progress & { pure?: unknown }).pure;
     Object.assign(progress, ways);
   }
+  if (version < 9) Object.assign(progress, renameIds(progress, RENAMED_V9));
   return { progress };
 }
 
@@ -1585,15 +1592,19 @@ export function migrateCurriculumLibrary(p: Progress): Pick<Progress, 'levels' |
 }
 
 /** v7 → v8: the two Ways (RENAMED_V8): every renamed id, in values and keys, everywhere in the save */
-export function migrateWays(p: Progress): Progress {
-  const ren = (x: string) => RENAMED_V8.reduce((t, [re, to]) => t.replace(re, to), x);
+/** rename ids in every string of a save (values and keys), except its facts and level records, which are kept exactly */
+export function renameIds(p: Progress, table: readonly [RegExp, string][]): Progress {
+  const ren = (x: string) => table.reduce((t, [re, to]) => t.replace(re, to), x);
   const walk = (v: unknown): unknown =>
     typeof v === 'string' ? ren(v) : Array.isArray(v) ? v.map(walk) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [ren(k), walk(x)])) : v;
-  const { pure, ...rest } = p as Progress & { pure?: string[] };
-  const out = walk(rest) as Progress;
-  // a fact or a level is never renamed: they are kept exactly
+  const out = walk(p) as Progress;
   out.levels = p.levels;
   out.codex = p.codex;
+  return out;
+}
+export function migrateWays(p: Progress): Progress {
+  const { pure, ...rest } = p as Progress & { pure?: string[] };
+  const out = renameIds(rest as Progress, RENAMED_V8);
   const wetWay = [...new Set([...(p.wetWay ?? []), ...(pure ?? [])])];
   if (wetWay.length) out.wetWay = wetWay;
   return out;

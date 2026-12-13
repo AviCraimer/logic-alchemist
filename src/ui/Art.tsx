@@ -153,7 +153,7 @@ const TOOLS: Record<string, Poly[]> = {
 export function ToolIcon({ k, size = 26, color = THEME.TXT }: { k: string; size?: number; color?: string }) {
   // Opus 5's icons (Putrefaction, Multiplication, Descension, Precipitation) and Opus 6's (Sublimation,
   // Cibation forth/back) are the designer's path strings
-  // Reduction (Opus 8, tool key 'purify'): the designer's new rail icon, two jars lifted and an arrow down to the thing
+  // Rectification (Opus 8, tool key 'purify'): the designer's new rail icon, two jars lifted and an arrow down to the thing
   const d = (k === 'purify' ? REDUCTION_ICON_PATH : undefined) ?? W5_TOOL_PATHS[k as W5Tool] ?? W6_TOOL_PATHS[k as W6Tool] ?? W8_TOOL_PATHS[k as W8Tool] ?? (TOOLS[k] ?? []).map((ln) => 'M' + ln.map(([x, y]) => `${f1(x)} ${f1(y)}`).join('L')).join('');
   return (
     <Svg

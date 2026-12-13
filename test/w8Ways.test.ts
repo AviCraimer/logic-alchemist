@@ -34,6 +34,8 @@ describe('w8Ways', () => {
   });
   it('emblem and Reduction icon', () => {
     ok(twoWaysEmblemSvg(96));
+    // no red Stone at the meeting point any more
+    expect(twoWaysEmblemSvg(96).toUpperCase()).not.toContain(STONE.toUpperCase());
     expect(REDUCTION_ICON_PATH).toMatch(/^M[MLHVQZ0-9.\s-]+$/);
     ok(reductionIconSvg(26));
   });

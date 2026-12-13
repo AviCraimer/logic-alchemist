@@ -21,7 +21,7 @@ import {
   doorOpenSvg,
   finaleSvg,
   mutusPlate,
-  reductionEmblem,
+  rectificationEmblem,
   secretDoor,
   shortcutEmblem,
 } from './opus8Art';
@@ -89,7 +89,7 @@ function DoorOpens({ n, onDone }: { n: 1 | 2; onDone: () => void }) {
         <p className="w8payoff">{c.payoff}</p>
         {n === 1 && (
           <p className="w8gifttext w8giftcard">
-            <Html html={reductionEmblem(34)} />
+            <Html html={rectificationEmblem(34)} />
             {c.gift}
           </p>
         )}
@@ -228,10 +228,10 @@ export function Intro8({ L }: { L: LevelDef }) {
           <h2 id="w8intro-title">The Sealed Door</h2>
           <p className="w8law">¬¬A ⊢ A</p>
           <p>
-            The silent book opens on a double jar: the lock of the Sealed Door you found after 5.6. A new card lies beside it: <b>Reduction</b>, the first step of the dry way. {WAYS_COPY.intro81}
+            The silent book opens on a double jar: the lock of the Sealed Door you found after 5.6. A new card lies beside it: <b>Rectification</b>, the first step of the dry way. {WAYS_COPY.intro81}
           </p>
           <div className="w6stats">
-            <span>New: Reduction</span>
+            <span>New: Rectification</span>
             <span>par {L.par}</span>
             <span>a sign to read</span>
           </div>

@@ -22,7 +22,7 @@ import { DRY_WAY_SEEN, GOAL_JAR_LABEL, current, decipheredNow, earnedGrimoire, g
 import { LevelSelect, Play } from '../src/ui/Play';
 import { owedScreen } from '../src/ui/Opus5Screens';
 import { secretShown } from '../src/ui/Opus8Screens';
-import { WAYS_COPY } from '../src/art/w8Ways';
+import { WAYS_COPY } from '../src/levels/waysCopy';
 
 const S = () => useStore.getState();
 const lines = () => current(S().session!).lines;
@@ -95,7 +95,7 @@ function playSteps(id: string, from: number, to = Infinity) {
       S().confirmPick(t.formula);
     } else if (src.kind === 'rule' && (src.rule === 'notI' || src.rule === 'impI')) S().closeSealWith(src.rule === 'notI' ? 'calcination' : 'alembic');
     else if (src.kind === 'rule') {
-      const CARD: Record<string, RecipeId> = { DNE: 'reduction', impE: 'projection', notE: 'annihilation', andI: 'conjunction', orI: 'dissolution', X: 'ashes', R: 'pelican' };
+      const CARD: Record<string, RecipeId> = { DNE: 'rectification', impE: 'projection', notE: 'annihilation', andI: 'conjunction', orI: 'dissolution', X: 'ashes', R: 'pelican' };
       const card = CARD[src.rule]!;
       expect(card, `${id}: ${src.rule}`).toBeDefined();
       S().selectCard(card);
@@ -126,12 +126,12 @@ describe('Opus 8 in the game', () => {
   });
 
   it('Purification is the one new basic card, from 8.1; Revivification is a Grimoire shortcut, never in a level’s own box', () => {
-    expect(levelById('7.12')!.cards).not.toContain('reduction');
+    expect(levelById('7.12')!.cards).not.toContain('rectification');
     for (const id of [...OPUS8_MAIN, 'B.1']) {
-      expect(levelById(id)!.cards, id).toContain('reduction');
+      expect(levelById(id)!.cards, id).toContain('rectification');
       expect(levelById(id)!.cards, id).not.toContain('philosophersStone');
     }
-    expect(RECIPES.reduction.grimoire).toBeFalsy();
+    expect(RECIPES.rectification.grimoire).toBeFalsy();
     expect(RECIPES.philosophersStone.grimoire).toBe(true);
     expect(GRIMOIRE.map((g) => [g.id, g.earnedIn])).toEqual([
       ['descension', '5.5'],
@@ -141,8 +141,8 @@ describe('Opus 8 in the game', () => {
       ['inversion', '8.6'],
     ]);
     // the spotlight: Purification pulses in 8.1, with its How it works and in-card tip
-    expect(whatsNew(levelById('8.1')!).map((s) => s.id)).toContain('card:reduction');
-    expect(HOWTO.reduction).toBeTruthy();
+    expect(whatsNew(levelById('8.1')!).map((s) => s.id)).toContain('card:rectification');
+    expect(HOWTO.rectification).toBeTruthy();
     for (const g of ['philosophersStone', 'rebis', 'inversion'] as const) expect(HOWTO[g]!.from).toBe(GRIMOIRE.find((x) => x.id === g)!.earnedIn);
   });
 
@@ -235,13 +235,13 @@ describe('8.1 The Philosopher’s Stone', () => {
     click(button('To the bench'));
     expect(S().session!.introCard).toBe('done');
     S().addBookPage(levelById('8.1')!.book[0]!);
-    S().selectCard('reduction');
+    S().selectCard('rectification');
     S().clickRow(0);
     expect(lines()[1]!.source).toMatchObject({ kind: 'rule', rule: 'DNE', lines: [0] });
     expect(S().session!.won).toBe(true);
     expect(S().progress.levels['8.1']).toEqual({ stars: 3, bestLines: 2 });
     expect(S().progress.deciphered).toContain('salt1');
-    expect(S().progress.cardsUsed).toContain('reduction');
+    expect(S().progress.cardsUsed).toContain('rectification');
   });
 
   it('the win opens Door I: the door screen, then the Grimoire marks it open', () => {
@@ -263,13 +263,13 @@ describe('8.1 The Philosopher’s Stone', () => {
     expect(page.querySelector('.w8open')?.textContent).toContain('Opened in 8.1');
   });
 
-  it('the dry way’s mark marks the Reduction line (a dry step); the win bar counts it', () => {
+  it('the dry way’s mark marks the Rectification line (a dry step); the win bar counts it', () => {
     won(['5.6']);
     playModel('8.1');
     useStore.setState({ progress: { ...S().progress, seen: { ...S().progress.seen, 'dooropen:door1': true } } });
     mount();
     act(() => useStore.setState({ session: { ...S().session!, fired: null } }));
-    // the Reduction line is the goal line: the goal box carries the dry mark (a dry step: the clod split by the crack)
+    // the Rectification line is the goal line: the goal box carries the dry mark (a dry step: the clod split by the crack)
     const dry = div!.querySelectorAll('.sheet .row.wydry');
     expect(dry).toHaveLength(1);
     expect(dry[0]!.getAttribute('data-line')).toBe('1');
@@ -807,13 +807,13 @@ function remount(what: 'play' | 'select' = 'play') {
   mount(what);
 }
 describe('the two Ways: the dry way (via sicca) spreads, the wet way (via humida) is what it never reaches', () => {
-  it('8.8’s model: the inner Reduction is a dry step; the seal that ends on it, and everything after, rests on it', () => {
+  it('8.8’s model: the inner Rectification is a dry step; the seal that ends on it, and everything after, rests on it', () => {
     const L = levelById('8.8')!;
     const proof = L.solution;
     const { steps, onWay } = dryWayMarks(proof);
     expect([...steps].sort((a, b) => a - b)).toEqual([7, 11]);
     expect([...onWay].sort((a, b) => a - b)).toEqual([7, 8, 9, 10, 11]);
-    // the wet way: nothing before the first Reduction carries the mark
+    // the wet way: nothing before the first Rectification carries the mark
     for (let i = 0; i < 7; i++) expect(onWay.has(i)).toBe(false);
   });
   it('8.4: one dry step at the very end (Glivenko); 8.2’s challenge is met by its model, 8.8’s is not', () => {
@@ -860,10 +860,10 @@ describe('the two Ways: the dry way (via sicca) spreads, the wet way (via humida
     expect(text()).toContain('Brouwer');
     expect(button('Both ways')).toBeTruthy();
   });
-  it('the Reduction card: its name, the dry way in its words, its rail icon', () => {
-    expect(RECIPES.reduction.name).toBe('Reduction');
-    expect(RECIPES.reduction.explain).toContain('the first step of the dry way');
-    expect(RECIPES.reduction.note).toContain('dry mark');
-    expect(HOWTO.reduction?.caption).toContain('Reduction');
+  it('the Rectification card: its name, the dry way in its words, its rail icon', () => {
+    expect(RECIPES.rectification.name).toBe('Rectification');
+    expect(RECIPES.rectification.explain).toContain('the first step of the dry way');
+    expect(RECIPES.rectification.note).toContain('dry mark');
+    expect(HOWTO.rectification?.caption).toContain('Rectification');
   });
 });

@@ -435,7 +435,7 @@ describe('the Notebook’s recipes', () => {
     expect(NOTEBOOK_CARDS).not.toContain('inversionOr');
     const d = discoveredRecipes({ levels: { '3.2': { stars: 3, bestLines: 3 }, '5.5': {} }, cardsUsed: [] });
     expect(d.basic).toEqual(expect.arrayContaining(['conjunction', 'separation', 'projection', 'alembic']));
-    expect(d.basic).not.toContain('reduction');
+    expect(d.basic).not.toContain('rectification');
     expect(d.grimoire).toEqual(['descension']);
     expect(recipeEntry('descension')).toMatchObject({ standard: 'Modus tollens', grimoire: true });
   });
