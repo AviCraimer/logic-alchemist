@@ -492,6 +492,8 @@ interface Store {
   skipTutorial: () => void;
   /** No more tips: the later-move tips stop (the spotlight stays) */
   muteTips: () => void;
+  /** the × on one slip: that slip only is done (a guide step or a rescue is acked; a tip is seen) */
+  closeTip: (id: string, kind: 'intro' | 'step' | 'rescue' | 'tip') => void;
   /** Show me how (a level) or How to play (all of Opus 1, then opens 1.1) */
   replayTutorial: (what: string | 'opus1') => void;
   /** an in-card tip or the How it works pointer was shown and has gone */
@@ -1518,6 +1520,10 @@ export const useStore = create<Store>()(
             progress: { ...p, tutorial: { ...(p.tutorial ?? emptyTutorial()), off: true } },
             ...(s ? { session: { ...s, feedback: { kind: 'note', text: 'The Archivist will stay quiet. Hint → Show me how brings the tutorial back.', at: now() } } } : {}),
           });
+        },
+        closeTip: (id, kind) => {
+          if (kind === 'tip') get().tipSeen(id);
+          else get().coachAck(id);
         },
         muteTips: () => {
           const p = get().progress;

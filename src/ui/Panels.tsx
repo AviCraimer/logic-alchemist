@@ -29,6 +29,7 @@ import { hasShowMeHow } from '../levels/tutorial';
 import { newInstruments } from './World4Screens';
 import { recallShown } from '../levels/whatsNew';
 import { prefersReducedMotion } from './fireSequence';
+import { CloseTip, onEscClose } from './Coach';
 import { WET_WAY_CHALLENGE, SECRET_LEVEL, proofWetWay, dryWayMarks } from '../levels/opus8';
 import { secretShown } from './Opus8Screens';
 import { WAYS_COPY, dryWayIcon, dryWayMarkSvg, wetWayIcon, wetWayMarkSvg } from './opus8Art';
@@ -883,7 +884,8 @@ export function Toast() {
   if (fb.kind === 'decipher') {
     const s = SIGNS[fb.sign]!;
     return (
-      <div className="toast gold" role="status" aria-live="polite" ref={toastRef}>
+      <div className="toast gold" role="status" aria-live="polite" ref={toastRef} onKeyDown={onEscClose(dismiss)}>
+        <CloseTip onClose={dismiss} className="toast-close" />
         <b>Deciphered! {s.glyph}</b> means “{readFormula(atomFromMeans(s.means))}”. Notebook {notebook}/16.
         <button type="button" className="btn small" onClick={dismiss}>
           OK
@@ -892,7 +894,8 @@ export function Toast() {
     );
   }
   return (
-    <div className={`toast ${fb.kind === 'archivist' ? 'archivist' : ''}`} role="status" aria-live="polite" ref={toastRef}>
+    <div className={`toast ${fb.kind === 'archivist' ? 'archivist' : ''}`} role="status" aria-live="polite" ref={toastRef} onKeyDown={onEscClose(dismiss)}>
+      <CloseTip onClose={dismiss} className="toast-close" />
       {fb.kind === 'archivist' && <b>The Archivist: </b>}
       {fb.text}
       <button type="button" className="btn small" onClick={dismiss}>

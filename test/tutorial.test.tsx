@@ -681,3 +681,96 @@ describe('Opus 1: the flask made the wrong way round (lead, Dec 12)', () => {
     expect(swappedFlask(L17, { kind: 'and', left: inner.right, right: inner.left } as never)).not.toBeNull();
   });
 });
+
+// ---------------------------------------------------------------- the × (lead, 13 Dec)
+describe('the × (Close tip): closes that slip only', () => {
+  const mount = (lid: string, w = 1280) => {
+    Object.defineProperty(window, 'innerWidth', { value: w, configurable: true });
+    S().openLevel(lid);
+    return render(<Play />).container;
+  };
+  const slip = () => document.body.querySelector<HTMLElement>('aside.coach');
+
+  it('a tutorial step: a real "Close tip" button; it acks that step (the next one comes), and Skip tutorial / No more tips are untouched', () => {
+    S().coachAck('1.1/intro');
+    mount('1.1');
+    expect(slip()!.dataset.step).toBe('1.1/goal');
+    const x = slip()!.querySelector<HTMLButtonElement>('button.coach-close')!;
+    expect(x.getAttribute('aria-label')).toBe('Close tip');
+    expect(x.type).toBe('button');
+    expect(slip()!.querySelector('.coach-skip')!.textContent).toBe('Skip tutorial');
+    act(() => void fireEvent.click(x));
+    expect(S().progress.tutorial!.acked).toContain('1.1/goal');
+    expect(S().progress.tutorial!.off).toBeFalsy();
+    expect(id()).not.toBe('1.1/goal');
+  });
+
+  it('a spotlight tip: × marks it seen (it does not come back on reopening); the next tip shows; tips stay on', () => {
+    mount('2.1');
+    expect(slip()!.dataset.step).toBe('spot:test');
+    expect(slip()!.querySelector('.coach-skip')!.textContent).toBe('No more tips');
+    act(() => void fireEvent.click(slip()!.querySelector('button.coach-close')!));
+    expect(S().progress.tutorial!.tipsSeen).toContain('spot:test');
+    expect(S().progress.tutorial!.tips).not.toBe(false);
+    expect(id()).not.toBe('spot:test');
+    S().openLevel('2.1');
+    expect(id()).not.toBe('spot:test');
+  });
+
+  it('Esc on the focused slip closes it, and goes no further', () => {
+    mount('2.1');
+    const x = slip()!.querySelector<HTMLButtonElement>('button.coach-close')!;
+    x.focus();
+    const outer = vi.fn();
+    window.addEventListener('keydown', outer);
+    act(() => void fireEvent.keyDown(x, { key: 'Escape' }));
+    window.removeEventListener('keydown', outer);
+    expect(S().progress.tutorial!.tipsSeen).toContain('spot:test');
+    expect(outer).not.toHaveBeenCalled();
+    expect(slip()?.dataset.step).not.toBe('spot:test');
+  });
+
+  it('the intro card has a × too: it closes the card (as Show me does) without skipping the tutorial', () => {
+    mount('1.1');
+    const x = document.body.querySelector<HTMLButtonElement>('.coach-intro button.coach-close')!;
+    expect(x.getAttribute('aria-label')).toBe('Close tip');
+    act(() => void fireEvent.click(x));
+    expect(document.body.querySelector('.coach-intro')).toBeNull();
+    expect(S().progress.tutorial!.acked).toContain('1.1/intro');
+    expect(S().progress.tutorial!.off).toBeFalsy();
+  });
+
+  it('a rescue closes alone (the swapped-flask note): it goes, the tutorial stays on', () => {
+    S().openLevel('1.2');
+    S().coachAck('1.2/goal');
+    test('sap');
+    test('rub');
+    S().selectCard('conjunction');
+    S().clickRow(1);
+    S().clickRow(0);
+    const v = view()!;
+    expect(v).toMatchObject({ kind: 'rescue', id: 'swap:1.2' });
+    S().closeTip(v.id, v.kind);
+    expect(id()).not.toBe('swap:1.2');
+    expect(S().progress.tutorial!.off).toBeFalsy();
+  });
+
+  it('Archivist and note toasts get the same ×; Esc on it closes the toast', () => {
+    mount('2.1');
+    act(() => S().skipTutorial()); // a note toast
+    const t = document.body.querySelector<HTMLElement>('.toast')!;
+    const x = t.querySelector<HTMLButtonElement>('button.coach-close')!;
+    expect(x.getAttribute('aria-label')).toBe('Close tip');
+    expect(t.querySelector('.btn.small')!.textContent).toBe('OK'); // OK stays
+    act(() => void fireEvent.keyDown(x, { key: 'Escape' }));
+    expect(document.body.querySelector('.toast')).toBeNull();
+  });
+
+  it('every × is at least 32 px (40 on phones)', async () => {
+    const fsName = 'node:fs';
+    const fs = (await import(/* @vite-ignore */ fsName)) as { readFileSync(p: string, e: string): string };
+    const css = fs.readFileSync('src/styles.css', 'utf8');
+    expect(css).toMatch(/\.coach-close \{[^}]*min-width: 32px; min-height: 32px/);
+    expect(css).toMatch(/\.coach \.coach-close, \.coach-intro \.coach-close \{ width: 40px; height: 40px/);
+  });
+});

@@ -368,6 +368,8 @@ export const TUTORIAL: Record<string, LevelTutorial> = {
         pointer: '↑ the white stone',
         ack: 'Got it',
         text: 'Whatever you prove about this stone holds for **every stone**.',
+        // (a step closed with its × is skipped: the next waits for the Alkahest seal it talks about)
+        show: (c) => c.st.lines.some((l) => l.source.kind === 'assume' && !!l.source.white),
         done: (c) => c.acked('9.1/white') || c.s.won || hermeticInAlkahest(c),
       },
       {
@@ -375,7 +377,7 @@ export const TUTORIAL: Record<string, LevelTutorial> = {
         n: 3,
         anchor: 'bench:seal',
         text: 'Now open a **Hermetic Seal** inside it: suppose the white stone is fire-aligned and hot.',
-        show: (c) => c.s.panel === null && c.s.card === null,
+        show: (c) => c.s.panel === null && c.s.card === null && c.st.lines.some((l) => l.source.kind === 'assume' && !!l.source.white),
         done: (c) => c.s.won || hermeticInAlkahest(c),
       },
     ],
@@ -889,11 +891,12 @@ export function coachFor(L: LevelDef, s: Session, p: Progress, idle = true): Coa
     // the intro card, until answered; a player who goes ahead without answering it is not held up
     if (tut.intro && !t.acked.includes(`${L.id}/intro`) && s.index === 0 && s.panel === null && s.card === null)
       return { kind: 'intro', id: `${L.id}/intro`, intro: tut.intro };
+    // (a slip closed with its × is done: t.acked holds its id)
     for (const step of tut.steps)
-      if (step.rescue && (step.show?.(c) ?? true))
+      if (step.rescue && !t.acked.includes(step.id) && (step.show?.(c) ?? true))
         return { kind: 'rescue', id: step.id, anchor: step.anchor, text: render(step.text, c), ...(step.pointer ? { pointer: step.pointer } : {}), foot: 'skip' };
     for (const step of tut.steps) {
-      if (step.rescue || step.done(c)) continue;
+      if (step.rescue || step.done(c) || t.acked.includes(step.id)) continue;
       if (!(step.show?.(c) ?? true)) return null;
       return {
         kind: 'step',
@@ -918,7 +921,7 @@ export function coachFor(L: LevelDef, s: Session, p: Progress, idle = true): Coa
     if (showing) return { kind: 'tip', id: inCardSeenId(id), anchor: tip.inCardAnchor ?? 'card', text: tip.inCard, foot: 'tips' };
   }
   // the slip on the first spotlit control that has a tip
-  const first = spots.find((sp) => tips[sp.id] && (tips[sp.id]!.spotShow?.(c) ?? true));
+  const first = spots.find((sp) => tips[sp.id] && !t.tipsSeen.includes(`spot:${sp.id}`) && (tips[sp.id]!.spotShow?.(c) ?? true));
   if (first && s.panel === null && s.card === null) {
     const tip = tips[first.id]!;
     return { kind: 'tip', id: `spot:${first.id}`, anchor: tip.spotAnchor ?? spotAnchor(first.id), text: tip.spot, foot: 'tips' };

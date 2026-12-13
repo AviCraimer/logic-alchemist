@@ -10,7 +10,8 @@
  *  - mouse: resting on a proposition for HOVER_MS shows it above the pointer; leaving it hides it.
  *  - keyboard: nothing to do. A focusable element holding a proposition already has its reading in its
  *    accessible name, and the pill is aria-hidden (screen readers get the same text already).
- * A tap or press elsewhere, a scroll, a key or a resize hides it. Only one pill is ever shown.
+ * A tap or press elsewhere, a scroll, a key (Esc among them) or a resize hides it, and so does its own
+ * × ("Close tip", a 32 px button; taps on the pill itself are not taps elsewhere). Only one pill is ever shown.
  */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -18,8 +19,8 @@ import { prefersReducedMotion } from './fireSequence';
 
 export const LONG_PRESS_MS = 450;
 export const HOVER_MS = 600;
-/** after a long press is released, the pill stays this long (a tap elsewhere or a scroll hides it at once) */
-export const LINGER_MS = 1200;
+/** after a long press is released, the pill stays this long (its ×, a tap elsewhere or a scroll hides it at once) */
+export const LINGER_MS = 3000;
 /** a finger that moves further than this before the long press completes is scrolling, not pressing */
 const SLOP = 10;
 /** the pill's gap above a finger (the fingertip covers about this much above the touch point) and a pointer */
@@ -49,9 +50,12 @@ const readingEl = (t: EventTarget | null, x?: number, y?: number): Element | nul
   return inside[inside.length - 1] ?? null;
 };
 const readingOf = (el: Element) => el.getAttribute('data-reading') ?? '';
+/** on the pill itself (its ×): not a press elsewhere, not a hover away */
+const inPill = (t: EventTarget | null | undefined) => t instanceof Element && !!t.closest('.readtip');
 
 export function ReadingTip() {
   const [tip, setTip] = useState<Tip | null>(null);
+  const hideRef = useRef<() => void>(() => setTip(null));
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     let linger: ReturnType<typeof setTimeout> | undefined;
@@ -82,8 +86,15 @@ export function ReadingTip() {
       setTip({ text, x, y, touch });
     };
     const isTouch = (e: PointerEvent) => e.pointerType === 'touch' || e.pointerType === 'pen';
+    hideRef.current = hide;
 
     const onDown = (e: PointerEvent) => {
+      if (inPill(e.target)) {
+        // a press on the pill (its ×): the pill waits for the click
+        if (linger) clearTimeout(linger);
+        linger = undefined;
+        return;
+      }
       hide();
       swallowUntil = 0;
       press = null;
@@ -110,7 +121,7 @@ export function ReadingTip() {
         return;
       }
       mouse = { x: e.clientX, y: e.clientY };
-      if (e.buttons) return; // dragging or pressing: no hover
+      if (e.buttons || inPill(e.target)) return; // dragging or pressing: no hover; on the pill: it stays
       const el = readingEl(e.target, e.clientX, e.clientY);
       if (el === hoverEl) return;
       hoverEl = el;
@@ -141,7 +152,7 @@ export function ReadingTip() {
       }
     };
     const onOut = (e: PointerEvent) => {
-      if (isTouch(e)) return;
+      if (isTouch(e) || inPill(e.relatedTarget)) return;
       // the mouse left the window, or left the proposition for something that is not one
       if (!e.relatedTarget || !readingEl(e.relatedTarget)) {
         if (hoverEl && (!e.relatedTarget || !hoverEl.contains(e.relatedTarget as Node))) {
@@ -151,6 +162,7 @@ export function ReadingTip() {
       }
     };
     const onClick = (e: MouseEvent) => {
+      if (inPill(e.target)) return;
       if (swallowUntil && Date.now() <= swallowUntil) {
         e.preventDefault();
         e.stopPropagation();
@@ -199,7 +211,7 @@ export function ReadingTip() {
       window.removeEventListener('blur', onKey);
     };
   }, []);
-  return tip ? createPortal(<TipPill tip={tip} />, document.body) : null;
+  return tip ? createPortal(<TipPill tip={tip} onClose={() => hideRef.current()} />, document.body) : null;
 }
 
 /** where the pill goes: above the point, centred on it, inside the viewport; below only if there is no room above */
@@ -217,7 +229,7 @@ export function placeTip(t: { x: number; y: number; touch: boolean }, size: { w:
   return { left, top, below };
 }
 
-function TipPill({ tip }: { tip: Tip }) {
+function TipPill({ tip, onClose }: { tip: Tip; onClose: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
   useLayoutEffect(() => {
@@ -235,7 +247,11 @@ function TipPill({ tip }: { tip: Tip }) {
       data-testid="readtip"
       style={pos ? { left: pos.left, top: pos.top } : { left: 0, top: 0, visibility: 'hidden' }}
     >
-      {tip.text}
+      <span className="readtip-text">{tip.text}</span>
+      {/* the pill is aria-hidden (its text is already in the proposition's name), so its × stays out of the tab order; Esc, like any key, hides it */}
+      <button type="button" className="coach-close readtip-close" aria-label="Close tip" title="Close tip" tabIndex={-1} onClick={onClose}>
+        <span aria-hidden="true">×</span>
+      </button>
     </div>
   );
 }

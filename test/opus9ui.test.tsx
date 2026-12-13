@@ -398,4 +398,30 @@ describe('9.1’s guide (lead, 13 Dec)', () => {
     act(() => S().closeSealWith('alembic'));
     expect(view()).toMatchObject({ kind: 'tip', anchor: 'rail:distillation' });
   });
+
+  it('the × on a guide step closes that step only: the next one waits until it makes sense, and closing the last ends the guide', async () => {
+    const { coachFor } = await import('../src/levels/tutorial');
+    S().openLevel('9.1');
+    act(() => S().setIntroCard('done'));
+    const view = () => coachFor(levelById('9.1')!, S().session!, S().progress);
+    const a = view()!;
+    expect(a).toMatchObject({ kind: 'step', anchor: 'bench:alkahest' });
+    act(() => S().closeTip(a.id, a.kind));
+    expect(S().progress.tutorial!.acked).toContain(a.id);
+    expect(view()).toBeNull(); // step b talks about the white stone: it waits for one
+    expect(S().progress.tutorial!.off).toBeFalsy(); // not Skip tutorial
+    act(() => S().openAlkahestSeal());
+    const b = view()!;
+    expect(b).toMatchObject({ kind: 'step', anchor: 'seal:wax' });
+    act(() => S().closeTip(b.id, b.kind));
+    const c = view()!;
+    expect(c).toMatchObject({ kind: 'step', anchor: 'bench:seal' });
+    act(() => S().closeTip(c.id, c.kind));
+    expect(view()?.kind ?? null).not.toBe('step'); // the guide has ended
+    // reopening the level does not bring the closed steps back
+    S().openLevel('9.1');
+    act(() => S().setIntroCard('done'));
+    act(() => S().openAlkahestSeal());
+    expect(view()?.kind ?? null).not.toBe('step');
+  });
 });

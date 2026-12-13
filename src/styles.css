@@ -1038,6 +1038,22 @@ button:disabled { cursor: default; }
   font: 700 12px/1 var(--sg, system-ui); color: var(--wax, #8e2b22); white-space: nowrap;
 }
 
+/* the × on a slip, the intro card, a toast or the reading pill: closes that one only (aria-label "Close tip"); 32 px target */
+.coach-close {
+  position: absolute; top: 2px; right: 2px; z-index: 1;
+  width: 32px; height: 32px; min-width: 32px; min-height: 32px; padding: 0;
+  display: grid; place-items: center; flex: none;
+  background: none; border: none; border-radius: 8px; cursor: pointer;
+  color: var(--inkm, #6e5640); font: 400 20px/1 Inter, system-ui, sans-serif;
+}
+.coach-close:hover { background: rgba(110, 86, 64, .14); }
+.coach-close:focus-visible { outline: 2px solid var(--gold, #f2c46d); outline-offset: 1px; }
+.coach .coach-main { padding-right: 22px; }
+.coach-intro { padding-right: 40px; }
+.toast .toast-close { position: static; margin: -6px -8px -6px 0; color: var(--parch, #f3e8cf); order: 9; }
+.toast .toast-close:hover { background: rgba(255, 255, 255, .08); }
+@media (forced-colors: active) { .coach-close { color: ButtonText; } }
+
 /* a still ring on a non-spotlit anchor (spotlit ones already breathe: .spot / .spot.primary) */
 .coach-target { outline: 2px solid var(--gold, #f2c46d); outline-offset: 3px; border-radius: 12px; }
 
@@ -1075,6 +1091,8 @@ button:disabled { cursor: default; }
   /* thumb-sized targets on phones */
   .coach .coach-skip { min-height: 40px; padding: 8px 4px; }
   .coach .coach-ok { min-height: 40px; padding: 8px 16px; }
+  .coach .coach-close, .coach-intro .coach-close { width: 40px; height: 40px; top: 0; right: 0; }
+  .coach .coach-main { padding-right: 26px; }
 }
 /* the shapes keep their names for screen readers: <span class="shape" role="img" aria-label="triangle">△</span> */
 /* reduced motion: slips appear in place; nothing moves; the anchor ring is still (the spotlight already does .spot.still) */
@@ -1132,13 +1150,15 @@ button:disabled { cursor: default; }
 /* a long press on a proposition is ours: no text-selection callout or native menu */
 [data-reading] { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 .readtip {
-  position: fixed; z-index: 90; pointer-events: none; max-width: min(340px, calc(100vw - 16px));
+  position: fixed; z-index: 90; pointer-events: auto; display: flex; align-items: center; gap: 4px; max-width: min(340px, calc(100vw - 16px));
   padding: 7px 12px; border-radius: 12px; background: #221c17; color: var(--parch);
   border: 1px solid #8a6a3a; box-shadow: 0 10px 28px rgba(0, 0, 0, .55);
   font: 600 14px/1.35 Inter, system-ui, sans-serif; text-align: center; overflow-wrap: anywhere;
   animation: readtipin .14s ease-out both;
 }
 .readtip.touch { font-size: 15px; }
+.readtip .readtip-text { flex: 1; }
+.readtip .readtip-close { position: static; margin: -6px -10px -6px 0; color: var(--parch); }
 .readtip.still { animation: none; }
 @keyframes readtipin { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .readtip { animation: none; } }

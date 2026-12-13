@@ -58,7 +58,7 @@ describe('long press (touch)', () => {
     act(() => vi.advanceTimersByTime(LONG_PRESS_MS - 50));
     expect(tip()).toBeNull();
     act(() => vi.advanceTimersByTime(60));
-    expect(tip()!.textContent).toBe('Citrine is yellow and Pyrite is lustrous');
+    expect(tip()!.querySelector('.readtip-text')!.textContent).toBe('Citrine is yellow and Pyrite is lustrous');
     expect(tip()!.getAttribute('aria-hidden')).toBe('true');
     // the native menu / callout is prevented
     const menu = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
@@ -119,6 +119,48 @@ describe('long press (touch)', () => {
   });
 });
 
+describe('the × (Close tip)', () => {
+  it('a long-press pill has a 32 px "Close tip" button: pressing it does not hide-and-click-through; its click closes the pill', () => {
+    const click = vi.fn();
+    const { container } = render(<Harness onClick={click} />);
+    const art = container.querySelector('[data-reading]')!;
+    fireEvent.pointerDown(art, touch);
+    act(() => vi.advanceTimersByTime(LONG_PRESS_MS + 50));
+    fireEvent.pointerUp(art, touch);
+    const x = tip()!.querySelector<HTMLButtonElement>('button.readtip-close')!;
+    expect(x.getAttribute('aria-label')).toBe('Close tip');
+    expect(x.getAttribute('type')).toBe('button');
+    expect(x.tabIndex).toBe(-1); // the pill is aria-hidden: its × is not in the tab order
+    fireEvent.pointerDown(x, touch);
+    expect(tip()).not.toBeNull();
+    fireEvent.pointerUp(x, touch);
+    fireEvent.click(x); // within the long press's swallow window: still the ×'s own click
+    expect(tip()).toBeNull();
+    expect(click).not.toHaveBeenCalled();
+  });
+
+  it('a hover pill stays while the mouse goes onto its ×, and Esc closes it', () => {
+    const { container } = render(<Harness onClick={() => {}} />);
+    const art = container.querySelector('[data-reading]')!;
+    fireEvent.pointerMove(art, mouse);
+    act(() => vi.advanceTimersByTime(HOVER_MS + 20));
+    const x = tip()!.querySelector('button.readtip-close')!;
+    fireEvent.pointerOut(art, { ...mouse, relatedTarget: x });
+    fireEvent.pointerMove(x, mouse);
+    expect(tip()).not.toBeNull();
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(tip()).toBeNull();
+  });
+
+  it('the pill takes pointer events now (so its × can be pressed) and the × is at least 32 px', async () => {
+    const fsName = 'node:fs';
+    const fs = (await import(/* @vite-ignore */ fsName)) as { readFileSync(p: string, e: string): string };
+    const css = fs.readFileSync('src/styles.css', 'utf8');
+    expect(css).toMatch(/\.readtip \{[^}]*pointer-events: auto/);
+    expect(css).toMatch(/\.coach-close \{[^}]*width: 32px; height: 32px; min-width: 32px; min-height: 32px/);
+  });
+});
+
 describe('hover (mouse)', () => {
   it('shows after the hover delay, hides on leaving', () => {
     const { container } = render(<Harness onClick={() => {}} />);
@@ -127,7 +169,7 @@ describe('hover (mouse)', () => {
     act(() => vi.advanceTimersByTime(HOVER_MS - 100));
     expect(tip()).toBeNull();
     act(() => vi.advanceTimersByTime(120));
-    expect(tip()!.textContent).toBe('Citrine is yellow and Pyrite is lustrous');
+    expect(tip()!.querySelector('.readtip-text')!.textContent).toBe('Citrine is yellow and Pyrite is lustrous');
     fireEvent.pointerOut(art, { ...mouse, relatedTarget: container.querySelector('#other') });
     expect(tip()).toBeNull();
   });

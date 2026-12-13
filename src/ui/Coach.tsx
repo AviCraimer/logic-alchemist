@@ -191,9 +191,16 @@ function Slip({ view, docked, pointer, style, side, arrow, slipRef }: {
   const ack = useStore((s) => s.coachAck);
   const skip = useStore((s) => s.skipTutorial);
   const mute = useStore((s) => s.muteTips);
+  const closeTip = useStore((s) => s.closeTip);
+  const close = () => {
+    const hadFocus = !!(document.activeElement && (document.activeElement as HTMLElement).closest?.('.coach'));
+    closeTip(view.id, view.kind);
+    if (hadFocus) refocus(view.anchor);
+  };
   return (
     <aside
       ref={slipRef}
+      onKeyDown={onEscClose(close)}
       className={`coach${view.kind === 'rescue' ? ' rescue' : ''}${docked ? ' docked' : ''}`}
       role="note"
       aria-label="The Archivist"
@@ -201,6 +208,7 @@ function Slip({ view, docked, pointer, style, side, arrow, slipRef }: {
       data-step={view.id}
       style={style}
     >
+      <CloseTip onClose={close} />
       <div className="coach-body">
         <Seal />
         <div className="coach-main">
@@ -235,6 +243,34 @@ function Slip({ view, docked, pointer, style, side, arrow, slipRef }: {
   );
 }
 
+/**
+ * The × on a slip or note: closes THAT one only ("No more tips" stays as it is). A real button
+ * (aria-label "Close tip", 32 px or more); Esc on a focused slip does the same (see onEscClose).
+ */
+export function CloseTip({ onClose, className }: { onClose: () => void; className?: string }) {
+  return (
+    <button type="button" className={`coach-close${className ? ` ${className}` : ''}`} aria-label="Close tip" title="Close tip" onClick={onClose}>
+      <span aria-hidden="true">×</span>
+    </button>
+  );
+}
+
+/** Esc inside a focused tip closes it (and goes no further: an open card underneath stays open) */
+export function onEscClose(close: () => void) {
+  return (e: React.KeyboardEvent) => {
+    if (e.key !== 'Escape') return;
+    e.stopPropagation();
+    e.preventDefault();
+    close();
+  };
+}
+
+/** after a × the focus goes back to what the slip pointed at (or stays on the page) */
+function refocus(anchor?: CoachAnchor) {
+  const el = anchor ? document.querySelector<HTMLElement>(anchorSelector(anchor)) : null;
+  if (el && el.getClientRects().length) el.focus?.({ preventScroll: true });
+}
+
 /** phones: the slip inside the open recipe card, in place of the card's hint strip */
 export function CoachDock({ view }: { view: CoachView }) {
   if (view.kind === 'intro') return null;
@@ -245,10 +281,12 @@ export function CoachDock({ view }: { view: CoachView }) {
 function Intro({ view }: { view: Extract<CoachView, { kind: 'intro' }> }) {
   const ack = useStore((s) => s.coachAck);
   const skip = useStore((s) => s.skipTutorial);
+  const close = () => ack(view.id);
   return (
     <>
       <div className="coach-dim" aria-hidden="true" />
-      <section className="coach-intro" role="note" aria-labelledby="coach-intro-title" data-step={view.id}>
+      <section className="coach-intro" role="note" aria-labelledby="coach-intro-title" data-step={view.id} onKeyDown={onEscClose(close)}>
+        <CloseTip onClose={close} />
         <span className="kicker">{view.intro.kicker}</span>
         <h2 id="coach-intro-title">{view.intro.title}</h2>
         <p>
