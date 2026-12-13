@@ -853,13 +853,13 @@ export const QUANT_GLYPH: Record<Quant, string> = {
 /**
  * The badge on a quantifier jar's shoulder: the SAME red wax seal as the connective seals (vessels.ts seal(): a wax
  * blob in THEME.WAX, a darker rim and inner ring, a cream glyph), with ∀ or ∃ on it (lead, 13 Dec). The glyph stroke is
- * r × 0.15 (at least 1.2 px), lighter than the connective seals' single-stroke glyphs, so ∀'s crossbar and ∃'s three
+ * r × 0.086 (at least 1 px; ≈ forall.svg), lighter than the connective seals' single-stroke glyphs, so ∀'s crossbar and ∃'s three
  * bars stay open down to the smallest badge; below r 7 the inner ring is left out to give the glyph room.
  */
 export function quantBadge(q: Quant, cx: number, cy: number, r: number): string {
   const d = blob(cx, cy, r, r * 0.96, Math.round(r * 7) + 3, 11, 0.07);
   const k = (r * 1.15) / 40;
-  const sw = Math.max(1.2, r * 0.15);
+  const sw = Math.max(1, r * 0.086); // ≈ 11.5% of the glyph's height, as in forall.svg (lead, 13 Dec)
   return (
     `<path d="${d}" fill="${THEME.WAX}" stroke="${THEME.WAXD}" stroke-width="${f1(Math.max(1, r * 0.08))}"/>` +
     (r >= 7 ? circle(cx, cy, r * 0.78, 'none', ` stroke="${THEME.WAXD}" stroke-width="${f1(Math.max(0.8, r * 0.05))}" opacity=".7"`) : '') +
