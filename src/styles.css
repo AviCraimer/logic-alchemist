@@ -2388,11 +2388,13 @@ section.w4retort .row .formula svg { max-width: 100%; height: auto; }
 .q9pouropt:hover, .q9pouropt:focus-visible { border-color: #cfeff7; background: rgba(207, 239, 247, .06); }
 .q9pourname { font-size: 13px; }
 .q9pourprev { opacity: .9; }
-@media (max-width: 640px) {
-  /* a wide law (∀x∀y…) shrinks to the row on a phone (provisional, lead) */
-  .row.qfit .formula { overflow-x: auto; }
-  .row.qfit .formula svg { max-width: 100%; min-width: var(--qmin, 0); height: auto; }
-}
+/* an Opus 9 line (a law in its jar is wide) at every width: its art is never squeezed by the reading beside it (the
+   reading wraps under it instead); it shrinks to the row only when the row is narrower than the art, never below 55%
+   of its size (--qmin), and only then does the row scroll sideways (hotfix 13 Dec: the goal box was squeezed to 18 px) */
+.row.qfit .rowbtn { flex-wrap: wrap; }
+.row.qfit .formula { flex: 0 1 auto; min-width: min(var(--qmin, 0px), 100%); max-width: 100%; overflow-x: auto; }
+.row.qfit .formula svg { max-width: 100%; min-width: var(--qmin, 0); height: auto; }
+.row.qfit .say { flex: 1 1 160px; min-width: 120px; }
 /* the Opus 9 cut scene (before 9.1; WAYS-DESIGN §7; developer port of design/ways/scripts/cutscene.mts) */
 .cutscene { position: fixed; inset: 0; z-index: 70; background: #100e16; color: #f3e9d4; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 16px; box-sizing: border-box; }
 .cutscene .cs { width: min(100%, 900px); height: auto; display: block; }

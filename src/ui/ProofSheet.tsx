@@ -743,13 +743,16 @@ function GoalRow({ at, show, still, rowMaxW }: { at: number | null; show: GoalSh
   const dry = lineCount(view);
   const wet = wetCount(view);
   const solved = at !== null && show !== 'pending';
+  // Opus 9: the goal box fits its law like a sheet row (never squeezed by its reading; shrinks no lower than 55%)
+  const q9 = L.world >= 9 || isQuantified(L.goal);
+  const qStyle = q9 ? ({ ['--qmin' as string]: `${Math.round(svgFor(nodeOf(L.goal), SHEET).w * 0.55)}px` } as React.CSSProperties) : undefined;
   if (solved) {
     const line = lines[at]!;
     const just = justificationText(lines, at);
     // Opus 8: the goal line carries the dry way's mark too (or stays on the wet way)
     const marks = L.world >= 8 ? dryWayMarks(lines) : null;
     const dryWay = marks?.steps.has(at) ? 'step' : marks?.onWay.has(at) ? 'dust' : null;
-    const cls = ['row', 'goalrow', 'reached', wide ? 'widegoal' : '', show === 'celebrate' ? (still ? 'still' : 'celebrate') : show === 'distil' ? 'qdistil' : '', dryWay ? 'w8stoned wydry' : '', dryWay === 'step' ? 'w8drop' : '']
+    const cls = ['row', 'goalrow', 'reached', wide ? 'widegoal' : '', q9 ? 'qfit' : '', show === 'celebrate' ? (still ? 'still' : 'celebrate') : show === 'distil' ? 'qdistil' : '', dryWay ? 'w8stoned wydry' : '', dryWay === 'step' ? 'w8drop' : '']
       .filter(Boolean)
       .join(' ');
     return (
@@ -761,7 +764,7 @@ function GoalRow({ at, show, still, rowMaxW }: { at: number | null; show: GoalSh
             <span className="goalnum">{at + 1}</span>
             <span className="goallbl">Goal</span>
           </span>
-          <span className="formula">
+          <span className="formula" style={qStyle}>
             <FormulaArt f={L.goal} labelled={false} maxW={maxW} />
           </span>
           <span className="say">{reading}</span>
@@ -784,7 +787,7 @@ function GoalRow({ at, show, still, rowMaxW }: { at: number | null; show: GoalSh
   const n = at !== null ? at : dry;
   return (
     <>
-    <div className={`row goalrow unsolved${wide ? ' widegoal' : ''}${wetAt !== null ? ' w7wetgoal' : ''}`} role="listitem" data-coach="goal" aria-label={`Goal, not reached yet: ${reading}. ${n} ${n === 1 ? 'line' : 'lines'} so far${wet ? `, and ${wet} wet` : ''}, par ${L.par}.`}>
+    <div className={`row goalrow unsolved${wide ? ' widegoal' : ''}${wetAt !== null ? ' w7wetgoal' : ''}${q9 ? ' qfit' : ''}`} role="listitem" data-coach="goal" aria-label={`Goal, not reached yet: ${reading}. ${n} ${n === 1 ? 'line' : 'lines'} so far${wet ? `, and ${wet} wet` : ''}, par ${L.par}.`}>
       <div className="rowbtn">
         <span className="num goalgutter">
           <span className="goallbl">Goal</span>
@@ -794,7 +797,7 @@ function GoalRow({ at, show, still, rowMaxW }: { at: number | null; show: GoalSh
             {wet > 0 && at === null ? ` · +${wet} wet` : ''}
           </span>
         </span>
-        <span className="formula">
+        <span className="formula" style={qStyle}>
           <FormulaArt f={L.goal} labelled={false} maxW={maxW} />
         </span>
         <span className="say">{reading}</span>
