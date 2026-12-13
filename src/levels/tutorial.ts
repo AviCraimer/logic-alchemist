@@ -52,7 +52,9 @@ export type CoachAnchor =
   | 'picker'
   | 'speech'
   | 'oath'
-  | 'copy';
+  | 'copy'
+  /** a line on the sheet (by its index): the swapped-flask tip points at the line just made */
+  | `line:${number}`;
 
 /** what a step's predicates can see */
 export interface CoachCtx {
@@ -239,14 +241,6 @@ export const TUTORIAL: Record<string, LevelTutorial> = {
         text: (c) => `[tri] now holds line ${boundRow(c, 0) || '1'}. Tap the line for [sq], the right side.`,
         show: (c) => cardOpen(c, 'conjunction') && bound(c, 0),
         done: (c) => fired(c, 'andI'),
-      },
-      {
-        id: '1.2/order',
-        rescue: true,
-        anchor: 'top:undo',
-        text: 'This flask has *ruby* on the left, but the goal has *sapphire* there. Order matters. Tap **Undo** and try again.',
-        show: (c) => c.lastIsSwappedGoal(),
-        done: (c) => !c.lastIsSwappedGoal(),
       },
       {
         id: '1.2/empty-card',
@@ -498,9 +492,9 @@ export const MOVE_TIPS: Record<string, Partial<Record<SpotId, MoveTip>>> = {
     },
   },
   '8.1': {
-    'card:purification': {
-      spot: 'New card: **Purification** takes a double jar apart and gives back the thing itself. Open it.',
-      inCard: '**New card.** Bring a line under **two** bell jars. The Stone lifts both off: its line carries a red speck.',
+    'card:reduction': {
+      spot: 'New card: **Reduction** takes a double jar apart and gives back the thing itself. Open it.',
+      inCard: '**New card.** Bring a line under **two** bell jars. Reduction lifts both off: a step of the **dry way**, and its line carries the dry mark.',
       inCardAnchor: 'card',
     },
   },
@@ -632,13 +626,13 @@ export const HOWTO: Partial<Record<RecipeId, HowTo>> = {
     bindings: 'In 5.8 you proved it the long way, with Twin Retorts: one retort rotted, the other held.',
     note: 'Grimoire shortcut: par never counts it.',
   },
-  purification: {
-    caption: 'Two bell jars, one inside the other: Purification lifts them both off and gives back the thing itself.',
+  reduction: {
+    caption: 'Two bell jars, one inside the other: Reduction lifts them both off and gives back the thing itself.',
     from: '5.6',
     have: ['~~cit.sun'],
     make: 'cit.sun',
     bindings: 'In 5.6 you built *citrine is ruled by the Sun* under two jars, and could not take them apart. Now [tri] is *citrine is ruled by the Sun*.',
-    note: 'The one classical card: its line carries the Stone’s red speck, and so does anything that rests on it.',
+    note: 'The one classical card, the first step of the dry way: its line carries the dry mark, and so does anything that rests on it.',
   },
   philosophersStone: {
     caption: 'Close a seal on a bell jar that rots to ⊥: the thing itself comes back, in one step.',
@@ -646,8 +640,8 @@ export const HOWTO: Partial<Record<RecipeId, HowTo>> = {
     have: [],
     seal: { assume: '~@sulphur1', reach: '#' },
     make: '@sulphur1',
-    bindings: 'In 8.2 you proved it the long way: Calcination made the double jar, Purification took it apart.',
-    note: 'Grimoire shortcut: par never counts it. Its line carries the Stone’s mark.',
+    bindings: 'In 8.2 you proved it the long way: Calcination made the double jar, Reduction took it apart.',
+    note: 'Grimoire shortcut of the dry way: par never counts it. Its line carries the dry mark.',
   },
   rebis: {
     caption: 'Split on a thing and its bell jar: if both seals reach the same line, it is yours.',
@@ -657,15 +651,15 @@ export const HOWTO: Partial<Record<RecipeId, HowTo>> = {
     seal2: { assume: '~@mercury1', reach: '@mercury1 + ~@mercury1' },
     make: '@mercury1 + ~@mercury1',
     bindings: 'Like Twin Retorts on the dumbbell you proved in 8.3, which you never have to write down.',
-    note: 'Grimoire shortcut: par never counts it. Its line carries the Stone’s mark.',
+    note: 'Grimoire shortcut of the dry way: par never counts it. Its line carries the dry mark.',
   },
   inversion: {
     caption: 'Turn a bell jar inside out: over a flask it becomes a dumbbell of jars (and over a dumbbell, a flask of jars).',
     from: '8.6',
     have: ['~(@star4 & lod.moon)'],
     make: '~@star4 + ~lod.moon',
-    bindings: 'In 8.6 this took three seals and a drop of the Stone. The card turns to fit whichever of the four shapes you tap (5.9 and 5.10 had the others).',
-    note: 'Grimoire shortcut: par never counts it. Only ¬(△ ∧ □) to ¬△ ∨ ¬□ carries the Stone’s mark.',
+    bindings: 'In 8.6 this took three seals and one step of the dry way. The card turns to fit whichever of the four shapes you tap (5.9 and 5.10 had the others).',
+    note: 'Grimoire shortcut: par never counts it. Only ¬(△ ∧ □) to ¬△ ∨ ¬□ is on the dry way, and carries its mark.',
   },
   bondCrossL: {
     caption: 'Feed one side of a twin alembic: the other side comes out. Forth feeds the left flask, back the right.',
@@ -737,6 +731,35 @@ export interface CoachFlags {
   material?: string;
 }
 
+// ---------------------------------------------------------------- Opus 1: the flask made the wrong way round
+/** the one-off id of the swapped-flask tip in a level (tipsSeen once shown; acked once dismissed) */
+export const swapTipId = (levelId: string) => `swap:${levelId}`;
+/**
+ * A Conjunction line whose two sides are exactly those of a flask the level needs (the goal, a flask inside it, or a
+ * flask of the model proof) but swapped: that flask, or null. Only while ∧ is order-sensitive, and the tip itself
+ * only in Opus 1 (lead: from Opus 2 on the player knows the rule).
+ */
+export function swappedFlask(L: LevelDef, f: Formula): Formula | null {
+  if (L.world !== 1 || f.kind !== 'and' || equals(f.left, f.right)) return null;
+  const needed: Formula[] = [];
+  const walk = (g: Formula) => {
+    if (g.kind === 'and') needed.push(g);
+    if ('left' in g && g.left) walk(g.left as Formula);
+    if ('right' in g && g.right) walk(g.right as Formula);
+    if ('arg' in g && g.arg) walk(g.arg as Formula);
+  };
+  walk(L.goal);
+  for (const l of L.solution) if (l.formula.kind === 'and') needed.push(l.formula);
+  if (needed.some((g) => equals(g, f))) return null;
+  return needed.find((g) => g.kind === 'and' && equals(g.left, f.right) && equals(g.right, f.left)) ?? null;
+}
+/** the tip's words, with the two facts' real readings */
+export function swapTipText(L: LevelDef, want: Formula, read: (f: Formula) => string): string {
+  if (want.kind !== 'and') return '';
+  const what = equals(want, L.goal) ? 'The goal wants' : 'The flask you need has';
+  return `Close! ${what} *${read(want.left)}* on the left and *${read(want.right)}* on the right. In a Conjunction, order matters. Tap **Undo**, then fill the left blank first.`;
+}
+
 /** whether the tutorial is live for this session (worked out when the level is opened or replayed) */
 export function tutorialLiveAtOpen(levelId: string, t: TutorialProgress | undefined): boolean {
   return !!TUTORIAL[levelId] && !(t?.levels ?? []).includes(levelId);
@@ -779,6 +802,10 @@ const render = (text: CoachStep['text'], c: CoachCtx) => (typeof text === 'funct
 export function coachFor(L: LevelDef, s: Session, p: Progress, idle = true): CoachView | null {
   if (s.forgery === 'pending' || s.forgery === 'spotted' || s.introCard === 'pending') return null;
   const t = p.tutorial ?? emptyTutorial();
+  // Opus 1: a flask made the wrong way round (lead, Dec 12): pointed at the line itself, until undone or dismissed.
+  // It shows whether the tutorial is on or not (playtesters with the tutorial off got stuck here).
+  if (s.swapTip && s.index === s.swapTip.at && !s.won && !t.acked.includes(swapTipId(L.id)))
+    return { kind: 'rescue', id: swapTipId(L.id), anchor: `line:${s.swapTip.line}`, text: s.swapTip.text, ack: 'Got it', foot: 'tips' };
   const c = makeCtx(L, s, p, idle);
   const tut = TUTORIAL[L.id];
   if (tut && !t.off && s.coachLive) {

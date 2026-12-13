@@ -15,7 +15,7 @@
  * Search space: every line's formula lies in the candidate set C, which is the
  * subformula closure of the givens, claims, book pages and goal, plus ¬φ for
  * every φ in it and ⊥ when the level has a ¬/⊥ card (Putrefaction,
- * Multiplication, Calcination, Revivification), and ¬¬φ when the level has Purification (DNE, Opus 8). Assumptions are restricted to
+ * Multiplication, Calcination, Revivification), and ¬¬φ when the level has Reduction (DNE, Opus 8). Assumptions are restricted to
  * formulas that some closing rule could discharge into C: antecedents of → in C
  * (→I), φ for ¬φ in C (¬I), ¬φ for φ in C (IP), disjuncts of ∨ in C (∨E) and
  * the sides of ↔ in C (↔I). Free choices (∨I's other side, X's target) also
@@ -121,8 +121,8 @@ export function setupLevel(L: LevelDef, unlocks: Unlocks, book: readonly Formula
     U.add({ kind: 'bot' });
   }
   const rules = new Set(L.cards.map((c) => RECIPES[c].rule));
-  // Opus 8 (Purification, DNE): ¬¬φ for every φ in the closure, so the Stone's pattern (seal ¬φ … ⊥, Calcination,
-  // Purification) is in reach; ¬φ then becomes a seal candidate through ¬I (as parsearch.py's "Stone seals")
+  // Opus 8 (Reduction, DNE): ¬¬φ for every φ in the closure, so the dry way's pattern (seal ¬φ … ⊥, Calcination,
+  // Reduction) is in reach; ¬φ then becomes a seal candidate through ¬I (as parsearch.py's dry-way seals)
   if (rules.has('DNE')) for (const f of base) if (f.kind !== 'bot') U.add({ kind: 'not', arg: { kind: 'not', arg: f } });
   const inC = (f: Formula) => U.id(f) !== undefined;
 
@@ -290,7 +290,7 @@ export function searchShortest(L: LevelDef, unlocks: Unlocks, budgetMs: number, 
   const anyRoute = Math.min(
     R0.has('X') && S.bot >= 0 ? 2 : Infinity,
     R0.has('IP') && S.bot >= 0 ? 3 : Infinity,
-    // seal ¬A, ⊥, Calcination (¬¬A), Purification (A)
+    // seal ¬A, ⊥, Calcination (¬¬A), Reduction (A)
     R0.has('DNE') && R0.has('notI') && S.bot >= 0 ? 4 : Infinity,
     R0.has('impI') && R0.has('impE') ? 4 : Infinity,
     R0.has('orE') && hasOr ? 5 : Infinity,

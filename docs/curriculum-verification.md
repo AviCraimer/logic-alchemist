@@ -102,7 +102,7 @@ Par values and level data are unchanged. The project lead decides what to do wit
 | 8.6 | De Morgan's Hidden Gate | 14 | valid | INCONCLUSIVE: no proof with ≤ 6 lines (13 not reached) | 300.0 s |
 | 8.7 | The Ouroboros | 6 | valid | **OPTIMAL** | 0.4 s |
 | 8.8 | The Recipe Unmasked | 12 | valid | INCONCLUSIVE: no proof with ≤ 7 lines (11 not reached) | 300.0 s |
-| 8.9 | Peirce's Law | 10 | valid | INCONCLUSIVE: no proof with ≤ 6 lines (9 not reached) | 60.0 s |
+| 8.9 | Alkahest the Universal Solvent | 10 | valid | INCONCLUSIVE: no proof with ≤ 6 lines (9 not reached) | 60.0 s |
 | B.1 | Dummett's Choice (secret) | 13 | valid | INCONCLUSIVE: no proof with ≤ 6 lines (12 not reached) | 300.0 s |
 
 

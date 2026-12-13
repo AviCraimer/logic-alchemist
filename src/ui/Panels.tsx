@@ -28,9 +28,9 @@ import { hasShowMeHow } from '../levels/tutorial';
 import { newInstruments } from './World4Screens';
 import { recallShown } from '../levels/whatsNew';
 import { prefersReducedMotion } from './fireSequence';
-import { PURE_CHALLENGE, SECRET_LEVEL, proofPure, stoneMarks } from '../levels/opus8';
+import { WET_WAY_CHALLENGE, SECRET_LEVEL, proofWetWay, dryWayMarks } from '../levels/opus8';
 import { secretShown } from './Opus8Screens';
-import { pureSvg, stoneSpeckSvg } from './opus8Art';
+import { WAYS_COPY, dryWayMarkSvg, wetWayIcon, wetWayMarkSvg } from './opus8Art';
 import { courierRevealDue } from '../state/courier';
 
 // ---------------------------------------------------------------- modal shell
@@ -713,9 +713,9 @@ export function WinOverlay() {
   const idx = LEVELS.findIndex((l) => l.id === L.id);
   // B.1 (the secret level) is next only once it has been found
   const next = LEVELS.slice(idx + 1).find((l) => l.id !== SECRET_LEVEL || secretShown(progress));
-  // Opus 8: the Stone's mark on the finished sheet, and the Pure challenges (8.2, 8.8)
-  const marks = L.world >= 8 ? stoneMarks(current(session).lines) : null;
-  const pureNow = L.world >= 8 && (proofPure(current(session).lines, L.goal, current(session).orderFree) || !!PURE_CHALLENGE[L.id]?.met(current(session).lines));
+  // Opus 8: the dry way's mark on the finished sheet, and the wet-way challenges (8.2, 8.8)
+  const marks = L.world >= 8 ? dryWayMarks(current(session).lines) : null;
+  const wetWayNow = L.world >= 8 && (proofWetWay(current(session).lines, L.goal, current(session).orderFree) || !!WET_WAY_CHALLENGE[L.id]?.met(current(session).lines));
   const deciphered = useDeciphered();
   return (
     <div className="winbar" role="region" aria-label="Level complete">
@@ -724,6 +724,8 @@ export function WinOverlay() {
           <Star key={i} on={i <= got} size={30} />
         ))}
       </div>
+      {/* Opus 8: a win on the wet way stamps in beside the stars */}
+      {wetWayNow && <span className="art wywetstamp" role="img" aria-label={WAYS_COPY.wetChip} dangerouslySetInnerHTML={{ __html: wetWayMarkSvg(54) }} />}
       <div className="grow">
         <b className="wintitle">
           {/* a very long goal (6.9) is named by its level title: the goal box above already reads it in full */}
@@ -751,19 +753,19 @@ export function WinOverlay() {
         </span>
         {marks && (
           <span className="w8winstone">
-            {marks.touched.size > 0 && (
-              <span className="w8chipstone">
-                <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: stoneSpeckSvg(12, 'drop') }} />
-                {marks.touched.size === 1 ? 'one line' : `${marks.touched.size} lines`} touched by the Stone
+            {marks.onWay.size > 0 && (
+              <span className="wydrychip">
+                <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: dryWayMarkSvg(13, 'step') }} />
+                {marks.onWay.size === 1 ? 'one line' : `${marks.onWay.size} lines`} on the dry way
               </span>
             )}
-            {pureNow ? (
-              <span className="w8chippure" title={PURE_CHALLENGE[L.id]?.text}>
-                <span className="art w8purestamp" aria-hidden="true" dangerouslySetInnerHTML={{ __html: pureSvg(18) }} />
-                {PURE_CHALLENGE[L.id] ? 'Pure: challenge met' : 'Pure: the Stone never touched your goal'}
+            {wetWayNow ? (
+              <span className="wywetchip w8chippure" title={WET_WAY_CHALLENGE[L.id]?.text}>
+                <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: wetWayIcon(13) }} />
+                {WET_WAY_CHALLENGE[L.id] ? `Wet way: challenge met. ${WET_WAY_CHALLENGE[L.id]!.text.replace(/^Wet way: (.)/, (_m, c: string) => c.toUpperCase())}` : WAYS_COPY.wetWin}
               </span>
-            ) : PURE_CHALLENGE[L.id] ? (
-              <span className="muted small">Challenge · {PURE_CHALLENGE[L.id]!.text}</span>
+            ) : WET_WAY_CHALLENGE[L.id] ? (
+              <span className="muted small">Challenge · {WET_WAY_CHALLENGE[L.id]!.text}</span>
             ) : null}
           </span>
         )}

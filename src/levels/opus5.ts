@@ -66,9 +66,14 @@ export interface Discussion {
   /** the recipe to look at (drawn on the card) */
   recipe?: Formula;
   /** questions to talk over before the answer */
-  prompts: string[];
+  prompts: readonly string[];
   /** the alchemist's answer (shown on request) */
-  paras: string[];
+  paras: readonly string[];
+  /** 8.3: the two Ways side by side (the answer then shows paras[0], the two ways, and the coda) */
+  ways?: readonly { way: 'wet' | 'dry'; title: string; latin: string; text: string }[];
+  coda?: string;
+  /** the closing button once the answer is shown */
+  ok?: string;
 }
 
 /** 5.3's discussion card: why anything follows from the Caput Mortuum (and 7.3's, src/levels/opus7.ts) */

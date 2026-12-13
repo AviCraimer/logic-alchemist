@@ -40,7 +40,7 @@ import {
   stars,
 } from '../core/game';
 import { type PickUse, bondAnchor, bondAnswer, rebisAnchor, rebisAnswer, dissolveAnchor, dissolveAnswer, multiplyAnswer, pickOptions, sealAnchor, sealAnswer } from '../core/decoys';
-import { factParts } from '../core/world';
+import { factParts, readFormula } from '../core/world';
 import {
   type Binding,
   type Env,
@@ -63,20 +63,21 @@ import {
   unbind,
 } from '../core/recipes';
 import { parse } from '../core/parse';
-import { type Proof, stoneLines, wetLines } from '../core/proof';
+import { type Proof, dryWayLines, wetLines } from '../core/proof';
 import { WET_COPY } from '../art/w7Ink';
 import { FORGERIES, type LevelDef, levelById } from '../levels';
 import { DOORS, SPEECH } from '../levels/opus5';
 import { LEVEL_INTRO } from '../levels/opus6';
 import { hasIntro7 } from '../levels/opus7';
-import { PURE_CHALLENGE, hasIntro8, proofPure } from '../levels/opus8';
+import { WET_WAY_CHALLENGE, hasIntro8, proofWetWay } from '../levels/opus8';
+import { WAYS_COPY } from '../art/w8Ways';
 import { type LibraryProgress, type NotebookTabId, type AuraProofs, type WinRecord, type BookId, addAuraProof, addWin, announced, brightestStone, discoverBooks, emptyLibrary, itemsOf, markSeen, openBook, openTab, shelf, today, volumeBook, winRecord } from '../levels/library';
 import { ACHIEVEMENTS, judgeRetro, judgeWin, marksOfWin } from '../levels/achievements';
 import { AURA_COPY, auraLevel } from '../levels/aura';
 import { hintPages, premisePages } from '../levels/volumes';
 import { SEALED_DOORS } from '../levels/opus5';
 import { MATERIAL_NAME, type MaterialKey } from '../core/world';
-import { type CoachFlags, TUTORIAL, type TutorialProgress, emptyTutorial, inCardSeenId, tipsFor, tutorialLiveAtOpen } from '../levels/tutorial';
+import { type CoachFlags, TUTORIAL, type TutorialProgress, emptyTutorial, inCardSeenId, swapTipId, swapTipText, swappedFlask, tipsFor, tutorialLiveAtOpen } from '../levels/tutorial';
 
 // ---------------------------------------------------------------- persisted progress
 export interface LevelProgress {
@@ -118,10 +119,10 @@ export interface Progress {
    */
   roll?: Record<string, boolean>;
   /**
-   * Opus 8: levels with a Pure win: the Stone never touched the goal line, or the level's Pure challenge was met
-   * (8.2, 8.8). Written only on a win.
+   * Opus 8: levels with a win on the wet way (via humida): no dry step reached the goal line, or the level's
+   * wet-way challenge was met (8.2, 8.8). Written only on a win. (Saves before v8: `pure`.)
    */
-  pure?: string[];
+  wetWay?: string[];
   /** Opus 8: the Liber Mutus shows its words under the plates (the plain-reading toggle) */
   mutusPlain?: boolean;
   /**
@@ -143,7 +144,7 @@ export interface Progress {
   wins?: Record<string, WinRecord[]>;
   /**
    * (v7) feat tokens that span several wins (src/levels/achievements.ts): 'roads:test', 'tabula:2.5', 'glass:blue',
-   * 'door:5.7:0', 'raven:5.9', 'schools:rebis', 'grim:descension', 'page:3.a', 'read:<sign>:<level>'
+   * 'door:5.7:0', 'raven:5.9', 'ways:rebis', 'grim:descension', 'page:3.a', 'read:<sign>:<level>'
    */
   featMarks?: string[];
 }
@@ -256,6 +257,8 @@ export interface Session {
   switched: { pair: number; side: 0 | 1; at: number } | null;
   /** the tutorial's steps show in this session (a tutorial level not yet completed when opened, or replayed) */
   coachLive: boolean;
+  /** Opus 1: the flask just made is the wrong way round: the tip on that line (history index, line, words) */
+  swapTip?: { at: number; line: number; text: string } | null;
   /** what the Test dialog shows, for the tutorial's steps (not persisted; only read while the dialog is open) */
   coachFlags: CoachFlags;
   /**
@@ -568,12 +571,12 @@ function makePicker(s: Session, L: LevelDef, codex: readonly string[], use: Pick
       ...(haveF && use === 'dissolve' ? { have: haveF } : {}),
     }).options;
     if (speech) options = [speech.claim, ...options.filter((o) => !equals(o, speech.claim))].slice(0, options.length);
-    // Opus 8: on the outer sheet the seal picker suggests the bell jar of the goal first (the Stone's pattern)
+    // Opus 8: on the outer sheet the seal picker suggests the bell jar of the goal first (the dry way's pattern)
     else if (stoneFirst) options = [stoneFirst, ...options.filter((o) => !eq(o, stoneFirst))].slice(0, options.length);
   }
   const sp = speech ? options.findIndex((o) => equals(o, speech.claim)) : stoneFirst ? options.findIndex((o) => eq(o, stoneFirst)) : -1;
   return {
-    picker: { use, anchor, options, ...(have !== undefined ? { have, ...(side ? { side } : {}) } : {}), ...(sp >= 0 ? { speech: { index: sp, label: speech ? speech.label : STONE_FIRST_LABEL } } : {}) },
+    picker: { use, anchor, options, ...(have !== undefined ? { have, ...(side ? { side } : {}) } : {}), ...(sp >= 0 ? { speech: { index: sp, label: speech ? speech.label : GOAL_JAR_LABEL } } : {}) },
     memo: { ...s.pickerMemo, [memoKey]: options },
   };
 }
@@ -585,11 +588,10 @@ export const CIBATION_FLIP: Record<'forth' | 'back', string> = {
   forth: 'Cibation forth: feeding the left flask.',
   back: 'Cibation back: feeding the right flask.',
 };
-/** Opus 8: the Archivist's word when the Stone first touches a line (the designer's STONE_COPY.firstTime) */
-export const STONE_NOTE =
-  'This line took a jar apart with the Stone. Anything that rests on it carries the Stone’s mark too. The proof is still good: the mark only says the Constructors would not sign it.';
+/** Opus 8: the Archivist's word when the first line goes on the dry way (the designer's WAYS_COPY.firstTime) */
+export const DRY_WAY_NOTE: string = WAYS_COPY.firstTime;
 /** Opus 8: the seal picker's label for the bell jar of the goal (offered first on the outer sheet) */
-export const STONE_FIRST_LABEL = 'The bell jar of your goal';
+export const GOAL_JAR_LABEL = 'The bell jar of your goal';
 /** the note when Inversion turns to another of its four shapes to fit the line tapped */
 export const INVERSION_TURN = 'Inversion turned to fit the line.';
 let fireSeq = 0;
@@ -604,7 +606,21 @@ const RENAMED_CARDS: Record<string, RecipeId> = { hermeticSeal: 'alembic', caput
 /** v2 → v3: a new 4.6 (Solve et Coagula) was inserted, so the old 4.6–4.8 are now 4.7–4.9 */
 const RENUMBERED_V3: Record<string, string> = { '4.6': '4.7', '4.7': '4.8', '4.8': '4.9' };
 /** the persisted save's version (a Courier scroll carries it too) */
-export const SAVE_VERSION = 7;
+export const SAVE_VERSION = 8;
+/** the one-off key of the Archivist's word on the dry way's mark (saves before v8: 'note:stone') */
+export const DRY_WAY_SEEN = 'note:dryway';
+/**
+ * v7 → v8 (Dec 12, the two Ways): Purification is Reduction (card id `purification` → `reduction`), the Pure wins are
+ * wet-way wins (`pure` → `wetWay`), the feat Two Schools is Two Ways (`two-schools` → `two-ways`, its marks
+ * `schools:*` → `ways:*`), the dry way's note (`note:stone` → `note:dryway`). Every id is renamed wherever a save
+ * keeps it (cards used, spotlights, tutorial tips, win records, Notebook slips seen, feats and their marks).
+ */
+const RENAMED_V8: [RegExp, string][] = [
+  [/\bpurification\b/g, 'reduction'],
+  [/\btwo-schools\b/g, 'two-ways'],
+  [/^schools:/, 'ways:'],
+  [/^note:stone$/, DRY_WAY_SEEN],
+];
 /** levels whose par changed with the curriculum's Library (Dec 11): the old par, the new */
 export const PAR_CHANGED_V7: Record<string, { from: number; to: number }> = { '3.6': { from: 3, to: 5 } };
 
@@ -637,10 +653,21 @@ export const useStore = create<Store>()(
           feedback = { kind: 'archivist', text: copied ? 'Wet ink: these are only the words. Anything that cites wet ink is wet too, and it never counts.' : WET_COPY.firstTime, at: now() };
           progress.seen = { ...(progress.seen ?? {}), 'note:wetink': true };
         }
-        // Opus 8: the first line the Stone touches brings the Archivist's word on the Stone's mark (once)
-        if (L.world >= 8 && next.lastAdded !== undefined && next.lines.length > current(s).lines.length && stoneLines(next.lines).has(next.lastAdded) && !progress.seen?.['note:stone'] && (!feedback || feedback.kind === 'note')) {
-          feedback = { kind: 'archivist', text: STONE_NOTE, at: now() };
-          progress.seen = { ...(progress.seen ?? {}), 'note:stone': true };
+        // Opus 1: a flask made the wrong way round brings the tip on that line (at most once per level)
+        let swapTip: Session['swapTip'] = null;
+        if (L.world === 1 && next.lastAdded !== undefined && next.lines.length > current(s).lines.length) {
+          const want = swappedFlask(L, next.lines[next.lastAdded]!.formula);
+          const t = progress.tutorial ?? emptyTutorial();
+          if (want && !t.tipsSeen.includes(swapTipId(L.id))) {
+            const dec = new Set([...L.decipheredAtStart, ...progress.deciphered]);
+            swapTip = { at: history.length - 1, line: next.lastAdded, text: swapTipText(L, want, (f) => readFormula(f, dec)) };
+            progress.tutorial = { ...t, tipsSeen: [...t.tipsSeen, swapTipId(L.id)] };
+          }
+        }
+        // Opus 8: the first line on the dry way brings the Archivist's word on its mark (once)
+        if (L.world >= 8 && next.lastAdded !== undefined && next.lines.length > current(s).lines.length && dryWayLines(next.lines).has(next.lastAdded) && !progress.seen?.[DRY_WAY_SEEN] && (!feedback || feedback.kind === 'note')) {
+          feedback = { kind: 'archivist', text: DRY_WAY_NOTE, at: now() };
+          progress.seen = { ...(progress.seen ?? {}), [DRY_WAY_SEEN]: true };
         }
         if (won) {
           // the level's discoveries become permanent: deciphered signs, top-level facts, this attempt's test results
@@ -667,9 +694,9 @@ export const useStore = create<Store>()(
             for (const id of grimoireUsed(next.lines)) by[id] = Math.min(by[id] ?? Infinity, n);
             if (Object.keys(by).length) progress.underParBy = { ...(progress.underParBy ?? {}), [L.id]: by };
           }
-          // Opus 8: a Pure win (the Stone never touched the goal line, or the level's Pure challenge met)
-          if (L.world === 8 && (proofPure(next.lines, L.goal, next.orderFree) || PURE_CHALLENGE[L.id]?.met(next.lines)) && !(progress.pure ?? []).includes(L.id))
-            progress.pure = [...(progress.pure ?? []), L.id];
+          // Opus 8: a wet-way win (no dry step reached the goal line, or the level's wet-way challenge met)
+          if (L.world === 8 && (proofWetWay(next.lines, L.goal, next.orderFree) || WET_WAY_CHALLENGE[L.id]?.met(next.lines)) && !(progress.wetWay ?? []).includes(L.id))
+            progress.wetWay = [...(progress.wetWay ?? []), L.id];
           // a tutorial level is complete once won: its notes do not come back unless replayed
           // (this session keeps showing them, so the win's own note still appears)
           // Opus 7: the masks' cards stop being new once a session is won
@@ -736,6 +763,7 @@ export const useStore = create<Store>()(
             picker: null,
             switched: extra.switched ?? null,
             tested,
+            swapTip,
           },
         });
       };
@@ -1483,6 +1511,11 @@ export function migrateProgress(persisted: unknown, version: number): { progress
   else progress.tutorial = { ...emptyTutorial(), ...(p.tutorial ?? {}) };
   if (version < 6) Object.assign(progress, migrateLibrary(progress, p as Record<string, unknown>));
   if (version < 7) Object.assign(progress, migrateCurriculumLibrary(progress));
+  if (version < 8) {
+    const ways = migrateWays(progress);
+    delete (progress as Progress & { pure?: unknown }).pure;
+    Object.assign(progress, ways);
+  }
   return { progress };
 }
 
@@ -1549,6 +1582,21 @@ export function migrateCurriculumLibrary(p: Progress): Pick<Progress, 'levels' |
   const known = new Set(ACHIEVEMENTS.map((a) => a.id));
   const kept = Object.fromEntries(Object.entries(p.achievements ?? {}).filter(([id]) => known.has(id)));
   return { levels, ...(p.underParBy ? { underParBy } : {}), achievements: judgeRetro(kept, levels, today()) };
+}
+
+/** v7 → v8: the two Ways (RENAMED_V8): every renamed id, in values and keys, everywhere in the save */
+export function migrateWays(p: Progress): Progress {
+  const ren = (x: string) => RENAMED_V8.reduce((t, [re, to]) => t.replace(re, to), x);
+  const walk = (v: unknown): unknown =>
+    typeof v === 'string' ? ren(v) : Array.isArray(v) ? v.map(walk) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [ren(k), walk(x)])) : v;
+  const { pure, ...rest } = p as Progress & { pure?: string[] };
+  const out = walk(rest) as Progress;
+  // a fact or a level is never renamed: they are kept exactly
+  out.levels = p.levels;
+  out.codex = p.codex;
+  const wetWay = [...new Set([...(p.wetWay ?? []), ...(pure ?? [])])];
+  if (wetWay.length) out.wetWay = wetWay;
+  return out;
 }
 
 /** the facts a player can Recall in a level: the campaign's knowledge at the start, plus their own codex */

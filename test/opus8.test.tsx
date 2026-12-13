@@ -11,17 +11,18 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { leafIndexOf, volumeOf } from '../src/levels/volumes';
 import { readFormula as readFormulaW } from '../src/core/world';
 import { type Formula, equals, show } from '../src/core/formula';
-import { type Line, checkProof, proves, stoneLines } from '../src/core/proof';
+import { type Line, checkProof, proves, dryWayLines } from '../src/core/proof';
 import { GRIMOIRE, RECIPES, type RecipeId, bind, emptyBinding, fire, shownCard, turnsOf } from '../src/core/recipes';
 import { LEVELS, levelById, parseC, rowToLine } from '../src/levels';
 import { INTROS } from '../src/levels/intros';
 import { HOWTO } from '../src/levels/tutorial';
 import { whatsNew } from '../src/levels/whatsNew';
-import { OPUS8_MAIN, PURE_CHALLENGE, SECRET_LEVEL, atParCount, proofPure, secretUnlocked, stoneMarks } from '../src/levels/opus8';
-import { STONE_FIRST_LABEL, current, decipheredNow, earnedGrimoire, grimoireFor, grimoireUsed, migrateProgress, recallable, underParVia, useStore } from '../src/state/store';
+import { OPUS8_MAIN, WET_WAY_CHALLENGE, SECRET_LEVEL, atParCount, proofWetWay, secretUnlocked, dryWayMarks } from '../src/levels/opus8';
+import { DRY_WAY_SEEN, GOAL_JAR_LABEL, current, decipheredNow, earnedGrimoire, grimoireFor, grimoireUsed, migrateProgress, recallable, underParVia, useStore } from '../src/state/store';
 import { LevelSelect, Play } from '../src/ui/Play';
 import { owedScreen } from '../src/ui/Opus5Screens';
 import { secretShown } from '../src/ui/Opus8Screens';
+import { WAYS_COPY } from '../src/art/w8Ways';
 
 const S = () => useStore.getState();
 const lines = () => current(S().session!).lines;
@@ -94,7 +95,7 @@ function playSteps(id: string, from: number, to = Infinity) {
       S().confirmPick(t.formula);
     } else if (src.kind === 'rule' && (src.rule === 'notI' || src.rule === 'impI')) S().closeSealWith(src.rule === 'notI' ? 'calcination' : 'alembic');
     else if (src.kind === 'rule') {
-      const CARD: Record<string, RecipeId> = { DNE: 'purification', impE: 'projection', notE: 'annihilation', andI: 'conjunction', orI: 'dissolution', X: 'ashes', R: 'pelican' };
+      const CARD: Record<string, RecipeId> = { DNE: 'reduction', impE: 'projection', notE: 'annihilation', andI: 'conjunction', orI: 'dissolution', X: 'ashes', R: 'pelican' };
       const card = CARD[src.rule]!;
       expect(card, `${id}: ${src.rule}`).toBeDefined();
       S().selectCard(card);
@@ -125,12 +126,12 @@ describe('Opus 8 in the game', () => {
   });
 
   it('Purification is the one new basic card, from 8.1; Revivification is a Grimoire shortcut, never in a level’s own box', () => {
-    expect(levelById('7.12')!.cards).not.toContain('purification');
+    expect(levelById('7.12')!.cards).not.toContain('reduction');
     for (const id of [...OPUS8_MAIN, 'B.1']) {
-      expect(levelById(id)!.cards, id).toContain('purification');
+      expect(levelById(id)!.cards, id).toContain('reduction');
       expect(levelById(id)!.cards, id).not.toContain('philosophersStone');
     }
-    expect(RECIPES.purification.grimoire).toBeFalsy();
+    expect(RECIPES.reduction.grimoire).toBeFalsy();
     expect(RECIPES.philosophersStone.grimoire).toBe(true);
     expect(GRIMOIRE.map((g) => [g.id, g.earnedIn])).toEqual([
       ['descension', '5.5'],
@@ -140,8 +141,8 @@ describe('Opus 8 in the game', () => {
       ['inversion', '8.6'],
     ]);
     // the spotlight: Purification pulses in 8.1, with its How it works and in-card tip
-    expect(whatsNew(levelById('8.1')!).map((s) => s.id)).toContain('card:purification');
-    expect(HOWTO.purification).toBeTruthy();
+    expect(whatsNew(levelById('8.1')!).map((s) => s.id)).toContain('card:reduction');
+    expect(HOWTO.reduction).toBeTruthy();
     for (const g of ['philosophersStone', 'rebis', 'inversion'] as const) expect(HOWTO[g]!.from).toBe(GRIMOIRE.find((x) => x.id === g)!.earnedIn);
   });
 
@@ -206,19 +207,19 @@ describe('the checker: DNE, LEM, DeM', () => {
 
   it('the Stone mark spreads like wet ink: a drop, what cites it, a seal through its last line only', () => {
     // 8.8's par route: lines 8–12 are touched (curriculum §5)
-    expect([...stoneLines(levelById('8.8')!.solution)].map((i) => i + 1).sort((a, b) => a - b)).toEqual([8, 9, 10, 11, 12]);
+    expect([...dryWayLines(levelById('8.8')!.solution)].map((i) => i + 1).sort((a, b) => a - b)).toEqual([8, 9, 10, 11, 12]);
     // the one-drop pattern: only the last line
     for (const id of ['8.1', '8.2', '8.3', '8.4', '8.5', '8.6', '8.7', '8.9', 'B.1']) {
       const sol = levelById(id)!.solution;
-      expect([...stoneLines(sol)], id).toEqual([sol.length - 1]);
+      expect([...dryWayLines(sol)], id).toEqual([sol.length - 1]);
     }
     // only the classical shape of Inversion is a drop
-    expect(stoneLines(listing(`~(sel.lustrous + sel.glows) ; GIVEN
+    expect(dryWayLines(listing(`~(sel.lustrous + sel.glows) ; GIVEN
 ~sel.lustrous & ~sel.glows ; DEM ; 1`)).size).toBe(0);
-    expect([...stoneLines(listing(`~(@star4 & lod.moon) ; BOOK
+    expect([...dryWayLines(listing(`~(@star4 & lod.moon) ; BOOK
 ~@star4 + ~lod.moon ; DEM ; 1`))]).toEqual([1]);
-    const m = stoneMarks(levelById('8.8')!.solution);
-    expect([...m.drops].sort((a, b) => a - b)).toEqual([7, 11]);
+    const m = dryWayMarks(levelById('8.8')!.solution);
+    expect([...m.steps].sort((a, b) => a - b)).toEqual([7, 11]);
   });
 });
 
@@ -234,13 +235,13 @@ describe('8.1 The Philosopher’s Stone', () => {
     click(button('To the bench'));
     expect(S().session!.introCard).toBe('done');
     S().addBookPage(levelById('8.1')!.book[0]!);
-    S().selectCard('purification');
+    S().selectCard('reduction');
     S().clickRow(0);
     expect(lines()[1]!.source).toMatchObject({ kind: 'rule', rule: 'DNE', lines: [0] });
     expect(S().session!.won).toBe(true);
     expect(S().progress.levels['8.1']).toEqual({ stars: 3, bestLines: 2 });
     expect(S().progress.deciphered).toContain('salt1');
-    expect(S().progress.cardsUsed).toContain('purification');
+    expect(S().progress.cardsUsed).toContain('reduction');
   });
 
   it('the win opens Door I: the door screen, then the Grimoire marks it open', () => {
@@ -262,19 +263,22 @@ describe('8.1 The Philosopher’s Stone', () => {
     expect(page.querySelector('.w8open')?.textContent).toContain('Opened in 8.1');
   });
 
-  it('the Stone speck marks the Purification line; the win bar counts it', () => {
+  it('the dry way’s mark marks the Reduction line (a dry step); the win bar counts it', () => {
     won(['5.6']);
     playModel('8.1');
     useStore.setState({ progress: { ...S().progress, seen: { ...S().progress.seen, 'dooropen:door1': true } } });
     mount();
     act(() => useStore.setState({ session: { ...S().session!, fired: null } }));
-    // the Purification line is the goal line: the goal box carries the speck
-    const stoned = div!.querySelectorAll('.sheet .row.w8stoned');
-    expect(stoned).toHaveLength(1);
-    expect(stoned[0]!.getAttribute('data-line')).toBe('1');
-    expect(stoned[0]!.querySelector('.w8speck')).not.toBeNull();
-    expect(stoned[0]!.classList.contains('w8drop')).toBe(true);
-    expect(div!.querySelector('.winbar .w8chipstone')?.textContent).toContain('one line touched by the Stone');
+    // the Reduction line is the goal line: the goal box carries the dry mark (a dry step: the clod split by the crack)
+    const dry = div!.querySelectorAll('.sheet .row.wydry');
+    expect(dry).toHaveLength(1);
+    expect(dry[0]!.getAttribute('data-line')).toBe('1');
+    expect(dry[0]!.querySelector('svg.w8dry.step')).not.toBeNull();
+    expect(dry[0]!.classList.contains('w8drop')).toBe(true);
+    expect(dry[0]!.getAttribute('aria-label')).toContain(WAYS_COPY.markLabel.step);
+    expect(div!.querySelector('.winbar .wydrychip')?.textContent).toContain('one line on the dry way');
+    // the old red speck is gone: the red Stone is never a line mark
+    expect(div!.querySelector('.sheet .w8speckbox svg:not(.w8dry)')).toBeNull();
   });
 });
 
@@ -284,8 +288,8 @@ describe('8.2 What Burns and Revivification', () => {
     won(['8.1']);
     playModel('8.2');
     expect(S().progress.levels['8.2']!.bestLines).toBe(7);
-    expect(PURE_CHALLENGE['8.2']!.met(lines())).toBe(true);
-    expect(S().progress.pure).toContain('8.2');
+    expect(WET_WAY_CHALLENGE['8.2']!.met(lines())).toBe(true);
+    expect(S().progress.wetWay).toContain('8.2');
     expect(S().progress.deciphered).toContain('sulphur1');
     expect(owedScreen(levelById('8.2')!, S().progress)).toBe('grimoire:philosophersStone');
     mount();
@@ -300,7 +304,7 @@ describe('8.2 What Burns and Revivification', () => {
     const pr = listing(`~~@salt1 ; BOOK
 @salt1 ; DNE ; 1
 @salt1 + pyr.fire ; +I ; 2`);
-    expect(PURE_CHALLENGE['8.2']!.met(pr)).toBe(false);
+    expect(WET_WAY_CHALLENGE['8.2']!.met(pr)).toBe(false);
   });
 
   it('the seal picker in Opus 8 suggests the bell jar of the goal first, labelled', () => {
@@ -309,7 +313,7 @@ describe('8.2 What Burns and Revivification', () => {
     S().setPanel('seal');
     const pk = S().session!.picker!;
     expect(equals(pk.options[0]!, P('~@sulphur1'))).toBe(true);
-    expect(pk.speech).toEqual({ index: 0, label: STONE_FIRST_LABEL });
+    expect(pk.speech).toEqual({ index: 0, label: GOAL_JAR_LABEL });
   });
 
   it('once earned it closes a seal on a bell jar in one step: 8.7 in five lines, under par, deciphering ✶Ⅳ', () => {
@@ -438,7 +442,7 @@ describe('8.4 Material Implication', () => {
     act(() => useStore.setState({ session: { ...S().session!, fired: null } }));
     expect(text()).toContain('The second door opens');
     click(button('Lock the bond'));
-    expect(text()).toContain('One drop is enough');
+    expect(text()).toContain('One dry step is enough');
   });
 
   it('the Liber Mutus: the plate is a picture, its words only on request', () => {
@@ -476,12 +480,12 @@ describe('the Liber Mutus: plates and blank plates', () => {
     expect(div!.querySelector('.sheet .row[data-line="0"]')!.textContent).toContain('Liber Mutus · plate VII');
   });
 
-  it('the first line the Stone touches brings the Archivist’s word, once', () => {
+  it('the first line on the dry way brings the Archivist’s word on its mark, once', () => {
     won(['8.2']);
     playModel('8.3');
     expect(S().session!.feedback).toMatchObject({ kind: 'archivist' });
-    expect((S().session!.feedback as { text: string }).text).toContain('Constructors would not sign it');
-    expect(S().progress.seen?.['note:stone']).toBe(true);
+    expect((S().session!.feedback as { text: string }).text).toBe(WAYS_COPY.firstTime);
+    expect(S().progress.seen?.[DRY_WAY_SEEN]).toBe(true);
   });
 });
 
@@ -489,7 +493,7 @@ describe('the Liber Mutus: plates and blank plates', () => {
 describe('8.8 The Recipe Unmasked: the Pure challenge', () => {
   it('the par route touches the Moon half; the 16-line route keeps it free of the Stone', () => {
     const L = levelById('8.8')!;
-    expect(PURE_CHALLENGE['8.8']!.met(L.solution)).toBe(false);
+    expect(WET_WAY_CHALLENGE['8.8']!.met(L.solution)).toBe(false);
     const pure = listing(`~(lod.black > lod.moon) ; BOOK
 |lod.moon ; AS
 ||lod.black ; AS
@@ -509,8 +513,8 @@ lod.black & ~lod.moon ; &I ; 15,7`);
     expect(checkProof(pure, { orderFree: true })).toEqual([]);
     expect(proves(pure, L.goal, { orderFree: true })).toBe(true);
     expect(pure).toHaveLength(16);
-    expect(PURE_CHALLENGE['8.8']!.met(pure)).toBe(true);
-    expect(proofPure(pure, L.goal, true)).toBe(false); // the goal itself still rests on the Stone
+    expect(WET_WAY_CHALLENGE['8.8']!.met(pure)).toBe(true);
+    expect(proofWetWay(pure, L.goal, true)).toBe(false); // the goal itself still rests on the Stone
   });
 });
 
@@ -524,7 +528,8 @@ describe('the finale and the secret level', () => {
     mount();
     act(() => useStore.setState({ session: { ...S().session!, fired: null } }));
     expect(div!.querySelector('.w8finale')).not.toBeNull();
-    expect(text()).toContain('The Philosopher’s Stone');
+    expect(text()).toContain('The Alkahest');
+    expect(text()).not.toContain('Philosopher’s Stone');
     expect(text()).toContain('One book on the Opus 8 shelf has no title.');
     click(button('Got it'));
     expect(S().progress.seen?.['finale:8.9']).toBe(true);
@@ -791,5 +796,74 @@ describe('Opus 8 polish: reduced motion', () => {
     const css = fs.readFileSync(`${cwd}/src/styles.css`, 'utf8');
     const reduced = [...css.matchAll(/@media \(prefers-reduced-motion: reduce\) \{([\s\S]*?)\n\}/g)].map((m) => m[1]).join('\n');
     for (const sel of ['.w5entry.door.w8open.w8fresh', '.row.w8stoned.w8spread .num .w8speck', '.levelbtn.w8foundnew', '.w8secretbtn .w8secret[data-state="found"] .w8seam']) expect(reduced, sel).toContain(sel);
+  });
+});
+
+// ---------------------------------------------------------------- the two Ways (Dec 12): the dry way's mark, the wet way's
+/** mount, unmounting the previous root first (a Play left mounted would outlive its session) */
+function remount(what: 'play' | 'select' = 'play') {
+  if (root) act(() => root!.unmount());
+  div?.remove();
+  mount(what);
+}
+describe('the two Ways: the dry way (via sicca) spreads, the wet way (via humida) is what it never reaches', () => {
+  it('8.8’s model: the inner Reduction is a dry step; the seal that ends on it, and everything after, rests on it', () => {
+    const L = levelById('8.8')!;
+    const proof = L.solution;
+    const { steps, onWay } = dryWayMarks(proof);
+    expect([...steps].sort((a, b) => a - b)).toEqual([7, 11]);
+    expect([...onWay].sort((a, b) => a - b)).toEqual([7, 8, 9, 10, 11]);
+    // the wet way: nothing before the first Reduction carries the mark
+    for (let i = 0; i < 7; i++) expect(onWay.has(i)).toBe(false);
+  });
+  it('8.4: one dry step at the very end (Glivenko); 8.2’s challenge is met by its model, 8.8’s is not', () => {
+    const at = (id: string) => levelById(id)!.solution;
+    expect([...dryWayMarks(at('8.4')).onWay]).toEqual([10]);
+    expect(WET_WAY_CHALLENGE['8.2']!.met(at('8.2'))).toBe(true);
+    expect(WET_WAY_CHALLENGE['8.8']!.met(at('8.8'))).toBe(false);
+    expect(WET_WAY_CHALLENGE['8.2']!.text).toBe(WAYS_COPY.challenge82);
+  });
+  it('8.2 on screen: the challenge chip while you work; at the win the wet-way stamp, its chip, the dry-way count', () => {
+    won(['8.1']);
+    S().openLevel('8.2');
+    remount();
+    expect(div!.querySelector('.w8mutusbar .wywetchip')?.textContent).toContain(WAYS_COPY.challenge82);
+    playModel('8.2');
+    useStore.setState({ progress: { ...S().progress, seen: { ...S().progress.seen, 'grimoire:philosophersStone': true } } });
+    remount();
+    act(() => useStore.setState({ session: { ...S().session!, fired: null } }));
+    expect(div!.querySelector('.winbar .wywetstamp svg.w8wet')).not.toBeNull();
+    expect(div!.querySelector('.winbar .wywetchip')?.textContent).toContain('Wet way: challenge met');
+    expect(div!.querySelector('.winbar .wydrychip')?.textContent).toContain('one line on the dry way');
+    // the legend names the marks; no red speck anywhere
+    expect(text()).toContain(WAYS_COPY.legendStep);
+    expect(div!.querySelector('.w8chipstone, .w8chippure .w8purestamp')).toBeNull();
+    // the level list: the wet-way stamp on 8.2
+    remount('select');
+    act(() => S().toLevelSelect());
+    const tile = div!.querySelector('.levelbtn[data-level="8.2"]')!;
+    expect(tile.querySelector('.w8wetlist')?.getAttribute('aria-label')).toBe(WAYS_COPY.wetChip);
+    // and the Opus 8 heading: Via Sicca, with the Alkahest's emblem
+    expect(text()).toContain('Opus 8 · Via Sicca');
+  });
+  it('8.3’s card: the two Ways side by side, the wet (Brouwer) and the dry (Hilbert)', () => {
+    won(['8.2']);
+    playModel('8.3');
+    remount();
+    act(() => useStore.setState({ session: { ...S().session!, fired: null } }));
+    if (!text().includes(WAYS_COPY.card83.title)) click(button('Got it'));
+    click(button('Show the alchemist’s answer'));
+    const ways = [...div!.querySelectorAll('.wyway')].map((w) => w.className);
+    expect(ways).toEqual(['wyway wet', 'wyway dry']);
+    expect(text()).toContain('via humida');
+    expect(text()).toContain('via sicca');
+    expect(text()).toContain('Brouwer');
+    expect(button('Both ways')).toBeTruthy();
+  });
+  it('the Reduction card: its name, the dry way in its words, its rail icon', () => {
+    expect(RECIPES.reduction.name).toBe('Reduction');
+    expect(RECIPES.reduction.explain).toContain('the first step of the dry way');
+    expect(RECIPES.reduction.note).toContain('dry mark');
+    expect(HOWTO.reduction?.caption).toContain('Reduction');
   });
 });

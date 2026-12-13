@@ -24,6 +24,7 @@ import {
   hasShowMeHow,
   howtoFormulas,
   plainText,
+  swappedFlask,
 } from '../src/levels/tutorial';
 import { whatsNew } from '../src/levels/whatsNew';
 import { current, migrateProgress, useStore } from '../src/state/store';
@@ -230,8 +231,12 @@ describe('rescues pre-empt the current step and go when resolved', () => {
     S().clickRow(1); // ruby first
     S().clickRow(0);
     expect(S().session!.won).toBe(false);
-    expect(view()).toMatchObject({ kind: 'rescue', id: '1.2/order', anchor: 'top:undo' });
+    // the swapped-flask tip, on the line just made, with the facts' real readings (it replaced the old Undo rescue)
+    expect(view()).toMatchObject({ kind: 'rescue', id: 'swap:1.2', anchor: 'line:2' });
     expect(view()).not.toHaveProperty('count');
+    expect((view() as { text: string }).text).toBe(
+      'Close! The goal wants *Sapphire is blue* on the left and *Ruby is red* on the right. In a Conjunction, order matters. Tap **Undo**, then fill the left blank first.',
+    );
     S().undo();
     expect(id()).toBe('1.2/open-card');
   });
@@ -348,10 +353,10 @@ describe('skip, replay and memory', () => {
     expect(S().progress.levels['1.1']!.stars).toBe(3);
   });
 
-  it('progress is persisted (version 7, the curriculum’s Library)', () => {
+  it('progress is persisted (version 8, the two Ways)', () => {
     S().coachAck('1.1/intro');
     const raw = JSON.parse(localStorage.getItem('logic-alchemist')!);
-    expect(raw.version).toBe(7);
+    expect(raw.version).toBe(8);
     expect(raw.state.progress.tutorial.acked).toContain('1.1/intro');
   });
 
@@ -607,5 +612,63 @@ describe('on screen', () => {
     fireEvent.click(c.querySelector('.howto .back')!);
     expect(c.querySelector('.card .howto')).toBeNull();
     expect(S().session!.card).toBe('separation');
+  });
+});
+
+describe('Opus 1: the flask made the wrong way round (lead, Dec 12)', () => {
+  const swap12 = () => {
+    test('sap');
+    test('rub');
+    S().selectCard('conjunction');
+    S().clickRow(1); // ruby first
+    S().clickRow(0);
+  };
+  it('1.2, tutorial off: the tip shows the first time, on that line; Undo takes it away; dismissed, it stays gone', () => {
+    useStore.setState({ progress: { ...S().progress, tutorial: { ...S().progress.tutorial!, off: true } } });
+    S().openLevel('1.2');
+    swap12();
+    expect(view()).toMatchObject({ id: 'swap:1.2', anchor: 'line:2', ack: 'Got it' });
+    S().undo();
+    expect(id()).not.toBe('swap:1.2');
+    S().redo();
+    expect(id()).toBe('swap:1.2');
+    S().coachAck('swap:1.2');
+    expect(id()).not.toBe('swap:1.2');
+  });
+  it('1.2 in the right order: no tip', () => {
+    S().openLevel('1.2');
+    S().coachAck('1.2/goal');
+    test('sap');
+    test('rub');
+    S().selectCard('conjunction');
+    S().clickRow(0);
+    S().clickRow(1);
+    expect(S().session!.won).toBe(true);
+    expect(S().session!.swapTip ?? null).toBeNull();
+  });
+  it('at most once per level: a second swap in 1.2 (after Undo) brings no tip; it is remembered across visits', () => {
+    useStore.setState({ progress: { ...S().progress, tutorial: { ...S().progress.tutorial!, off: true } } });
+    S().openLevel('1.2');
+    swap12();
+    S().undo();
+    S().selectCard('conjunction');
+    S().clickRow(1);
+    S().clickRow(0);
+    expect(S().session!.swapTip ?? null).toBeNull();
+    S().openLevel('1.2');
+    swap12();
+    expect(S().session!.swapTip ?? null).toBeNull();
+  });
+  it('only in Opus 1: a swapped flask of a later level is never pointed out', () => {
+    const later = ALL_LEVELS.filter((L) => L.world >= 2 && L.goal.kind === 'and' && !equals(L.goal.left, L.goal.right));
+    expect(later.length).toBeGreaterThan(0);
+    for (const L of later) {
+      const g = L.goal as unknown as { left: never; right: never };
+      expect(swappedFlask(L, { kind: 'and', left: g.right, right: g.left } as never), L.id).toBeNull();
+    }
+    // and in Opus 1, any level with a flask it needs
+    const L17 = levelById('1.7')!;
+    const inner = L17.solution.map((l) => l.formula).find((f) => f.kind === 'and' && f.left.kind !== 'and')! as unknown as { left: never; right: never };
+    expect(swappedFlask(L17, { kind: 'and', left: inner.right, right: inner.left } as never)).not.toBeNull();
   });
 });

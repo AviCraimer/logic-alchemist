@@ -2333,3 +2333,39 @@ section.w4retort .row .formula svg { max-width: 100%; height: auto; }
   .courwelcome > .art { align-self: center; }
 }
 /* ==================== end Courier scroll ==================== */
+
+/* ==================== Opus 8 · the Two Ways (design/ways/assets/ways.css, appended verbatim) ==================== */
+/* Opus 8 · the Two Ways (WAYS-DESIGN.md). Classes start with `wy`; the gutter reuses .row.w8stoned / .w8speck. */
+.row.wydry .num b { color: #F3D3A0; }
+.row.wydry.w8drop .num .w8speck { width: 16px; height: 16px; }
+.wywetchip { color: #dbe5ff; background: rgba(90, 120, 216, .16); border-color: rgba(143, 176, 255, .6); }
+.wywetstamp { display: inline-block; flex: none; animation: w8stampin .45s cubic-bezier(.3, 1.6, .5, 1) both; }
+.wyway { border-radius: 10px; padding: 8px 10px; }
+.wyway b { display: flex; gap: 6px; align-items: center; font-family: var(--sg); }
+.wyway b i { font-family: var(--fell); font-weight: 400; color: var(--muted); }
+.wyway p { margin: 4px 0 0; font-size: 14px; }
+.wyway.dry { background: rgba(217, 160, 91, .1); border: 1px solid rgba(217, 160, 91, .45); }
+.wyway.wet { background: rgba(90, 120, 216, .12); border: 1px solid rgba(143, 176, 255, .45); }
+@media (prefers-reduced-motion: reduce) { .wywetstamp { animation: none; } }
+.row.wydry .num .w8speck { width: 15px; height: 15px; }
+.row.wydry.w8drop .num .w8speck, .goalrow.wydry .num.goalgutter .w8speck { width: 18px; height: 18px; }
+.w5discuss .wyway b i, .oneoff .wyway b i { color: #8a6e52; }
+/* ---- the Two Ways: the game's own additions (the dry mark's svg is .w8dry; the old speck rules sized .w8speck) ---- */
+.row.wydry .num .w8dry { display: block; width: 15px; height: 15px; pointer-events: none; }
+.row.wydry .num .w8dry svg { width: 100%; height: 100%; }
+.row.wydry.w8drop .num .w8dry, .goalrow.wydry .num.goalgutter .w8dry { width: 18px; height: 18px; }
+.goalrow.wydry .num.goalgutter .w8dry { margin-top: 2px; }
+.row.wydry.w8spread .num .w8dry { animation: w8speckin .5s cubic-bezier(.2, .8, .3, 1.3) both; }
+.wydrychip { display: inline-flex; align-items: center; gap: 4px; font-size: .72rem; color: #f3d3a0; background: rgba(217, 160, 91, .14); border: 1px solid rgba(217, 160, 91, .55); border-radius: 999px; padding: 0 7px; }
+.wydrychip .art, .wywetchip .art { display: inline-flex; }
+.wywetchip { display: inline-flex; align-items: center; gap: 4px; font-size: .72rem; border: 1px solid; border-radius: 999px; padding: 0 7px; }
+.wyways { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 8px 0; }
+.wyway b .art { display: inline-flex; }
+.w5discuss .wyway { color: var(--ink); }
+.w5discuss .wyway b i { color: var(--inkm); }
+.w5discuss .wyway.dry { background: rgba(217, 160, 91, .18); border-color: rgba(176, 120, 52, .55); }
+.w5discuss .wyway.wet { background: rgba(90, 120, 216, .12); border-color: rgba(90, 120, 216, .45); }
+.w8wetlist { display: inline-block; vertical-align: middle; margin-left: 4px; }
+@media (max-width: 640px) { .wyways { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .row.wydry.w8spread .num .w8dry { animation: none !important; } }
+/* ==================== end the Two Ways ==================== */

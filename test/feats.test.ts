@@ -204,7 +204,7 @@ gol.sun & ~hon.s9.dragon ; &I ; 22,10`);
     expect(feat('full-roll').judge(ctx('7.12', model('7.12')))).toBe(false);
   });
 
-  it('One Drop: 8.8 with one Purification, on the last line (Glivenko); the model proof uses more Stone', () => {
+  it('One Drop: 8.8 with one Reduction, on the last line (Glivenko); the model proof goes further on the dry way', () => {
     const route = listing(`~(lod.black > lod.moon) ; GIVEN
 |~(lod.black & ~lod.moon) ; AS
 ||lod.moon ; AS
@@ -228,11 +228,11 @@ lod.black & ~lod.moon ; DNE ; 18`);
     expect(feat('one-drop').judge(ctx('8.8', model('8.8')))).toBe(false);
   });
 
-  it('Two Schools: 8.5 once with Purification and no Grimoire (its model), once with Rebis', () => {
+  it('Two Ways: 8.5 once with Reduction and no Grimoire (its model), once with Rebis', () => {
     const a = ctx('8.5', model('8.5'));
-    expect(a.marks.has('schools:dne')).toBe(true);
-    expect(feat('two-schools').judge(a)).toBe(false);
-    expect(feat('two-schools').judge({ ...a, marks: new Set([...a.marks, 'schools:rebis']) })).toBe(true);
+    expect(a.marks.has('ways:dne')).toBe(true);
+    expect(feat('two-ways').judge(a)).toBe(false);
+    expect(feat('two-ways').judge({ ...a, marks: new Set([...a.marks, 'ways:rebis']) })).toBe(true);
   });
 
   it('The Whole Grimoire, Economy of the Stone, Ex Libris, The Untitled Book, Dummett’s Choice, Magnum Opus', () => {

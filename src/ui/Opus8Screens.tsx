@@ -1,12 +1,12 @@
 /**
- * Opus 8 (The Philosopher's Stone) screens: the Sealed Doors opening (after 8.1 and 8.4), the Grimoire shortcut
+ * Opus 8 (Via Sicca) screens: the Sealed Doors opening (after 8.1 and 8.4), the Grimoire shortcut
  * earned (8.2 Revivification, 8.3 Rebis, 8.6 Inversion), the finale after 8.9, the intro cards of 8.1 (the door
  * is the level) and B.1 (the secret door), the Liber Mutus toggle, and the secret shelf in the level list.
  * Every screen is skippable and has a reduced-motion path (its animations are CSS only; assets/w8.css).
  */
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { GRIMOIRE, RECIPES } from '../core/recipes';
-import { LEVELS, type LevelDef, levelById } from '../levels';
+import { LEVELS, type LevelDef, WORLD_TITLE, levelById } from '../levels';
 import { DOOR_OPENS, FINALE_LEVEL, MUTUS_COPY, SECRET_LEVEL, atParCount, hasIntro8, secretUnlocked } from '../levels/opus8';
 import { HOWTO } from '../levels/tutorial';
 import { type Progress, useStore } from '../state/store';
@@ -16,11 +16,12 @@ import {
   FINALE_COPY,
   SECRET_COPY,
   SHORTCUT_KEY,
+  WAYS_COPY,
   W8_GRIMOIRE,
   doorOpenSvg,
   finaleSvg,
   mutusPlate,
-  purificationEmblem,
+  reductionEmblem,
   secretDoor,
   shortcutEmblem,
 } from './opus8Art';
@@ -88,7 +89,7 @@ function DoorOpens({ n, onDone }: { n: 1 | 2; onDone: () => void }) {
         <p className="w8payoff">{c.payoff}</p>
         {n === 1 && (
           <p className="w8gifttext w8giftcard">
-            <Html html={purificationEmblem(34)} />
+            <Html html={reductionEmblem(34)} />
             {c.gift}
           </p>
         )}
@@ -104,13 +105,13 @@ function DoorOpens({ n, onDone }: { n: 1 | 2; onDone: () => void }) {
   );
 }
 
-/** the finale after 8.9: the Stone revealed, with the tally of the whole Work */
+/** the finale after 8.9: the Alkahest, the universal solvent (lead, Dec 12; art and copy behind FINALE_COPY / finaleSvg), with the tally of the whole Work */
 function Finale({ onDone }: { onDone: () => void }) {
   const progress = useStore((s) => s.progress);
   const ref = useFocus(onDone);
   const signs = progress.deciphered.filter((k) => SIGNS[k]).length;
   const under = LEVELS.filter((L) => (progress.levels[L.id]?.bestLines ?? Infinity) < L.par).length;
-  const pure = (progress.pure ?? []).length;
+  const wetWay = (progress.wetWay ?? []).length;
   const size = phone() ? Math.min(260, window.innerWidth - 80) : 300;
   const unlocked = secretUnlocked(progress.levels, (id) => levelById(id)?.par);
   return (
@@ -122,17 +123,14 @@ function Finale({ onDone }: { onDone: () => void }) {
         <p className="w8motto">{FINALE_COPY.motto}</p>
         <p>{FINALE_COPY.body}</p>
         <div className="w8tally">
-          {(
-            [
-              [`${signs}/16`, 'signs'],
-              [String(under), 'under par'],
-              [String(pure), pure === 1 ? 'pure proof' : 'pure proofs'],
-            ] as const
-          ).map(([num, what]) => (
-            <span key={what}>
-              <b>{num}</b> {what}
-            </span>
-          ))}
+          {FINALE_COPY.tally(signs, under, wetWay).map((t) => {
+            const [num, ...what] = t.split(' ');
+            return (
+              <span key={t}>
+                <b>{num}</b> {what.join(' ')}
+              </span>
+            );
+          })}
         </div>
         <p className="muted small">{unlocked ? SECRET_COPY.found : SECRET_COPY.hiddenHint}</p>
         <div className="btnrow">
@@ -146,10 +144,10 @@ function Finale({ onDone }: { onDone: () => void }) {
 }
 
 // ---------------------------------------------------------------- a Grimoire shortcut earned (Opus 8)
-/** is this one of the Stone's shortcuts (Revivification, Rebis, Inversion)? */
-export const isStoneShortcut = (id: string) => !!SHORTCUT_KEY[id];
+/** is this one of the dry way's shortcuts (Revivification, Rebis, Inversion)? */
+export const isDryShortcut = (id: string) => !!SHORTCUT_KEY[id];
 
-export function StoneShortcutEarned({ id, onDone, howStrip }: { id: string; onDone: () => void; howStrip: ReactNode }) {
+export function DryShortcutEarned({ id, onDone, howStrip }: { id: string; onDone: () => void; howStrip: ReactNode }) {
   const g = GRIMOIRE.find((x) => x.id === id)!;
   const r = RECIPES[g.id];
   const info = W8_GRIMOIRE.find((x) => x.recipe === id);
@@ -175,7 +173,7 @@ export function StoneShortcutEarned({ id, onDone, howStrip }: { id: string; onDo
         </p>
         {HOWTO[g.id] && howStrip}
         <p className="muted small">
-          From the next level on (and on replays), {r.name} sits in your recipe box under Grimoire. Par never counts it: a level finished in fewer lines than par earns an under-par stamp. {id === 'inversion' ? 'Only its classical shape, ¬(A ∧ B) to ¬A ∨ ¬B, carries the Stone’s mark.' : 'Its line carries the Stone’s mark.'}
+          From the next level on (and on replays), {r.name} sits in your recipe box under Grimoire. Par never counts it: a level finished in fewer lines than par earns an under-par stamp. {id === 'inversion' ? 'Only its classical shape, ¬(A ∧ B) to ¬A ∨ ¬B, is on the dry way and carries its mark.' : 'A shortcut of the dry way: its line carries the dry mark.'}
         </p>
         <div className="btnrow">
           <button type="button" className="btn primary autofocus" onClick={onDone}>
@@ -226,14 +224,14 @@ export function Intro8({ L }: { L: LevelDef }) {
       <div className="w6intro w8intro" role="dialog" aria-modal="true" aria-labelledby="w8intro-title" ref={ref}>
         <Html html={doorOpenSvg(p ? 96 : 130, 1, 'cracked')} />
         <div>
-          <span className="w6kick">Opus 8 · The Philosopher’s Stone · {MUTUS_COPY.dialog.replace(' is open', '')}</span>
+          <span className="w6kick">Opus 8 · {WORLD_TITLE[8]} · {MUTUS_COPY.dialog.replace(' is open', '')}</span>
           <h2 id="w8intro-title">The Sealed Door</h2>
           <p className="w8law">¬¬A ⊢ A</p>
           <p>
-            The silent book opens on a double jar: the lock of the Sealed Door you found after 5.6. A new card lies beside it: <b>Purification</b>, the Stone.
+            The silent book opens on a double jar: the lock of the Sealed Door you found after 5.6. A new card lies beside it: <b>Reduction</b>, the first step of the dry way. {WAYS_COPY.intro81}
           </p>
           <div className="w6stats">
-            <span>New: Purification</span>
+            <span>New: Reduction</span>
             <span>par {L.par}</span>
             <span>a sign to read</span>
           </div>

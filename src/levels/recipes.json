@@ -270,10 +270,10 @@
    "n  │ ⊥",
    "   ¬A            ¬I m–n"
   ],
-  "explain": "To prove \"not A\", suppose A in a seal and reach the contradiction ⊥. Then close the seal and write ¬A. If A leads to something impossible, A cannot be true. This is the honest half of proof by contradiction, and both schools of logic accept it. Notice what it proves: always a \"not\" statement. Supposing ¬A and reaching ⊥ gives you ¬¬A, not A itself. Getting from ¬¬A back to A needs a further card, Purification, which waits behind the Sealed Door until Opus 8.",
+  "explain": "To prove \"not A\", suppose A in a seal and reach the contradiction ⊥. Then close the seal and write ¬A. If A leads to something impossible, A cannot be true. This is the honest half of proof by contradiction, and both ways of logic accept it, the wet and the dry. Notice what it proves: always a \"not\" statement. Supposing ¬A and reaching ⊥ gives you ¬¬A, not A itself. Getting from ¬¬A back to A needs a further card, Reduction, which waits behind the Sealed Door until Opus 8.",
   "alchemy": "Calcining a substance burns it to a white ash: the supposition goes into the fire and comes out under the bell jar.",
   "example": "5.4 · ¬(Amethyst is ruled by the Moon ∧ by the Sun); Amethyst is ruled by the Moon ⊢ ¬(Amethyst is ruled by the Sun).",
-  "explainWords": 84
+  "explainWords": 89
  },
  "bondForge": {
   "recipeIds": [
@@ -325,11 +325,11 @@
   "example": "6.1 · Rock crystal is water-aligned ↔ (it is cold ∧ wet); it is water-aligned ⊢ it is cold ∧ wet.",
   "explainWords": 86
  },
- "purification": {
+ "reduction": {
   "recipeIds": [
-   "purification"
+   "reduction"
   ],
-  "alchemical": "Purification",
+  "alchemical": "Reduction",
   "standard": [
    "Double negation elimination"
   ],
@@ -341,10 +341,10 @@
    "m  ¬¬A",
    "   A             DNE m"
   ],
-  "explain": "From \"it is not the case that A is not true\" you may write A. Everyday reasoning takes this for granted, and classical logic accepts it: every statement is either true or false, so if A is not false, it is true. But it is a real extra rule. Constructive (intuitionistic) logicians reject it, because knowing that \"not A\" is impossible does not hand you a way to prove A. Opus 8 adds it as the one classical card. Every line that depends on it carries the Stone's mark, so you can always see where a proof stopped being constructive.",
-  "alchemy": "The Philosopher's Stone purifies: two bell jars, one inside the other, are lifted off together, and the thing itself comes back clean.",
+  "explain": "From \"it is not the case that A is not true\" you may write A. Everyday reasoning takes this for granted, and classical logic accepts it: every statement is either true or false, so if A is not false, it is true. But it is a real extra rule. Constructive (intuitionistic) logicians reject it, because knowing that \"not A\" is impossible does not hand you a way to prove A. Opus 8 adds it as the one classical card, the first step of the dry way. Every line that depends on it carries the mark of the dry way, so you can always see where a proof stopped being constructive; a proof without that mark is of the wet way.",
+  "alchemy": "The alchemists knew two ways to the Stone: the long wet way (via humida) and the short dry way (via sicca), by fire alone. Reduction is the dry way's step: two bell jars, one inside the other, are lifted off together, and the thing itself comes back.",
   "example": "8.1 · ¬¬🜔 ⊢ 🜔 (Sapphire has salt as its principle).",
-  "explainWords": 100
+  "explainWords": 120
  },
  "descension": {
   "recipeIds": [
@@ -430,7 +430,7 @@
    "n  │ ⊥",
    "   A             IP m–n"
   ],
-  "explain": "To prove A, suppose \"not A\" and reach a contradiction. Then A must be true. This is proof by contradiction in its full, classical form, the one mathematicians use to prove that there is no largest prime or that √2 is not a fraction of whole numbers. Compare it with Calcination: supposing A and reaching ⊥ gives ¬A, and both schools accept that. Supposing ¬A and reaching ⊥ gives A only with the Stone's help, because the honest result of that seal is ¬¬A. Revivification is the Calcination step and the Purification step taken together.",
+  "explain": "To prove A, suppose \"not A\" and reach a contradiction. Then A must be true. This is proof by contradiction in its full, classical form, the one mathematicians use to prove that there is no largest prime or that √2 is not a fraction of whole numbers. Compare it with Calcination: supposing A and reaching ⊥ gives ¬A, and both ways accept that. Supposing ¬A and reaching ⊥ gives A only by the dry way, because the honest result of that seal is ¬¬A. Revivification is the Calcination step and the Reduction step taken together; its line carries the mark of the dry way.",
   "alchemy": "Revivification brings a \"dead\" substance back to life: the jar over a thing rots, and the thing itself comes back.",
   "example": "8.2 · ¬🜍Ⅱ → Pyrite is not fire-aligned; Pyrite is fire-aligned ⊢ 🜍Ⅱ.",
   "derived": [
@@ -441,7 +441,7 @@
    "   A             DNE",
    "(8.2: one line more than the shortcut)"
   ],
-  "explainWords": 93
+  "explainWords": 102
  },
  "rebis": {
   "recipeIds": [
@@ -465,16 +465,16 @@
    "q  │ C",
    "   C             LEM m–n, p–q"
   ],
-  "explain": "Every statement is true or not true: A ∨ ¬A, with no third possibility (\"tertium non datur\"). So you may split any proof into two cases, A and not A, without first finding an \"or\" line. If both cases reach C, you have C. This is classical logic's most famous law. Constructive logicians reject it for statements nobody can settle: they want to know WHICH side holds before using it. The game proves A ∨ ¬A once, in 8.3 (nine lines), and from then on lets you skip that work.",
+  "explain": "Every statement is true or not true: A ∨ ¬A, with no third possibility (\"tertium non datur\"). So you may split any proof into two cases, A and not A, without first finding an \"or\" line. If both cases reach C, you have C. This is classical logic's most famous law. Constructive logicians (Brouwer's school, the wet way) reject it for statements nobody can settle: they want to know WHICH side holds before using it. The game proves A ∨ ¬A once, in 8.3 (nine lines), and from then on lets you skip that work.",
   "alchemy": "The Rebis (\"double thing\") is the two-headed figure of the alchemical books: a thing and its opposite held in one body.",
   "example": "8.5 · Silver is lustrous → ☽Ⅳ; Silver is not lustrous → ☽Ⅳ ⊢ ☽Ⅳ (split on \"Silver is lustrous\").",
   "derived": [
-   "   A ∨ ¬A        (8.3: nine lines, ending with Purification)",
+   "   A ∨ ¬A        (8.3: nine lines, ending with Reduction)",
    "   │ A … C",
    "   │ ¬A … C",
    "   C             ∨E"
   ],
-  "explainWords": 89
+  "explainWords": 94
  },
  "inversion": {
   "recipeIds": [
@@ -497,15 +497,15 @@
    "¬A ∨ ¬B   ⊢  ¬(A ∧ B)",
    "¬(A ∧ B)  ⊢  ¬A ∨ ¬B   (classical)"
   ],
-  "explain": "Augustus De Morgan's laws say how \"not\" moves through \"and\" and \"or\": not (A or B) means not A and not B; not (A and B) means not A or not B. A jar over an \"or\" turns into an \"and\" of jars, and the other way round. Three of the four directions are constructive; the game proved them in 5.9, 5.10 and 7.6. The fourth, from ¬(A ∧ B) to ¬A ∨ ¬B, is classical: knowing two things are not both true does not tell you which one fails. It needs the Stone (8.6), and the line it writes carries the Stone's mark.",
+  "explain": "Augustus De Morgan's laws say how \"not\" moves through \"and\" and \"or\": not (A or B) means not A and not B; not (A and B) means not A or not B. A jar over an \"or\" turns into an \"and\" of jars, and the other way round. Three of the four directions are constructive; the game proved them in 5.9, 5.10 and 7.6. The fourth, from ¬(A ∧ B) to ¬A ∨ ¬B, is classical: knowing two things are not both true does not tell you which one fails. It needs the dry way (8.6), and the line it writes carries the mark of the dry way.",
   "alchemy": "Inversion turns a vessel inside out: the bell jar slips inside, a flask becomes a dumbbell of jars, a dumbbell a flask of jars.",
   "example": "5.9 · ¬(Selenite is lustrous ∨ Selenite shines in the dark) ⊢ Selenite is not lustrous ∧ does not shine.",
   "derived": [
    "5.9 (10 lines): ¬(A ∨ B) ⊢ ¬A ∧ ¬B",
    "5.10 (10 lines): ¬A ∨ ¬B ⊢ ¬(A ∧ B)",
    "7.6, inside an unmasking: ¬A ∧ ¬B ⊢ ¬(A ∨ B)",
-   "8.6 (14 lines, one Purification): ¬(A ∧ B) ⊢ ¬A ∨ ¬B"
+   "8.6 (14 lines, one Reduction): ¬(A ∧ B) ⊢ ¬A ∨ ¬B"
   ],
-  "explainWords": 106
+  "explainWords": 110
  }
 }

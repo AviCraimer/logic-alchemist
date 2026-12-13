@@ -12,7 +12,7 @@ import { CARD, layout } from '../art/vessels';
 import { type Fired, current, useStore } from '../state/store';
 import { FormulaArt, PatternArt, ShapeIcon, ToolIcon, patternNode, useDeciphered } from './Art';
 import { GrimoireFrame } from './Opus5Screens';
-import { purifyHow } from './opus8Art';
+import { reductionHow } from './opus8Art';
 
 const SHAPE_CH: Record<Meta, string> = { tri: '△', sq: '□', pent: '⬠', rho: '◊' };
 
@@ -332,8 +332,8 @@ export function HowToSide({ id, onBack }: { id: RecipeId; onBack: () => void }) 
   const f = useMemo(() => howtoFormulas(h), [id]);
   return (
     <div className="howto" role="group" aria-label={`How ${RECIPES[id].name} works`}>
-      {/* Purification (Opus 8): the designer's picture, the two jars lifted off together (its lift loops gently) */}
-      {id === 'purification' && <span className="art w8how" aria-hidden="true" dangerouslySetInnerHTML={{ __html: purifyHow(160) }} />}
+      {/* Reduction (Opus 8): the designer's picture, the two jars lifted off together (its lift loops gently) */}
+      {id === 'reduction' && <span className="art w8how" aria-hidden="true" dangerouslySetInnerHTML={{ __html: reductionHow(160) }} />}
       <p className="cap">
         <b>How it works.</b> {h.caption}
       </p>

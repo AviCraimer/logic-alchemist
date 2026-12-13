@@ -3,8 +3,8 @@ import { type Formula, key } from '../core/formula';
 import { SHEET, nodeOf, svgFor } from '../art/vessels';
 import { eqFor } from '../core/formula';
 import { type Line, RULE_LABEL, blot, justificationText, structure, subproofEnd, wetLines } from '../core/proof';
-import { mutusIcon, stoneSpeckSvg } from './opus8Art';
-import { isMutus, plateNumeral, stoneMarks } from '../levels/opus8';
+import { WAYS_COPY, dryWayMarkSvg, mutusIcon } from './opus8Art';
+import { isMutus, plateNumeral, dryWayMarks } from '../levels/opus8';
 import { WET_COPY, blotStainSvg, blotterSvg, wetBlotSvg } from '../art/w7Ink';
 import { oathIconSvg, rulingIconSvg } from '../art/w7Turba';
 import { SheetCtx, useSheet } from './sheetView';
@@ -122,9 +122,9 @@ export function ProofSheet({ rowMaxW, arriving = null, still = false, goal = nul
   }) : null;
   const lines = st.lines;
   const structureInfo = structure(lines);
-  // Opus 8: the Stone mark (B12): lines touched by the Stone carry a red-gold speck in the margin
-  const stone = L.world >= 8 ? stoneMarks(lines) : null;
-  const spread = useStoneSpread(stone, lines, session.levelId);
+  // Opus 8: the mark of the dry way (B12): a dry step, or a line resting on one, carries it in the margin
+  const dryMarks = L.world >= 8 ? dryWayMarks(lines) : null;
+  const spread = useDrySpread(dryMarks, lines, session.levelId);
   // Opus 8: book pages are plates of the Liber Mutus (pictures only, unless the words are switched on)
   const plainMutus = useStore((s) => !!s.progress.mutusPlain);
   const sheetRef = useRef<HTMLDivElement>(null);
@@ -226,7 +226,7 @@ export function ProofSheet({ rowMaxW, arriving = null, still = false, goal = nul
             blotting={phase === 'blotting' && wet.has(i) ? wetOrder.indexOf(i) : null}
             fitW={fitW}
             was={was?.[i] ?? null}
-            stone={stone?.drops.has(i) ? 'drop' : stone?.touched.has(i) ? 'touched' : null}
+            dryWay={dryMarks?.steps.has(i) ? 'step' : dryMarks?.onWay.has(i) ? 'dust' : null}
             spread={spread.has(i)}
           />,
         );
@@ -273,19 +273,19 @@ export function ProofSheet({ rowMaxW, arriving = null, still = false, goal = nul
 }
 
 /**
- * Opus 8: the lines whose Stone mark has just appeared (a new classical step, or a new line resting on one), for the
- * speck's one pop-in (w8spread, 0.5 s; none under reduced motion). Presentational: marks already on the sheet when it
+ * Opus 8: the lines whose dry-way mark has just appeared (a new dry step, or a new line resting on one), for the
+ * mark's one pop-in (w8spread, 0.5 s; none under reduced motion). Presentational: marks already on the sheet when it
  * is first drawn (a reload, a level opened) do not pop; an Undo that takes the line away simply drops it. Lines are
  * matched by what they are, not by number, so lines that shift down (a retort written above them) do not pop again.
  */
 const NO_SPREAD: ReadonlySet<number> = new Set();
-function useStoneSpread(stone: { drops: Set<number>; touched: Set<number> } | null, lines: readonly Line[], scope: string): ReadonlySet<number> {
+function useDrySpread(dry: { steps: Set<number>; onWay: Set<number> } | null, lines: readonly Line[], scope: string): ReadonlySet<number> {
   const prev = useRef<{ scope: string; sigs: Map<string, number> } | null>(null);
   const [spread, setSpread] = useState<ReadonlySet<number>>(NO_SPREAD);
-  const marked = stone ? [...new Set([...stone.drops, ...stone.touched])].sort((a, b) => a - b) : [];
+  const marked = dry ? [...new Set([...dry.steps, ...dry.onWay])].sort((a, b) => a - b) : [];
   const sig = (i: number) => {
     const l = lines[i]!;
-    return `${key(l.formula)}|${l.depth}|${l.source.kind === 'rule' ? l.source.rule : l.source.kind}|${stone?.drops.has(i) ? 'drop' : 'touched'}`;
+    return `${key(l.formula)}|${l.depth}|${l.source.kind === 'rule' ? l.source.rule : l.source.kind}|${dry?.steps.has(i) ? 'step' : 'dust'}`;
   };
   const stamp = marked.map(sig).join(',');
   useLayoutEffect(() => {
@@ -338,13 +338,13 @@ function Row({
   blotting = null,
   was = null,
   fitW,
-  stone = null,
+  dryWay = null,
   spread = false,
 }: {
-  /** Opus 8: the Stone mark has just appeared on this line: the speck pops in once (w8spread) */
+  /** Opus 8: the dry-way mark has just appeared on this line: it pops in once (w8spread) */
   spread?: boolean;
-  /** Opus 8: touched by the Stone: a classical step itself ('drop'), or a line that rests on one ('touched') */
-  stone?: 'drop' | 'touched' | null;
+  /** Opus 8: on the dry way: a dry step itself ('step': Reduction or a dry shortcut), or a line resting on one ('dust') */
+  dryWay?: 'step' | 'dust' | null;
   /** wet ink (Opus 7): the copied words ('source') or a line that cites wet ink ('smear') */
   wet?: 'source' | 'smear' | null;
   /** blotting at the win: this wet row's turn (0, 1, …) */
@@ -401,9 +401,9 @@ function Row({
     blotting !== null ? 'w7blotting' : '',
     was !== null ? 'w7renum' : '',
     fit ? 'fitrow' : '',
-    stone ? 'w8stoned' : '',
-    stone === 'drop' ? 'w8drop' : '',
-    stone && spread ? 'w8spread' : '',
+    dryWay ? 'w8stoned wydry' : '',
+    dryWay === 'step' ? 'w8drop' : '',
+    dryWay && spread ? 'w8spread' : '',
     mutusRow ? 'w8plate' : '',
   ].join(' ');
   const act = () => clickRow(index);
@@ -427,7 +427,7 @@ function Row({
         className="rowbtn"
         onClick={act}
         disabled={!picking}
-        aria-label={`Line ${index + 1}${extra?.say ? `, ${extra.say}` : ''}${wet ? ', wet ink' : ''}${stone === 'drop' ? ', the Stone: a classical step' : stone ? ', touched by the Stone' : ''}: ${reading}. ${just}, ${startOf ? `${startOf.or < 0 ? `starts Retort ${startOf.n === 1 ? 'I' : 'II'} of the Rebis split` : `starts with bulb ${startOf.n === 1 ? 'I' : 'II'} of line ${startOf.or + 1}`}` : mirrorSide ? `seal ${mirrorSide} starts here` : sourceName(line, session.levelId)}.${orActive ? ' Open in Twin Retorts below.' : ''}${picking ? ' Press to put this line in the picked blank.' : ''}`}
+        aria-label={`Line ${index + 1}${extra?.say ? `, ${extra.say}` : ''}${wet ? ', wet ink' : ''}${dryWay ? `, ${WAYS_COPY.markLabel[dryWay]}` : ''}: ${reading}. ${just}, ${startOf ? `${startOf.or < 0 ? `starts Retort ${startOf.n === 1 ? 'I' : 'II'} of the Rebis split` : `starts with bulb ${startOf.n === 1 ? 'I' : 'II'} of line ${startOf.or + 1}`}` : mirrorSide ? `seal ${mirrorSide} starts here` : sourceName(line, session.levelId)}.${orActive ? ' Open in Twin Retorts below.' : ''}${picking ? ' Press to put this line in the picked blank.' : ''}`}
       >
         {wet ? (
           <span className="num">
@@ -441,10 +441,10 @@ function Row({
               {was + 1}
             </span>
           </span>
-        ) : stone ? (
+        ) : dryWay ? (
           <span className="num">
-            {index + 1}
-            <span className="w8speckbox" aria-hidden="true" dangerouslySetInnerHTML={{ __html: stoneSpeckSvg(13, stone) }} title={stone === 'drop' ? 'The Stone: a classical step' : 'Touched by the Stone'} />
+            <b>{index + 1}</b>
+            <span className="w8speckbox" aria-hidden="true" dangerouslySetInnerHTML={{ __html: dryWayMarkSvg(15, dryWay) }} title={WAYS_COPY.markLabel[dryWay]} />
           </span>
         ) : (
           <span className="num">{index + 1}</span>
@@ -691,18 +691,18 @@ function GoalRow({ at, show, still, rowMaxW }: { at: number | null; show: GoalSh
   if (solved) {
     const line = lines[at]!;
     const just = justificationText(lines, at);
-    // Opus 8: the goal line carries the Stone's mark too (or stays pure)
-    const marks = L.world >= 8 ? stoneMarks(lines) : null;
-    const stone = marks?.drops.has(at) ? 'drop' : marks?.touched.has(at) ? 'touched' : null;
-    const cls = ['row', 'goalrow', 'reached', wide ? 'widegoal' : '', show === 'celebrate' ? (still ? 'still' : 'celebrate') : '', stone ? 'w8stoned' : '', stone === 'drop' ? 'w8drop' : '']
+    // Opus 8: the goal line carries the dry way's mark too (or stays on the wet way)
+    const marks = L.world >= 8 ? dryWayMarks(lines) : null;
+    const dryWay = marks?.steps.has(at) ? 'step' : marks?.onWay.has(at) ? 'dust' : null;
+    const cls = ['row', 'goalrow', 'reached', wide ? 'widegoal' : '', show === 'celebrate' ? (still ? 'still' : 'celebrate') : '', dryWay ? 'w8stoned wydry' : '', dryWay === 'step' ? 'w8drop' : '']
       .filter(Boolean)
       .join(' ');
     return (
-      <div className={cls} role="listitem" data-line={at} data-coach="goal" aria-label={`Line ${at + 1}${stone === 'drop' ? ', the Stone: a classical step' : stone ? ', touched by the Stone' : ''}: ${reading}. ${just}, ${sourceName(line)}. Goal reached.`}>
+      <div className={cls} role="listitem" data-line={at} data-coach="goal" aria-label={`Line ${at + 1}${dryWay ? `, ${WAYS_COPY.markLabel[dryWay]}` : ''}: ${reading}. ${just}, ${sourceName(line)}. Goal reached.`}>
         <GoalCheck />
         <div className="rowbtn">
           <span className="num goalgutter">
-            {stone && <span className="w8speckbox" aria-hidden="true" dangerouslySetInnerHTML={{ __html: stoneSpeckSvg(13, stone) }} />}
+            {dryWay && <span className="w8speckbox" aria-hidden="true" dangerouslySetInnerHTML={{ __html: dryWayMarkSvg(15, dryWay) }} />}
             <span className="goalnum">{at + 1}</span>
             <span className="goallbl">Goal</span>
           </span>

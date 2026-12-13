@@ -11,7 +11,7 @@
  *  - the win itself: its record (WinRecord) and its lines (the proof), the attempt's events (the Archivist's
  *    affirming-the-consequent note in 2.4, the tinted glasses held up);
  *  - `marks`: small persistent tokens for conditions that span several wins (featMarks on the save): 'roads:test',
- *    'tabula:2.5', 'glass:blue', 'door:5.7:0', 'raven:5.9', 'schools:rebis', 'grim:descension', 'page:3.a', and
+ *    'tabula:2.5', 'glass:blue', 'door:5.7:0', 'raven:5.9', 'ways:rebis', 'grim:descension', 'page:3.a', and
  *    'read:<sign>:<level>' (where each sign was first read);
  *  - the save's levels (stars, best lines), books found, signs read.
  */
@@ -23,7 +23,7 @@ import type { RecipeId } from '../core/recipes';
 import raw from './achievements.json';
 import { ALL_LEVELS, type LevelDef, parseC } from './index';
 import type { WinRecord } from './library';
-import { SECRET_LEVEL, secretUnlocked, stoneMarks } from './opus8';
+import { SECRET_LEVEL, secretUnlocked, dryWayMarks } from './opus8';
 import { DOORS } from './opus5';
 import { VOLUMES, hintPages, volumeFor } from './volumes';
 
@@ -104,8 +104,8 @@ export function marksOfWin(L: Pick<LevelDef, 'id' | 'world' | 'par'>, win: WinRe
   if ((L.id === '5.9' || L.id === '5.10') && win.n <= 2 && win.cards.includes('inversion')) out.push(`raven:${L.id}`);
   if (L.id === '8.5') {
     const grim = win.cards.filter((c) => GRIMOIRE_FIVE.includes(c));
-    if (grim.length === 0 && (win.dne ?? 0) >= 1) out.push('schools:dne');
-    if (win.cards.includes('rebis')) out.push('schools:rebis');
+    if (grim.length === 0 && (win.dne ?? 0) >= 1) out.push('ways:dne');
+    if (win.cards.includes('rebis')) out.push('ways:rebis');
   }
   for (const c of win.cards) if (GRIMOIRE_FIVE.includes(c)) out.push(`grim:${c}`);
   for (const p of pagesOf(L, lines)) out.push(`page:${p}`);
@@ -167,11 +167,11 @@ const JUDGES: Record<string, Judge> = {
     judge: (c) => {
       if (c.level.id !== '8.8' || !c.lines) return false;
       if ((c.win.dne ?? 0) !== 1 || c.win.cards.some((x) => GRIMOIRE_FIVE.includes(x))) return false;
-      const { touched } = stoneMarks(c.lines);
-      return touched.size === 1 && touched.has(c.lines.length - 1);
+      const { onWay } = dryWayMarks(c.lines);
+      return onWay.size === 1 && onWay.has(c.lines.length - 1);
     },
   },
-  'two-schools': { kind: 'variation', icon: 'pure', judge: (c) => c.marks.has('schools:dne') && c.marks.has('schools:rebis'), progress: (c) => [countMarks(c.marks, ['schools:dne', 'schools:rebis']), 2] },
+  'two-ways': { kind: 'variation', icon: 'twoWays', judge: (c) => c.marks.has('ways:dne') && c.marks.has('ways:rebis'), progress: (c) => [countMarks(c.marks, ['ways:dne', 'ways:rebis']), 2] },
   'whole-grimoire': { kind: 'discovery', icon: 'grimoire', judge: (c) => GRIMOIRE_FIVE.every((g) => c.marks.has(`grim:${g}`)), progress: (c) => [countMarks(c.marks, GRIMOIRE_FIVE.map((g) => `grim:${g}`)), 5] },
   'economy-of-the-stone': {
     kind: 'craft',

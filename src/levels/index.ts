@@ -284,8 +284,8 @@ const CARD_INTRO: [RecipeId, string][] = [
   // Cibation is one card (its forth/back switch picks bondCrossL or bondCrossR; bondCrossR is shownAs bondCrossL)
   ['bondCrossL', '6.1'],
   ['bondForge', '6.3'],
-  // Opus 8: Purification is the basic classical card (Revivification, Rebis and Inversion are Grimoire shortcuts)
-  ['purification', '8.1'],
+  // Opus 8: Reduction is the basic classical card (the dry way) (Revivification, Rebis and Inversion are Grimoire shortcuts)
+  ['reduction', '8.1'],
 ];
 
 const order = (id: string) => RAW_LEVELS.findIndex((l) => l.id === id);
@@ -454,7 +454,7 @@ export const WORLD_TITLE: Record<number, string> = {
   5: 'Caput Corvi',
   6: 'Speculum Lunae',
   7: 'Turba Lapidum',
-  8: "The Philosopher's Stone",
+  8: 'Via Sicca',
 };
 
 export { atomKey };

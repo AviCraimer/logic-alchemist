@@ -176,7 +176,7 @@ const DOCK_POINTER: Partial<Record<CoachAnchor, string>> = {
 /** anchors that get the still gold ring when they are not spotlit (never a row: no anchor is a row) */
 const RING = (a: CoachAnchor) => !['goal', 'sheet', 'card', 'card:make', 'bench', 'win:stars', 'picker', 'twin:head'].includes(a) && !a.startsWith('card:slot');
 
-export const anchorSelector = (a: CoachAnchor) => `[data-coach="${a}"]`;
+export const anchorSelector = (a: CoachAnchor) => (a.startsWith('line:') ? `.sheet [data-line="${a.slice(5)}"]` : `[data-coach="${a}"]`);
 
 // ---------------------------------------------------------------- the slip
 function Slip({ view, docked, pointer, style, side, arrow, slipRef }: {

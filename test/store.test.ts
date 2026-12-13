@@ -181,7 +181,7 @@ const CARD_FOR: Record<string, RecipeId> = {
   X: 'ashes',
   notI: 'calcination',
   iffE: 'bondCrossL',
-  DNE: 'purification',
+  DNE: 'reduction',
 };
 
 /** model lines that start the second retort of a Twin Retorts pair (the game writes them with the first) */

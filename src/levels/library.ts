@@ -48,7 +48,7 @@ export interface WinRecord {
   recalls: number;
   pages: number;
   seals: number;
-  /** several facts recalled as one line; Purification (DNE) lines; wet-ink lines on the sheet (feats) */
+  /** several facts recalled as one line; Reduction (DNE) lines; wet-ink lines on the sheet (feats) */
   bundles?: number;
   dne?: number;
   dashed?: number;

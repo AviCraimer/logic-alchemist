@@ -82,7 +82,7 @@ export const WIN_LINES_7: Record<string, string> = {
   '7.3': 'Wet ink smears whatever it touches. Let it dry first.',
   '7.9': 'I cannot tell you what they are. I can tell you they are the same.',
   '7.11': 'So no one can deny it. Can anyone prove it?',
-  '7.12': 'The Assembly is dissolved. Take the Stone’s road; it begins in silence.',
+  '7.12': 'The Assembly is dissolved. Take the dry way; it begins in silence.',
 };
 
 /** Session numeral, for the Roll */

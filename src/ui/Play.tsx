@@ -13,8 +13,8 @@ import { BOSS_LEVEL, LEVEL_INTRO } from '../levels/opus6';
 import { Intro7, ReuseRetort, TurbaCards } from './Opus7Screens';
 import { crumbTitle, hasIntro7 } from '../levels/opus7';
 import { Intro8, MutusToggle, SecretShelf, SecretTile, secretShown } from './Opus8Screens';
-import { MUTUS_COPY, SECRET_LEVEL, hasIntro8, isMutus, plateNumeral, stoneMarks } from '../levels/opus8';
-import { doorBadge, mutusIcon, opus8Emblem, pureSvg, secretDoor, stoneSpeckSvg } from './opus8Art';
+import { MUTUS_COPY, SECRET_LEVEL, WET_WAY_CHALLENGE, dryWayMarks, hasIntro8, isMutus, plateNumeral } from '../levels/opus8';
+import { WAYS_COPY, doorBadge, dryWayMarkSvg, mutusIcon, opus8Emblem, secretDoor, wetWayIcon, wetWayMarkSvg } from './opus8Art';
 import { assemblyEmblemSvg } from '../art/w7Turba';
 import { lineCount, wetCount } from '../core/game';
 import { grimoireEmblemSvg } from '../art/w5Grimoire';
@@ -450,14 +450,21 @@ export function Play() {
               {MUTUS_COPY.blank(plateNumeral(L.id))}
             </p>
           )}
-          {isMutus(L) && (st.lines.some((l) => l.source.kind === 'book') || stoneMarks(st.lines).touched.size > 0) && (
+          {isMutus(L) && (st.lines.some((l) => l.source.kind === 'book') || dryWayMarks(st.lines).onWay.size > 0 || !!WET_WAY_CHALLENGE[L.id]) && (
             <div className="w8mutusbar">
-              {stoneMarks(st.lines).touched.size > 0 && (
+              {dryWayMarks(st.lines).onWay.size > 0 && (
                 <span className="w8stonelegend">
-                  <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: stoneSpeckSvg(12, 'drop') }} />
-                  the Stone: a classical step
-                  <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: stoneSpeckSvg(12, 'touched') }} />
-                  touched: rests on one
+                  <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: dryWayMarkSvg(14, 'step') }} />
+                  {WAYS_COPY.legendStep}
+                  <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: dryWayMarkSvg(14, 'dust') }} />
+                  {WAYS_COPY.legendDust}
+                </span>
+              )}
+              {/* 8.2, 8.8: the wet-way challenge, in view while you work */}
+              {WET_WAY_CHALLENGE[L.id] && (
+                <span className="wywetchip w8chippure">
+                  <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: wetWayIcon(13) }} />
+                  {WET_WAY_CHALLENGE[L.id]!.text}
                 </span>
               )}
               {st.lines.some((l) => l.source.kind === 'book') && <MutusToggle />}
@@ -795,7 +802,7 @@ export function LevelSelect() {
                     ))}
                     <span className="muted small"> par {L.par}</span>
                     {p && p.bestLines < L.par && <UnderParStamp size={34} />}
-                    {(progress.pure ?? []).includes(L.id) && <span className="art w8purelist" role="img" aria-label="pure" dangerouslySetInnerHTML={{ __html: pureSvg(26) }} />}
+                    {(progress.wetWay ?? []).includes(L.id) && <span className="art w8wetlist" role="img" aria-label={WAYS_COPY.wetChip} dangerouslySetInnerHTML={{ __html: wetWayMarkSvg(26) }} />}
                   </span>
                 </button>
               );

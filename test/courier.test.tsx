@@ -338,7 +338,7 @@ describe('making a scroll: where it appears, copying, the reveal', () => {
     click($('.courbtn'));
     await settle();
     const link = $('.courlink')!.textContent!;
-    expect(link).toMatch(/^http:\/\/localhost(:\d+)?\/logic-alchemist\/#scroll=v7\.d\./);
+    expect(link).toMatch(/^http:\/\/localhost(:\d+)?\/logic-alchemist\/#scroll=v\d+\.d\./);
     expect($('.cournote')!.textContent).toBe(COURIER_COPY.panelSummary(OPUS1.length, OPUS1.length * 3, 0));
     click($('.courcopy'));
     await settle();

@@ -20,9 +20,9 @@ import { FormulaArt, ToolIcon, useDeciphered } from './Art';
 import { CARD, layout, nodeOf } from '../art/vessels';
 import { CoachText } from './Coach';
 import { AfterWin6, afterWinKeys6 } from './Opus6Screens';
-import { AfterWin8, StoneShortcutEarned, afterWinKeys8, isStoneShortcut } from './Opus8Screens';
+import { AfterWin8, DryShortcutEarned, afterWinKeys8, isDryShortcut } from './Opus8Screens';
 import { RUNS_8 } from '../levels/opus8';
-import { DOOR_OPEN_COPY, doorBadge } from './opus8Art';
+import { DOOR_OPEN_COPY, doorBadge, dryWayIcon, twoWaysEmblem, wetWayIcon } from './opus8Art';
 
 // ---------------------------------------------------------------- the masked portrait
 /**
@@ -305,7 +305,7 @@ export function AfterWinScreen({ k, onDone }: { k: string; onDone: () => void })
   if (kind === 'talk') return <DiscussionCard id={id} onDone={onDone} />;
   if (kind === 'twist' || kind === 'foreshadow' || kind === 'greatwork') return <AfterWin6 k={k} onDone={onDone} />;
   if (kind === 'dooropen' || kind === 'finale') return <AfterWin8 k={k} onDone={onDone} />;
-  if (kind === 'grimoire' && isStoneShortcut(id)) return <StoneShortcutEarned id={id} onDone={onDone} howStrip={<HowStrip id={id as RecipeId} />} />;
+  if (kind === 'grimoire' && isDryShortcut(id)) return <DryShortcutEarned id={id} onDone={onDone} howStrip={<HowStrip id={id as RecipeId} />} />;
   if (kind === 'grimoire') {
     const g = GRIMOIRE.find((x) => x.id === id)!;
     const r = RECIPES[g.id];
@@ -348,8 +348,8 @@ function DiscussionCard({ id, onDone }: { id: string; onDone: () => void }) {
       <div className="card w5discuss" role="dialog" aria-modal="true" aria-labelledby="talk-title" ref={ref}>
         <span className="talkribbon">Talk it over</span>
         <header>
-          <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: discussIconSvg(30, '#2a1f17') }} />
-          <span className="name">A question for the table</span>
+          <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: d.ways ? twoWaysEmblem(44) : discussIconSvg(30, '#2a1f17') }} />
+          <span className="name">{d.ways ? d.kicker : 'A question for the table'}</span>
         </header>
         <p className="w5q" id="talk-title">
           {d.title}
@@ -366,9 +366,24 @@ function DiscussionCard({ id, onDone }: { id: string; onDone: () => void }) {
         </ul>
         {shown && (
           <div className="w5ans" aria-live="polite">
-            {d.paras.map((p, i) => (
+            {(d.ways ? d.paras.slice(0, 1) : d.paras).map((p, i) => (
               <p key={i}>{p}</p>
             ))}
+            {/* 8.3: the two Ways, the wet (Brouwer's) and the dry (Hilbert's) */}
+            {d.ways && (
+              <div className="wyways">
+                {d.ways.map((w) => (
+                  <div key={w.way} className={`wyway ${w.way}`}>
+                    <b>
+                      <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: w.way === 'wet' ? wetWayIcon(16) : dryWayIcon(16) }} />
+                      {w.title} <i>{w.latin}</i>
+                    </b>
+                    <p>{w.text}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+            {d.coda && <p className="muted small">{d.coda}</p>}
           </div>
         )}
         <div className="btnrow">
@@ -378,7 +393,7 @@ function DiscussionCard({ id, onDone }: { id: string; onDone: () => void }) {
             </button>
           )}
           <button type="button" className="btn dark autofocus" onClick={onDone}>
-            {shown ? 'Got it' : 'We talked it over'}
+            {shown ? (d.ok ?? 'Got it') : 'We talked it over'}
           </button>
         </div>
       </div>
@@ -442,7 +457,7 @@ export const RUNS: Partial<Record<RecipeId, { level: string; lines: number; repl
     { level: '7.9', lines: 9 },
     { level: '7.12', lines: 16 },
   ],
-  // Opus 8: the Stone's shortcuts (curriculum §6, checked in stars.py)
+  // Opus 8: the dry way's shortcuts (curriculum §6, checked in stars.py)
   ...(RUNS_8 as Partial<Record<RecipeId, { level: string; lines: number; replay?: boolean }[]>>),
 };
 

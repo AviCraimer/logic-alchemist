@@ -92,7 +92,22 @@ Levels 7.1–7.12 from the curriculum (`curriculum.json`; the loader no longer s
 8. 7.11's Eagle: the oath button disabled, "Nothing here to weigh".
 Also (developer's choices): session intros and plates show on every entry until the level is first won; the 7.5 reuse is offered as a question when Twin Retorts are bound; a won level's portraits keep their Roll state on replay.
 
-## Opus 8 · The Philosopher's Stone (built 12 Dec, overnight)
+## Opus 8 · Via Sicca: the two Ways (reworked 12 Dec; WAYS-DESIGN.md)
+
+- [x] **Purification → Reduction** (DNE): card id `reduction`, every player-facing mention, the recipe text (recipes.json), the tips, the spotlight, Door I, the Grimoire derivations. The card keeps the two-jars picture; its rail icon is the designer's `reductionIconSvg`.
+- [x] **The Stone mark → the dry way's mark** (via sicca, `dryMarkSvg`): a dry step (Reduction, Revivification, Rebis, classical Inversion) carries the clod split by the crack, and a line that rests on one carries the dust. It spreads exactly as before (`dryWayLines`, `dryWayMarks` with `steps` and `onWay`), and the line number turns ochre. The red Stone is never a line mark now.
+- [x] **Pure → the wet way** (via humida, `wetMarkSvg`): the win-bar stamp, the chip and the level list. The wet-way challenges 8.2 and 8.8 (`WET_WAY_CHALLENGE`) now show as a chip while you work too.
+- [x] **8.3's card: the two Ways.** Brouwer's wet way stops at line 8; Hilbert's dry way takes line 9. It has the two-ways emblem. 8.4's margin card reads "One dry step is enough".
+- [x] **Opus 8 is now "Via Sicca"** (lead). Its level-list emblem is the Alkahest's egg in a dry ring. **8.9 is "Alkahest the Universal Solvent"**; its intro still names Peirce's law. **The finale is the Alkahest** (`alkahestSvg`, `ALKAHEST_COPY`; the tally counts levels won "by the wet way").
+- [x] **Feats:** Two Schools → **Two Ways** (`two-ways`, marks `ways:*`). One Drop's text now says "a single Reduction". Both feats' group is now "Opus 8 · Via Sicca".
+- [x] **Save v8** (`migrateWays`): renames every id wherever a save keeps it (`purification` → `reduction`, `pure` → `wetWay`, `two-schools` → `two-ways`, `schools:*` → `ways:*`, `note:stone` → `note:dryway`). Stars, facts and earned feats are kept.
+- [ ] **Open (lead):**
+  - 8.1's title "The Philosopher's Stone" and its win line ("…waiting for the Stone") stay as they are until the lead decides.
+  - Whether the two-ways emblem keeps its small red Stone.
+  - Whether "by the wet way" should count levels or proofs.
+  - The designer's art modules still hold the old words in their own copy (w8Doors `DOOR_OPEN_COPY`, w8Stone `STONE_COPY`/`FINALE_COPY`). The game overrides or no longer uses them (`src/ui/opus8Art.ts`).
+
+## Opus 8 · The Philosopher's Stone (built 12 Dec, overnight; superseded by the two Ways above)
 
 Curriculum: the curriculum designer's Opus 8 rewrite (`curriculum/v2_opus8_draft`, OPUS-8-PROPOSAL.md) is adopted as `curriculum/v2` (74 levels, 0 failures, 16/16 signs; backup in `v2_before_opus8`). Exported to `curriculum.json`; Opus 1–7 entries byte-identical and `world.json` unchanged, so no save migration (Opus 8 was never playable; ids 8.2–8.9 changed meaning, see the curriculum's CHANGES.md). Levels 8.1–8.9 and B.1 are playable end to end (store test plays every model proof through the UI at par with 3 stars, Notebook 16/16; real-browser playthrough at 390×844 and 1280×800). Build log: `outputs/claude/dev/opus8/LOG.md`.
 - [x] **Purification** (DNE, ¬¬△ ⊢ △): the one basic classical card, from 8.1 (rail icon, How it works, in-card tip, spotlight). Checker rule `DNE` in `src/core/proof.ts`; the par search knows it (¬¬φ candidates, so seals on ¬φ are in reach).
@@ -160,8 +175,8 @@ Settled names (see the Recipe Names doc):
 | ⊥ | **Caput Mortuum** (the name and glyph of ⊥ itself, not a rule) |
 | ↔E | Cibation |
 | ↔I | Sublimation |
-| DNE | **Purification** — now the basic classical rule (World 8), replacing IP |
-| IP | Revivification — Grimoire shortcut, earned by proving it with Calcination + Purification |
+| DNE | **Reduction** (was Purification) — the basic classical rule (World 8, the dry way), replacing IP |
+| IP | Revivification — Grimoire shortcut, earned by proving it with Calcination + Reduction |
 | DS | Precipitation (Grimoire) |
 | MT | Descension (Grimoire) |
 | LEM | Rebis (Grimoire) |

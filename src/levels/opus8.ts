@@ -1,11 +1,12 @@
 /**
- * Opus 8 (The Philosopher's Stone) content the curriculum data does not carry (curriculum OPUS-8-PROPOSAL.md):
+ * Opus 8 (Via Sicca, the dry way) content the curriculum data does not carry (curriculum OPUS-8-PROPOSAL.md):
  * the level intros, the Liber Mutus, the Sealed Doors opening (8.1, 8.4), the 8.3 discussion card and the 8.4
- * margin card, the Pure challenges (8.2, 8.8), the finale after 8.9 and the secret level B.1 (Dummett's Choice).
+ * margin card (the two Ways: the dry way, via sicca, and the wet way, via humida), the wet-way challenges (8.2, 8.8), the finale after 8.9 and the secret level B.1 (Dummett's Choice).
  * Player-facing copy: second person, Canadian spelling, "Opus" not "World".
  */
 import { type Formula, eqFor, equals } from '../core/formula';
-import { type Proof, classicalInversion, stoneLines, wetLines } from '../core/proof';
+import { type Proof, classicalInversion, dryWayLines, wetLines } from '../core/proof';
+import { WAYS_COPY } from '../art/w8Ways';
 import type { LevelDef } from './index';
 import { parseC } from './index';
 
@@ -15,21 +16,21 @@ export const OPUS8_MAIN = ['8.1', '8.2', '8.3', '8.4', '8.5', '8.6', '8.7', '8.8
 export const SECRET_LEVEL = 'B.1';
 /** an Opus 8 level that opens with an intro card until first won (8.1: the Sealed Door is the level; B.1: the secret door) */
 export const hasIntro8 = (id: string) => id === '8.1' || id === 'B.1';
-/** the finale's level: its first win brings the Philosopher's Stone */
+/** the finale's level: its first win brings the finale (the Alkahest, the universal solvent) */
 export const FINALE_LEVEL = '8.9';
 
 // ---------------------------------------------------------------- intros (the level-start line above the sheet)
 export const INTROS_8: Record<string, string> = {
-  '8.1': 'The silent book opens on a double jar: the lock of the Sealed Door. A new card lies beside it.',
-  '8.2': 'An old recipe about pyrite’s hidden principle, written backwards. Suppose its bell jar, and see what the Stone can do with the ruin.',
+  '8.1': 'The silent book opens on a double jar: the lock of the Sealed Door. Tonight, you walk the dry way.',
+  '8.2': 'An old recipe about pyrite’s hidden principle, written backwards. Suppose its bell jar, and see what the dry way can do with the ruin.',
   '8.3': 'Session VIII left a question: no one can deny “☿Ⅱ or not ☿Ⅱ”. Can anyone prove it?',
   '8.4': 'Lodestone, the stone that pulls iron. Behind the second Sealed Door, a recipe wants to become a dumbbell.',
   '8.5': 'Silver and its Moon, and no burnisher in the library. Two pages cover both ways its lustre could fall.',
-  '8.6': 'The page jars a flask of two facts. Opus 5’s gates stopped short of this one; the Stone goes through.',
+  '8.6': 'The page jars a flask of two facts. Opus 5’s gates stopped short of this one; the dry way goes through.',
   '8.7': 'A page with a single sign, written twice: if not ✶Ⅳ, then ✶Ⅳ. The serpent eats its tail.',
   // the Library (Dec 11): the crossed-out recipe is a given now (its plate is no longer a page of the volume)
   '8.8': 'A crossed-out recipe about lodestone is on your sheet. A broken recipe still says something. What?',
-  '8.9': 'The last plate: a recipe that feeds on its own conclusion, and the last sign in the Notebook.',
+  '8.9': 'The last plate: a recipe that feeds on its own conclusion (Peirce’s law), and the last sign in the Notebook.',
   'B.1': 'A blank page, and two recipes about gold and silver. “Of any two recipes, one of them works.”',
 };
 
@@ -56,30 +57,20 @@ export const DOOR_OPENS: Record<string, { door: 'door1' | 'door2'; n: 1 | 2 }> =
 };
 
 // ---------------------------------------------------------------- discussion and margin cards
+/** 8.3's card (the two Ways: Brouwer's wet way, Hilbert's dry way) and 8.4's margin card, from WAYS_COPY */
 export const DISCUSSION_8 = {
   '8.3': {
-    kicker: 'The two schools · 8.3',
-    title: 'Your proof shows “☿Ⅱ or not ☿Ⅱ”. Which bulb holds?',
+    ...WAYS_COPY.card83,
     recipe: parseC('@mercury1 + ~@mercury1'),
-    prompts: ['Which bulb of your dumbbell holds?', 'Does your sheet tell you?'],
-    paras: [
-      'It does not. You showed that denying the dumbbell rots; you never found which bulb is full.',
-      'The Constructors accept a dumbbell only when you can point to the full bulb. They stop at line 8, the double jar.',
-      'The Stone-Bearers say a thing whose denial is impossible simply holds, and take line 9.',
-      'Both schools are honest; the Academy keeps both books. (L. E. J. Brouwer and David Hilbert argued about exactly this in the 1920s.)',
+    /** the two ways side by side (the wet way first: it stops at line 8) */
+    ways: [
+      { way: 'wet' as const, title: 'The wet way', latin: WAYS_COPY.wetLatin, text: 'Its masters accept a dumbbell only when you can point to the full bulb. They stop at line 8, the double jar.' },
+      { way: 'dry' as const, title: 'The dry way', latin: WAYS_COPY.dryLatin, text: 'Its masters say a thing whose denial is impossible simply holds, and take line 9.' },
     ],
+    coda: WAYS_COPY.card83.paras[3]!,
+    ok: 'Both ways',
   },
-  '8.4': {
-    kicker: 'From the Archivist’s margin · 8.4',
-    title: 'One drop is enough',
-    prompts: ['Look at your sheet: which lines carry the Stone’s red speck?', 'Could the work inside the seal have been done without the Stone?'],
-    paras: [
-      'Only the last line needed the Stone. That is no accident.',
-      'Whatever the Stone-Bearers can prove from a page, the Constructors can prove under two bell jars. One drop of Purification at the very end turns that into the thing itself.',
-      'Valery Glivenko proved this in 1929.',
-      'Sometimes a drop in the middle is shorter, as you will see.',
-    ],
-  },
+  '8.4': WAYS_COPY.card84,
 };
 
 /** a line said when an Opus 8 level is won, beside the stars */
@@ -88,41 +79,41 @@ export const WIN_LINES_8: Record<string, string> = {
   '8.4': 'A recipe and its dumbbell are one thing, said two ways.',
   '8.7': 'The serpent has eaten its tail. The fixed stars rule the lodestone.',
   '8.9': 'The last sign is read.',
-  'B.1': 'Of any two recipes, one of them works. Only the Stone could say so.',
+  'B.1': WAYS_COPY.winB1,
 };
 
-// ---------------------------------------------------------------- the Stone mark and the Pure challenges
-/** lines touched by the Stone (B12), and the drops themselves (the classical steps) */
-export function stoneMarks(proof: Proof): { drops: Set<number>; touched: Set<number> } {
-  const touched = stoneLines(proof);
-  const drops = new Set<number>();
-  for (const i of touched) {
+// ---------------------------------------------------------------- the two Ways: the dry way's mark, the wet-way challenges
+/** the lines on the dry way (B12): the dry steps themselves (Reduction, Revivification, Rebis, classical Inversion), and every line on it */
+export function dryWayMarks(proof: Proof): { steps: Set<number>; onWay: Set<number> } {
+  const onWay = dryWayLines(proof);
+  const steps = new Set<number>();
+  for (const i of onWay) {
     const s = proof[i]!.source;
-    if (s.kind === 'rule' && (s.rule === 'DNE' || s.rule === 'IP' || s.rule === 'LEM' || classicalInversion(proof, i))) drops.add(i);
+    if (s.kind === 'rule' && (s.rule === 'DNE' || s.rule === 'IP' || s.rule === 'LEM' || classicalInversion(proof, i))) steps.add(i);
   }
-  return { drops, touched };
+  return { steps, onWay };
 }
 
-/** a finished sheet is Pure when the Stone never touched its goal line (the Constructors would sign it) */
-export function proofPure(proof: Proof, goal: Formula, orderFree?: boolean): boolean {
+/** a finished sheet is of the wet way when no dry step reaches its goal line (the masters of the wet way would sign it) */
+export function proofWetWay(proof: Proof, goal: Formula, orderFree?: boolean): boolean {
   const eq = eqFor(orderFree);
-  const { touched } = stoneMarks(proof);
+  const { onWay } = dryWayMarks(proof);
   const wet = wetLines(proof);
-  return proof.some((l, i) => l.depth === 0 && !wet.has(i) && eq(l.formula, goal) && !touched.has(i));
+  return proof.some((l, i) => l.depth === 0 && !wet.has(i) && eq(l.formula, goal) && !onWay.has(i));
 }
 
-/** the Pure challenges (curriculum §5): checked on a winning sheet */
-export const PURE_CHALLENGE: Record<string, { text: string; met: (proof: Proof) => boolean }> = {
+/** the wet-way challenges (curriculum §5): checked on a winning sheet */
+export const WET_WAY_CHALLENGE: Record<string, { text: string; met: (proof: Proof) => boolean }> = {
   '8.2': {
-    text: 'Pure: finish with only one line touched by the Stone.',
-    met: (proof) => stoneMarks(proof).touched.size === 1,
+    text: WAYS_COPY.challenge82,
+    met: (proof) => dryWayMarks(proof).onWay.size === 1,
   },
   '8.8': {
-    text: 'Pure: keep “Lodestone is not ruled by the Moon” free of the Stone.',
+    text: WAYS_COPY.challenge88,
     met: (proof) => {
       const moon = parseC('~lod.moon');
-      const { touched } = stoneMarks(proof);
-      return proof.some((l, i) => l.depth === 0 && equals(l.formula, moon) && !touched.has(i));
+      const { onWay } = dryWayMarks(proof);
+      return proof.some((l, i) => l.depth === 0 && equals(l.formula, moon) && !onWay.has(i));
     },
   },
 };

@@ -28,7 +28,7 @@ export type RuleId =
   /** Grimoire shortcuts (derived rules, forall x): modus tollens and disjunctive syllogism */
   | 'MT'
   | 'DS'
-  /** Opus 8: Purification (double-negation elimination), the one basic classical rule */
+  /** Opus 8: Reduction (double-negation elimination), the one basic classical rule: the dry way */
   | 'DNE'
   /** Opus 8 Grimoire shortcuts: Rebis (excluded middle, as cases) and Inversion (De Morgan, four shapes) */
   | 'LEM'
@@ -349,12 +349,12 @@ export function classicalInversion(proof: Proof, i: number): boolean {
 }
 
 /**
- * The Stone mark (Opus 8, B12): the lines touched by the Stone. A Purification, Revivification or Rebis line, a
- * classical Inversion (¬(A ∧ B) to ¬A ∨ ¬B), and every line that cites a touched line (a seal through its last
- * line only), exactly as wet ink spreads (curriculum engine.py, _stone). The proof stays valid: the mark only says
- * "the Constructors would not sign this line".
+ * The dry way (Opus 8, B12; once "the Stone mark"): the lines on the dry way (via sicca). A Reduction, Revivification
+ * or Rebis line, a classical Inversion (¬(A ∧ B) to ¬A ∨ ¬B), and every line that cites a line on the dry way (a seal
+ * through its last line only), exactly as wet ink spreads (curriculum engine.py, _stone). The proof stays valid: the
+ * mark only says "the masters of the wet way (via humida) would take a longer road"
  */
-export function stoneLines(proof: Proof): Set<number> {
+export function dryWayLines(proof: Proof): Set<number> {
   const stone = new Set<number>();
   proof.forEach((l, i) => {
     const s = l.source;
