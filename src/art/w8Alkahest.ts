@@ -13,7 +13,6 @@
  * Deterministic, no ids, gradients, <text> or images; aria-hidden unless labelled.
  */
 import { circle, f1, sparkle } from './svg';
-import { ouroborosMarkup } from './w8Stone';
 import { SEAL_GOLD, SEAL_GOLD_D, SEAL_GOLD_HI } from './w4Retorts';
 
 const aria = (label?: string) => (label ? `role="img" aria-label="${label.replace(/"/g, '&quot;')}"` : 'aria-hidden="true"');
@@ -51,7 +50,7 @@ function below(p: [number, number][], level: number): [number, number][] {
 export type EggTop = 'seal' | 'knot' | 'crown' | 'mount';
 export const EGG_TOPS: readonly EggTop[] = ['seal', 'knot', 'crown', 'mount'];
 /** the chosen top (see WAYS-DESIGN §9) */
-export const EGG_TOP: EggTop = 'crown';
+export const EGG_TOP: EggTop = 'knot';
 const BR = '#C29A6B';
 const BR_D = '#6E4E2C';
 const BR_HI = '#E8C99A';
@@ -75,12 +74,27 @@ function eggTop(cap: EggTop, cx: number, top: number, rx: number, ry: number, lo
     return o;
   }
   if (cap === 'knot') {
-    // (b) the neck drawn into a glassblower's loop and sealed into the shoulder
-    const nw = rx * 0.14;
-    const h = ry * 0.32;
-    const lw = rx * 0.32;
-    o += `<path d="M${f1(cx - nw)} ${f1(top + ry * 0.05)}V${f1(top - h * 0.35)}C${f1(cx - nw)} ${f1(top - h * 1.2)} ${f1(cx + lw * 1.4)} ${f1(top - h * 1.3)} ${f1(cx + lw)} ${f1(top - h * 0.5)}C${f1(cx + lw * 0.7)} ${f1(top - h * 0.1)} ${f1(cx - lw * 1.2)} ${f1(top - h * 0.4)} ${f1(cx - lw * 0.9)} ${f1(top - h * 1.0)}C${f1(cx - lw * 0.6)} ${f1(top - h * 1.5)} ${f1(cx + nw * 2)} ${f1(top - h * 1.4)} ${f1(cx + nw)} ${f1(top - h * 0.6)}V${f1(top + ry * 0.05)}" fill="none" stroke="${g}" stroke-width="${f1(sw * 1.6)}" stroke-linecap="round" stroke-linejoin="round"/>`;
-    o += `<path d="M${f1(cx - lw * 0.8)} ${f1(top - h * 1.05)}Q${f1(cx - lw * 0.5)} ${f1(top - h * 1.35)} ${f1(cx)} ${f1(top - h * 1.3)}" fill="none" stroke="#FFFFFF" stroke-width="${f1(sw * 0.6)}" opacity=".7"/>`;
+    // (b) the neck drawn into a glassblower's knot: thick glass tubing curling once over itself and sealed back into
+    // the neck. A faint horizontal line just under the knot marks where the egg is opened (scored glass).
+    const nw = rx * (lod ? 0.22 : 0.18);
+    const nh = ry * 0.16;
+    const y0 = top - nh;
+    const u = rx;
+    const tube = Math.max(lod ? 2.2 : 1.6, u * (lod ? 0.2 : 0.15));
+    o += `<path d="M${f1(cx - nw)} ${f1(top + ry * 0.05)}V${f1(y0)}H${f1(cx + nw)}V${f1(top + ry * 0.05)}" fill="${g}" fill-opacity=".16" stroke="${g}" stroke-width="${f1(sw)}"/>`;
+    // a teardrop loop: up and round to the right, over the top, down the left, crossing the stem and fused into
+    // its right side (a glassblower's loop knot); one shape at every size, only the tube thickens when small
+    const L = lod ? 0.95 : 1;
+    const d = `M${f1(cx)} ${f1(y0 + tube * 0.3)}C${f1(cx + 0.04 * u)} ${f1(y0 - 0.14 * u * L)} ${f1(cx + 0.46 * u)} ${f1(y0 - 0.36 * u * L)} ${f1(cx + 0.32 * u)} ${f1(y0 - 0.68 * u * L)}C${f1(cx + 0.2 * u)} ${f1(y0 - 0.94 * u * L)} ${f1(cx - 0.2 * u)} ${f1(y0 - 0.94 * u * L)} ${f1(cx - 0.32 * u)} ${f1(y0 - 0.68 * u * L)}C${f1(cx - 0.46 * u)} ${f1(y0 - 0.36 * u * L)} ${f1(cx - 0.06 * u)} ${f1(y0 - 0.16 * u * L)} ${f1(cx + 0.16 * u)} ${f1(y0 - 0.08 * u * L)}`;
+    // the glass tube: a dark edge, the glass body, a light core and a highlight (thick glass)
+    o += `<path d="${d}" fill="none" stroke="#5E7684" stroke-width="${f1(tube + sw * 1.4)}" stroke-linecap="round" stroke-linejoin="round"/>`;
+    o += `<path d="${d}" fill="none" stroke="${g}" stroke-width="${f1(tube)}" stroke-linecap="round" stroke-linejoin="round"/>`;
+    o += `<path d="${d}" fill="none" stroke="#9FBFCD" stroke-width="${f1(tube * 0.42)}" stroke-linecap="round" stroke-linejoin="round" opacity=".8"/>`;
+    if (!lod) o += `<path d="${d}" fill="none" stroke="#FFFFFF" stroke-width="${f1(tube * 0.16)}" stroke-linecap="round" opacity=".8" transform="translate(${f1(-tube * 0.18)} ${f1(-tube * 0.18)})"/>`;
+    // the fused end where the loop joins the stem
+    o += circle(cx + 0.16 * u, y0 - 0.08 * u, tube * 0.58, g, ` stroke="#5E7684" stroke-width="${f1(sw * 0.7)}"`);
+    // the opening line, just under the knot
+    o += `<path d="M${f1(cx - nw * 1.5)} ${f1(y0 + nh * 0.45)}H${f1(cx + nw * 1.5)}" stroke="#FFFFFF" stroke-width="${f1(Math.max(0.6, rx * 0.02))}" opacity="${lod ? 0.6 : 0.65}" stroke-dasharray="${lod ? 'none' : `${f1(rx * 0.06)} ${f1(rx * 0.03)}`}"/>`;
     return o;
   }
   if (cap === 'crown') {
@@ -157,6 +171,107 @@ function eggMarkup(cx: number, cy: number, rx: number, ry: number, lod = false, 
   return o;
 }
 
+// ---------------------------------------------------------------- the stand (the egg SITS in it)
+/** a bronze ring round the lower egg on three legs: the back half of the ring and the legs go behind the egg */
+function standBack(cx: number, cy: number, rx: number, ry: number, lod: boolean): string {
+  const ryy = cy + ry * 0.6;
+  const rr = rx * 0.92;
+  const ground = cy + ry * 1.36;
+  const w = Math.max(1.4, rx * (lod ? 0.12 : 0.09));
+  let o = `<ellipse cx="${f1(cx)}" cy="${f1(ground)}" rx="${f1(rx * 1.05)}" ry="${f1(ry * 0.09)}" fill="#000000" opacity=".4"/>`;
+  o += `<path d="M${f1(cx - rr * 0.85)} ${f1(ryy + ry * 0.05)}L${f1(cx - rr * 1.05)} ${f1(ground)}M${f1(cx + rr * 0.85)} ${f1(ryy + ry * 0.05)}L${f1(cx + rr * 1.05)} ${f1(ground)}" stroke="${SEAL_GOLD_D}" stroke-width="${f1(w)}" stroke-linecap="round"/>`;
+  o += `<path d="M${f1(cx - rr)} ${f1(ryy)}A${f1(rr)} ${f1(ry * 0.16)} 0 0 1 ${f1(cx + rr)} ${f1(ryy)}" fill="none" stroke="${SEAL_GOLD_D}" stroke-width="${f1(w)}"/>`;
+  return o;
+}
+function standFront(cx: number, cy: number, rx: number, ry: number, lod: boolean): string {
+  const ryy = cy + ry * 0.6;
+  const rr = rx * 0.92;
+  const ground = cy + ry * 1.36;
+  const w = Math.max(1.4, rx * (lod ? 0.12 : 0.09));
+  // contact shadow on the glass under the ring, then the front of the ring and the front leg
+  let o = `<path d="M${f1(cx - rr * 0.9)} ${f1(ryy + ry * 0.06)}A${f1(rr * 0.9)} ${f1(ry * 0.2)} 0 0 0 ${f1(cx + rr * 0.9)} ${f1(ryy + ry * 0.06)}" fill="none" stroke="#000000" stroke-width="${f1(w * 1.6)}" opacity=".3"/>`;
+  o += `<path d="M${f1(cx)} ${f1(ryy + ry * 0.16)}L${f1(cx)} ${f1(ground + ry * 0.02)}" stroke="${SEAL_GOLD}" stroke-width="${f1(w)}" stroke-linecap="round"/>`;
+  o += `<path d="M${f1(cx - rr)} ${f1(ryy)}A${f1(rr)} ${f1(ry * 0.16)} 0 0 0 ${f1(cx + rr)} ${f1(ryy)}" fill="none" stroke="${SEAL_GOLD}" stroke-width="${f1(w)}"/>`;
+  if (!lod) o += `<path d="M${f1(cx - rr * 0.7)} ${f1(ryy + ry * 0.11)}A${f1(rr)} ${f1(ry * 0.16)} 0 0 0 ${f1(cx)} ${f1(ryy + ry * 0.16)}" fill="none" stroke="${SEAL_GOLD_HI}" stroke-width="${f1(w * 0.35)}" opacity=".9"/>`;
+  return o;
+}
+/** the egg seated in its stand */
+function seatedEgg(cx: number, cy: number, rx: number, ry: number, lod: boolean, cap: EggTop): string {
+  return standBack(cx, cy, rx, ry, lod) + eggMarkup(cx, cy, rx, ry, lod, cap) + standFront(cx, cy, rx, ry, lod);
+}
+
+// ---------------------------------------------------------------- the Ouroboros (tail in its mouth, eye outward)
+/**
+ * The serpent eating its tail, ring of radius r round (cx, cy), body width w. The head (top right) faces
+ * anticlockwise; the body runs clockwise behind it, all the way round, tapering, and its tail tip enters the open
+ * jaws and disappears inside. Dragon-like head: snout, brow ridge over the eye, nostril, fang, back spines. The eye
+ * is on the head's OUTER side (away from the centre).
+ */
+function serpentMarkup(cx: number, cy: number, r: number, w: number, lod = false): string {
+  const h = -58; // head angle (deg)
+  const rad = (d: number) => (d * Math.PI) / 180;
+  const P = (deg: number, rr = r): [number, number] => [cx + rr * Math.cos(rad(deg)), cy + rr * Math.sin(rad(deg))];
+  const body = '#6E8B3D';
+  const dark = '#3F5A22';
+  const belly = '#C9B45A';
+  const hl = w * 2.0;
+  const degPer = (len: number) => (len / r) * (180 / Math.PI);
+  // the body: from behind the head, clockwise round, to the tail tip inside the mouth
+  const a0 = h + degPer(hl * 0.45);
+  const a1 = h + 360 - degPer(hl * 0.05);
+  const n = lod ? 32 : 64;
+  let o = '';
+  for (let i = 0; i < n; i++) {
+    const t0 = i / n;
+    const t1 = (i + 1) / n;
+    const [x0, y0] = P(a0 + (a1 - a0) * t0);
+    const [x1, y1] = P(a0 + (a1 - a0) * t1);
+    o += `<path d="M${f1(x0)} ${f1(y0)}L${f1(x1)} ${f1(y1)}" stroke="${body}" stroke-width="${f1(w * (1 - 0.75 * t0))}" stroke-linecap="round"/>`;
+  }
+  if (!lod) {
+    for (let i = 2; i < n - 3; i += 3) {
+      const t = i / n;
+      const ww = w * (1 - 0.75 * t);
+      const ang = a0 + (a1 - a0) * t;
+      const [x, y] = P(ang, r - ww * 0.18);
+      o += circle(x, y, ww * 0.15, belly, ' opacity=".9"');
+      // dorsal spines on the outer edge
+      if (i % 6 === 2) {
+        const [bx, by] = P(ang - 1.2, r + ww * 0.45);
+        const [tx, ty] = P(ang + 1.5, r + ww * 0.85);
+        const [ex, ey] = P(ang + 3, r + ww * 0.45);
+        o += `<path d="M${f1(bx)} ${f1(by)}L${f1(tx)} ${f1(ty)}L${f1(ex)} ${f1(ey)}Z" fill="${dark}"/>`;
+      }
+    }
+  }
+  // the head: local frame at the head centre H, t = heading (anticlockwise), nv = outward normal
+  const [Hx, Hy] = P(h);
+  const th = rad(h);
+  const t: [number, number] = [Math.sin(th), -Math.cos(th)];
+  const nv: [number, number] = [Math.cos(th), Math.sin(th)];
+  const V = (a: number, b: number) => `${f1(Hx + a * t[0] + b * nv[0])} ${f1(Hy + a * t[1] + b * nv[1])}`;
+  const hw = w * 0.85;
+  const gap = w * 0.16;
+  // upper jaw (outer side, b > 0) with the skull, and lower jaw (inner side), open round the tail at b ≈ 0
+  const upper = `M${V(-hl * 0.55, hw * 0.55)}Q${V(-hl * 0.1, hw * 1.15)} ${V(hl * 0.3, hw * 0.95)}Q${V(hl * 0.62, hw * 0.75)} ${V(hl * 0.72, hw * 0.3)}L${V(hl * 0.66, gap)}L${V(hl * 0.1, gap * 0.8)}L${V(-hl * 0.1, 0)}L${V(-hl * 0.55, -hw * 0.3)}Z`;
+  const lower = `M${V(-hl * 0.1, 0)}L${V(hl * 0.12, -gap * 0.8)}L${V(hl * 0.58, -gap)}L${V(hl * 0.56, -hw * 0.42)}Q${V(hl * 0.2, -hw * 0.8)} ${V(-hl * 0.3, -hw * 0.6)}L${V(-hl * 0.55, -hw * 0.3)}Z`;
+  o += `<path d="${lower}" fill="${body}" stroke="${dark}" stroke-width="${f1(Math.max(0.8, w * 0.1))}" stroke-linejoin="round"/>`;
+  o += `<path d="${upper}" fill="${body}" stroke="${dark}" stroke-width="${f1(Math.max(0.8, w * 0.1))}" stroke-linejoin="round"/>`;
+  if (!lod) {
+    // fang and teeth biting the tail, the nostril, the brow ridge, and a frill of spines behind the head
+    o += `<path d="M${V(hl * 0.6, gap)}L${V(hl * 0.55, -gap * 0.4)}L${V(hl * 0.5, gap)}Z" fill="#F3EEDC"/>`;
+    o += `<path d="M${V(hl * 0.36, gap * 0.9)}L${V(hl * 0.33, gap * 0.1)}L${V(hl * 0.3, gap * 0.9)}ZM${V(hl * 0.4, -gap)}L${V(hl * 0.37, -gap * 0.2)}L${V(hl * 0.34, -gap)}Z" fill="#F3EEDC"/>`;
+    o += circle(...(V(hl * 0.6, hw * 0.55).split(' ').map(Number) as [number, number]), w * 0.06, dark);
+    o += `<path d="M${V(-hl * 0.14, hw * 0.72)}Q${V(hl * 0.05, hw * 1.12)} ${V(hl * 0.24, hw * 0.8)}" fill="none" stroke="${dark}" stroke-width="${f1(w * 0.14)}" stroke-linecap="round"/>`;
+    for (const k of [0, 1, 2]) o += `<path d="M${V(-hl * (0.3 + k * 0.14), hw * (0.72 - k * 0.12))}L${V(-hl * (0.42 + k * 0.14), hw * (1.25 - k * 0.12))}L${V(-hl * (0.44 + k * 0.14), hw * (0.62 - k * 0.12))}Z" fill="${dark}"/>`;
+  }
+  // the eye: on the OUTER side of the head, with a slit pupil
+  const [ex, ey] = V(hl * 0.08, hw * 0.55).split(' ').map(Number) as [number, number];
+  o += circle(ex, ey, Math.max(0.9, w * 0.17), '#F2C46D', ` stroke="${dark}" stroke-width="${f1(Math.max(0.5, w * 0.05))}"`);
+  if (!lod) o += `<path d="M${V(hl * 0.08, hw * 0.55 + w * 0.12)}L${V(hl * 0.08, hw * 0.55 - w * 0.12)}" stroke="#1A1426" stroke-width="${f1(w * 0.06)}" stroke-linecap="round"/>`;
+  return o;
+}
+
 export function alkahestSvg(size = 320, o: { label?: string; top?: EggTop } = {}): string {
   let s = '';
   s += `<g class="w8akrays">`;
@@ -166,12 +281,10 @@ export function alkahestSvg(size = 320, o: { label?: string; top?: EggTop } = {}
     s += `<path d="M${f1(100 + 60 * Math.cos(a))} ${f1(100 + 60 * Math.sin(a))}L${f1(100 + (long ? 98 : 86) * Math.cos(a))} ${f1(100 + (long ? 98 : 86) * Math.sin(a))}" stroke="${i % 2 ? ALKAHEST.edge : '#FFFFFF'}" stroke-width="${long ? 1.6 : 1}" opacity="${long ? 0.5 : 0.3}" stroke-linecap="round"/>`;
   }
   s += `</g>`;
-  s += `<g class="w8serpent">${ouroborosMarkup(100, 100, 66, { w: 12 })}</g>`;
+  s += `<g class="w8serpent">${serpentMarkup(100, 100, 66, 12)}</g>`;
   s += circle(100, 100, 55, '#10141F', ` stroke="${SEAL_GOLD_D}" stroke-width="1.5"`);
-  // the tripod
-  s += `<path d="M84 149L78 160M116 149L122 160M100 150V160M80 147H120" stroke="${SEAL_GOLD}" stroke-width="2.6" stroke-linecap="round"/>`;
-  s += `<path d="M86 146Q100 152 114 146" fill="none" stroke="${SEAL_GOLD_HI}" stroke-width="1.4"/>`;
-  s += eggMarkup(100, 116, 27, 30, false, o.top ?? EGG_TOP);
+  // the egg, seated in its bronze ring stand
+  s += seatedEgg(100, 110, 26, 29, false, o.top ?? EGG_TOP);
   return `<svg width="${f1(size)}" height="${f1(size)}" viewBox="0 0 200 200" ${aria(o.label)} focusable="false" class="w8akart" style="display:block;overflow:visible">${s}</svg>`;
 }
 
@@ -182,7 +295,7 @@ export function alkahestSvg(size = 320, o: { label?: string; top?: EggTop } = {}
 export function alkahestEmblemSvg(size = 40, o: { label?: string; dim?: boolean; ring?: 'dry' | 'serpent' } = {}): string {
   const lod = size < 48;
   let s = '';
-  if ((o.ring ?? 'dry') === 'serpent') s += ouroborosMarkup(50, 50, 40, { w: lod ? 9 : 7, lod });
+  if ((o.ring ?? 'dry') === 'serpent') s += serpentMarkup(50, 50, 40, lod ? 9 : 7, lod);
   else {
     s += circle(50, 50, 45, '#6B4A2C', ' stroke="#D9A05B" stroke-width="3"');
     // cracks across the clay ring (the dry crack, repeated round)
@@ -193,7 +306,7 @@ export function alkahestEmblemSvg(size = 40, o: { label?: string; dim?: boolean;
     }
   }
   s += circle(50, 50, 32, '#10141F', ' stroke="#3A2A1A" stroke-width="1.5"');
-  s += eggMarkup(50, 56, 13, 17, true);
+  s += seatedEgg(50, 50, 12, 14, true, EGG_TOP);
   return `<svg width="${f1(size)}" height="${f1(size)}" viewBox="0 0 100 100" ${aria(o.label)} focusable="false" style="display:block;overflow:visible${o.dim ? ';opacity:.45;filter:grayscale(.6)' : ''}">${s}</svg>`;
 }
 
@@ -203,9 +316,7 @@ export function alkahestEmblemSvg(size = 40, o: { label?: string; dim?: boolean;
  * Distinct at a glance from the Hermetic Seal's squat jar with red wax: tall, clear, luminous, no wax.
  */
 export function alkahestTileSvg(size = 52, o: { disabled?: boolean; label?: string; top?: EggTop } = {}): string {
-  let s = `<ellipse cx="50" cy="91" rx="26" ry="5" fill="#3B3342"/>`;
-  s += `<path d="M36 82L30 92M64 82L70 92M50 84V92M32 80H68" stroke="#C9A04A" stroke-width="3.4" stroke-linecap="round"/>`;
-  s += eggMarkup(50, 58, 21, 24, size < 48, o.top ?? EGG_TOP);
+  const s = seatedEgg(50, 56, 22, 25, size < 48, o.top ?? EGG_TOP);
   return `<svg width="${f1(size)}" height="${f1(size)}" viewBox="0 0 100 100" ${aria(o.label)} focusable="false" style="display:block;overflow:visible${o.disabled ? ';filter:grayscale(1);opacity:.5' : ''}">${s}</svg>`;
 }
 
