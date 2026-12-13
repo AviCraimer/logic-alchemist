@@ -249,3 +249,9 @@ Not a priority yet. A page in a later Opus's volume could let the player beat pa
 - a rule for which volumes a replay may draw premises from (today, as the lead confirmed for play, only the level's own Opus volume);
 - curriculum work choosing such pages on purpose and verifying the new routes, without making the first playthrough easier;
 - a way to surface these routes, e.g. as Grimoire-style "Where it beats par" entries or as feats.
+
+## Pending the lead's playthrough: the speaker tile (5.4, Opus 7 Turba) — 12 Dec
+The lead wants to play the current Opus 5 and Opus 7 speaker levels before deciding anything here.
+- Today: the speaker's card (the Forger's masked speech, the Assembly's testimony) sits above the sheet; the bench tile only scrolls it into view (and re-shows it on phones). Its actions ("Seal his words", "Take the oath", "Copy the words") are on the card.
+- Proposal under consideration: tapping the tile opens the speech card as a dialog with the same actions, like the Book and the stones, so the card no longer sits above the sheet.
+- No change until the lead decides. The speaker tile appears only on those levels, so it doesn't crowd the Opus 9+ bench (Book · Tome · Hermetic Seal · Alkahest · stones).
