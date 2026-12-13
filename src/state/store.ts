@@ -6,7 +6,7 @@
  */
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { type Formula, atomsOf, eqFor, equals, isWhiteStone, key, subst, termsOf } from '../core/formula';
+import { type Formula, WHITE_CAP, WHITE_CAP_TEXT, atomsOf, eqFor, equals, isWhiteStone, key, subst, termsOf } from '../core/formula';
 import {
   type GameState,
   activateFor,
@@ -31,6 +31,7 @@ import {
   isSolved,
   openSeal,
   openAlkahest,
+  whitesOn,
   addTome,
   whiteOf,
   openTwin,
@@ -1299,6 +1300,11 @@ export const useStore = create<Store>()(
         openAlkahestSeal: () => {
           const s = get().session;
           if (!s || s.won) return;
+          // five white stones at most on a sheet (one per bottle shape): the tile says why
+          if (whitesOn(current(s).lines) >= WHITE_CAP) {
+            set({ session: { ...s, feedback: { kind: 'note', text: WHITE_CAP_TEXT, at: now() } } });
+            return;
+          }
           get().markSpot('alkahest');
           push(openAlkahest(current(s)), { panel: null });
         },

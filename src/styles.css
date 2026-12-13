@@ -2569,3 +2569,5 @@ section.w4retort .row .formula svg { max-width: 100%; height: auto; }
 .q9master { display: inline-block; vertical-align: middle; margin-left: 6px; }
 .libspine.lib-tome { padding: 0; border: none; background: none; }
 @media (max-width: 640px) { .q9page { grid-template-columns: 28px 1fr; } .q9pagesay { grid-column: 1 / -1; } }
+/* five white stones on the sheet (one per bottle shape): the Alkahest tile greys out; a tap says why */
+.benchcard.wyaktile.capped { opacity: .5; filter: grayscale(.6); }

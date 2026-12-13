@@ -42,6 +42,9 @@ export const VARS = ['x', 'y', 'z', 'w', 'v'] as const;
 export const isVar = (t: string): boolean => (VARS as readonly string[]).includes(t);
 /** a White Stone (the arbitrary stone of an Alkahest seal): ws1, ws2, … (new to the sheet when its seal opens) */
 export const isWhiteStone = (t: string): boolean => /^ws[0-9]+$/.test(t);
+/** at most this many White Stones on one sheet: one per bottle shape (x y z w v), lead 13 Dec */
+export const WHITE_CAP = 5;
+export const WHITE_CAP_TEXT = 'Five white stones are all in use on this sheet, one for each bottle shape. Undo one to open another.';
 /** the predicate of an Alkahest seal's opening line: white(wsN) ("the White Stone") */
 export const WHITE_PRED = 'white';
 export const whiteLine = (ws: string): Formula => ({ kind: 'atom', pred: WHITE_PRED, args: [ws] });

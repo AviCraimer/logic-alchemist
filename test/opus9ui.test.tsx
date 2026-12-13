@@ -337,3 +337,35 @@ describe('hotfix 13 Dec: a law in the goal box is never squeezed by its reading'
     expect(css).not.toMatch(/@media \(max-width: 640px\) \{\s*\/\* a wide law/);
   });
 });
+
+describe('lead requests (13 Dec): the rail shows the newest cards first; five white stones at most', () => {
+  it('the recipe rail lists the newest card first (Grimoire shortcuts after, newest first); the Laws of the glass stay last', async () => {
+    const { railOrder } = await import('../src/ui/Play');
+    expect(railOrder(['conjunction', 'separation', 'projection', 'descension', 'precipitation'])).toEqual(['projection', 'separation', 'conjunction', 'precipitation', 'descension']);
+    S().openLevel('9.5');
+    mount();
+    const rail = [...div!.querySelectorAll('.railbtn:not(.lawbtn)')].map((b) => b.getAttribute('data-coach'));
+    expect(rail.slice(0, 3)).toEqual(['rail:decantation', 'rail:distillation', 'rail:rectification']);
+    expect(rail.at(-1) === 'rail:conjunction' || rail.includes('rail:conjunction')).toBe(true);
+    const all = [...div!.querySelectorAll('.railbtn')];
+    expect(all.at(-1)!.getAttribute('data-coach')).toBe('rail:laws');
+  });
+
+  it('a sixth white stone is refused: by the checker, by the Alkahest (no line), and the tile greys out and says why', async () => {
+    const { WHITE_CAP_TEXT } = await import('../src/core/formula');
+    const { rowToLine } = await import('../src/levels');
+    const six = Array.from({ length: 6 }, (_, k) => rowToLine({ d: k + 1, f: `[ws${k + 1}]`, rule: 'WS', cites: [] }));
+    const diags = checkProof(six);
+    expect(diags.map((d) => d.line)).toContain(5);
+    expect(diags.find((d) => d.line === 5)!.message).toBe(WHITE_CAP_TEXT);
+    expect(checkProof(six.slice(0, 5)).filter((d) => d.message === WHITE_CAP_TEXT)).toEqual([]);
+    S().openLevel('9.6');
+    mount();
+    for (let k = 0; k < 6; k++) act(() => S().openAlkahestSeal());
+    expect(lines().filter((l) => l.source.kind === 'assume' && l.source.white)).toHaveLength(5);
+    expect(S().session!.feedback).toEqual(expect.objectContaining({ kind: 'note', text: WHITE_CAP_TEXT }));
+    const tile = div!.querySelector('[data-coach="bench:alkahest"]')!;
+    expect(tile.className).toMatch(/\bcapped\b/);
+    expect(tile.getAttribute('aria-label')).toContain('Five white stones');
+  });
+});

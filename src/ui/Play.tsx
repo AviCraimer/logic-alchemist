@@ -16,7 +16,8 @@ import { Intro8, MutusToggle, SecretShelf, SecretTile, secretShown } from './Opu
 import { MUTUS_COPY, SECRET_LEVEL, WET_WAY_CHALLENGE, dryWayMarks, hasIntro8, isMutus, plateNumeral } from '../levels/opus8';
 import { WAYS_COPY, doorBadge, dryWayMarkSvg, mutusIcon, secretDoor, wetWayIcon, wetWayMarkSvg } from './opus8Art';
 import { assemblyEmblemSvg } from '../art/w7Turba';
-import { lineCount, wetCount } from '../core/game';
+import { lineCount, wetCount, whitesOn } from '../core/game';
+import { WHITE_CAP, WHITE_CAP_TEXT } from '../core/formula';
 import { grimoireEmblemSvg } from '../art/w5Grimoire';
 import { forgerMaskIconSvg } from '../art/w5Forger';
 import { valueTestIconSvg } from '../art/w5Value';
@@ -48,6 +49,13 @@ function useAnnounce(blocked: boolean): ReactNode {
   const book = useStore((s) => s.progress.library?.announce?.[0] ?? null);
   const open = useStore((s) => s.libraryView !== null);
   return book && !blocked && !open ? <Discovery book={book} /> : null;
+}
+
+/** the rail's order: the recipe box's cards newest first, then the Grimoire's shortcuts newest first */
+export function railOrder(ids: readonly RecipeId[]): RecipeId[] {
+  const box = ids.filter((id) => !RECIPES[id].grimoire);
+  const grim = ids.filter((id) => RECIPES[id].grimoire);
+  return [...box.reverse(), ...grim.reverse()];
 }
 
 /** the game's logo: a gold wedge (∧) in a ring, the same as the favicon */
@@ -146,6 +154,8 @@ export function Play() {
   const sealMove = L.cards.some(closesSeal);
   // Opus 9: the Alkahest (beside the Hermetic Seal) opens a seal around a White Stone, for Distillation (∀I)
   const alkahestMove = L.cards.includes('distillation');
+  // five white stones at most on a sheet (one per bottle shape): then the tile greys out, and a tap says why
+  const whitesCapped = whitesOn(st.lines) >= WHITE_CAP;
   const nm = session.hintTier >= 2 ? nextModelLine(st, L.solution) : null;
   const nextModel = nm?.kind === 'next' ? nm.line : undefined;
   // a model assumption that starts a Twin Retort is made by the Twin Retorts card, not the Hermetic Seal
@@ -175,8 +185,9 @@ export function Play() {
   const pointOath = nextModel?.source.kind === 'oath' ? nextModel.source.mask : null;
   const dry = lineCount(st);
   const wet = wetCount(st);
-  // the recipe box: the level's cards, then the Grimoire shortcuts earned before this attempt
-  const cards = sessionCards(L, session);
+  // the recipe box: the level's cards, then the Grimoire shortcuts earned before this attempt; each group shown
+  // newest first (lead, 13 Dec: the most recently unlocked card on the left of the phone's rail, at the top of the wide one)
+  const cards = railOrder(sessionCards(L, session));
   const speech = SPEECH[L.id];
   // phones: the speech card above the sheet can be hidden; the topbar chip brings it back
   const [speechHidden, setSpeechHidden] = useState(false);
@@ -557,10 +568,12 @@ export function Play() {
                 <button
                   type="button"
                   data-coach="bench:alkahest"
-                  className={`benchcard wyaktile${session.sealNudge && session.alkNudge ? ' nudged' : ''}${spotCls(alkahestSpot, 'bench:alkahest')}`}
+                  className={`benchcard wyaktile${whitesCapped ? ' capped' : ''}${session.sealNudge && session.alkNudge ? ' nudged' : ''}${spotCls(alkahestSpot, 'bench:alkahest')}`}
                   onClick={() => s.openAlkahestSeal()}
                   disabled={session.won}
-                  aria-label={`${ALKAHEST_TILE.name}: ${ALKAHEST_TILE.aria}${alkahestSpot ? ', new' : ''}`}
+                  aria-disabled={whitesCapped || undefined}
+                  title={whitesCapped ? WHITE_CAP_TEXT : undefined}
+                  aria-label={whitesCapped ? `${ALKAHEST_TILE.name}: ${WHITE_CAP_TEXT}` : `${ALKAHEST_TILE.name}: ${ALKAHEST_TILE.aria}${alkahestSpot ? ', new' : ''}`}
                 >
                   {newTag(alkahestSpot, 'bench:alkahest')}
                   <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: alkahestTileSvg(52, { disabled: session.won }) }} />

@@ -10,7 +10,7 @@
  * Line indices are 0-based here; the UI shows them 1-based.
  */
 import { isStone } from './world';
-import { type Formula, WHITE_PRED, eqFor, instanceTerm, isConjunctPart, isWhiteStone, orderFreeEquals, subst, termsOf } from './formula';
+import { type Formula, WHITE_CAP, WHITE_CAP_TEXT, WHITE_PRED, eqFor, instanceTerm, isConjunctPart, isWhiteStone, orderFreeEquals, subst, termsOf } from './formula';
 
 export type RuleId =
   | 'R'
@@ -246,6 +246,8 @@ function checkLine(proof: Proof, st: Structure, i: number, opts: CheckOptions): 
       // the Alkahest: a White Stone new to the whole sheet (no line above mentions it)
       if (!isWhiteStone(ws) || ln.formula.kind !== 'atom' || ln.formula.pred !== WHITE_PRED || ln.formula.args[0] !== ws) return 'An Alkahest seal opens on a White Stone.';
       if (proof.slice(0, i).some((l) => termsOf(l.formula).has(ws))) return 'The White Stone must be new to the sheet.';
+      // one White Stone per bottle shape: five on a sheet at most (a closed seal's stone is not reused)
+      if (proof.slice(0, i).filter((l) => l.source.kind === 'assume' && !!l.source.white).length >= WHITE_CAP) return WHITE_CAP_TEXT;
       return null;
     }
     case 'recalls':

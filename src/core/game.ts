@@ -3,7 +3,7 @@
  * supply and the locked prefix. Every function here is pure; the UI store keeps
  * a history of these states for undo/redo.
  */
-import { type Formula, WHITE_PRED, conjunctsOf, eqFor, equals, isWhiteStone, termsOf, whiteLine } from './formula';
+import { type Formula, WHITE_CAP, WHITE_PRED, conjunctsOf, eqFor, equals, isWhiteStone, termsOf, whiteLine } from './formula';
 import { type Cursor, type Line, type Proof, type Source, checkProof, dryLineCount, endCursor, structure, subproofEnd, wetLines } from './proof';
 import { honestyOf } from './world';
 import { type Binding, type Choice, fire } from './recipes';
@@ -279,8 +279,11 @@ export function openSeal(s: GameState, f: Formula): GameState {
  * the next number after every White Stone already written (ws1, ws2, …), so it is always fresh.
  */
 export function openAlkahest(s: GameState): GameState {
+  if (whitesOn(s.lines) >= WHITE_CAP) return s;
   return append(s, { formula: whiteLine(nextWhite(s.lines)), depth: cursor(s).scope.length + 1, source: { kind: 'assume', white: nextWhite(s.lines) } });
 }
+/** the White Stones opened on a sheet (each Alkahest seal, open or closed) */
+export const whitesOn = (lines: Proof): number => lines.filter((l) => l.source.kind === 'assume' && !!l.source.white).length;
 /** the next White Stone for a sheet: one past the highest written */
 export function nextWhite(lines: Proof): string {
   let n = 0;
