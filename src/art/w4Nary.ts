@@ -134,6 +134,9 @@ export function orderFreeKey(f: Formula): string {
       return `~${orderFreeKey(f.arg)}`;
     case 'and':
       return `&[${flattenAndAll(f).map(orderFreeKey).sort().join(';')}]`;
+    case 'all':
+      // (developer, Opus 9: the engine's Formula gained ∀; the engine's own key is α-canonical, core/formula.ts)
+      return `A${f.v}(${orderFreeKey(f.body)})`;
     default:
       return `${f.kind}(${orderFreeKey(f.left)},${orderFreeKey(f.right)})`;
   }

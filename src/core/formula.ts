@@ -16,7 +16,12 @@ export type Formula =
   | { readonly kind: 'sign'; readonly key: string }
   | { readonly kind: 'bot' }
   | { readonly kind: 'not'; readonly arg: Formula }
-  | { readonly kind: BinaryKind; readonly left: Formula; readonly right: Formula };
+  | { readonly kind: BinaryKind; readonly left: Formula; readonly right: Formula }
+  /**
+   * Opus 9: ∀v body, the white tincture under its apothecary jar. `v` is a bottle (a variable: x y z w v); in `body`
+   * the bottle stands where a stone stands in a fact. Formulas on a sheet are closed: a free bottle never appears.
+   */
+  | { readonly kind: 'all'; readonly v: string; readonly body: Formula };
 
 export type Atom = Extract<Formula, { kind: 'atom' }>;
 
@@ -29,6 +34,121 @@ export const and = (left: Formula, right: Formula): Formula => ({ kind: 'and', l
 export const or = (left: Formula, right: Formula): Formula => ({ kind: 'or', left, right });
 export const imp = (left: Formula, right: Formula): Formula => ({ kind: 'imp', left, right });
 export const iff = (left: Formula, right: Formula): Formula => ({ kind: 'iff', left, right });
+export const all = (v: string, body: Formula): Formula => ({ kind: 'all', v, body });
+
+// ---------------------------------------------------------------- terms (Opus 9)
+/** the bottles (bound variables), in the order of the designer's shapes: x diamond, y globe, z prism, w pyramid, v hexagon */
+export const VARS = ['x', 'y', 'z', 'w', 'v'] as const;
+export const isVar = (t: string): boolean => (VARS as readonly string[]).includes(t);
+/** a White Stone (the arbitrary stone of an Alkahest seal): ws1, ws2, … (new to the sheet when its seal opens) */
+export const isWhiteStone = (t: string): boolean => /^ws[0-9]+$/.test(t);
+/** the predicate of an Alkahest seal's opening line: white(wsN) ("the White Stone") */
+export const WHITE_PRED = 'white';
+export const whiteLine = (ws: string): Formula => ({ kind: 'atom', pred: WHITE_PRED, args: [ws] });
+/** the stone-places of an atom (signs, honesty and the white-stone line aside): one-place facts and scratches */
+export function atomTerms(f: Formula): readonly string[] {
+  if (f.kind !== 'atom' || f.pred === 'hon') return [];
+  if (f.pred === 'scratches' || f.pred === WHITE_PRED) return f.args;
+  return f.args.slice(0, 1);
+}
+const mapAtomTerms = (f: Extract<Formula, { kind: 'atom' }>, fn: (t: string) => string): Formula => {
+  if (f.pred === 'hon') return f;
+  if (f.pred === 'scratches' || f.pred === WHITE_PRED) return { ...f, args: f.args.map(fn) };
+  return f.args.length ? { ...f, args: [fn(f.args[0]!), ...f.args.slice(1)] } : f;
+};
+/** the terms occurring free in f (stones, White Stones, free bottles) */
+export function termsOf(f: Formula, acc: Set<string> = new Set()): Set<string> {
+  switch (f.kind) {
+    case 'atom':
+      for (const t of atomTerms(f)) acc.add(t);
+      return acc;
+    case 'sign':
+    case 'bot':
+      return acc;
+    case 'not':
+      return termsOf(f.arg, acc);
+    case 'all': {
+      const inner = termsOf(f.body);
+      inner.delete(f.v);
+      for (const t of inner) acc.add(t);
+      return acc;
+    }
+    default:
+      termsOf(f.left, acc);
+      return termsOf(f.right, acc);
+  }
+}
+/**
+ * Replace the free occurrences of term `old` by `nu`. A bottle bound again inside stops it (no capture can happen:
+ * stones and White Stones are never bottles).
+ */
+export function subst(f: Formula, old: string, nu: string): Formula {
+  switch (f.kind) {
+    case 'atom':
+      return mapAtomTerms(f, (t) => (t === old ? nu : t));
+    case 'sign':
+    case 'bot':
+      return f;
+    case 'not':
+      return { kind: 'not', arg: subst(f.arg, old, nu) };
+    case 'all':
+      return f.v === old ? f : { kind: 'all', v: f.v, body: subst(f.body, old, nu) };
+    default:
+      return { kind: f.kind, left: subst(f.left, old, nu), right: subst(f.right, old, nu) };
+  }
+}
+/**
+ * Decantation's match: the term t with body[t/v] = target (under `eq`), or undefined. A body without the bottle
+ * (a vacuous jar) matches with any term: then '' is returned and the caller may pour any stone.
+ */
+export function instanceTerm(body: Formula, v: string, target: Formula, eq: (a: Formula, b: Formula) => boolean = equals): string | undefined {
+  const t = firstMatch(body, v, target);
+  if (t === null) return eq(body, target) ? '' : undefined;
+  // a bottle is never poured onto another bottle (that would capture it: ∀x∀y R(x,y) does not give ∀y R(y,y))
+  if (t === undefined || isVar(t)) return undefined;
+  return eq(subst(body, v, t), target) ? t : undefined;
+}
+/** where the bottle v first stands in body, the term in the same place of target (null: v does not occur; undefined: shapes differ) */
+function firstMatch(body: Formula, v: string, target: Formula): string | null | undefined {
+  if (body.kind === 'atom') {
+    if (target.kind !== 'atom' || target.pred !== body.pred || target.args.length !== body.args.length) return termsOf(body).has(v) ? undefined : null;
+    const bt = atomTerms(body);
+    const tt = atomTerms(target);
+    for (let i = 0; i < bt.length; i++) if (bt[i] === v) return tt[i];
+    return null;
+  }
+  if (body.kind === 'sign' || body.kind === 'bot') return null;
+  if (body.kind === 'not') return target.kind === 'not' ? firstMatch(body.arg, v, target.arg) : termsOf(body).has(v) ? undefined : null;
+  if (body.kind === 'all') {
+    if (body.v === v) return null;
+    return target.kind === 'all' ? firstMatch(body.body, v, subst(target.body, target.v, body.v)) : termsOf(body).has(v) ? undefined : null;
+  }
+  if (target.kind !== body.kind || !isBinary(target)) return termsOf(body).has(v) ? undefined : null;
+  const l = firstMatch(body.left, v, target.left);
+  if (l !== null) return l;
+  return firstMatch(body.right, v, target.right);
+}
+/** bound bottles renamed by nesting depth (x for the outermost jar, then y, z …): the α-canonical form, for keys */
+export function canonical(f: Formula, d = 0): Formula {
+  switch (f.kind) {
+    case 'atom':
+    case 'sign':
+    case 'bot':
+      return f;
+    case 'not':
+      return { kind: 'not', arg: canonical(f.arg, d) };
+    case 'all': {
+      const nv = d < VARS.length ? VARS[d]! : `v${d}`;
+      // rename through a fresh placeholder, canonicalise the body first (its jars take the deeper names), then
+      // name this bottle: nothing inside binds nv any more, so nothing is captured
+      const tmp = `_q${d}`;
+      return { kind: 'all', v: nv, body: subst(canonical(subst(f.body, f.v, tmp), d + 1), tmp, nv) };
+    }
+    default:
+      return { kind: f.kind, left: canonical(f.left, d), right: canonical(f.right, d) };
+  }
+}
+export const isQuantified = (f: Formula): boolean => f.kind === 'all' || (f.kind === 'not' ? isQuantified(f.arg) : isBinary(f) ? isQuantified(f.left) || isQuantified(f.right) : false);
 
 export const isBinary = (f: Formula): f is Extract<Formula, { kind: BinaryKind }> =>
   f.kind === 'and' || f.kind === 'or' || f.kind === 'imp' || f.kind === 'iff';
@@ -37,6 +157,11 @@ export const isBinary = (f: Formula): f is Extract<Formula, { kind: BinaryKind }
 export function equals(a: Formula, b: Formula): boolean {
   if (a === b) return true;
   switch (a.kind) {
+    case 'all':
+      // α-equivalence: the bottle's shape does not matter, only what it binds
+      if (b.kind !== 'all') return false;
+      if (a.v === b.v) return equals(a.body, b.body);
+      return equals(subst(a.body, a.v, `_a${depthOfQ(a)}`), subst(b.body, b.v, `_a${depthOfQ(a)}`));
     case 'atom':
       return (
         b.kind === 'atom' &&
@@ -54,6 +179,8 @@ export function equals(a: Formula, b: Formula): boolean {
       return b.kind === a.kind && isBinary(b) && equals(a.left, b.left) && equals(a.right, b.right);
   }
 }
+
+const depthOfQ = (f: Formula): number => (f.kind === 'all' ? 1 + depthOfQ(f.body) : f.kind === 'not' ? depthOfQ(f.arg) : isBinary(f) ? Math.max(depthOfQ(f.left), depthOfQ(f.right)) : 0);
 
 // ---------------------------------------------------------------- order-free ∧ (from level 4.7)
 /**
@@ -79,10 +206,32 @@ export function orderFreeKey(f: Formula): string {
       return '#';
     case 'not':
       return `~${orderFreeKey(f.arg)}`;
+    case 'all': {
+      const c = canonical(f) as Extract<Formula, { kind: 'all' }>;
+      return `A${c.v}(${orderFreeKeyC(c.body, 1)})`;
+    }
     case 'and':
       return `&[${conjunctsOf(f).map(orderFreeKey).sort().join(';')}]`;
     default:
       return `${f.kind}(${orderFreeKey(f.left)},${orderFreeKey(f.right)})`;
+  }
+}
+
+/** orderFreeKey of a body already canonical from depth d (its jars are renamed by depth, so keys stay α-invariant) */
+function orderFreeKeyC(f: Formula, d: number): string {
+  switch (f.kind) {
+    case 'atom':
+    case 'sign':
+    case 'bot':
+      return orderFreeKey(f);
+    case 'not':
+      return `~${orderFreeKeyC(f.arg, d)}`;
+    case 'all':
+      return `A${f.v}(${orderFreeKeyC(f.body, d + 1)})`;
+    case 'and':
+      return `&[${conjunctsOf(f).map((g) => orderFreeKeyC(g, d)).sort().join(';')}]`;
+    default:
+      return `${f.kind}(${orderFreeKeyC(f.left, d)},${orderFreeKeyC(f.right, d)})`;
   }
 }
 
@@ -114,7 +263,7 @@ export function isConjunctPart(part: Formula, whole: Formula): boolean {
 
 /** Canonical ASCII string; equal formulas have equal keys. Also re-parseable. */
 export function key(f: Formula): string {
-  return show(f, { ascii: true });
+  return show(isQuantified(f) ? canonical(f) : f, { ascii: true });
 }
 
 // ---------------------------------------------------------------- printing
@@ -124,6 +273,7 @@ const PREC: Record<Formula['kind'], number> = {
   or: 3,
   and: 4,
   not: 5,
+  all: 5,
   atom: 6,
   sign: 6,
   bot: 6,
@@ -158,6 +308,8 @@ export function show(f: Formula, opts: ShowOpts = {}): string {
         return ascii ? '#' : '⊥';
       case 'not':
         return (ascii ? '~' : '¬') + go(g.arg, PREC.not);
+      case 'all':
+        return `${ascii ? 'forall ' : '∀'}${g.v} ${go(g.body, PREC.all + 1)}`;
       default: {
         const p = PREC[g.kind];
         const sym = ascii ? SYM[g.kind].ascii : SYM[g.kind].uni;
@@ -174,6 +326,7 @@ export function show(f: Formula, opts: ShowOpts = {}): string {
 export function subformulas(f: Formula, acc: Formula[] = []): Formula[] {
   if (!acc.some((g) => equals(g, f))) acc.push(f);
   if (f.kind === 'not') subformulas(f.arg, acc);
+  else if (f.kind === 'all') subformulas(f.body, acc);
   else if (isBinary(f)) {
     subformulas(f.left, acc);
     subformulas(f.right, acc);
@@ -185,6 +338,7 @@ export function atomsOf(f: Formula, acc: Formula[] = []): Formula[] {
   if (f.kind === 'atom' || f.kind === 'sign') {
     if (!acc.some((g) => equals(g, f))) acc.push(f);
   } else if (f.kind === 'not') atomsOf(f.arg, acc);
+  else if (f.kind === 'all') atomsOf(f.body, acc);
   else if (isBinary(f)) {
     atomsOf(f.left, acc);
     atomsOf(f.right, acc);
@@ -194,6 +348,7 @@ export function atomsOf(f: Formula, acc: Formula[] = []): Formula[] {
 
 export function depth(f: Formula): number {
   if (f.kind === 'not') return 1 + depth(f.arg);
+  if (f.kind === 'all') return 1 + depth(f.body);
   if (isBinary(f)) return 1 + Math.max(depth(f.left), depth(f.right));
   return 0;
 }
@@ -203,6 +358,8 @@ export function evaluate(f: Formula, val: (atomKey: string) => boolean): boolean
   switch (f.kind) {
     case 'atom':
     case 'sign':
+    case 'all':
+      // a jar is a letter of its own for truth tables (its truth over the stones is world.truthQ's business)
       return val(key(f));
     case 'bot':
       return false;

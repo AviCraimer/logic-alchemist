@@ -6598,5 +6598,1042 @@
   ],
   "volume": 8,
   "hintPages": []
+ },
+ {
+  "id": "9.1",
+  "world": 9,
+  "title": "The White Stone",
+  "role": "I",
+  "goal": "A x ((x.fire & x.hot) > x.hot)",
+  "par": 5,
+  "tests": [],
+  "supply": 0,
+  "new": "The Alkahest (bench tile next to the Hermetic Seal): it opens a seal on a White Stone, an arbitrary stone with no name. Distillation (∀I) closes it: the White Stone's spirit is drawn up into the white tincture bottle under the apothecary jar. Scaffolded: the first Alkahest seal is opened for you",
+  "novelty": "After the cut scene (the alkahest dissolves a heap of stones into one White Stone): what logic alone guarantees, for every stone at once. The goal is 3.2's kind of theorem, now with a jar on it",
+  "star": "—",
+  "hint": "Inside the Alkahest seal, seal \"fire-aligned and hot\" and take out \"hot\". Then distil.",
+  "keep": [],
+  "given": [],
+  "book": [],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [],
+  "materials": [],
+  "proof": [
+   {
+    "d": 1,
+    "f": "[ws1]",
+    "rule": "WS",
+    "cites": []
+   },
+   {
+    "d": 2,
+    "f": "ws1.fire & ws1.hot",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 2,
+    "f": "ws1.hot",
+    "rule": "&E",
+    "cites": [
+     2
+    ]
+   },
+   {
+    "d": 1,
+    "f": "(ws1.fire & ws1.hot) > ws1.hot",
+    "rule": ">I",
+    "cites": [
+     [
+      2,
+      3
+     ]
+    ]
+   },
+   {
+    "d": 0,
+    "f": "A x ((x.fire & x.hot) > x.hot)",
+    "rule": "AI",
+    "cites": [
+     [
+      1,
+      4
+     ]
+    ]
+   }
+  ],
+  "volume": 9,
+  "hintPages": [],
+  "tomeOpen": false
+ },
+ {
+  "id": "9.2",
+  "world": 9,
+  "title": "The White Tincture",
+  "role": "I",
+  "goal": "mer.water",
+  "par": 4,
+  "tests": [],
+  "supply": 0,
+  "new": "Decantation (∀E): pour a law from the book onto a real stone. The law's bottle becomes that stone",
+  "novelty": "The first law of the Opus 9 book, poured onto Quicksilver (whose principle ☿Ⅱ read in 8.9): a fact no instrument has given you",
+  "star": "Use no hints",
+  "hint": "Decant the law onto Quicksilver, then project.",
+  "keep": [],
+  "given": [],
+  "book": [
+   "A x (x.mercury > x.water)"
+  ],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [],
+  "materials": [
+   "mer"
+  ],
+  "proof": [
+   {
+    "d": 0,
+    "f": "A x (x.mercury > x.water)",
+    "rule": "BOOK",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "mer.mercury > mer.water",
+    "rule": "AE",
+    "cites": [
+     1
+    ]
+   },
+   {
+    "d": 0,
+    "f": "mer.mercury",
+    "rule": "RECALL",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "mer.water",
+    "rule": ">E",
+    "cites": [
+     2,
+     3
+    ]
+   }
+  ],
+  "volume": 9,
+  "hintPages": [
+   "9.g"
+  ],
+  "tomeOpen": false
+ },
+ {
+  "id": "9.3",
+  "world": 9,
+  "title": "One Law, Many Stones",
+  "role": "P",
+  "goal": "cit.hot & rub.hot",
+  "par": 8,
+  "tests": [],
+  "supply": 0,
+  "new": "—",
+  "novelty": "One law, decanted twice. \"Every fire-aligned stone is hot\" is the lead's example law, stated by the book",
+  "star": "Use no hints",
+  "hint": "The same law serves Citrine and Ruby: decant it twice.",
+  "keep": [],
+  "given": [],
+  "book": [
+   "A x (x.fire > x.hot)"
+  ],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [],
+  "materials": [
+   "cit",
+   "rub"
+  ],
+  "proof": [
+   {
+    "d": 0,
+    "f": "A x (x.fire > x.hot)",
+    "rule": "BOOK",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "cit.fire > cit.hot",
+    "rule": "AE",
+    "cites": [
+     1
+    ]
+   },
+   {
+    "d": 0,
+    "f": "rub.fire > rub.hot",
+    "rule": "AE",
+    "cites": [
+     1
+    ]
+   },
+   {
+    "d": 0,
+    "f": "cit.fire",
+    "rule": "RECALL",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "rub.fire",
+    "rule": "RECALL",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "cit.hot",
+    "rule": ">E",
+    "cites": [
+     2,
+     4
+    ]
+   },
+   {
+    "d": 0,
+    "f": "rub.hot",
+    "rule": ">E",
+    "cites": [
+     3,
+     5
+    ]
+   },
+   {
+    "d": 0,
+    "f": "cit.hot & rub.hot",
+    "rule": "&I",
+    "cites": [
+     6,
+     7
+    ]
+   }
+  ],
+  "volume": 9,
+  "hintPages": [
+   "9.a"
+  ]
+ },
+ {
+  "id": "9.4",
+  "world": 9,
+  "title": "No Stone Is and Is Not",
+  "role": "P",
+  "goal": "~(cit.moon & ~cit.moon) & (~(sel.moon & ~sel.moon) & ~(roc.moon & ~roc.moon))",
+  "par": 12,
+  "tests": [],
+  "supply": 0,
+  "new": "Both recipes in one proof, but separately: distil a law of logic once, then decant it onto three stones",
+  "novelty": "Non-contradiction, proved once for every stone (seven lines), poured three times. Without the jar the same goal takes 17 lines. Archivist: \"There are stones in the world you have not met. This holds for those too.\"",
+  "star": "Par",
+  "hint": "Prove it for a White Stone first. Then pour.",
+  "keep": [],
+  "given": [],
+  "book": [],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [],
+  "materials": [
+   "cit",
+   "roc",
+   "sel"
+  ],
+  "proof": [
+   {
+    "d": 1,
+    "f": "[ws1]",
+    "rule": "WS",
+    "cites": []
+   },
+   {
+    "d": 2,
+    "f": "ws1.moon & ~ws1.moon",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 2,
+    "f": "ws1.moon",
+    "rule": "&E",
+    "cites": [
+     2
+    ]
+   },
+   {
+    "d": 2,
+    "f": "~ws1.moon",
+    "rule": "&E",
+    "cites": [
+     2
+    ]
+   },
+   {
+    "d": 2,
+    "f": "#",
+    "rule": "~E",
+    "cites": [
+     3,
+     4
+    ]
+   },
+   {
+    "d": 1,
+    "f": "~(ws1.moon & ~ws1.moon)",
+    "rule": "~I",
+    "cites": [
+     [
+      2,
+      5
+     ]
+    ]
+   },
+   {
+    "d": 0,
+    "f": "A x ~(x.moon & ~x.moon)",
+    "rule": "AI",
+    "cites": [
+     [
+      1,
+      6
+     ]
+    ]
+   },
+   {
+    "d": 0,
+    "f": "~(cit.moon & ~cit.moon)",
+    "rule": "AE",
+    "cites": [
+     7
+    ]
+   },
+   {
+    "d": 0,
+    "f": "~(sel.moon & ~sel.moon)",
+    "rule": "AE",
+    "cites": [
+     7
+    ]
+   },
+   {
+    "d": 0,
+    "f": "~(roc.moon & ~roc.moon)",
+    "rule": "AE",
+    "cites": [
+     7
+    ]
+   },
+   {
+    "d": 0,
+    "f": "~(sel.moon & ~sel.moon) & ~(roc.moon & ~roc.moon)",
+    "rule": "&I",
+    "cites": [
+     9,
+     10
+    ]
+   },
+   {
+    "d": 0,
+    "f": "~(cit.moon & ~cit.moon) & (~(sel.moon & ~sel.moon) & ~(roc.moon & ~roc.moon))",
+    "rule": "&I",
+    "cites": [
+     8,
+     11
+    ]
+   }
+  ],
+  "volume": 9,
+  "hintPages": []
+ },
+ {
+  "id": "9.5",
+  "world": 9,
+  "title": "Every Fire Is Dry",
+  "role": "P",
+  "goal": "A x (x.fire > x.dry)",
+  "par": 8,
+  "tests": [],
+  "supply": 0,
+  "new": "The first decantation onto a White Stone, inside an Alkahest seal: a new law from a law",
+  "novelty": "The Emerald Tablet's bond for fire gives the twin of the book's own law: every fire-aligned stone is dry. It enters the Canon",
+  "star": "Par",
+  "hint": "Open the Alkahest seal and decant the bond onto the White Stone.",
+  "keep": [],
+  "given": [],
+  "book": [
+   "A x (x.fire <> (x.hot & x.dry))"
+  ],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [],
+  "materials": [],
+  "proof": [
+   {
+    "d": 0,
+    "f": "A x (x.fire <> (x.hot & x.dry))",
+    "rule": "BOOK",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "[ws1]",
+    "rule": "WS",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "ws1.fire <> (ws1.hot & ws1.dry)",
+    "rule": "AE",
+    "cites": [
+     1
+    ]
+   },
+   {
+    "d": 2,
+    "f": "ws1.fire",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 2,
+    "f": "ws1.hot & ws1.dry",
+    "rule": "<>E",
+    "cites": [
+     3,
+     4
+    ]
+   },
+   {
+    "d": 2,
+    "f": "ws1.dry",
+    "rule": "&E",
+    "cites": [
+     5
+    ]
+   },
+   {
+    "d": 1,
+    "f": "ws1.fire > ws1.dry",
+    "rule": ">I",
+    "cites": [
+     [
+      4,
+      6
+     ]
+    ]
+   },
+   {
+    "d": 0,
+    "f": "A x (x.fire > x.dry)",
+    "rule": "AI",
+    "cites": [
+     [
+      2,
+      7
+     ]
+    ]
+   }
+  ],
+  "volume": 9,
+  "hintPages": [
+   "9.b"
+  ]
+ },
+ {
+  "id": "9.6",
+  "world": 9,
+  "title": "Barbara",
+  "role": "P",
+  "goal": "A x (x.sulphur > x.hot)",
+  "par": 10,
+  "tests": [],
+  "supply": 0,
+  "new": "The first syllogism (Barbara: all S are M, all M are P, so all S are P). The tome (Liber Magistri, provisional) is presented on the win",
+  "novelty": "Two laws chained through one White Stone. Win card: \"This one is yours. Write it down.\"",
+  "star": "No hints",
+  "hint": "One White Stone, two decantations, one chain.",
+  "keep": [],
+  "given": [],
+  "book": [
+   "A x (x.sulphur > x.fire)",
+   "A x (x.fire > x.hot)"
+  ],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [],
+  "materials": [],
+  "proof": [
+   {
+    "d": 0,
+    "f": "A x (x.sulphur > x.fire)",
+    "rule": "BOOK",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "A x (x.fire > x.hot)",
+    "rule": "BOOK",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "[ws1]",
+    "rule": "WS",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "ws1.sulphur > ws1.fire",
+    "rule": "AE",
+    "cites": [
+     1
+    ]
+   },
+   {
+    "d": 1,
+    "f": "ws1.fire > ws1.hot",
+    "rule": "AE",
+    "cites": [
+     2
+    ]
+   },
+   {
+    "d": 2,
+    "f": "ws1.sulphur",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 2,
+    "f": "ws1.fire",
+    "rule": ">E",
+    "cites": [
+     4,
+     6
+    ]
+   },
+   {
+    "d": 2,
+    "f": "ws1.hot",
+    "rule": ">E",
+    "cites": [
+     5,
+     7
+    ]
+   },
+   {
+    "d": 1,
+    "f": "ws1.sulphur > ws1.hot",
+    "rule": ">I",
+    "cites": [
+     [
+      6,
+      8
+     ]
+    ]
+   },
+   {
+    "d": 0,
+    "f": "A x (x.sulphur > x.hot)",
+    "rule": "AI",
+    "cites": [
+     [
+      3,
+      9
+     ]
+    ]
+   }
+  ],
+  "volume": 9,
+  "hintPages": [
+   "9.f",
+   "9.a"
+  ],
+  "unlocksTome": true
+ },
+ {
+  "id": "9.7",
+  "world": 9,
+  "title": "The Forger's Law",
+  "role": "T",
+  "goal": "pyr.fire & ~pyr.fine",
+  "par": 9,
+  "tests": [],
+  "supply": 0,
+  "new": "Forgery screen first: the Forger \"distils\" ∀x (fire-aligned → fine-grade) from gold's recipe (3.b). Click the illegal line: Distillation needs a White Stone, and gold is not arbitrary",
+  "novelty": "Then the honest work: pyrite, fool's gold, is fire-aligned and not fine. The Forger's law fails at a stone you know (∃ comes in Opus 11)",
+  "star": "Explain the forgery in one sentence",
+  "hint": "A stone cannot be both base and fine. Pyrite is base.",
+  "keep": [],
+  "given": [],
+  "book": [
+   "A x ~(x.base & x.fine)"
+  ],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [],
+  "materials": [
+   "pyr"
+  ],
+  "proof": [
+   {
+    "d": 0,
+    "f": "A x ~(x.base & x.fine)",
+    "rule": "BOOK",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "~(pyr.base & pyr.fine)",
+    "rule": "AE",
+    "cites": [
+     1
+    ]
+   },
+   {
+    "d": 0,
+    "f": "pyr.base",
+    "rule": "RECALL",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "pyr.fine",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "pyr.base & pyr.fine",
+    "rule": "&I",
+    "cites": [
+     3,
+     4
+    ]
+   },
+   {
+    "d": 1,
+    "f": "#",
+    "rule": "~E",
+    "cites": [
+     5,
+     2
+    ]
+   },
+   {
+    "d": 0,
+    "f": "~pyr.fine",
+    "rule": "~I",
+    "cites": [
+     [
+      4,
+      6
+     ]
+    ]
+   },
+   {
+    "d": 0,
+    "f": "pyr.fire",
+    "rule": "RECALL",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "pyr.fire & ~pyr.fine",
+    "rule": "&I",
+    "cites": [
+     8,
+     7
+    ]
+   }
+  ],
+  "volume": 9,
+  "hintPages": [
+   "9.i"
+  ]
+ },
+ {
+  "id": "9.8",
+  "world": 9,
+  "title": "The Scratch Law",
+  "role": "T",
+  "goal": "rel.pyr.scr.gol",
+  "par": 7,
+  "tests": [],
+  "supply": 0,
+  "new": "Two bottles under one jar: decant one bottle at a time",
+  "novelty": "Fool's gold scratches gold. A two-stone law (the 7.10 plate's cord, now for every pair)",
+  "star": "Use no hints",
+  "hint": "Pour the first bottle onto pyrite, the second onto gold.",
+  "keep": [],
+  "given": [],
+  "book": [
+   "A x A y ((x.file & y.nail) > rel.x.scr.y)"
+  ],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [],
+  "materials": [
+   "gol",
+   "pyr"
+  ],
+  "proof": [
+   {
+    "d": 0,
+    "f": "A x A y ((x.file & y.nail) > rel.x.scr.y)",
+    "rule": "BOOK",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "A y ((pyr.file & y.nail) > rel.pyr.scr.y)",
+    "rule": "AE",
+    "cites": [
+     1
+    ]
+   },
+   {
+    "d": 0,
+    "f": "(pyr.file & gol.nail) > rel.pyr.scr.gol",
+    "rule": "AE",
+    "cites": [
+     2
+    ]
+   },
+   {
+    "d": 0,
+    "f": "pyr.file",
+    "rule": "RECALL",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "gol.nail",
+    "rule": "RECALL",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "pyr.file & gol.nail",
+    "rule": "&I",
+    "cites": [
+     4,
+     5
+    ]
+   },
+   {
+    "d": 0,
+    "f": "rel.pyr.scr.gol",
+    "rule": ">E",
+    "cites": [
+     3,
+     6
+    ]
+   }
+  ],
+  "volume": 9,
+  "hintPages": [
+   "9.j"
+  ]
+ },
+ {
+  "id": "9.9",
+  "world": 9,
+  "title": "The Law of Single Rule",
+  "role": "T",
+  "goal": "A x (x.glows > ~x.moon)",
+  "par": 13,
+  "tests": [],
+  "supply": 0,
+  "new": "—",
+  "novelty": "Calcination inside an Alkahest seal: whatever shines in the dark is not ruled by the Moon",
+  "star": "No hints",
+  "hint": "On the White Stone: if it glows it is solar; suppose it lunar too, and let it rot.",
+  "keep": [],
+  "given": [],
+  "book": [
+   "A x ~(x.sun & x.moon)",
+   "A x (x.glows > x.sun)"
+  ],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [],
+  "materials": [],
+  "proof": [
+   {
+    "d": 0,
+    "f": "A x ~(x.sun & x.moon)",
+    "rule": "BOOK",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "A x (x.glows > x.sun)",
+    "rule": "BOOK",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "[ws1]",
+    "rule": "WS",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "~(ws1.sun & ws1.moon)",
+    "rule": "AE",
+    "cites": [
+     1
+    ]
+   },
+   {
+    "d": 1,
+    "f": "ws1.glows > ws1.sun",
+    "rule": "AE",
+    "cites": [
+     2
+    ]
+   },
+   {
+    "d": 2,
+    "f": "ws1.glows",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 2,
+    "f": "ws1.sun",
+    "rule": ">E",
+    "cites": [
+     5,
+     6
+    ]
+   },
+   {
+    "d": 3,
+    "f": "ws1.moon",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 3,
+    "f": "ws1.sun & ws1.moon",
+    "rule": "&I",
+    "cites": [
+     7,
+     8
+    ]
+   },
+   {
+    "d": 3,
+    "f": "#",
+    "rule": "~E",
+    "cites": [
+     9,
+     4
+    ]
+   },
+   {
+    "d": 2,
+    "f": "~ws1.moon",
+    "rule": "~I",
+    "cites": [
+     [
+      8,
+      10
+     ]
+    ]
+   },
+   {
+    "d": 1,
+    "f": "ws1.glows > ~ws1.moon",
+    "rule": ">I",
+    "cites": [
+     [
+      6,
+      11
+     ]
+    ]
+   },
+   {
+    "d": 0,
+    "f": "A x (x.glows > ~x.moon)",
+    "rule": "AI",
+    "cites": [
+     [
+      3,
+      12
+     ]
+    ]
+   }
+  ],
+  "volume": 9,
+  "hintPages": [
+   "9.h",
+   "9.e"
+  ]
+ },
+ {
+  "id": "9.10",
+  "world": 9,
+  "title": "The Hot Elements",
+  "role": "B",
+  "goal": "A x ((x.fire + x.air) > x.hot)",
+  "par": 14,
+  "tests": [],
+  "supply": 0,
+  "new": "Boss: Twin Retorts inside an Alkahest seal; a law from two laws",
+  "novelty": "Fire and air, the two hot elements. No stone you have met is air-aligned, yet the law must hold for every stone: a stone from the sky is coming (Star-iron)",
+  "star": "No hints",
+  "hint": "On the White Stone, split the dumbbell: each retort must reach \"hot\".",
+  "keep": [],
+  "given": [],
+  "book": [
+   "A x (x.fire > x.hot)",
+   "A x (x.air <> (x.hot & x.wet))"
+  ],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [],
+  "materials": [],
+  "proof": [
+   {
+    "d": 0,
+    "f": "A x (x.fire > x.hot)",
+    "rule": "BOOK",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "A x (x.air <> (x.hot & x.wet))",
+    "rule": "BOOK",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "[ws1]",
+    "rule": "WS",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "ws1.fire > ws1.hot",
+    "rule": "AE",
+    "cites": [
+     1
+    ]
+   },
+   {
+    "d": 1,
+    "f": "ws1.air <> (ws1.hot & ws1.wet)",
+    "rule": "AE",
+    "cites": [
+     2
+    ]
+   },
+   {
+    "d": 2,
+    "f": "ws1.fire + ws1.air",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 3,
+    "f": "ws1.fire",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 3,
+    "f": "ws1.hot",
+    "rule": ">E",
+    "cites": [
+     4,
+     7
+    ]
+   },
+   {
+    "d": 3,
+    "f": "ws1.air",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 3,
+    "f": "ws1.hot & ws1.wet",
+    "rule": "<>E",
+    "cites": [
+     5,
+     9
+    ]
+   },
+   {
+    "d": 3,
+    "f": "ws1.hot",
+    "rule": "&E",
+    "cites": [
+     10
+    ]
+   },
+   {
+    "d": 2,
+    "f": "ws1.hot",
+    "rule": "+E",
+    "cites": [
+     6,
+     [
+      7,
+      8
+     ],
+     [
+      9,
+      11
+     ]
+    ]
+   },
+   {
+    "d": 1,
+    "f": "(ws1.fire + ws1.air) > ws1.hot",
+    "rule": ">I",
+    "cites": [
+     [
+      6,
+      12
+     ]
+    ]
+   },
+   {
+    "d": 0,
+    "f": "A x ((x.fire + x.air) > x.hot)",
+    "rule": "AI",
+    "cites": [
+     [
+      3,
+      13
+     ]
+    ]
+   }
+  ],
+  "volume": 9,
+  "hintPages": [
+   "9.a",
+   "9.d"
+  ]
  }
 ]

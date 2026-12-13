@@ -8,7 +8,7 @@
  *   { kind: 'atom', pred: <family>, args: [material] }          for yes/no families (lustre, light)
  * Signs (`@sun1`) are alchemical unknowns with a hidden meaning.
  */
-import { type Formula, conjunctsOf } from './formula';
+import { type Formula, WHITE_PRED, conjunctsOf, isVar, isWhiteStone, subst } from './formula';
 
 export type Family =
   | 'colour'
@@ -134,6 +134,26 @@ export const WORLD: Record<MaterialKey, Props> = {
   mer: row('white', 1, 'water', 'fine', 'nail', 0, 'moon', 'mercury'),
 };
 
+/**
+ * Reserved stones (curriculum, PREDICATE-PROPOSAL §3): stones of the world the player has not met. They have no bench
+ * place, art or codex page yet, but every law (∀) must hold of them too: quantifiers range over every stone, met or not.
+ * Star-iron, the first air-aligned stone (hot and wet: it fell from the sky): black, lustrous, base, yields to the file,
+ * no glow, ruled by the fixed stars, salt.
+ */
+export type ReservedKey = 'sti';
+export const RESERVED: Record<ReservedKey, Props> = {
+  sti: row('black', 1, 'air', 'base', 'file', 0, 'stars', 'salt'),
+};
+export const RESERVED_NAME: Record<ReservedKey, string> = { sti: 'Star-iron' };
+/** every stone a law speaks of: the fourteen of the cabinet and the reserved ones */
+export const DOMAIN: readonly string[] = [...(Object.keys(WORLD) as string[]), ...(Object.keys(RESERVED) as string[])];
+const propsOf = (t: string): Props => {
+  const p = (WORLD as Record<string, Props>)[t] ?? (RESERVED as Record<string, Props>)[t];
+  if (!p) throw new Error(`truth: ${t} is not a stone`);
+  return p;
+};
+export const isStone = (t: string): boolean => t in WORLD || t in RESERVED;
+
 const HRANK: Record<string, number> = { nail: 1, file: 2, hard: 3 };
 
 const QUAL: Record<string, readonly string[]> = {
@@ -230,15 +250,18 @@ export function atomFromKey(k: string): Formula {
   }
   if (k.startsWith('rel.')) {
     const [, a, r, b] = k.split('.');
-    if (r !== 'scr' || !a || !b || !(a in WORLD) || !(b in WORLD)) throw new Error(`bad relation ${k}`);
+    if (r !== 'scr' || !a || !b || !isTerm(a) || !isTerm(b)) throw new Error(`bad relation ${k}`);
     return { kind: 'atom', pred: 'scratches', args: [a, b] };
   }
   const [mat, value] = k.split('.') as [string, string | undefined];
-  if (!value || !(mat in WORLD)) throw new Error(`bad atom ${k}`);
+  if (!value || !isTerm(mat)) throw new Error(`bad atom ${k}`);
   const fam = VALUE_FAMILY[value];
   if (!fam) throw new Error(`unknown value ${value}`);
   return { kind: 'atom', pred: fam, args: UNARY.has(fam) ? [mat] : [mat, value] };
 }
+
+/** a term of the language: a stone (met or reserved), a bottle (variable) or a White Stone */
+export const isTerm = (t: string): boolean => isStone(t) || isVar(t) || isWhiteStone(t);
 
 export function atomKey(f: Formula): string {
   if (f.kind === 'sign') return `@${f.key}`;
@@ -272,12 +295,12 @@ export function truth(f: Formula): boolean {
   const h = honestyOf(f);
   if (h) return HONESTY[`${h.session}.${h.mask}`] ?? false;
   if (f.kind === 'atom' && f.pred === 'scratches') {
-    const rank = (m: string) => HRANK[WORLD[m as MaterialKey].hardness]!;
+    const rank = (m: string) => HRANK[propsOf(m).hardness]!;
     return rank(f.args[0]!) > rank(f.args[1]!);
   }
   const p = factParts(f);
   if (!p) throw new Error('truth: not a fact');
-  const m = WORLD[p.material];
+  const m = propsOf(p.material);
   switch (p.family) {
     case 'colour':
       return m.colour === p.value;
@@ -297,6 +320,32 @@ export function truth(f: Formula): boolean {
       return m.principle === p.value;
     case 'quality':
       return QUAL[m.element]!.includes(p.value);
+  }
+}
+
+/**
+ * Truth of any closed formula in the hidden world. A law (∀) is true when its body holds of every stone of the
+ * DOMAIN (the cabinet and the reserved stones), never only of the stones the player has met.
+ */
+export function truthOf(f: Formula): boolean {
+  switch (f.kind) {
+    case 'atom':
+    case 'sign':
+      return truth(f);
+    case 'bot':
+      return false;
+    case 'not':
+      return !truthOf(f.arg);
+    case 'and':
+      return truthOf(f.left) && truthOf(f.right);
+    case 'or':
+      return truthOf(f.left) || truthOf(f.right);
+    case 'imp':
+      return !truthOf(f.left) || truthOf(f.right);
+    case 'iff':
+      return truthOf(f.left) === truthOf(f.right);
+    case 'all':
+      return DOMAIN.every((t) => truthOf(subst(f.body, f.v, t)));
   }
 }
 
@@ -341,6 +390,14 @@ const HARD_READ: Record<string, [string, string]> = {
 };
 const RULE_READ: Record<string, string> = { sun: 'the Sun', moon: 'the Moon', stars: 'the fixed stars' };
 
+/** how a term reads: a stone's name, "the White Stone", or a bottle's letter (inside a law: "every stone x …") */
+export function termName(t: string): string {
+  if (t in MATERIAL_NAME) return MATERIAL_NAME[t as MaterialKey];
+  if (t in RESERVED_NAME) return RESERVED_NAME[t as ReservedKey];
+  if (isWhiteStone(t)) return t === 'ws1' ? 'the White Stone' : `the White Stone ${t.slice(2)}`;
+  return t;
+}
+
 export function readingOf(f: Formula, neg = false, deciphered: ReadonlySet<string> = new Set()): string {
   if (f.kind === 'sign') {
     const s = SIGNS[f.key]!;
@@ -348,14 +405,15 @@ export function readingOf(f: Formula, neg = false, deciphered: ReadonlySet<strin
     return (neg ? 'not ' : '') + s.glyph;
   }
   if (f.kind === 'atom' && f.pred === 'scratches') {
-    return `${MATERIAL_NAME[f.args[0] as MaterialKey]} ${neg ? 'does not scratch' : 'scratches'} ${MATERIAL_NAME[f.args[1] as MaterialKey]}`;
+    return `${termName(f.args[0]!)} ${neg ? 'does not scratch' : 'scratches'} ${termName(f.args[1]!)}`;
   }
   // "the Lion speaks truly" / "the Lion speaks falsely" (lower case: readFormula capitalises a sentence's start)
   const h = honestyOf(f);
   if (h) return `${MASK_READ[h.mask] ?? h.mask} speaks ${neg ? 'falsely' : 'truly'}`;
+  if (f.kind === 'atom' && f.pred === WHITE_PRED) return termName(f.args[0]!);
   const p = factParts(f);
   if (!p) return '?';
-  const n = MATERIAL_NAME[p.material];
+  const n = termName(p.material);
   const is = neg ? ' is not ' : ' is ';
   switch (p.family) {
     case 'colour':
@@ -417,6 +475,11 @@ export function readFormula(f: Formula, deciphered: ReadonlySet<string> = new Se
       // a jar in a jar: the inner reading in brackets ("not (Citrine is not ruled by the Sun)")
       if (f.arg.kind === 'not') return `not (${readFormula(f.arg, deciphered, false, opts)})`;
       return `not ${readFormula(f.arg, deciphered, false, opts)}`;
+    case 'all': {
+      // "For every stone x, if x is fire-aligned, then x is hot" (several jars: "for every stone x, for every stone y, …")
+      const s = `for every stone ${f.v}, ${readFormula(f.body, deciphered, false, opts).replace(/^\((.*)\)$/, '$1')}`;
+      return top ? s.charAt(0).toUpperCase() + s.slice(1) : `(${s})`;
+    }
     default: {
       const s =
         f.kind === 'and'

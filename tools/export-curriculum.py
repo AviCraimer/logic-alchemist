@@ -4,8 +4,13 @@ Usage: python3 export-curriculum.py <curriculum tools/v2 dir> <levels.json> [<wo
 Runs the curriculum's own checker first; refuses to export a failing level.
 Opus 7 extras (oath, speech, dashed) are exported when present; the game skips levels it cannot play yet.
 The Library: `volume` (the Opus of the level's volume) and `hintPages` (the book hint) for Opus 3–8 and B.1.
+Opus 9 (quantifiers; format: curriculum/predicate/EXPORT-FORMAT.md): formula strings may contain `A x (…)` and white
+stones `wsN`; proof rules WS (Alkahest seal), AI (Distillation), AE (Decantation); new level flags `tomeOpen`, `unlocksTome`.
+Optional: --volumes=<volumes.json> also writes the Library volumes (Opus 3–9) with page readings and the book hints.
 """
 import sys, json
+VOLOUT = [a[10:] for a in sys.argv if a.startswith('--volumes=')]
+sys.argv = [a for a in sys.argv if not a.startswith('--volumes=')]
 sys.path.insert(0, sys.argv[1])
 import levels as LV, engine as E, world as W
 C = E.Campaign()
@@ -30,6 +35,9 @@ for L in LV.L:
     # (the pages its model proof adds; the checker fails if they differ from its own `book` list). Pages: volumes.json.
     if L.get('volume'): keep['volume'] = L['volume']
     if L.get('volume'): keep['hintPages'] = list(L.get('_hint', []))
+    # Opus 9 (EXPORT-FORMAT.md §3): the tome flags (provisional)
+    if 'tome_open' in L: keep['tomeOpen'] = bool(L['tome_open'])
+    if L.get('unlocks_tome'): keep['unlocksTome'] = True
     out.append(keep)
 json.dump(out, open(sys.argv[2], 'w'), ensure_ascii=False, indent=1)
 print(len(out), 'levels')
@@ -38,3 +46,20 @@ if len(sys.argv) > 3:
     json.dump({'materials': {k: list(v) for k, v in W.M.items()}, 'signs': {k[1:]: list(v) for k, v in W.SYM.items()},
                'families': W.FAM}, open(sys.argv[3], 'w'), ensure_ascii=False, indent=1)
     print('world written')
+
+if VOLOUT:
+    import volumes as V
+    hints = {k['id']: k['hintPages'] for k in out if 'hintPages' in k}
+    used = {}
+    for lid, ps in hints.items():
+        for p_ in ps: used.setdefault(p_, []).append(lid)
+    vols = []
+    for op, v in sorted(V.VOLUMES.items()):
+        pages = [dict(id=pid, formula=f, text=text, reading=E.show(E.parse(f)), role=role, usedBy=sorted(set(used.get(pid, [])), key=lambda x: [int(t) if t.isdigit() else t for t in x.split('.')]))
+                 for pid, f, text, role in v['pages']]
+        vols.append(dict(opus=op, title=v['title'], voice=v['voice'], pages=pages))
+    json.dump(dict(volumes=vols, hints=hints,
+                   rule='A level may add pages only from its own Opus volume (provisional); earlier volumes stay readable in the library.'),
+              open(VOLOUT[0], 'w'), ensure_ascii=False, indent=1)
+    print('volumes written:', len(vols))
+

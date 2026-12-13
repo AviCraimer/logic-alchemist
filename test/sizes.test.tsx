@@ -44,7 +44,8 @@ function stoneSizes(root: HTMLElement): number[] {
 }
 
 describe('innermost facts keep their size at 412 px', () => {
-  it.each(ALL_LEVELS.map((l) => [l.id, l] as const))('%s', (_, L) => {
+  // Opus 9 joins when its lines get their art (M2: bottles, the apothecary jar, White Stones)
+  it.each(ALL_LEVELS.filter((l) => l.world <= 8).map((l) => [l.id, l] as const))('%s', (_, L) => {
     useStore.getState().openLevel(L.id);
     const s = useStore.getState().session!;
     useStore.setState({ session: { ...s, forgery: null, history: [{ lines: L.solution, depth: 0, supplyUsed: 0, locked: 0 }], index: 0 } });

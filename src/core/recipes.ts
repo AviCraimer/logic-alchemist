@@ -8,7 +8,7 @@
  * stamped with that row's facts) or fails with a mismatch that reveals nothing
  * beyond "this glass won't seat" or "this clashes with an earlier binding".
  */
-import { type BinaryKind, type Eq, type Formula, conjunctsOf, eqFor, equals } from './formula';
+import { type BinaryKind, type Eq, type Formula, VARS, WHITE_PRED, conjunctsOf, eqFor, equals, isWhiteStone, subst, termsOf } from './formula';
 import {
   type Cursor,
   type Line,
@@ -35,7 +35,15 @@ export type Pattern =
   | { readonly kind: 'meta'; readonly m: Meta }
   | { readonly kind: 'bot' }
   | { readonly kind: 'not'; readonly arg: Pattern }
-  | { readonly kind: BinaryKind; readonly left: Pattern; readonly right: Pattern };
+  | { readonly kind: BinaryKind; readonly left: Pattern; readonly right: Pattern }
+  /** Opus 9: a ∀ jar (the whole law is held in meta m) */
+  | { readonly kind: 'jar'; readonly m: Meta }
+  /** Opus 9: the jar in m poured onto the stone the player chooses (Choice.term): Decantation's result */
+  | { readonly kind: 'pour'; readonly m: Meta }
+  /** Opus 9: an Alkahest seal's first line, the White Stone (held in meta m as its white(wsN) line) */
+  | { readonly kind: 'white'; readonly m: Meta }
+  /** Opus 9: the fact in `of` with the White Stone in `by` turned into a bottle under a white jar: Distillation's result */
+  | { readonly kind: 'distil'; readonly of: Meta; readonly by: Meta };
 
 export type Ingredient =
   | { readonly kind: 'line'; readonly pattern: Pattern }
@@ -65,7 +73,10 @@ export type RecipeId =
   | 'inversion'
   | 'inversionOr'
   | 'inversionBack'
-  | 'inversionBackOr';
+  | 'inversionBackOr'
+  /** Opus 9: Decantation (∀E) and Distillation (∀I, closes an Alkahest seal) */
+  | 'decantation'
+  | 'distillation';
 
 export interface Recipe {
   readonly id: RecipeId;
@@ -111,7 +122,10 @@ export type ToolIcon =
   | 'purify'
   | 'revive'
   | 'rebis'
-  | 'invert';
+  | 'invert'
+  /** Opus 9 (src/art/qTincture.ts Q_TOOL_PATHS, to be wired in M2): Decantation, Distillation */
+  | 'decant'
+  | 'distil';
 
 // ---------------------------------------------------------------- pattern helpers
 const M = (m: Meta): Pattern => ({ kind: 'meta', m });
@@ -336,6 +350,26 @@ export const RECIPES: Record<RecipeId, Recipe> = {
     grimoire: true,
     shownAs: 'inversion',
   },
+  decantation: {
+    id: 'decantation',
+    rule: 'allE',
+    name: 'Decantation',
+    tool: 'decant',
+    have: [line({ kind: 'jar', m: 'tri' })],
+    make: [{ kind: 'pour', m: 'tri' }],
+    explain: 'Pour the white tincture onto one stone: every bottle of that shape in the jar becomes the stone.',
+    note: 'Choose the stone: any stone, or the White Stone of a seal you are in.',
+  },
+  distillation: {
+    id: 'distillation',
+    rule: 'allI',
+    name: 'Distillation',
+    tool: 'distil',
+    have: [seal({ kind: 'white', m: 'rho' }, Q)],
+    make: [{ kind: 'distil', of: 'sq', by: 'rho' }],
+    explain: 'Close the Alkahest seal: what you proved of the White Stone holds of every stone. It becomes the white elixir under the white jar.',
+    note: 'Open an Alkahest seal with the Alkahest on your bench. The White Stone cannot leave its seal.',
+  },
   descension: {
     id: 'descension',
     rule: 'MT',
@@ -446,6 +480,14 @@ export function match(p: Pattern, f: Formula, env: Env, eq: Eq = equals): MatchR
       return f.kind === 'bot' ? { ok: true, env } : { ok: false, why: { kind: 'wrongGlass' } };
     case 'not':
       return f.kind === 'not' ? match(p.arg, f.arg, env, eq) : { ok: false, why: { kind: 'wrongGlass' } };
+    case 'jar':
+      return f.kind === 'all' ? match({ kind: 'meta', m: p.m }, f, env, eq) : { ok: false, why: { kind: 'wrongGlass' } };
+    case 'white':
+      return f.kind === 'atom' && f.pred === WHITE_PRED ? match({ kind: 'meta', m: p.m }, f, env, eq) : { ok: false, why: { kind: 'wrongGlass' } };
+    case 'pour':
+    case 'distil':
+      // results only, never an ingredient
+      return { ok: false, why: { kind: 'wrongGlass' } };
     default: {
       if (f.kind !== p.kind) return { ok: false, why: { kind: 'wrongGlass' } };
       const fb = f as Extract<Formula, { kind: BinaryKind }>;
@@ -466,16 +508,40 @@ function shapeFits(p: Pattern, f: Formula): boolean {
       return f.kind === 'bot';
     case 'not':
       return f.kind === 'not' && shapeFits(p.arg, f.arg);
+    case 'jar':
+      return f.kind === 'all';
+    case 'white':
+      return f.kind === 'atom' && f.pred === WHITE_PRED;
+    case 'pour':
+    case 'distil':
+      return false;
     default:
       return f.kind === p.kind && shapeFits(p.left, (f as Extract<Formula, { kind: BinaryKind }>).left) &&
         shapeFits(p.right, (f as Extract<Formula, { kind: BinaryKind }>).right);
   }
 }
 
-export function instantiate(p: Pattern, env: Env): Formula | null {
+export function instantiate(p: Pattern, env: Env, term?: string): Formula | null {
   switch (p.kind) {
     case 'meta':
+    case 'jar':
+    case 'white':
       return env[p.m] ?? null;
+    case 'pour': {
+      // Decantation: the law poured onto the chosen stone
+      const law = env[p.m];
+      if (!law || law.kind !== 'all' || !term) return null;
+      return subst(law.body, law.v, term);
+    }
+    case 'distil': {
+      // Distillation: every place of the White Stone becomes the bottle (the first shape free in the fact)
+      const fact = env[p.of];
+      const w = env[p.by];
+      if (!fact || !w || w.kind !== 'atom') return null;
+      const ws = w.args[0]!;
+      const v = VARS.find((x) => !boundVarsOf(fact).has(x) && !termsOf(fact).has(x)) ?? 'x';
+      return { kind: 'all', v, body: subst(fact, ws, v) };
+    }
     case 'bot':
       return { kind: 'bot' };
     case 'not': {
@@ -483,16 +549,32 @@ export function instantiate(p: Pattern, env: Env): Formula | null {
       return a && { kind: 'not', arg: a };
     }
     default: {
-      const l = instantiate(p.left, env);
-      const r = instantiate(p.right, env);
+      const l = instantiate(p.left, env, term);
+      const r = instantiate(p.right, env, term);
       return l && r && { kind: p.kind, left: l, right: r };
     }
   }
 }
 
+/** the bottles bound somewhere inside f (so Distillation picks a shape that is free) */
+function boundVarsOf(f: Formula, acc: Set<string> = new Set()): Set<string> {
+  if (f.kind === 'all') {
+    acc.add(f.v);
+    boundVarsOf(f.body, acc);
+  } else if (f.kind === 'not') boundVarsOf(f.arg, acc);
+  else if (f.kind === 'and' || f.kind === 'or' || f.kind === 'imp' || f.kind === 'iff') {
+    boundVarsOf(f.left, acc);
+    boundVarsOf(f.right, acc);
+  }
+  return acc;
+}
+
 export function metasOf(p: Pattern, acc: Set<Meta> = new Set()): Set<Meta> {
-  if (p.kind === 'meta') acc.add(p.m);
-  else if (p.kind === 'not') metasOf(p.arg, acc);
+  if (p.kind === 'meta' || p.kind === 'jar' || p.kind === 'white' || p.kind === 'pour') acc.add(p.m);
+  else if (p.kind === 'distil') {
+    acc.add(p.of);
+    acc.add(p.by);
+  } else if (p.kind === 'not') metasOf(p.arg, acc);
   else if (p.kind !== 'bot') {
     metasOf(p.left, acc);
     metasOf(p.right, acc);
@@ -554,6 +636,9 @@ function matchIngredient(ing: Ingredient, t: Target, proof: Proof, env: Env, eq:
     return match(ing.pattern, proof[t.index]!.formula, env, eq);
   }
   if (t.kind !== 'seal') return { ok: false, why: { kind: 'notASeal' } };
+  // Opus 9: an Alkahest seal (on a White Stone) is closed by Distillation alone, and Distillation closes nothing else
+  const alkahest = (proof[t.start]!.source as { white?: string }).white !== undefined;
+  if (alkahest !== (ing.assume.kind === 'white')) return { ok: false, why: { kind: 'wrongGlass' } };
   const a = match(ing.assume, proof[t.start]!.formula, env, eq);
   if (!a.ok) return a;
   return match(ing.reach, proof[t.end]!.formula, a.env, eq);
@@ -647,6 +732,8 @@ export interface Choice {
   readonly makeIndex: number;
   /** formulas for shapes that are the player's free choice (e.g. Dissolution's dotted side) */
   readonly free: Env;
+  /** Opus 9, Decantation: the stone the white tincture is poured onto (a stone key, or a White Stone in reach) */
+  readonly term?: string;
 }
 
 export type FireResult = { ok: true; line: Line } | { ok: false; reason: string };
@@ -686,11 +773,15 @@ export function fire(proof: Proof, at: At, b: Binding, choice: Choice, opts: Fir
     for (const m of freeMetas(recipe, choice.makeIndex)) {
       if (!choice.free[m]) return { ok: false, reason: `Choose what the ${META_NAME[m]} stands for.` };
     }
-    f = instantiate(make, { ...choice.free, ...e.env });
+    if (make.kind === 'pour' && !choice.term) return { ok: false, reason: 'Choose the stone to pour onto.' };
+    f = instantiate(make, { ...choice.free, ...e.env }, choice.term);
   }
   if (!f) return { ok: false, reason: 'Could not build the result.' };
   const st = structure(proof);
   const place = resultPlacement(proof, st, at, b.bound);
+  // Opus 9: a White Stone may be poured onto only inside its own seal
+  if (choice.term && isWhiteStone(choice.term) && !place.scope.some((k) => (proof[k]!.source as { white?: string }).white === choice.term))
+    return { ok: false, reason: 'The White Stone is not in reach here.' };
   const lines: number[] = [];
   const subproofs: [number, number][] = [];
   for (const t of b.bound) {

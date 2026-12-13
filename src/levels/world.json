@@ -139,6 +139,16 @@
    0,
    "moon",
    "mercury"
+  ],
+  "sti": [
+   "black",
+   1,
+   "air",
+   "base",
+   "file",
+   0,
+   "stars",
+   "salt"
   ]
  },
  "signs": {

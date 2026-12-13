@@ -399,6 +399,20 @@ export function pearlStoneMarkup(shape: BottleShape, x: number, y: number, size:
  */
 const VELVET = { body: '#C2577F', light: '#E58AAE', dark: '#8A3358', deep: '#6A2443', cord: '#E9C77E', cordD: '#9A7A3E' };
 export function pouchMarkup(shape: BottleShape | null, x: number, y: number, size: number): string {
+  if (shape) {
+    let v = velvetPouchMarkup(x, y, size);
+    const b0 = body(shape);
+    const xs = b0.p.map((q) => q[0]);
+    const ys = b0.p.map((q) => q[1]);
+    const k = ((POUCH_FACE.r * 1.3) / Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys))) * (size / 100);
+    const mx = (Math.min(...xs) + Math.max(...xs)) / 2;
+    const my = (Math.min(...ys) + Math.max(...ys)) / 2;
+    v += `<polygon points="${pts(b0.p.map(([px, py]) => [x + POUCH_FACE.cx * (size / 100) + (px - mx) * k, y + POUCH_FACE.cy * (size / 100) + (py - my) * k] as Pt))}" fill="none" stroke="#F3D88E" stroke-width="${f1(Math.max(1, size * 0.025))}" stroke-linejoin="round"/>`;
+    return v;
+  }
+  return velvetPouchMarkup(x, y, size);
+}
+export function cottonPouchMarkup(shape: BottleShape | null, x: number, y: number, size: number): string {
   const s = size / 100;
   const T = (px: number, py: number) => `${f1(x + px * s)} ${f1(y + py * s)}`;
   const small = size < 40;
@@ -578,10 +592,161 @@ function rockPouchMarkup(x: number, y: number, size: number, n: number, style: R
   return o;
 }
 
-export function hiddenStoneMarkup(n: number, x: number, y: number, size: number, mark: HiddenMark = 'roman', rock: RockStyle | 'cotton' = 'facet'): string {
+// ---------------------------------------------------------------- the velvet pouch (v3, after the lead's reference)
+/**
+ * A tall dusty-rose velvet pouch, in the game's vector style: the top gathered and RUFFLED, flaring open above a
+ * twisted gold rope tied in a loose bow (two ends with gold beads and tassels); a LARGE HEXAGONAL FACET of the stone
+ * inside pressing through the front (a lighter flat face, darker bevel planes round it), the cloth falling into soft
+ * slack folds below; gold dashed stitching down both side seams; a soft velvet sheen. `face` returns the hexagon
+ * (centre and radius) so a numeral or charm can sit on it. Small (< 44 px): silhouette, rope, hexagon only.
+ */
+const RV = { base: '#BC6A7E', lit: '#D88D9E', hi: '#EBB0BD', mid: '#AB5B70', dark: '#8C4258', deep: '#6E2E43', inner: '#5A2236', gold: '#D9B45E', goldD: '#8A6A2A', goldHi: '#F6E3A6' };
+export const POUCH_FACE = { cx: 49, cy: 70, r: 18.5 } as const;
+export function velvetPouchMarkup(x: number, y: number, size: number, o: { seed?: number } = {}): string {
+  const s = size / 100;
+  const small = size < 44;
+  const T = (px: number, py: number) => `${f1(x + px * s)} ${f1(y + py * s)}`;
+  const j = (k: number, amp: number) => Math.sin((o.seed ?? 1) * 12.9898 + k * 78.233) * amp;
+  const sw = (k: number) => f1(Math.max(small ? 0.9 : 0.6, k * s));
+  let m = `<ellipse cx="${f1(x + 50 * s)}" cy="${f1(y + 96 * s)}" rx="${f1(38 * s)}" ry="${f1(4 * s)}" fill="#000000" opacity=".4"/>`;
+  // the body: neck at y 36, shoulders flaring to a wide, slightly lopsided bag, a soft flat bottom
+  const body = `M${T(43, 36)}C${T(32, 42)} ${T(21 + j(1, 2), 54)} ${T(18 + j(2, 2), 72)}C${T(16, 84)} ${T(17, 91)} ${T(24, 94)}Q${T(30, 92)} ${T(36, 95)}Q${T(50, 98)} ${T(64, 95)}Q${T(70, 92)} ${T(76, 94)}C${T(84, 91)} ${T(85, 84)} ${T(83 + j(3, 2), 72)}C${T(80 + j(4, 2), 54)} ${T(68, 42)} ${T(57, 36)}Z`;
+  m += `<path d="${body}" fill="${RV.base}" stroke="${RV.deep}" stroke-width="${sw(1.6)}" stroke-linejoin="round"/>`;
+  // velvet sheen: lit left half, shadowed right edge
+  m += `<path d="M${T(40, 39)}C${T(28, 48)} ${T(20, 60)} ${T(19, 74)}C${T(18, 84)} ${T(21, 90)} ${T(28, 92)}C${T(26, 80)} ${T(28, 60)} ${T(42, 42)}Z" fill="${RV.lit}" opacity=".55"/>`;
+  m += `<path d="M${T(62, 40)}C${T(74, 50)} ${T(82, 62)} ${T(83, 76)}C${T(84, 86)} ${T(80, 92)} ${T(72, 94)}C${T(78, 82)} ${T(76, 60)} ${T(60, 42)}Z" fill="${RV.dark}" opacity=".55"/>`;
+  // the hexagonal facet: outer bevel planes, then the flat face (flat top and bottom, points left and right)
+  const { cx, cy, r } = POUCH_FACE;
+  const hex = (rr: number, dy = 0): [number, number][] => [0, 60, 120, 180, 240, 300].map((a) => [cx + rr * Math.cos((a * Math.PI) / 180), cy + dy + rr * 0.92 * Math.sin((a * Math.PI) / 180)] as [number, number]);
+  const inner = hex(r);
+  const outer = hex(r * 1.42, 2);
+  const shade = ['#B06A7E', '#8E4A5E', '#A35B70', '#C98597', '#D99AAA', '#C27C8F']; // planes facing: right-down, down, left-down, left-up, up, right-up
+  for (let i = 0; i < 6; i++) {
+    const k = (i + 1) % 6;
+    const q = [outer[i]!, outer[k]!, inner[k]!, inner[i]!].map(([px, py]) => T(px, py)).join(' ');
+    m += `<polygon points="${q}" fill="${shade[i]}" opacity="${small ? 0.85 : 0.8}"/>`;
+  }
+  m += `<polygon points="${inner.map(([px, py]) => `${f1(x + px * s)},${f1(y + py * s)}`).join(' ')}" fill="#D697A7" stroke="${RV.hi}" stroke-width="${sw(0.8)}" stroke-opacity=".8" stroke-linejoin="round"/>`;
+  if (!small) {
+    // the face's soft highlight, and ridges where the stone's edges press the cloth
+    m += `<path d="M${T(cx - r * 0.55, cy - r * 0.55)}L${T(cx + r * 0.2, cy - r * 0.7)}M${T(cx + r * 0.25, cy + r * 0.35)}L${T(cx + r * 0.6, cy + r * 0.15)}" stroke="#F2C9D3" stroke-width="${sw(1.6)}" stroke-linecap="round" opacity=".6"/>`;
+    m += outer.map(([px, py], i) => `<path d="M${T(inner[i]![0], inner[i]![1])}L${T(px, py)}" stroke="${i >= 3 ? RV.hi : RV.deep}" stroke-width="${sw(0.9)}" opacity=".6"/>`).join('');
+    // slack folds below the stone and gathers up to the neck
+    m += `<path d="M${T(28, 90)}Q${T(36, 84)} ${T(40, 92)}M${T(58, 93)}Q${T(66, 85)} ${T(74, 91)}M${T(46, 95)}Q${T(50, 88)} ${T(54, 95)}" fill="none" stroke="${RV.deep}" stroke-width="${sw(1.4)}" opacity=".6" stroke-linecap="round"/>`;
+    m += `<path d="M${T(44, 38)}Q${T(38, 46)} ${T(36, 52)}M${T(50, 38)}V${T(50, 47).split(' ')[1]}M${T(56, 38)}Q${T(62, 46)} ${T(64, 52)}" fill="none" stroke="${RV.deep}" stroke-width="${sw(1.2)}" opacity=".55" stroke-linecap="round"/>`;
+    // gold dashed stitching down both side seams
+    m += `<path d="M${T(36, 41)}C${T(25, 50)} ${T(19, 62)} ${T(18.5, 75)}C${T(17.5, 85)} ${T(19, 89)} ${T(24, 91)}M${T(64, 41)}C${T(75, 50)} ${T(81, 62)} ${T(81.5, 75)}C${T(82.5, 85)} ${T(81, 89)} ${T(76, 91)}" fill="none" stroke="${RV.gold}" stroke-width="${sw(0.9)}" stroke-dasharray="${f1(2.2 * s)} ${f1(1.6 * s)}" opacity=".9"/>`;
+  }
+  // the ruffled top: flaring open above the tie, an inner opening in shadow, a wavy rim
+  const ruff = `M${T(43, 36)}C${T(36, 30)} ${T(26, 22)} ${T(27, 12)}Q${T(32, 6)} ${T(37, 12)}Q${T(42, 4)} ${T(47, 10)}Q${T(52, 3)} ${T(57, 10)}Q${T(63, 4)} ${T(66, 12)}Q${T(71, 7)} ${T(74, 12)}C${T(75, 22)} ${T(64, 30)} ${T(57, 36)}Z`;
+  m += `<path d="${ruff}" fill="${RV.base}" stroke="${RV.deep}" stroke-width="${sw(1.8)}" stroke-linejoin="round"/>`;
+  m += `<path d="M${T(30, 12.5)}Q${T(35, 9)} ${T(39, 13.5)}Q${T(44, 7.5)} ${T(49, 12)}Q${T(54, 7)} ${T(59, 12)}Q${T(64, 8)} ${T(67, 13)}Q${T(70, 10)} ${T(72, 13)}Q${T(62, 19)} ${T(50, 18)}Q${T(38, 19)} ${T(30, 12.5)}Z" fill="${RV.inner}"/>`;
+  m += `<path d="M${T(31, 18)}Q${T(38, 28)} ${T(44, 34)}" fill="none" stroke="${RV.hi}" stroke-width="${sw(1.6)}" opacity=".7" stroke-linecap="round"/>`;
+  if (!small) m += `<path d="M${T(44, 18)}Q${T(46, 28)} ${T(47, 34)}M${T(52, 18)}Q${T(53, 28)} ${T(52, 34)}M${T(60, 18)}Q${T(58, 28)} ${T(55, 34)}M${T(68, 16)}Q${T(64, 26)} ${T(57, 34)}" fill="none" stroke="${RV.deep}" stroke-width="${sw(1.1)}" opacity=".6" stroke-linecap="round"/>`;
+  // the twisted gold rope round the neck: a gold band with dark twist ticks
+  m += `<path d="M${T(39, 36)}Q${T(50, 39.5)} ${T(61, 36)}" fill="none" stroke="${RV.goldD}" stroke-width="${sw(5.4)}" stroke-linecap="round"/>`;
+  m += `<path d="M${T(39, 36)}Q${T(50, 39.5)} ${T(61, 36)}" fill="none" stroke="${RV.gold}" stroke-width="${sw(4.2)}" stroke-linecap="round"/>`;
+  if (!small) m += `<path d="M${T(39, 36)}Q${T(50, 39.5)} ${T(61, 36)}" fill="none" stroke="${RV.goldD}" stroke-width="${sw(4.2)}" stroke-dasharray="${f1(1 * s)} ${f1(1.8 * s)}" opacity=".7"/>`;
+  // the bow: a loop to the right, two hanging ends with beads and tassels
+  const rope = (d: string) => `<path d="${d}" fill="none" stroke="${RV.goldD}" stroke-width="${sw(3)}" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${RV.gold}" stroke-width="${sw(2)}" stroke-linecap="round"/>${small ? '' : `<path d="${d}" fill="none" stroke="${RV.goldD}" stroke-width="${sw(2)}" stroke-dasharray="${f1(0.8 * s)} ${f1(1.5 * s)}" opacity=".6"/>`}`;
+  m += rope(`M${T(58, 37)}C${T(66, 30)} ${T(74, 28)} ${T(74, 34)}C${T(74, 40)} ${T(64, 40)} ${T(59, 38)}`);
+  m += rope(`M${T(59, 38)}Q${T(62, 46)} ${T(60, 54)}`) + rope(`M${T(59, 38)}Q${T(66, 44)} ${T(67, 50)}`);
+  const tassel = (tx: number, ty: number) => {
+    let t = `<circle cx="${f1(x + tx * s)}" cy="${f1(y + ty * s)}" r="${f1(2.2 * s)}" fill="${RV.gold}" stroke="${RV.goldD}" stroke-width="${sw(0.6)}"/>`;
+    if (!small) t += `<path d="M${T(tx - 1.6, ty + 1.6)}L${T(tx - 2.2, ty + 7)}M${T(tx - 0.6, ty + 2)}L${T(tx - 0.8, ty + 7.4)}M${T(tx + 0.6, ty + 2)}L${T(tx + 0.8, ty + 7.4)}M${T(tx + 1.6, ty + 1.6)}L${T(tx + 2.2, ty + 7)}" stroke="${RV.gold}" stroke-width="${sw(0.9)}" stroke-linecap="round"/>` + `<circle cx="${f1(x + (tx - 0.7) * s)}" cy="${f1(y + (ty - 0.7) * s)}" r="${f1(0.7 * s)}" fill="${RV.goldHi}"/>`;
+    return t;
+  };
+  m += tassel(60, 55) + tassel(67, 51);
+  return m;
+}
+
+const SMALL_POUCH = { velvet: '#BC6A7E', lit: '#D88D9E', deep: '#6E2E43', inner: '#5A2236', face: '#D697A7', faceHi: '#EBB0BD', gold: '#D9B45E', goldD: '#8A6A2A', thread: '#F3D88E', shadow: '#4A1628' } as const;
+// ---------------------------------------------------------------- bold condensed numerals (16 units high)
+const GLYPH: Record<string, { w: number; d: (x: number) => string }> = {
+  I: { w: 2.6, d: (x) => `M${f1(x + 1.3)} 0V16` },
+  V: { w: 8, d: (x) => `M${f1(x)} 0L${f1(x + 4)} 16L${f1(x + 8)} 0` },
+  X: { w: 8, d: (x) => `M${f1(x)} 0L${f1(x + 8)} 16M${f1(x + 8)} 0L${f1(x)} 16` },
+};
+/** numeral strokes, 16 units high, condensed; returns path and width in units */
+export function boldNumeral(n: number): { d: string; w: number } {
+  const r = romanNumeral(n);
+  let d = '';
+  let x = 0;
+  for (const ch of r) {
+    const g = GLYPH[ch]!;
+    d += g.d(x);
+    x += g.w + 1.2;
+  }
+  return { d, w: x - 1.2 };
+}
+
+/** the Hidden Stone below 40 px, drawn for its size: plain silhouette, three-scallop ruff, rope, and a face plate
+ * that widens with the numeral; bold condensed numerals so Ⅶ and Ⅷ read at 28 and 20 px */
+export function smallVelvetPouchMarkup(n: number, x: number, y: number, size: number): string {
+  const s = size / 100;
+  const T = (px: number, py: number) => `${f1(x + px * s)} ${f1(y + py * s)}`;
+  const sw = (k: number) => f1(Math.max(0.7, k * s));
+  const C = SMALL_POUCH;
+  let m = `<ellipse cx="${f1(x + 50 * s)}" cy="${f1(y + 96 * s)}" rx="${f1(36 * s)}" ry="${f1(4 * s)}" fill="#000000" opacity=".35"/>`;
+  m += `<path d="M${T(42, 36)}C${T(26, 44)} ${T(14, 58)} ${T(13, 76)}C${T(13, 90)} ${T(22, 95)} ${T(50, 95)}C${T(78, 95)} ${T(87, 90)} ${T(87, 76)}C${T(86, 58)} ${T(74, 44)} ${T(58, 36)}Z" fill="${C.velvet}" stroke="${C.deep}" stroke-width="${sw(3.2)}" stroke-linejoin="round"/>`;
+  m += `<path d="M${T(38, 40)}C${T(24, 50)} ${T(17, 64)} ${T(18, 80)}C${T(22, 70)} ${T(28, 54)} ${T(42, 42)}Z" fill="${C.lit}" opacity=".6"/>`;
+  // ruff: three scallops, the opening in shadow
+  m += `<path d="M${T(42, 36)}C${T(34, 30)} ${T(26, 22)} ${T(28, 12)}Q${T(38, 6)} ${T(44, 13)}Q${T(50, 4)} ${T(56, 13)}Q${T(62, 6)} ${T(72, 12)}C${T(74, 22)} ${T(66, 30)} ${T(58, 36)}Z" fill="${C.velvet}" stroke="${C.deep}" stroke-width="${sw(3)}" stroke-linejoin="round"/>`;
+  m += `<path d="M${T(31, 13)}Q${T(50, 22)} ${T(69, 13)}Q${T(50, 16)} ${T(31, 13)}Z" fill="${C.inner}"/>`;
+  // rope
+  m += `<path d="M${T(38, 36)}Q${T(50, 40)} ${T(62, 36)}" fill="none" stroke="${C.goldD}" stroke-width="${sw(8)}" stroke-linecap="round"/>`;
+  m += `<path d="M${T(38, 36)}Q${T(50, 40)} ${T(62, 36)}" fill="none" stroke="${C.gold}" stroke-width="${sw(5.6)}" stroke-linecap="round"/>`;
+  m += `<path d="M${T(60, 38)}Q${T(68, 46)} ${T(66, 54)}" fill="none" stroke="${C.gold}" stroke-width="${sw(4)}" stroke-linecap="round"/>`;
+  // face plate: a hexagon that stretches sideways for wide numerals
+  const { d, w } = boldNumeral(n);
+  const gh = 30; // numeral height in pouch units
+  const k = gh / 16;
+  const half = Math.max(17, (w * k) / 2 + 8);
+  const cx = 50;
+  const cy = 70;
+  const hh = 19;
+  const hex = [
+    [cx - half, cy], [cx - half + 9, cy - hh], [cx + half - 9, cy - hh], [cx + half, cy], [cx + half - 9, cy + hh], [cx - half + 9, cy + hh],
+  ].map(([px, py]) => `${f1(x + px! * s)},${f1(y + py! * s)}`).join(' ');
+  m += `<polygon points="${hex}" fill="${C.face}" stroke="${C.faceHi}" stroke-width="${sw(1.6)}" stroke-linejoin="round"/>`;
+  const kk = k * s;
+  const tx = x + (cx - (w * k) / 2) * s;
+  const ty = y + (cy - gh / 2) * s;
+  const stroke = 3.4; // in numeral units
+  m += `<path d="${d}" transform="translate(${f1(tx)} ${f1(ty)}) scale(${kk.toFixed(3)})" fill="none" stroke="${C.shadow}" stroke-width="${f1(stroke + 2.2)}" stroke-linejoin="miter" stroke-linecap="square"/>`;
+  m += `<path d="${d}" transform="translate(${f1(tx)} ${f1(ty)}) scale(${kk.toFixed(3)})" fill="none" stroke="${C.thread}" stroke-width="${f1(stroke)}" stroke-linejoin="miter" stroke-linecap="butt"/>`;
+  return m;
+}
+
+export function hiddenStoneMarkup(n: number, x: number, y: number, size: number, mark: HiddenMark = 'roman', rock: RockStyle | 'cotton' | 'velvet' = 'velvet'): string {
   const s = size / 100;
   const small = size < 40;
-  let o = rock === 'cotton' ? pouchMarkup(null, x, y, size) : rockPouchMarkup(x, y, size, n, rock);
+  if (rock === 'velvet' && mark === 'roman' && size < 40) return smallVelvetPouchMarkup(n, x, y, size);
+  if (rock === 'velvet') {
+    let v = velvetPouchMarkup(x, y, size, { seed: n });
+    const { cx, cy, r } = POUCH_FACE;
+    if (mark === 'roman') {
+      // the numeral embroidered in gold on the hexagonal face, large and serifed
+      const { d, w } = romanPaths(romanNumeral(n));
+      const hgt = r * 1.05;
+      const kk = Math.min(hgt / 16, (r * 1.45) / w) * s;
+      const tx = x + cx * s - (w * kk) / 2;
+      const ty = y + cy * s - 8 * kk;
+      const swn = (small ? 3.4 : 2.6);
+      v += `<path d="${d}" transform="translate(${f1(tx)} ${f1(ty + 0.5 * s)}) scale(${kk.toFixed(3)})" fill="none" stroke="#4A1628" stroke-width="${f1(swn + (small ? 2.4 : 1.6))}" stroke-linecap="butt" opacity=".85"/>`;
+      v += `<path d="${d}" transform="translate(${f1(tx)} ${f1(ty)}) scale(${kk.toFixed(3)})" fill="none" stroke="#F3D88E" stroke-width="${f1(swn)}" stroke-linecap="butt"/>`;
+      return v;
+    }
+    if (mark === 'planet') {
+      const k = (r * 1.3 * s) / 40;
+      v += `<path d="${PLANETS[(n - 1) % PLANETS.length]}" transform="translate(${f1(x + cx * s - 20 * k)} ${f1(y + cy * s - 20 * k)}) scale(${k.toFixed(3)})" fill="none" stroke="#F3D88E" stroke-width="${f1(small ? 5 : 3.8)}" stroke-linecap="round" stroke-linejoin="round"/>`;
+      return v;
+    }
+    const k = (r * 0.12 * s);
+    v += `<path d="${SIGILS[(n - 1) % SIGILS.length]}" transform="translate(${f1(x + cx * s)} ${f1(y + cy * s)}) scale(${k.toFixed(3)})" fill="none" stroke="#F3D88E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`;
+    return v;
+  }
+  let o = rock === 'cotton' ? cottonPouchMarkup(null, x, y, size) : rockPouchMarkup(x, y, size, n, rock);
   const face = rock === 'cotton' ? null : rockShape(n, rock).F;
   const fc: Pt = face ? [face.reduce((a, q) => a + q[0], 0) / 4, face.reduce((a, q) => a + q[1], 0) / 4] : [50, 70];
   if (mark === 'tag') {
@@ -614,7 +779,7 @@ export function hiddenStoneMarkup(n: number, x: number, y: number, size: number,
   o += `<path d="${d}${bars}" transform="translate(${f1(cx - (w * kk) / 2)} ${f1(cy - 8 * kk)}) scale(${kk.toFixed(3)})" fill="none" stroke="${THREAD}" stroke-width="${f1(sw)}" stroke-linecap="butt" stroke-linejoin="miter"/>`;
   return o;
 }
-export function hiddenStoneSvg(n: number, size = 48, mark: HiddenMark = 'roman', o: { label?: string; rock?: RockStyle | 'cotton' } = {}): string {
+export function hiddenStoneSvg(n: number, size = 48, mark: HiddenMark = 'roman', o: { label?: string; rock?: RockStyle | 'cotton' | 'velvet' } = {}): string {
   const a = o.label ? `role="img" aria-label="${o.label.replace(/"/g, '&quot;')}"` : 'aria-hidden="true"';
   return `<svg width="${f1(size)}" height="${f1(size)}" viewBox="0 0 ${f1(size)} ${f1(size)}" ${a} focusable="false" style="display:block;overflow:visible">${hiddenStoneMarkup(n, 0, 0, size, mark, o.rock)}</svg>`;
 }

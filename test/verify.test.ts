@@ -11,25 +11,28 @@ import { checkLevel, unlocksByLevel } from '../src/verify/validity';
 
 const U = unlocksByLevel();
 const SMALL = ALL_LEVELS.filter((l) => l.par <= 8);
+// Opus 9: the quantifier levels' closure is larger (a law's instances on every stone): a longer budget and timeout
+const BUDGET = (L: { world: number }) => (L.world >= 9 ? 60000 : 20000);
+const SLOW = 90000;
 
 describe('par search', () => {
   it.each(SMALL.map((l) => [l.id, l] as const))('%s: pruned and unpruned search agree', (_, L) => {
     // the pruning cross-check runs on the level's own pages (the whole-volume search is npm run verify:curriculum's)
-    const a = searchShortest(L, U.get(L.id)!, 20000, undefined, { book: L.book });
-    const b = searchShortest(L, U.get(L.id)!, 20000, undefined, { noPrune: true, book: L.book });
+    const a = searchShortest(L, U.get(L.id)!, BUDGET(L), undefined, { book: L.book });
+    const b = searchShortest(L, U.get(L.id)!, BUDGET(L), undefined, { noPrune: true, book: L.book });
     expect(a.kind).not.toBe('inconclusive');
     expect(b.kind).toBe(a.kind);
     if (a.kind === 'shorter' && b.kind === 'shorter') expect(a.lines.length).toBe(b.lines.length);
-  });
+  }, SLOW);
 
   it.each(SMALL.map((l) => [l.id, l] as const))('%s: searching up to par finds a proof of at most par lines', (_, L) => {
-    const r = searchShortest(L, U.get(L.id)!, 20000, undefined, { maxLines: L.par, book: L.book });
+    const r = searchShortest(L, U.get(L.id)!, BUDGET(L), undefined, { maxLines: L.par, book: L.book });
     expect(r.kind).toBe('shorter');
     if (r.kind === 'shorter') {
       expect(r.lines.length).toBeLessThanOrEqual(L.par);
       expect(checkProof(r.lines, { orderFree: L.orderFree })).toEqual([]);
     }
-  });
+  }, SLOW);
 });
 
 describe('par search reads the whole Opus volume', () => {

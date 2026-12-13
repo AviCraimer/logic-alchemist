@@ -21,7 +21,7 @@ import { type Formula, conjunctsOf, eqFor, equals, show } from '../core/formula'
 import { premisePages } from '../levels/volumes';
 import { checkProof, dryLineCount, proves } from '../core/proof';
 import { RECIPES, type RecipeId } from '../core/recipes';
-import { type Family, VALUE_FAMILY, factParts, truth } from '../core/world';
+import { type Family, VALUE_FAMILY, factParts, truthOf as worldTruthOf } from '../core/world';
 import { ALL_LEVELS, type LevelDef, RAW_LEVELS, type RawLevel, parseC } from '../levels';
 
 export type Category = 'logic' | 'unlocks' | 'world' | 'sources' | 'par';
@@ -42,25 +42,8 @@ export interface LevelValidity {
 
 const SEAL_CARDS: RecipeId[] = ['alembic', 'twinRetorts', 'calcination', 'bondForge', 'philosophersStone'];
 
-export function truthOf(f: Formula): boolean {
-  switch (f.kind) {
-    case 'atom':
-    case 'sign':
-      return truth(f);
-    case 'bot':
-      return false;
-    case 'not':
-      return !truthOf(f.arg);
-    case 'and':
-      return truthOf(f.left) && truthOf(f.right);
-    case 'or':
-      return truthOf(f.left) || truthOf(f.right);
-    case 'imp':
-      return !truthOf(f.left) || truthOf(f.right);
-    case 'iff':
-      return truthOf(f.left) === truthOf(f.right);
-  }
-}
+/** truth in the world (now with laws over every stone): world.ts */
+export const truthOf = (f: Formula): boolean => worldTruthOf(f);
 
 /** The campaign's unlock state before a level (tests, value tools, bundle). */
 export interface Unlocks {

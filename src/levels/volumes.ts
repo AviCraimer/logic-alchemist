@@ -8,7 +8,7 @@
  * (today's per-level pages grouped by Opus) is kept as placeholderVolumes() for tests.
  */
 import { type Formula, equals, key } from '../core/formula';
-import { RAW_LEVELS, parseC } from './index';
+import { PLAYABLE_WORLDS, RAW_LEVELS, parseC } from './index';
 import volumesJson from './volumes.json';
 import { type BookId, BOOKS } from '../art/libShelf';
 import { MUTUS_PLATE_OF } from '../art/w8Stone';
@@ -172,10 +172,13 @@ export function load(raw: RawVolumes): { volumes: Volume[]; hints: Record<string
 }
 
 const LOADED = load(RAW);
-export const VOLUMES: readonly Volume[] = LOADED.volumes;
+/** every volume the curriculum exports (Opus 9's included, before Opus 9 is playable) */
+export const ALL_VOLUMES: readonly Volume[] = LOADED.volumes;
+/** the volumes of the playable Opera: the Library's shelf, its page counts and the feats about pages */
+export const VOLUMES: readonly Volume[] = ALL_VOLUMES.filter((v) => PLAYABLE_WORLDS.has(v.opus));
 
 /** the volume of an Opus, or null (Opus 1–2 have none) */
-export const volumeOf = (opus: number): Volume | null => VOLUMES.find((v) => v.opus === opus) ?? null;
+export const volumeOf = (opus: number): Volume | null => ALL_VOLUMES.find((v) => v.opus === opus) ?? null;
 /** the volume a level reads from: its Opus's */
 export const volumeFor = (L: { world: number }): Volume | null => volumeOf(L.world);
 /** the pages a level may add as premises: its whole volume (provisional: only its Opus's volume) */
@@ -188,7 +191,7 @@ export const premisePages = (L: { world: number; book: readonly Formula[] }): Fo
 };
 /** the page ids the book hint marks for a level */
 export const hintPages = (levelId: string): string[] => LOADED.hints[levelId] ?? [];
-export const pageById = (id: string): VolumePage | undefined => VOLUMES.flatMap((v) => v.pages).find((p) => p.id === id);
+export const pageById = (id: string): VolumePage | undefined => ALL_VOLUMES.flatMap((v) => v.pages).find((p) => p.id === id);
 /** the volume of a book id ('v4'), or null */
 export const volumeOfBook = (b: string): Volume | null => VOLUMES.find((v) => v.id === b) ?? null;
 /** the leaf (1-based index into volume.leaves) a statement is on */

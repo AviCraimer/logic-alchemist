@@ -85,6 +85,15 @@ export function patternNode(p: Pattern, env: Env, ring: string = THEME.TEAL, cho
       return { t: 'formula', f: { kind: 'bot' } };
     case 'not':
       return { t: 'not', a: patternNode(p.arg, env, ring, choose, flat) };
+    case 'jar':
+    case 'white':
+    case 'pour': {
+      // Opus 9 (M1 placeholder: the jar and bottle art arrives in M2): the bound law, or its shape
+      const f = env[p.m];
+      return f && p.kind !== 'pour' ? { t: 'mark', child: nodeOf(f, flat), m: p.m, ring } : { t: 'shape', m: p.m };
+    }
+    case 'distil':
+      return { t: 'shape', m: p.of };
     default:
       return { t: p.kind, a: patternNode(p.left, env, ring, choose, flat), b: patternNode(p.right, env, ring, choose, flat) };
   }

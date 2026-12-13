@@ -8,7 +8,7 @@
  * work out what the player is expected to know at the start of each level.
  */
 import raw from './curriculum.json';
-import { type Formula, key } from '../core/formula';
+import { type Formula, isVar, key, whiteLine } from '../core/formula';
 import type { Line, RuleId, Source } from '../core/proof';
 import type { RecipeId } from '../core/recipes';
 import { type Family, SIGNS, atomFromKey, atomKey, honestyOf } from '../core/world';
@@ -47,13 +47,18 @@ export interface RawLevel {
   oath?: string[];
   speech?: Record<string, string>;
   dashed?: number[];
+  /** Opus 9 (provisional): false on card-introducing levels for first plays (the tome stays shut) */
+  tomeOpen?: boolean;
+  /** Opus 9: winning this level hands over the tome (9.6) */
+  unlocksTome?: boolean;
 }
 export const RAW_LEVELS = raw as unknown as RawLevel[];
 
 // ---------------------------------------------------------------- curriculum syntax
 /** Parses the curriculum's formula syntax: ~ & + > <> # ( ) and atoms like cit.yellow or @sun1. */
 export function parseC(src: string): Formula {
-  const toks = src.match(/<>|[~&+>()#]|[@a-z][a-z0-9.]*/g) ?? [];
+  // Opus 9 (EXPORT-FORMAT.md §1): A x (…) is ∀x; [ws1] is the first line of an Alkahest seal; ws1 is a White Stone term
+  const toks = src.match(/<>|[~&+>()#]|A(?=\s+[xyzwv]\b)|\[ws\d+\]|[@a-z][a-z0-9.]*/g) ?? [];
   if (toks.join('') !== src.replace(/\s+/g, '')) throw new Error(`bad formula: ${src}`);
   let pos = 0;
   const pk = () => toks[pos];
@@ -75,9 +80,16 @@ export function parseC(src: string): Formula {
       eat(')');
       return f;
     }
+    if (t === 'A') {
+      eat();
+      const v = eat()!;
+      if (!isVar(v)) throw new Error(`bad bottle ${v} in ${src}`);
+      return { kind: 'all', v, body: neg() };
+    }
     eat();
     if (t === '#') return { kind: 'bot' };
     if (!t) throw new Error(`unexpected end: ${src}`);
+    if (/^\[ws\d+\]$/.test(t)) return whiteLine(t.slice(1, -1));
     return atomFromKey(t);
   };
   const conj = (): Formula => {
@@ -132,6 +144,9 @@ const RULE_MAP: Record<string, RuleId> = {
   DNE: 'DNE',
   LEM: 'LEM',
   DEM: 'DEM',
+  // Opus 9 (fol.py names): Decantation ∀E, Distillation ∀I
+  AE: 'allE',
+  AI: 'allI',
   // Grimoire shortcuts (no model proof uses them; the feats' and Grimoire routes do)
   MT: 'MT',
   DS: 'DS',
@@ -188,6 +203,10 @@ export function rowToLine(r: RawRow): Line {
       break;
     case 'AS':
       source = { kind: 'assume' };
+      break;
+    case 'WS':
+      // Opus 9: the Alkahest opens a seal on a White Stone (the line's formula is [wsN])
+      source = { kind: 'assume', white: (formula as unknown as { args: string[] }).args[0]! };
       break;
     default: {
       const rule = RULE_MAP[r.rule];
@@ -286,6 +305,9 @@ const CARD_INTRO: [RecipeId, string][] = [
   ['bondForge', '6.3'],
   // Opus 8: Rectification is the basic classical card (the dry way) (Revivification, Rebis and Inversion are Grimoire shortcuts)
   ['rectification', '8.1'],
+  // Opus 9: Distillation (∀I, with the Alkahest tile) from 9.1, Decantation (∀E) from 9.2
+  ['distillation', '9.1'],
+  ['decantation', '9.2'],
 ];
 
 const order = (id: string) => RAW_LEVELS.findIndex((l) => l.id === id);

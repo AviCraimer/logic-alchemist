@@ -48,6 +48,8 @@ const STANDARD: Record<RuleId, string> = {
   DNE: 'Double-negation elimination',
   LEM: 'Law of excluded middle',
   DEM: 'De Morgan’s laws',
+  allE: 'Universal elimination (instantiation)',
+  allI: 'Universal introduction (generalisation)',
 };
 
 /** the cards the Notebook lists: one per card as the recipe box shows it (variants folded in) */

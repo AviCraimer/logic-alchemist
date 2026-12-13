@@ -8,10 +8,10 @@
  *    (so every Stage 1 level is solvable by clicking cards and rows).
  */
 import { describe, expect, it } from 'vitest';
-import { equals, show } from '../src/core/formula';
+import { equals, show, termsOf } from '../src/core/formula';
 import { type Line, checkProof, dryLineCount, structure } from '../src/core/proof';
 import { RECIPES, type Binding, type Env, type RecipeId, bind, emptyBinding, fire, freeMetas } from '../src/core/recipes';
-import { genericTest, truth } from '../src/core/world';
+import { genericTest, truthOf as worldTruthOf } from '../src/core/world';
 import { ALL_LEVELS, LEVELS, PLAYABLE_WORLDS, RAW_LEVELS, UNSUPPORTED_LEVELS } from '../src/levels';
 import { checkCampaign, formatIssues } from '../src/verify/validity';
 
@@ -21,10 +21,10 @@ const RECIPES_FOR_RULE = (rule: string): RecipeId[] =>
   (Object.keys(RECIPES) as RecipeId[]).filter((id) => RECIPES[id].rule === rule);
 
 describe('curriculum data', () => {
-  it('has 74 levels, all loadable (the Opus 7 Turba sessions too); the game plays the playable worlds', () => {
-    expect(RAW_LEVELS).toHaveLength(74);
+  it('has 84 levels, all loadable (the Opus 7 Turba sessions too); the game plays the playable worlds', () => {
+    expect(RAW_LEVELS).toHaveLength(84);
     expect(UNSUPPORTED_LEVELS).toEqual([]);
-    expect(ALL_LEVELS).toHaveLength(74);
+    expect(ALL_LEVELS).toHaveLength(84);
     expect(UNSUPPORTED_LEVELS.every((u) => !PLAYABLE_WORLDS.has(Number(u.id.split('.')[0])))).toBe(true);
     expect(LEVELS.map((l) => l.id)).toEqual(RAW_LEVELS.filter((l) => PLAYABLE_WORLDS.has(l.world)).map((l) => l.id));
     expect(LEVELS.filter((l) => l.world === 4).map((l) => `${l.id} ${l.title}`)).toEqual([
@@ -90,25 +90,7 @@ describe('curriculum data', () => {
   }
 });
 
-function truthOf(f: import('../src/core/formula').Formula): boolean {
-  switch (f.kind) {
-    case 'atom':
-    case 'sign':
-      return truth(f);
-    case 'bot':
-      return false;
-    case 'not':
-      return !truthOf(f.arg);
-    case 'and':
-      return truthOf(f.left) && truthOf(f.right);
-    case 'or':
-      return truthOf(f.left) || truthOf(f.right);
-    case 'imp':
-      return !truthOf(f.left) || truthOf(f.right);
-    case 'iff':
-      return truthOf(f.left) === truthOf(f.right);
-  }
-}
+const truthOf = (f: import('../src/core/formula').Formula): boolean => worldTruthOf(f);
 
 /** Rebuild the model proof line by line, making each rule line by binding a card to the cited rows. */
 function replayThroughCards(model: Line[]) {
@@ -167,8 +149,10 @@ function tryCards(lines: Line[], depth: number, target: Line): Line | null {
         // free shapes: the player picks the part of the target that the card leaves open
         const candidates = fm.length ? freeCandidates(target) : [];
         const tries: Env[] = fm.length ? candidates.map((c) => Object.fromEntries(fm.map((m) => [m, c])) as Env) : [free];
-        for (const fr of tries) {
-          const r = fire(lines, depth, b, { makeIndex, free: fr });
+        // Decantation: the player picks the stone the bottle is poured onto (any term of the target)
+        const terms: (string | undefined)[] = recipe.make[makeIndex]!.kind === 'pour' ? [...termsOf(target.formula)] : [undefined];
+        for (const fr of tries) for (const term of terms) {
+          const r = fire(lines, depth, b, { makeIndex, free: fr, term });
           if (r.ok && equals(r.line.formula, target.formula) && r.line.depth === target.depth) return r.line;
         }
       }

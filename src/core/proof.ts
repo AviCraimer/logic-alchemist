@@ -9,7 +9,8 @@
  *
  * Line indices are 0-based here; the UI shows them 1-based.
  */
-import { type Formula, eqFor, isConjunctPart, orderFreeEquals } from './formula';
+import { isStone } from './world';
+import { type Formula, WHITE_PRED, eqFor, instanceTerm, isConjunctPart, isWhiteStone, orderFreeEquals, subst, termsOf } from './formula';
 
 export type RuleId =
   | 'R'
@@ -32,7 +33,10 @@ export type RuleId =
   | 'DNE'
   /** Opus 8 Grimoire shortcuts: Rebis (excluded middle, as cases) and Inversion (De Morgan, four shapes) */
   | 'LEM'
-  | 'DEM';
+  | 'DEM'
+  /** Opus 9: Decantation (∀E: pour the white tincture onto one stone) and Distillation (∀I: an Alkahest seal on a White Stone becomes a law) */
+  | 'allE'
+  | 'allI';
 
 /** forall x rule labels, as printed in the justification column. */
 export const RULE_LABEL: Record<RuleId, string> = {
@@ -54,6 +58,8 @@ export const RULE_LABEL: Record<RuleId, string> = {
   DNE: 'DNE',
   LEM: 'LEM',
   DEM: 'DeM',
+  allE: '∀E',
+  allI: '∀I',
 };
 
 export type Source =
@@ -64,7 +70,11 @@ export type Source =
   | { kind: 'recall'; prop: string }
   /** several known facts about one stone, recalled together as one ∧ line (from 4.7); props: their families, in order */
   | { kind: 'recalls'; props: readonly string[] }
-  | { kind: 'assume' }
+  /**
+   * an assumption opens a seal. Opus 9: `white` marks an ALKAHEST seal instead: its first line is the White Stone
+   * itself (formula white(wsN)), nothing is assumed about it, and only Distillation closes it.
+   */
+  | { kind: 'assume'; white?: string }
   /**
    * Opus 7: a mask's testimony, "X speaks truly ↔ words", taken down from its speech card ("Take the oath").
    * Top level and solid (dry), like a book page; it counts when added.
@@ -210,12 +220,21 @@ function checkLine(proof: Proof, st: Structure, i: number, opts: CheckOptions): 
       return ln.depth === 0 && ln.formula.kind === 'iff' && isHonestyAtom(ln.formula.left) ? null : 'A testimony is taken down on the outer sheet.';
     case 'test':
       // honesty is deduce-only: no instrument reads a mask
+      if ([...termsOf(ln.formula)].some(isWhiteStone)) return 'No instrument can test the White Stone.';
       return isHonestyAtom(ln.formula.kind === 'not' ? ln.formula.arg : ln.formula) ? 'No instrument can test a mask’s honesty.' : null;
     case 'claim':
     case 'book':
     case 'recall':
-    case 'assume':
+      // nothing is known of the White Stone: no page, no codex fact, no words are about it
+      return [...termsOf(ln.formula)].some(isWhiteStone) ? 'Nothing is known of the White Stone but what its seal proves.' : null;
+    case 'assume': {
+      const ws = src.white;
+      if (ws === undefined) return whiteScope(proof, st, i);
+      // the Alkahest: a White Stone new to the whole sheet (no line above mentions it)
+      if (!isWhiteStone(ws) || ln.formula.kind !== 'atom' || ln.formula.pred !== WHITE_PRED || ln.formula.args[0] !== ws) return 'An Alkahest seal opens on a White Stone.';
+      if (proof.slice(0, i).some((l) => termsOf(l.formula).has(ws))) return 'The White Stone must be new to the sheet.';
       return null;
+    }
     case 'recalls':
       return ln.formula.kind === 'and' ? null : 'Recalled facts make one flask.';
     case 'rule':
@@ -225,10 +244,15 @@ function checkLine(proof: Proof, st: Structure, i: number, opts: CheckOptions): 
     if (k < 0 || k >= i) return `Line ${k + 1} is not above this line.`;
     if (!lineAccessible(st, k, here)) return `Line ${k + 1} is sealed inside a closed flask.`;
   }
+  const scoped = whiteScope(proof, st, i);
+  if (scoped) return scoped;
   const sub: [Formula, Formula][] = [];
   for (const [a, b] of src.subproofs) {
     if (a < 0 || b >= i || a > b) return 'Bad subproof citation.';
-    if (proof[a]!.source.kind !== 'assume') return `Line ${a + 1} is not an assumption.`;
+    const opener = proof[a]!.source;
+    if (opener.kind !== 'assume') return `Line ${a + 1} is not an assumption.`;
+    // an Alkahest seal is closed by Distillation alone; Distillation closes nothing else
+    if ((opener.white !== undefined) !== (src.rule === 'allI')) return opener.white !== undefined ? 'Only Distillation closes an Alkahest seal.' : 'Distillation closes an Alkahest seal.';
     if (!subproofAccessible(st, a, here)) return `The seal ${a + 1}–${b + 1} cannot be used here.`;
     if (subproofEnd(st, a) !== b) return `The seal opened at ${a + 1} does not end at ${b + 1}.`;
     sub.push([proof[a]!.formula, proof[b]!.formula]);
@@ -326,7 +350,40 @@ function checkLine(proof: Proof, st: Structure, i: number, opts: CheckOptions): 
     case 'DEM':
       // De Morgan, all four shapes, either way round (Inversion)
       return need(1, 0) ? ok(deMorgan(L[0]!, C, equals) || deMorgan(C, L[0]!, equals)) : bad;
+    case 'allE': {
+      // ∀x φ gives φ[t/x]: t a stone, or a White Stone whose seal is open here (the scope check above)
+      const a = L[0];
+      if (!need(1, 0) || a?.kind !== 'all') return bad;
+      const t = instanceTerm(a.body, a.v, C, equals);
+      if (t === undefined) return bad;
+      // poured onto a stone of the world (met or not) or a White Stone ('' : a jar without its bottle, any stone)
+      if (t !== '' && !isWhiteStone(t) && !isStone(t)) return 'Decantation pours onto a stone.';
+      return null;
+    }
+    case 'allI': {
+      // an Alkahest seal on wsN ending in φ(wsN) gives ∀x φ(x); the White Stone may not stay in the law
+      if (!need(0, 1) || C.kind !== 'all') return bad;
+      const [a] = src.subproofs[0]!;
+      const ws = (proof[a]!.source as { white?: string }).white!;
+      const last = sub[0]![1];
+      if (termsOf(C).has(ws)) return 'The White Stone cannot stay in the law.';
+      return ok(equals(subst(C.body, C.v, ws), last));
+    }
   }
+}
+
+/**
+ * Opus 9: a White Stone lives only inside its own Alkahest seal (it never escapes onto an outer sheet, into a premise
+ * or a closed seal's result). Every White Stone a line mentions must have its seal open around the line.
+ */
+function whiteScope(proof: Proof, st: Structure, i: number): string | null {
+  const here = st.enclosing[i]!;
+  for (const t of termsOf(proof[i]!.formula)) {
+    if (!isWhiteStone(t)) continue;
+    const opener = here.find((k) => (proof[k]!.source as { white?: string }).white === t);
+    if (opener === undefined) return proof.slice(0, i).some((l) => (l.source as { white?: string }).white === t) ? 'The White Stone cannot leave its Alkahest seal.' : 'A White Stone comes only from the Alkahest.';
+  }
+  return null;
 }
 
 /** ¬(A ∧ B) ⟷ ¬A ∨ ¬B, ¬(A ∨ B) ⟷ ¬A ∧ ¬B: `from` is the jarred flask or dumbbell, `to` its inversion (either order of A and B) */

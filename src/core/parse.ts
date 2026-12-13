@@ -10,6 +10,7 @@
  *   A | B   A ∨ B                                       or
  *   A -> B  A → B   (right-assoc)                       imp
  *   A <-> B A ↔ B                                       iff
+ *   ∀x A   forall x A                                   for every stone x (Opus 9; binds as tightly as ¬)
  * Precedence (loosest first): ↔, →, ∨, ∧, ¬.
  */
 import type { Formula } from './formula';
@@ -17,6 +18,7 @@ import type { Formula } from './formula';
 type Tok =
   | { t: 'id'; v: string }
   | { t: 'sign'; v: string }
+  | { t: 'all'; v: string }
   | { t: 'op'; v: 'and' | 'or' | 'imp' | 'iff' | 'not' | 'bot' | '(' | ')' | ',' };
 
 export class ParseError extends Error {}
@@ -56,6 +58,11 @@ function lex(src: string): Tok[] {
     } else if (c === '(' || c === ')' || c === ',') {
       out.push({ t: 'op', v: c });
       i++;
+    } else if (c === '∀' || /^forall\s/.test(src.slice(i))) {
+      const m = /^(?:∀|forall\s+)\s*([a-z])\b/.exec(src.slice(i));
+      if (!m) throw new ParseError(`bad quantifier at ${i}`);
+      out.push({ t: 'all', v: m[1]! });
+      i += m[0].length;
     } else if (c === '@') {
       const m = /^@([A-Za-z_][A-Za-z0-9_]*)/.exec(src.slice(i));
       if (!m) throw new ParseError(`bad sign at ${i}`);
@@ -90,6 +97,10 @@ export function parse(src: string): Formula {
     if (t.t === 'op' && t.v === 'not') {
       pos++;
       return { kind: 'not', arg: unary() };
+    }
+    if (t.t === 'all') {
+      pos++;
+      return { kind: 'all', v: t.v, body: unary() };
     }
     if (t.t === 'op' && t.v === 'bot') {
       pos++;
