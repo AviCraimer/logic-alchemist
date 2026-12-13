@@ -19,7 +19,7 @@ import { RULE_LABEL } from '../core/proof';
 import { GRIMOIRE, RECIPES, type RecipeId } from '../core/recipes';
 import { FAMILY_NAME, FAMILY_VALUES, type Family, MATERIAL_NAME, type MaterialKey, SIGNS, atomFromKey, factParts, readFormula } from '../core/world';
 import { ALL_LEVELS, levelById } from '../levels';
-import { ACHIEVEMENTS, ACHIEVEMENTS_PROVISIONAL, type AchievementDef } from '../levels/achievements';
+import { ACHIEVEMENTS, ACHIEVEMENTS_PROVISIONAL, type AchievementDef, featShown } from '../levels/achievements';
 import { type BookId, type LibItem, type NotebookTabId, brightestStone, codexByMaterial, isFound, shelfVolumes, newCount, newIn, newItems, provedWith, shelf, auraProofCount, volumeBook } from '../levels/library';
 import { type ExtraKey, NOTEBOOK_EXTRAS, RECIPE_BOOK_PROVISIONAL, BASIC_CARDS, GRIMOIRE_CARDS, discoveredExtras, discoveredRecipes, recipeEntry } from '../levels/recipeBook';
 import { SealTileArt } from './SealTileArt';
@@ -40,7 +40,10 @@ import { DOOR_OPEN_COPY, doorBadge } from './opus8Art';
 import { current, hintUsed, sessionCards, underParVia, useStore } from '../state/store';
 import { FormulaArt, Star, ToolIcon, useDeciphered } from './Art';
 import { CanonContent } from './Opus9Screens';
-import { CANON_COPY } from '../levels/opus9';
+import { TomeDialog } from './TomeScreens';
+import { tomeSpineSvg } from '../art/q9Opus';
+import { TOME_CAP, activePages } from '../levels/tome';
+import { CANON_COPY, TOME_NAME } from '../levels/opus9';
 import { RUNS, SealedDoorArt, freshKey, listedRuns, reached, RULE_NAME } from './Opus5Screens';
 import { secretShown } from './Opus8Screens';
 import { RollContent } from './Opus7Screens';
@@ -215,6 +218,7 @@ function Shelf() {
   const ref = useDialog(() => close());
   const h = phone ? 178 : 192;
   const found = shelf(progress);
+  const [tomeOpen, setTomeOpen] = useState(false);
   const items = newItems(progress);
   const per = (b: BookId) => items.filter((i) => i.book === b).length;
   const best = brightestStone(progress.auraProofs);
@@ -247,6 +251,7 @@ function Shelf() {
   return (
     <div className="libscrim" onClick={() => close()}>
       <div className="liblib" role="dialog" aria-modal="true" aria-labelledby="libt" ref={ref} onClick={(e) => e.stopPropagation()}>
+        {tomeOpen && <TomeDialog manage onClose={() => setTomeOpen(false)} />}
         <header className="libhead">
           <Html html={libraryIconSvg(phone ? 26 : 30)} />
           <h2 id="libt">{LIB_COPY.title}</h2>
@@ -260,11 +265,17 @@ function Shelf() {
             <div className="libshelf">
               <div className="libshelflabel">
                 {LIB_COPY.shelfMine}
-                <span className="libn">{found.filter((b) => b === 'notebook' || b === 'grimoire').length}</span>
+                <span className="libn">{found.filter((b) => b === 'notebook' || b === 'grimoire').length + (progress.tome ? 1 : 0)}</span>
               </div>
               <div className="librow">
                 {spine('notebook')}
                 {spine('grimoire')}
+                {/* Opus 9: the player's own tome, once handed over (9.6) */}
+                {progress.tome && (
+                  <button type="button" className="libspine lib-tome" aria-label={`${TOME_NAME}, your tome: ${activePages(progress.tome).length} of ${TOME_CAP} pages`} onClick={() => setTomeOpen(true)}>
+                    <Html html={tomeSpineSvg(h, { pages: activePages(progress.tome).length })} />
+                  </button>
+                )}
                 {(courierHere || (best && bestLv > 0)) && (
                   <span className="libdecor">
                     {/* the Courier scroll's rack stands beside the trophy stone (the trophy to its right) */}
@@ -1438,9 +1449,11 @@ function FeatsPages({ phone }: { phone: boolean }) {
       </div>
     );
   };
-  const n = ACHIEVEMENTS.filter((a) => earned[a.id]).length;
+  // Opus 9: a feat resting on a scrapped tome page is off view until the page is recovered (no ghost, no dimmed medal)
+  const onView = ACHIEVEMENTS.filter((a) => !earned[a.id] || featShown(a, earned, progress.tome));
+  const n = onView.filter((a) => earned[a.id]).length;
   const sect = (k: (typeof FEAT_KINDS)[number]) => {
-    const list = ACHIEVEMENTS.filter((a) => a.kind === k);
+    const list = onView.filter((a) => a.kind === k);
     if (!list.length) return null;
     return (
       <div key={k}>
@@ -1456,7 +1469,7 @@ function FeatsPages({ phone }: { phone: boolean }) {
       {run('Feats', '')}
       <h3 className="libchap">Feats</h3>
       <p className="libnote">
-        {NOTEBOOK_COPY.featsLead(n, ACHIEVEMENTS.length)}
+        {NOTEBOOK_COPY.featsLead(n, onView.length)}
         {ACHIEVEMENTS_PROVISIONAL ? ' (A provisional list.)' : ''}
       </p>
       <div className="libfeatkinds">

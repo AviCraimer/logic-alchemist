@@ -61,9 +61,17 @@ export function halo(kind: string, x: number, y: number, s: number, card = false
   return o + '</g>';
 }
 
-/** the invisible target over a bottle or White Stone: hover, tap and focus find its binder here */
+/** the smallest tap target (px at the sheet's own scale): a bottle's box is enlarged around its centre to this */
+export const HIT_MIN = 32;
+/**
+ * The invisible target over a bottle or White Stone: hover, tap and focus find its binder here. `.qhit` is the bottle's
+ * own box (qPour reads it); a smaller one gets a `.qhitpad` around it so the target is at least HIT_MIN square.
+ */
 export function hit(x: number, y: number, s: number, bind: string): string {
-  return `<rect class="qhit" data-bind="${bind}" x="${f1(x)}" y="${f1(y)}" width="${f1(s)}" height="${f1(s)}" fill="transparent"/>`;
+  const S = Math.max(s, HIT_MIN);
+  const d = (S - s) / 2;
+  const pad = d > 0 ? `<rect class="qhitpad" data-bind="${bind}" x="${f1(x - d)}" y="${f1(y - d)}" width="${f1(S)}" height="${f1(S)}" fill="transparent"/>` : '';
+  return `${pad}<rect class="qhit" data-bind="${bind}" x="${f1(x)}" y="${f1(y)}" width="${f1(s)}" height="${f1(s)}" fill="transparent"/>`;
 }
 
 /** the quantifier jar around the scope `a` (laid out at the sheet unit), the binding bottle(s) on its lid */

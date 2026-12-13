@@ -242,6 +242,12 @@ export function addBook(s: GameState, f: Formula, book: string): MoveResult {
   return { ok: true, state: placeFact(s, f, { kind: 'book', book }) };
 }
 
+/** Opus 9 (M4): a page of the player's tome, on the outermost sheet like a book page (once per page) */
+export function addTome(s: GameState, f: Formula, page: string, dry = false): MoveResult {
+  if (s.lines.some((l) => l.source.kind === 'tome' && l.source.page === page)) return { ok: false, reason: 'That page is already on the sheet.' };
+  return { ok: true, state: placeFact(s, f, { kind: 'tome', page, ...(dry ? { dry: true } : {}) }) };
+}
+
 /**
  * Take the oath (Opus 7): a mask's testimony "X speaks truly ↔ words" goes on the outer sheet, dry, like a book
  * page. Once per mask.

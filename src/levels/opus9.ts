@@ -93,3 +93,6 @@ export const ELIXIR_COPY = {
   canon: 'The law is written in your Notebook’s Canon, stamped “proved for every stone”.',
   done: 'Got it',
 } as const;
+
+// ---------------------------------------------------------------- the tome (M4; art and words from q9Opus TOME_COPY)
+export const TOME_NEWS = { master: 'Master’s stamp: under par with a page of your own' } as const;

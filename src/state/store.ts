@@ -31,6 +31,7 @@ import {
   isSolved,
   openSeal,
   openAlkahest,
+  addTome,
   whiteOf,
   openTwin,
   openTwinReusing,
@@ -68,14 +69,15 @@ import { parse } from '../core/parse';
 import { type Proof, dryWayLines, wetLines } from '../core/proof';
 import { WET_COPY } from '../art/w7Ink';
 import { FORGERIES, type LevelDef, levelById } from '../levels';
-import { CANON_COPY, canonOf, hasIntro9 } from '../levels/opus9';
+import { CANON_COPY, TOME_NEWS, canonOf, hasIntro9 } from '../levels/opus9';
+import { type TomeState, citeWin, emptyTome, hasLawPage, inscribe, pageBlock, pagesCited, recover, scrap, tomeOpenIn } from '../levels/tome';
 import { DOORS, SPEECH } from '../levels/opus5';
 import { LEVEL_INTRO } from '../levels/opus6';
 import { hasIntro7 } from '../levels/opus7';
 import { WET_WAY_CHALLENGE, hasIntro8, proofWetWay } from '../levels/opus8';
 import { WAYS_COPY } from '../levels/waysCopy';
 import { type LibraryProgress, type NotebookTabId, type AuraProofs, type WinRecord, type BookId, addAuraProof, addWin, announced, brightestStone, discoverBooks, emptyLibrary, itemsOf, markSeen, openBook, openTab, shelf, today, volumeBook, winRecord } from '../levels/library';
-import { ACHIEVEMENTS, judgeRetro, judgeWin, marksOfWin } from '../levels/achievements';
+import { ACHIEVEMENTS, judgeRetro, judgeTome, judgeWin, marksOfWin } from '../levels/achievements';
 import { AURA_COPY, auraLevel } from '../levels/aura';
 import { hintPages, premisePages } from '../levels/volumes';
 import { SEALED_DOORS } from '../levels/opus5';
@@ -155,6 +157,10 @@ export interface Progress {
    * its key (core/formula key, parse() reads it back), the level, the day. "Proved for every stone."
    */
   canon?: CanonEntry[];
+  /** (v11) the tome (Opus 9, levels/tome.ts): present once handed over (the first win of 9.6) */
+  tome?: TomeState;
+  /** (v11) levels won under par with a tome page cited: the Master's stamp */
+  masterStamp?: string[];
 }
 export interface CanonEntry {
   law: string;
@@ -210,7 +216,7 @@ export interface Fired {
   goal?: boolean;
 }
 
-export type Panel = null | 'test' | 'recall' | 'book' | 'seal' | 'hint' | 'choose' | 'pour';
+export type Panel = null | 'test' | 'recall' | 'book' | 'seal' | 'hint' | 'choose' | 'pour' | 'tome';
 
 /** the proposition picker's five options, computed once when it opens (WORLD4-DESIGN §2.5) */
 export interface Picker {
@@ -258,6 +264,10 @@ export interface Session {
   introCard: 'pending' | 'done' | null;
   /** Grimoire shortcuts usable in this attempt (earned before it started; Opus 5 on) */
   grimoire: RecipeId[];
+  /** Opus 9 (M4): the tome is on the bench in this attempt (handed over, and not a card-introducing level's first play) */
+  tomeOpen: boolean;
+  /** a law page was in the tome when the level opened (then Decantation is offered where the level lacks it) */
+  tomeLaw: boolean;
   /** when a seal-closing card was used with no seal open: the bench's Hermetic Seal tile shakes */
   sealNudge: number | null;
   /** the card that just fired, for the put-down animation; null after any other change of line */
@@ -419,6 +429,12 @@ interface Store {
   openSealWith: (f: Formula) => void;
   /** Opus 9: the Alkahest opens a seal around a new White Stone */
   openAlkahestSeal: () => void;
+  /** Opus 9 (M4): a page of the tome goes on the outer sheet (a TOME line) */
+  addTomePage: (id: string) => void;
+  /** Opus 9 (M4): inscribe a line of the won sheet in the tome (`replace`: the page to scrap when it is full) */
+  inscribeLine: (row: number, replace?: string) => void;
+  scrapPage: (id: string) => void;
+  recoverPage: (id: string) => void;
   closeSealWith: (id: RecipeId) => void;
   /** tap the jar on a seal-closing card (Alembic, Calcination…): close the open seal, or nudge the bench */
   tapSealCard: (id: RecipeId) => void;
@@ -503,9 +519,14 @@ export function grimoireFor(L: LevelDef, progress: Pick<Progress, 'levels' | 'gr
 }
 
 /** the recipe box of a session: the level's cards, then its Grimoire shortcuts */
-export const sessionCards = (L: LevelDef, s: Session): RecipeId[] => [...L.cards, ...s.grimoire];
+export const sessionCards = (L: LevelDef, s: Session): RecipeId[] => [
+  ...L.cards,
+  ...s.grimoire,
+  // Opus 9: with a law in the open tome, a level without Decantation offers it (replays of Opus 1–8 may pour a page)
+  ...(s.tomeOpen && s.tomeLaw && !L.cards.includes('decantation') ? (['decantation'] as RecipeId[]) : []),
+];
 
-function newSession(L: LevelDef, tutorial?: TutorialProgress, progress?: Pick<Progress, 'levels' | 'grimoireOff'>): Session {
+function newSession(L: LevelDef, tutorial?: TutorialProgress, progress?: Pick<Progress, 'levels' | 'grimoireOff' | 'tome'>): Session {
   return {
     levelId: L.id,
     history: [initialState({ givens: L.givens, scaffoldAssume: L.scaffoldAssume, orderFree: L.orderFree, claims: L.claims })],
@@ -528,6 +549,8 @@ function newSession(L: LevelDef, tutorial?: TutorialProgress, progress?: Pick<Pr
     // Opus 6's twist and boss, Opus 7's session intros and plates: until the level is first won
     introCard: (LEVEL_INTRO[L.id] || hasIntro7(L.id) || hasIntro8(L.id) || hasIntro9(L.id)) && !progress?.levels[L.id] ? 'pending' : null,
     grimoire: progress ? grimoireFor(L, progress) : [],
+    tomeOpen: tomeOpenIn(L, !!progress?.tome, !!progress?.levels[L.id]),
+    tomeLaw: hasLawPage(progress?.tome),
     sealNudge: null,
     fired: null,
     attempt: nextAttempt(L.id),
@@ -637,7 +660,7 @@ const RENAMED_CARDS: Record<string, RecipeId> = { hermeticSeal: 'alembic', caput
 /** v2 → v3: a new 4.6 (Solve et Coagula) was inserted, so the old 4.6–4.8 are now 4.7–4.9 */
 const RENUMBERED_V3: Record<string, string> = { '4.6': '4.7', '4.7': '4.8', '4.8': '4.9' };
 /** the persisted save's version (a Courier scroll carries it too) */
-export const SAVE_VERSION = 10;
+export const SAVE_VERSION = 11;
 /** the one-off key of the Archivist's word on the dry way's mark (saves before v8: 'note:stone') */
 export const DRY_WAY_SEEN = 'note:dryway';
 /**
@@ -752,6 +775,17 @@ export const useStore = create<Store>()(
               if (lv > auraLevel(before[m]?.length ?? 0)) libNews.push(`${AURA_COPY.ascends}: ${AURA_COPY.ascendBody(MATERIAL_NAME[m], lv)}`);
             }
             progress.wins = { ...(progress.wins ?? {}), [L.id]: addWin(progress.wins?.[L.id], win) };
+            // Opus 9 (M4): the tome. 9.6's first win hands it over; a win citing pages records them (beating par with a
+            // page cited: the Master's stamp)
+            if (L.unlocksTome && !progress.tome) progress.tome = emptyTome();
+            if (progress.tome && pagesCited(next.lines).length) {
+              const under = lineCount(next) < L.par;
+              progress.tome = citeWin(progress.tome, next.lines, L.id, day, under);
+              if (under && !(progress.masterStamp ?? []).includes(L.id)) {
+                progress.masterStamp = [...(progress.masterStamp ?? []), L.id];
+                libNews.push(TOME_NEWS.master);
+              }
+            }
             // Opus 9: the laws this proof distilled on its outer sheet enter the Canon ("proved for every stone")
             const canonNew = canonOf(next.lines).filter((f) => !(progress.canon ?? []).some((c) => c.law === key(f)));
             if (canonNew.length) {
@@ -776,6 +810,7 @@ export const useStore = create<Store>()(
                 brightest: brightestStone(progress.auraProofs)?.n ?? 0,
                 marks,
                 affirmNote: s.archivistSeen.includes('ac'),
+                tome: progress.tome,
               },
               day,
             );
@@ -1232,6 +1267,35 @@ export const useStore = create<Store>()(
           get().markSpot('seal');
           push(openSeal(current(s), f), { panel: null });
         },
+        addTomePage: (id) => {
+          const s = get().session;
+          const t = get().progress.tome;
+          const L = s ? levelById(s.levelId) : undefined;
+          const page = t?.pages.find((p) => p.id === id && p.state === 'active');
+          if (!s || !L || s.won || !s.tomeOpen || !page || pageBlock(page, L, eqFor(L.orderFree)) !== null) return;
+          const r = addTome(current(s), parse(page.law), page.id, page.dry);
+          if (!r.ok) {
+            set({ session: { ...s, feedback: { kind: 'note', text: r.reason, at: now() } } });
+            return;
+          }
+          push(r.state, { panel: null });
+        },
+        inscribeLine: (row, replace) => {
+          const s = get().session;
+          const p = get().progress;
+          if (!s || !s.won || !p.tome) return;
+          const day = today();
+          const next = inscribe(p.tome, current(s).lines, row, s.levelId, day, replace);
+          if (next !== p.tome) set({ progress: { ...p, tome: next, achievements: judgeTome(p.achievements ?? {}, next, day) } });
+        },
+        scrapPage: (id) => {
+          const p = get().progress;
+          if (p.tome) set({ progress: { ...p, tome: scrap(p.tome, id) } });
+        },
+        recoverPage: (id) => {
+          const p = get().progress;
+          if (p.tome) set({ progress: { ...p, tome: recover(p.tome, id) } });
+        },
         openAlkahestSeal: () => {
           const s = get().session;
           if (!s || s.won) return;
@@ -1587,6 +1651,8 @@ export function migrateProgress(persisted: unknown, version: number): { progress
     progress.canon = progress.canon ?? [];
     if (progress.auraProofs) progress.auraProofs = Object.fromEntries(Object.entries(progress.auraProofs).filter(([m]) => m in MATERIAL_NAME)) as AuraProofs;
   }
+  // v11 (Opus 9, the tome): a save that won 9.6 before the tome existed (M3) is handed its blank tome
+  if (version < 11 && progress.levels['9.6'] && !progress.tome) progress.tome = emptyTome();
   return { progress };
 }
 

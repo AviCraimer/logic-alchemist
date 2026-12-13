@@ -25,7 +25,7 @@ function clearAll(): void {
   document.querySelectorAll('.qhalo.on').forEach((h) => h.classList.remove('on'));
 }
 
-const targetOf = (e: Event): Element | null => (e.target instanceof Element ? e.target.closest('.qhit[data-bind], .qbind[data-bind]') : null);
+const targetOf = (e: Event): Element | null => (e.target instanceof Element ? e.target.closest('.qhit[data-bind], .qhitpad[data-bind], .qbind[data-bind]') : null);
 
 /** installs the document-level listeners once (idempotent) */
 export function installHalo(): void {
@@ -48,11 +48,14 @@ export function installHalo(): void {
   });
   // touch: the tap on a bottle holds the light and is used up (its click is swallowed); any other tap clears it and
   // goes on as usual. Pointer events reach a disabled row button's art; its click may not, so the pin is on pointerup.
-  let swallow = false;
+  // the click that the tap itself makes (same target, at once) is used up; any other click goes through
+  let swallow: EventTarget | null = null;
   document.addEventListener(
     'pointerup',
     (e) => {
       if ((e as PointerEvent).pointerType !== 'touch') return;
+      // picking a line for a card (the row button is live): the tap picks the row, as anywhere else on it
+      if (e.target instanceof Element && e.target.closest('.rowbtn:not(:disabled)')) return;
       const t = targetOf(e);
       if (pinned && pinnedScope) setLit(pinnedScope, pinned, false);
       pinned = null;
@@ -63,16 +66,16 @@ export function installHalo(): void {
       pinned = bind;
       pinnedScope = scopeOf(t, bind);
       setLit(pinnedScope, bind, true);
-      swallow = true;
-      window.setTimeout(() => (swallow = false), 600);
+      swallow = e.target;
+      window.setTimeout(() => (swallow = null), 600);
     },
     true,
   );
   document.addEventListener(
     'click',
     (e) => {
-      if (!swallow) return;
-      swallow = false;
+      if (!swallow || e.target !== swallow) return;
+      swallow = null;
       e.preventDefault();
       e.stopPropagation();
     },

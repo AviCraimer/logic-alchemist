@@ -273,6 +273,10 @@ export interface LevelDef {
   speech: SpeakerDef[];
   /** Opus 7 (7.3): wet ink already on the sheet, above the givens */
   claims: { formula: Formula; mask: string }[];
+  /** Opus 9 (provisional, lead): false on a card-introducing level: the tome stays shut there on first play */
+  tomeOpen: boolean;
+  /** Opus 9: winning this level hands over the tome (9.6) */
+  unlocksTome: boolean;
 }
 
 /** a mask on a speech card (Opus 7) */
@@ -408,6 +412,8 @@ function buildLevels(): LevelDef[] {
       unlockAfter: [...L.unlockAfter],
       testsKnown: [...tests],
       valueTests,
+      tomeOpen: L.tomeOpen !== false,
+      unlocksTome: !!L.unlocksTome,
     });
     L.unlockAfter.forEach(unlock);
     // what this level teaches the codex: Keep-testing results, then top-level facts untainted by claims

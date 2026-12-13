@@ -16,6 +16,7 @@ import { shortTitle } from '../levels/opus7';
 import { FAMILY_NAME, FAMILY_VALUES, type Family, INSTRUMENT, MATERIAL_NAME, type MaterialKey, SIGNS, UNARY, atomFromKey, factParts, genericTest, readFormula, truth } from '../core/world';
 import { FORGERIES, levelById, LEVELS } from '../levels';
 import { FORGERY_9 } from '../levels/opus9';
+import { MasterStamp, TomeInscribe } from './TomeScreens';
 import { WIN_LINES } from '../levels/opus5';
 import { UnderParStamp } from './Opus5Screens';
 import { checkProof, justificationText } from '../core/proof';
@@ -731,6 +732,7 @@ export function WinOverlay() {
           {/* a very long goal (6.9) is named by its level title: the goal box above already reads it in full */}
           Goal reached{wet > 0 ? ' in dry ink' : ''}: {readFormula(L.goal, deciphered).length > 110 ? L.title : readFormula(L.goal, deciphered)}
           {lines < L.par && <UnderParStamp size={56} lines={lines} par={L.par} />}
+          {lines < L.par && current(session).lines.some((l) => l.source.kind === 'tome') && <MasterStamp size={44} />}
         </b>
         {WIN_LINES[L.id] && <i className="winline">{WIN_LINES[L.id]}</i>}
         {/* what the win added to the Notebook (a stone's aura deepened, a feat earned): one line each */}
@@ -769,6 +771,8 @@ export function WinOverlay() {
             ) : null}
           </span>
         )}
+        {/* Opus 9: the tome: inscribe a line of this won sheet */}
+        <TomeInscribe />
         {wet > 0 && (
           <div className="w7blotbar" role="status">
             <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: wetBlotSvg('source', 22) }} />

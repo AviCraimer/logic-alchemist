@@ -2373,7 +2373,7 @@ section.w4retort .row .formula svg { max-width: 100%; height: auto; }
 /* the halo behind a bottle / White Stone: hidden until its binder is hovered, focused or tapped (src/ui/qHalo.ts) */
 .qhalo { display: none; }
 .qhalo.on { display: inline; }
-.qhit { cursor: help; pointer-events: all; }
+.qhit, .qhitpad { cursor: help; pointer-events: all; }
 /* the Alkahest tile (beside the Hermetic Seal): a cool-tinted card (WAYS-DESIGN §8) */
 .benchcard.wyaktile { position: relative; background: linear-gradient(180deg, rgba(207, 239, 247, .07), rgba(169, 203, 242, .04)), var(--panel2); border-color: #5f7a96; }
 .benchcard.wyaktile:disabled { opacity: .55; }
@@ -2544,3 +2544,26 @@ section.w4retort .row .formula svg { max-width: 100%; height: auto; }
 .qbinds { position: absolute; inset: 0; pointer-events: none; }
 .qbind { position: absolute; pointer-events: none; padding: 0; margin: 0; border: none; border-radius: 50%; background: transparent; cursor: help; }
 .qbind:focus-visible { outline: 2px solid #f4f6fb; outline-offset: 2px; }
+/* ---------------------------------------------------------------- Opus 9 (M4): the tome */
+.benchcard.q9tometile { position: relative; background: linear-gradient(180deg, rgba(239, 232, 216, .08), rgba(201, 160, 74, .05)), var(--panel2); border-color: #8a6a2a; }
+.benchcard.q9tometile:disabled { opacity: .55; }
+.row.q9tomerow .say { font-family: Kalam, cursive; font-size: 15px; color: #efe8d8; }
+.row.q9tomerow { border-color: rgba(201, 160, 74, .55); }
+.q9tome { display: flex; gap: 12px; align-items: center; }
+.q9pages { list-style: none; margin: 8px 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.q9page { display: grid; grid-template-columns: 34px auto 1fr; gap: 10px; align-items: center; padding: 8px; border-radius: 10px; background: #f2ecdc; color: #2b2333; border: 1px solid #c9a04a; }
+.q9page.q9scrapped { opacity: .62; filter: saturate(.5); }
+.q9pagenum { font-family: 'IM Fell English', Georgia, serif; font-size: 18px; color: #8a6a2a; text-align: center; }
+.q9pagesay { font-size: 14px; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+.q9pagemeta { font-size: 12px; font-style: italic; opacity: .75; }
+.q9block { color: #8e2b22; }
+.q9scraphead { margin: 14px 0 0; font-size: 15px; }
+.q9inscribe { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; padding: 6px 8px; border: 1px dashed rgba(242, 196, 109, .5); border-radius: 10px; }
+.q9inscribehead { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; color: #f2c46d; font-size: 13px; }
+.q9inscribeline, .q9inscribed { display: flex; align-items: center; gap: 8px; }
+.q9quill { display: inline-flex; align-items: center; gap: 4px; }
+.q9gift { text-align: center; }
+.q9giftcover { display: inline-block; margin: 6px auto; }
+.q9master { display: inline-block; vertical-align: middle; margin-left: 6px; }
+.libspine.lib-tome { padding: 0; border: none; background: none; }
+@media (max-width: 640px) { .q9page { grid-template-columns: 28px 1fr; } .q9pagesay { grid-column: 1 / -1; } }

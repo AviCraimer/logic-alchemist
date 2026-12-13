@@ -7,7 +7,8 @@ import { eqFor } from '../core/formula';
 import { type Line, RULE_LABEL, blot, justificationText, structure, subproofEnd, wetLines } from '../core/proof';
 import { WAYS_COPY, dryWayMarkSvg, mutusIcon } from './opus8Art';
 import { alkahestSealMarkSvg } from '../art/w8Alkahest';
-import { ALKAHEST_TILE } from '../levels/opus9';
+import { ALKAHEST_TILE, TOME_NAME } from '../levels/opus9';
+import { pageNumber, roman } from '../levels/tome';
 import { isMutus, plateNumeral, dryWayMarks } from '../levels/opus8';
 import { WET_COPY, blotStainSvg, blotterSvg, wetBlotSvg } from '../art/w7Ink';
 import { oathIconSvg, rulingIconSvg } from '../art/w7Turba';
@@ -47,6 +48,8 @@ export function sourceName(l: Line, levelId?: string): string {
       return `${MASK_READ[l.source.mask] ?? 'the scribe'} · copied`;
     case 'book':
       return 'book';
+    case 'tome':
+      return TOME_NAME;
     case 'test':
       return 'experiment';
     case 'recall':
@@ -409,7 +412,9 @@ function Row({
   const nameIcon =
     mutusRow ? mutusIcon(14) : turba && (line.source.kind === 'oath' || name.startsWith('testimony')) ? oathIconSvg(14, '#c9a04a') : turba && name === 'ruling' ? rulingIconSvg(14, '#9cc7a8') : null;
   // a book page names its page in the button below the row (BookJust: "Tria Prima · p. 7"), not here
-  const shownName = mutusRow ? `Liber Mutus · plate ${plateNumeral(session.levelId)}` : line.source.kind === 'book' ? '' : line.source.kind === 'claim' && index < current(session).locked ? MASK_READ[line.source.mask] ?? name : name;
+  const tome = useStore((s) => s.progress.tome);
+  const tomeNo = line.source.kind === 'tome' ? pageNumber(tome, line.source.page) : 0;
+  const shownName = line.source.kind === 'tome' ? `${TOME_NAME}${tomeNo ? ` · page ${roman(tomeNo)}` : ''}` : mutusRow ? `Liber Mutus · plate ${plateNumeral(session.levelId)}` : line.source.kind === 'book' ? '' : line.source.kind === 'claim' && index < current(session).locked ? MASK_READ[line.source.mask] ?? name : name;
   const cls = [
     'row',
     line.source.kind === 'assume' ? (line.source.white ? 'wyakrow' : 'w4as') : '',
@@ -432,6 +437,8 @@ function Row({
     dryWay === 'step' ? 'w8drop' : '',
     dryWay && spread ? 'w8spread' : '',
     mutusRow ? 'w8plate' : '',
+    // Opus 9: a page of the player's own tome is written in their hand
+    line.source.kind === 'tome' ? 'q9tomerow' : '',
   ].join(' ');
   const act = () => clickRow(index);
   return (

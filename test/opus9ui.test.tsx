@@ -266,9 +266,9 @@ describe('Opus 9 content (M3)', () => {
     expect(div!.querySelector('.forgerynote')?.textContent).toMatch(/needs a white stone/);
   });
 
-  it('the save is v10: the Canon starts empty and stray aura keys go', async () => {
+  it('the save is v11 (v10: the Canon starts empty and stray aura keys go)', async () => {
     const { migrateProgress, SAVE_VERSION } = await import('../src/state/store');
-    expect(SAVE_VERSION).toBe(10);
+    expect(SAVE_VERSION).toBe(11);
     const { progress } = migrateProgress({ progress: { levels: {}, codex: [], deciphered: [], cardsUsed: [], auraProofs: { rub: ['3.1#a'], ws1: ['9.1#b'], x: ['9.1#b'] } } }, 9);
     expect(progress.canon).toEqual([]);
     expect(Object.keys(progress.auraProofs!)).toEqual(['rub']);
@@ -302,5 +302,16 @@ describe('Opus 9 transitions and access (M3)', () => {
     expect(div!.querySelectorAll('.row[data-line="0"] .qhalo.on')).toHaveLength(3);
     act(() => btns[0]!.blur());
     expect(div!.querySelectorAll('.qhalo.on')).toHaveLength(0);
+  });
+});
+
+describe('tap targets (M4)', () => {
+  it('a bottle or white stone smaller than 32 px gets a 32 px target around it; its own box (read by the pour) is unchanged', () => {
+    const m = html('ws1.fire > ws1.hot');
+    const pads = [...m.matchAll(/class="qhitpad" data-bind="ws:ws1" x="[\d.-]+" y="[\d.-]+" width="([\d.]+)"/g)].map((x) => Number(x[1]));
+    expect(pads.length).toBe(2);
+    for (const w of pads) expect(w).toBeGreaterThanOrEqual(32);
+    const own = [...m.matchAll(/class="qhit" data-bind="ws:ws1" x="[\d.-]+" y="[\d.-]+" width="([\d.]+)"/g)].map((x) => Number(x[1]));
+    for (const w of own) expect(w).toBeLessThan(32);
   });
 });

@@ -86,6 +86,11 @@ export type Source =
    * deciphers a sign and never reaches the goal (see wetLines).
    */
   | { kind: 'claim'; mask: string }
+  /**
+   * Opus 9 (M4): a page of the player's own tome (Liber Magistri): a law they proved from trusted sources, cited like
+   * a book page (top level, one line). `page`: the page's id. Par never counts on it (the par search makes none).
+   */
+  | { kind: 'tome'; page: string; dry?: boolean }
   | { kind: 'rule'; rule: RuleId; lines: readonly number[]; subproofs: readonly (readonly [number, number])[] };
 
 export interface Line {
@@ -222,6 +227,9 @@ function checkLine(proof: Proof, st: Structure, i: number, opts: CheckOptions): 
       // honesty is deduce-only: no instrument reads a mask
       if ([...termsOf(ln.formula)].some(isWhiteStone)) return 'No instrument can test the White Stone.';
       return isHonestyAtom(ln.formula.kind === 'not' ? ln.formula.arg : ln.formula) ? 'No instrument can test a mask’s honesty.' : null;
+    case 'tome':
+      // a page is closed (it never mentions a White Stone) and stands on the outer sheet
+      return ln.depth !== 0 ? 'A page of your tome goes on the outer sheet.' : [...termsOf(ln.formula)].some(isWhiteStone) ? 'Nothing is known of the White Stone but what its seal proves.' : null;
     case 'claim':
     case 'book':
     case 'recall':
@@ -409,12 +417,14 @@ export function classicalInversion(proof: Proof, i: number): boolean {
  * The dry way (Opus 8, B12; once "the Stone mark"): the lines on the dry way (via sicca). A Rectification, Revivification
  * or Rebis line, a classical Inversion (¬(A ∧ B) to ¬A ∨ ¬B), and every line that cites a line on the dry way (a seal
  * through its last line only), exactly as wet ink spreads (curriculum engine.py, _stone). The proof stays valid: the
- * mark only says "the masters of the wet way (via humida) would take a longer road"
+ * mark only says "the masters of the wet way (via humida) would take a longer road". A dry tome page (Opus 9) is on it too.
  */
 export function dryWayLines(proof: Proof): Set<number> {
   const stone = new Set<number>();
   proof.forEach((l, i) => {
     const s = l.source;
+    // Opus 9: a tome page proved on the dry way carries the mark onto every sheet that cites it
+    if (s.kind === 'tome' && s.dry) stone.add(i);
     if (s.kind !== 'rule') return;
     if (s.rule === 'DNE' || s.rule === 'IP' || s.rule === 'LEM' || classicalInversion(proof, i)) stone.add(i);
     else if (s.lines.some((k) => stone.has(k)) || s.subproofs.some(([, b]) => stone.has(b))) stone.add(i);
@@ -489,6 +499,8 @@ export function justificationText(proof: Proof, i: number): string {
       return 'premise';
     case 'book':
       return 'book';
+    case 'tome':
+      return 'tome';
     case 'test':
       return `${s.value ? 'Test (value)' : 'Test'}: ${s.prop}`;
     case 'recall':

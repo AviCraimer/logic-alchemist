@@ -246,7 +246,7 @@ describe('progress: the aura (Perfection), win records, feats, books, new pages'
     expect(winRecord(mt, { onOffer: [], hint: 1, bookHint: false }).cards).toEqual(['descension']);
   });
   it('feats: id → the day; the win card lists what the win added to the Notebook', () => {
-    expect(ACHIEVEMENTS.length).toBe(21);
+    expect(ACHIEVEMENTS.length).toBe(26); // the curriculum's 21 and the tome's 5 (Opus 9)
     win31Feat();
     expect(S().progress.featMarks).toEqual(expect.arrayContaining(['tabula:2.5', 'tabula:6.2', 'tabula:3.1', 'page:3.a']));
     expect(S().progress.achievements!['tabula-rasa']).toMatch(/^\d{4}-\d\d-\d\d$/);

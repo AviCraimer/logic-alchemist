@@ -64,6 +64,7 @@ import { SealTileArt } from './SealTileArt';
 import { alkahestTileSvg } from '../art/w8Alkahest';
 import { ALKAHEST_TILE, hasIntro9 } from '../levels/opus9';
 import { Cutscene9, PourPicker } from './Opus9Screens';
+import { MasterStamp, TomeDialog, TomeTile } from './TomeScreens';
 
 function useWidth() {
   const [w, setW] = useState(() => window.innerWidth);
@@ -525,7 +526,7 @@ export function Play() {
                 </span>
               )}
             </div>
-            {/* the bench, left to right, each only when present: Book · (Tome, M4) · Hermetic Seal · Alkahest · Forger / the Assembly · the stones */}
+            {/* the bench, left to right, each only when present: Book · Tome · Hermetic Seal · Alkahest · Forger / the Assembly · the stones */}
             <div className="benchgrid">
               {book && (
                 <BookTile
@@ -536,6 +537,7 @@ export function Play() {
                   onOpen={() => s.setPanel('book')}
                 />
               )}
+              {session.tomeOpen && <TomeTile />}
               {sealMove && (
                 <button
                   ref={sealTileRef}
@@ -646,6 +648,7 @@ export function Play() {
       {(session.panel === 'seal' || session.panel === 'choose') && session.picker && <PropositionPicker key={session.picker.anchor} />}
       {session.panel === 'hint' && <HintPanel />}
       {session.panel === 'pour' && <PourPicker />}
+      {session.panel === 'tome' && <TomeDialog onClose={() => s.setPanel(null)} />}
     </div>
   );
 }
@@ -823,6 +826,7 @@ export function LevelSelect() {
                     ))}
                     <span className="muted small"> par {L.par}</span>
                     {p && p.bestLines < L.par && <UnderParStamp size={34} />}
+                    {(progress.masterStamp ?? []).includes(L.id) && <MasterStamp size={26} />}
                     {(progress.wetWay ?? []).includes(L.id) && <span className="art w8wetlist" role="img" aria-label={WAYS_COPY.wetChip} dangerouslySetInnerHTML={{ __html: wetWayMarkSvg(26) }} />}
                   </span>
                 </button>

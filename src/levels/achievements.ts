@@ -26,6 +26,7 @@ import type { WinRecord } from './library';
 import { SECRET_LEVEL, secretUnlocked, dryWayMarks } from './opus8';
 import { DOORS } from './opus5';
 import { VOLUMES, hintPages, volumeFor } from './volumes';
+import { type TomePage, type TomeState, TOME_CAP, activePages } from './tome';
 
 export interface AchievementContext {
   level: Pick<LevelDef, 'id' | 'world' | 'par'>;
@@ -44,6 +45,8 @@ export interface AchievementContext {
   marks: ReadonlySet<string>;
   /** this attempt: the Archivist explained affirming the consequent (2.4) */
   affirmNote?: boolean;
+  /** Opus 9: the tome as it stands after this win */
+  tome?: TomeState;
 }
 
 export interface AchievementDef {
@@ -61,6 +64,11 @@ export interface AchievementDef {
   progress?: (c: Omit<AchievementContext, 'level' | 'win'>) => [number, number];
   /** judged once on an old save (migration), from its stars alone; leave out when stars cannot tell */
   retro?: (levels: Record<string, { stars: number; bestLines: number }>) => boolean;
+  /**
+   * Opus 9: a feat resting on tome pages is shown only while those pages are active (a scrapped page takes its feats
+   * to the back of the book, and they come back with it: lead's decision). Undefined: always shown when earned.
+   */
+  shown?: (tome: TomeState | undefined) => boolean;
 }
 
 // ---------------------------------------------------------------- helpers
@@ -217,7 +225,7 @@ interface RawFeat {
   text: string;
 }
 export const ACHIEVEMENTS_PROVISIONAL = false;
-export const ACHIEVEMENTS: readonly AchievementDef[] = Object.entries(raw as Record<string, RawFeat>).map(([id, f]) => ({
+const ACHIEVEMENTS_ALL: AchievementDef[] = Object.entries(raw as Record<string, RawFeat>).map(([id, f]) => ({
   id,
   title: f.name,
   text: f.text,
@@ -225,6 +233,41 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = Object.entries(raw as Rec
   ...(f.hidden ? { hidden: true } : {}),
   ...(JUDGES[id] ?? { kind: 'craft' as const, icon: 'codex' as const, judge: () => false }),
 }));
+/** every feat: the curriculum's (achievements.json) and the tome's (Opus 9, below) */
+export const ACHIEVEMENTS: readonly AchievementDef[] = ACHIEVEMENTS_ALL;
+// ---------------------------------------------------------------- Opus 9: the tome's feats (PREDICATE-PROPOSAL §9.8)
+const worldOf = (id: string) => ALL_LEVELS.find((l) => l.id === id)?.world ?? 0;
+const masterCites = (p: TomePage) => p.cited.filter((c) => c.underPar);
+const TOME_JUDGE: Record<string, (t: TomeState | undefined) => boolean> = {
+  'liber-magistri': (t) => (t?.inscribed.length ?? 0) > 0,
+  'master-old-work': (t) => new Set(activePages(t).flatMap((p) => masterCites(p).map((c) => c.level)).filter((id) => worldOf(id) <= 8)).size >= 3,
+  'full-tome': (t) => activePages(t).length === TOME_CAP && activePages(t).every((p) => masterCites(p).length > 0),
+  'one-lemma-many-doors': (t) => activePages(t).some((p) => new Set(masterCites(p).map((c) => worldOf(c.level))).size >= 3),
+  // a page scrapped, then a win under par in its Opus citing a page inscribed after the scrap
+  palimpsest: (t) =>
+    (t?.pages ?? []).some((old) => old.scrappedAt !== undefined && activePages(t).some((p) => p.at > old.scrappedAt! && masterCites(p).some((c) => worldOf(c.level) === worldOf(old.level)))),
+};
+const TOME_FEATS: AchievementDef[] = [
+  { id: 'liber-magistri', title: 'Liber Magistri', text: 'Inscribe your first page in your own tome.', group: 'The Tome', kind: 'discovery', icon: 'library' },
+  { id: 'master-old-work', title: 'Master of the Old Work', text: 'Earn the Master’s stamp on three levels of Opus 1–8.', group: 'The Tome', kind: 'mastery', icon: 'underPar' },
+  { id: 'full-tome', title: 'The Full Tome', text: 'Fill all twelve pages, each cited in a win under par.', group: 'The Tome', kind: 'mastery', icon: 'threeStars' },
+  { id: 'one-lemma-many-doors', title: 'One Lemma, Many Doors', text: 'Cite one page in wins under par in three different Opera.', group: 'The Tome', kind: 'craft', icon: 'twoWays' },
+  { id: 'palimpsest', title: 'Palimpsest', text: 'Scrap a page, then win under par in its Opus with the page that replaced it.', group: 'The Tome', kind: 'hidden', icon: 'replay', hidden: true },
+].map((f) => ({
+  ...f,
+  judge: (c: AchievementContext) => TOME_JUDGE[f.id]!(c.tome),
+  ...(f.id === 'liber-magistri' ? {} : { shown: (t: TomeState | undefined) => TOME_JUDGE[f.id]!(t) }),
+})) as AchievementDef[];
+ACHIEVEMENTS_ALL.push(...TOME_FEATS);
+/** the tome's feats a change to the tome newly earns (an inscription happens after the win) */
+export function judgeTome(earned: Record<string, string>, tome: TomeState | undefined, day: string): Record<string, string> {
+  const out = { ...earned };
+  for (const a of TOME_FEATS) if (!out[a.id] && TOME_JUDGE[a.id]!(tome)) out[a.id] = day;
+  return out;
+}
+/** an earned feat is on view: earned, and (for a feat resting on pages) its pages are active */
+export const featShown = (a: AchievementDef, earned: Record<string, string>, tome: TomeState | undefined): boolean => !!earned[a.id] && (a.shown?.(tome) ?? true);
+
 /** feats in the file with no judge (none: a test checks) */
 export const UNJUDGED = Object.keys(raw).filter((id) => !JUDGES[id]);
 

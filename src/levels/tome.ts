@@ -1,0 +1,215 @@
+/**
+ * Opus 9 (M4): THE TOME, the player's own book (provisional name Liber Magistri; PREDICATE-PROPOSAL §9).
+ *
+ *  - Handed over on the first win of 9.6 (LevelDef.unlocksTome). Twelve pages; a removed page goes to Scrapped pages,
+ *    from which it can be recovered into a free page (nothing is re-proved).
+ *  - What may be inscribed (§9.2), only from a won sheet: a solid line of the outer sheet (no wet ink), closed, TRUSTED
+ *    (it rests only on volume pages, tests, Recall and earlier tome pages: never on a given, a testimony or wet ink;
+ *    a closed seal's assumption is discharged), a law or a compound (never a single fact, nor a flask of facts about
+ *    one stone: those go to the codex), and not already a page of a volume or of the tome.
+ *  - Pages are premises in later levels and in replays (a TOME line, one line like a book page), never on the level
+ *    where the page was proved, and a page equal to the goal is greyed. The tome stays shut on the first play of a
+ *    card-introducing level (LevelDef.tomeOpen false). Par never counts on it.
+ *  - Each page keeps the wins that cited it (under par: a win citing a page and beating par earns the Master's stamp).
+ *    Feats resting on pages are judged from ACTIVE pages: a scrapped page keeps its citations, its feats disappear
+ *    from the interface while it is scrapped and come back when it is recovered (lead's decision, §9.3).
+ */
+import { type Formula, conjunctsOf, equals, isQuantified, isVar, isWhiteStone, key, termsOf } from '../core/formula';
+import { type Proof, dryWayLines, wetLines } from '../core/proof';
+import { parse } from '../core/parse';
+import { factParts } from '../core/world';
+import type { LevelDef } from './index';
+import { ALL_VOLUMES } from './volumes';
+
+export const TOME_CAP = 12;
+
+export interface TomeCitation {
+  level: string;
+  day: string;
+  /** the win beat par (with this page cited: the Master's stamp) */
+  underPar: boolean;
+}
+export interface TomePage {
+  /** stable id: the inscription order and the law's key */
+  id: string;
+  /** the law (core key; parse() reads it back) */
+  law: string;
+  /** where it was proved */
+  level: string;
+  day: string;
+  /** the lines of the proof it came from */
+  lines: number;
+  /** proved on the dry way: the mark travels with the page */
+  dry: boolean;
+  state: 'active' | 'scrapped';
+  /** when it was inscribed and (if so) last scrapped, on the tome's own clock (for Palimpsest) */
+  at: number;
+  scrappedAt?: number;
+  cited: TomeCitation[];
+}
+export interface TomeState {
+  pages: TomePage[];
+  /** every law ever inscribed (keys): the inscription ladder never forgets */
+  inscribed: string[];
+  /** the tome's clock: one tick per inscription or scrap */
+  clock: number;
+}
+export const emptyTome = (): TomeState => ({ pages: [], inscribed: [], clock: 0 });
+
+export const activePages = (t: TomeState | undefined): TomePage[] => (t?.pages ?? []).filter((p) => p.state === 'active');
+export const scrappedPages = (t: TomeState | undefined): TomePage[] => (t?.pages ?? []).filter((p) => p.state === 'scrapped');
+export const pageFormula = (p: TomePage): Formula => parse(p.law);
+/** a page's number among the active pages (I, II, …), or 0 */
+export const pageNumber = (t: TomeState | undefined, id: string): number => activePages(t).findIndex((p) => p.id === id) + 1;
+
+const ROMAN: [number, string][] = [[10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']];
+export function roman(n: number): string {
+  let s = '';
+  for (const [v, r] of ROMAN) while (n >= v) (s += r), (n -= v);
+  return s;
+}
+
+// ---------------------------------------------------------------- what may be inscribed
+/**
+ * Trusted lines of a sheet: volume pages, tests, Recall, tome pages and closed seals' assumptions are trusted; givens,
+ * testimony and wet ink are not; a rule line is trusted when every line it cites, and every line inside every seal it
+ * cites, is trusted.
+ */
+export function trustedLines(lines: Proof): Set<number> {
+  const ok = new Set<number>();
+  const wet = wetLines(lines);
+  lines.forEach((l, i) => {
+    if (wet.has(i)) return;
+    const s = l.source;
+    switch (s.kind) {
+      case 'book':
+      case 'test':
+      case 'recall':
+      case 'recalls':
+      case 'tome':
+      case 'assume':
+        ok.add(i);
+        return;
+      case 'rule': {
+        const inner = s.subproofs.flatMap(([a, b]) => Array.from({ length: b - a + 1 }, (_, k) => a + k));
+        if ([...s.lines, ...inner].every((k) => ok.has(k))) ok.add(i);
+        return;
+      }
+      default:
+        return;
+    }
+  });
+  return ok;
+}
+
+const literal = (f: Formula) => f.kind === 'atom' || f.kind === 'sign' || (f.kind === 'not' && (f.arg.kind === 'atom' || f.arg.kind === 'sign'));
+const stoneOf = (f: Formula): string | null => {
+  const a = f.kind === 'not' ? f.arg : f;
+  if (a.kind !== 'atom') return null;
+  return factParts(a)?.material ?? null;
+};
+/** a single fact, or a flask of facts about one stone: the codex keeps those, a page would be wasted */
+export function isCodexKind(f: Formula): boolean {
+  if (literal(f)) return true;
+  const cs = conjunctsOf(f);
+  if (cs.length > 1 && cs.every(literal)) {
+    const stones = new Set(cs.map(stoneOf));
+    return stones.size === 1 && !stones.has(null);
+  }
+  return false;
+}
+
+export type InscribeWhy = 'wet' | 'seal' | 'open' | 'untrusted' | 'fact' | 'onPage' | 'inTome' | null;
+export const INSCRIBE_WHY: Record<Exclude<InscribeWhy, null>, string> = {
+  wet: 'Wet ink never goes in the tome.',
+  seal: 'Only a line of the outer sheet can be inscribed.',
+  open: 'A page cannot mention the white stone.',
+  untrusted: 'It rests on the level’s givens or on someone’s words: the tome takes only what rests on books, tests, Recall and your own pages.',
+  fact: 'A single fact goes to your codex, not to a page.',
+  onPage: 'An old book already states it.',
+  inTome: 'It is already a page of your tome.',
+};
+
+/** why line i of a won sheet cannot be inscribed, or null when it can */
+export function inscribeWhy(lines: Proof, i: number, tome: TomeState | undefined, trusted: Set<number> = trustedLines(lines)): InscribeWhy {
+  const l = lines[i]!;
+  if (wetLines(lines).has(i)) return 'wet';
+  if (l.depth !== 0) return 'seal';
+  if ([...termsOf(l.formula)].some((t) => isWhiteStone(t) || isVar(t))) return 'open';
+  if (!trusted.has(i)) return 'untrusted';
+  if (isCodexKind(l.formula)) return 'fact';
+  if (l.source.kind === 'book' || ALL_VOLUMES.some((v) => v.pages.some((p) => equals(p.formula, l.formula)))) return 'onPage';
+  if (l.source.kind === 'tome' || activePages(tome).some((p) => equals(pageFormula(p), l.formula))) return 'inTome';
+  return null;
+}
+
+/** the lines of a won sheet that may be inscribed (distinct formulas), the goal first */
+export function inscribable(lines: Proof, tome: TomeState | undefined, goal?: Formula): number[] {
+  const trusted = trustedLines(lines);
+  const out: number[] = [];
+  lines.forEach((l, i) => {
+    if (inscribeWhy(lines, i, tome, trusted) === null && !out.some((k) => equals(lines[k]!.formula, l.formula))) out.push(i);
+  });
+  if (goal) out.sort((a, b) => Number(equals(lines[b]!.formula, goal)) - Number(equals(lines[a]!.formula, goal)));
+  return out;
+}
+
+// ---------------------------------------------------------------- inscribing, scrapping, recovering
+/** inscribe line i of a won sheet; `replace`: the active page to scrap first when the tome is full */
+export function inscribe(t: TomeState, lines: Proof, i: number, level: string, day: string, replace?: string): TomeState {
+  let next = t;
+  if (activePages(next).length >= TOME_CAP) {
+    if (!replace) return t;
+    next = scrap(next, replace);
+  }
+  const f = lines[i]!.formula;
+  const clock = next.clock + 1;
+  const page: TomePage = {
+    id: `${clock}:${key(f)}`,
+    law: key(f),
+    level,
+    day,
+    lines: lines.length,
+    dry: dryWayLines(lines).has(i),
+    state: 'active',
+    at: clock,
+    cited: [],
+  };
+  return { pages: [...next.pages, page], inscribed: next.inscribed.includes(key(f)) ? next.inscribed : [...next.inscribed, key(f)], clock };
+}
+export function scrap(t: TomeState, id: string): TomeState {
+  const clock = t.clock + 1;
+  return { ...t, clock, pages: t.pages.map((p) => (p.id === id && p.state === 'active' ? { ...p, state: 'scrapped' as const, scrappedAt: clock } : p)) };
+}
+/** a scrapped page back into a free page (its citations, and the feats they earned, come back with it) */
+export function recover(t: TomeState, id: string): TomeState {
+  if (activePages(t).length >= TOME_CAP) return t;
+  return { ...t, pages: t.pages.map((p) => (p.id === id && p.state === 'scrapped' ? { ...p, state: 'active' as const } : p)) };
+}
+
+// ---------------------------------------------------------------- using pages in a level
+/** the tome is on the bench: handed over, and not a card-introducing level's first play */
+export function tomeOpenIn(L: Pick<LevelDef, 'id' | 'tomeOpen'>, unlocked: boolean, won: boolean): boolean {
+  return unlocked && (L.tomeOpen || won);
+}
+export type PageBlock = 'here' | 'goal' | null;
+export const PAGE_BLOCK: Record<Exclude<PageBlock, null>, string> = {
+  here: 'Proved in this level: your own answer cannot be your proof.',
+  goal: 'This page is the goal itself: your own answer cannot be your proof.',
+};
+/** why a page cannot be cited in level L, or null */
+export function pageBlock(p: TomePage, L: Pick<LevelDef, 'id' | 'goal' | 'orderFree'>, eq: (a: Formula, b: Formula) => boolean = equals): PageBlock {
+  if (p.level === L.id) return 'here';
+  if (eq(pageFormula(p), L.goal)) return 'goal';
+  return null;
+}
+/** the pages a winning sheet cited */
+export const pagesCited = (lines: Proof): string[] => [...new Set(lines.flatMap((l) => (l.source.kind === 'tome' ? [l.source.page] : [])))];
+/** record a win's citations on its pages */
+export function citeWin(t: TomeState, lines: Proof, level: string, day: string, underPar: boolean): TomeState {
+  const ids = pagesCited(lines);
+  if (!ids.length) return t;
+  return { ...t, pages: t.pages.map((p) => (ids.includes(p.id) && p.state === 'active' ? { ...p, cited: [...p.cited, { level, day, underPar }] } : p)) };
+}
+/** does a quantified page sit in the tome (then Decantation is offered on a replay that lacks it) */
+export const hasLawPage = (t: TomeState | undefined): boolean => activePages(t).some((p) => isQuantified(pageFormula(p)));
