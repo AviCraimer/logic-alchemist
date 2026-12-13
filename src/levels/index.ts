@@ -454,7 +454,7 @@ export const WORLD_TITLE: Record<number, string> = {
   5: 'Caput Corvi',
   6: 'Speculum Lunae',
   7: 'Turba Lapidum',
-  8: 'Via Sicca',
+  8: 'The Scorching Way',
 };
 
 export { atomKey };

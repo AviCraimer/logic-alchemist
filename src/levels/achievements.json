@@ -122,7 +122,7 @@
  },
  "one-drop": {
   "name": "One Drop",
-  "group": "Opus 8 · Via Sicca",
+  "group": "Opus 8 · The Scorching Way",
   "hidden": true,
   "text": "Win The Recipe Unmasked (8.8) with a single Rectification, on the very last line.",
   "condition": "WinRecord(level='8.8', dne=1, dryWay=[last line], grimoire=[])",
@@ -132,7 +132,7 @@
  },
  "two-ways": {
   "name": "Two Ways",
-  "group": "Opus 8 · Via Sicca",
+  "group": "Opus 8 · The Scorching Way",
   "hidden": false,
   "text": "Win Cases on the Middle (8.5) twice: once with Rectification and no Grimoire, once with Rebis.",
   "condition": "WinRecord(level='8.5', grimoire=[], dne>=1) and WinRecord(level='8.5', 'rebis' in grimoire)",

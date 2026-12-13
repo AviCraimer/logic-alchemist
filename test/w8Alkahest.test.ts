@@ -13,7 +13,7 @@ describe('w8Alkahest', () => {
     for (const s of [alkahestSvg(300), alkahestSvg(200, { label: 'The Alkahest' }), alkahestEmblemSvg(40), alkahestEmblemSvg(64, { dim: true }), alkahestVialMarkup(50, 90, 60), alkahestEmblemSvg(40, { ring: 'serpent' }), alkahestTileSvg(52), alkahestTileSvg(52, { disabled: true }), alkahestSealMarkSvg(40)]) ok(s);
     // the tile carries no wax (it must not read as the Hermetic Seal)
     expect(alkahestTileSvg(52)).not.toMatch(/#8E2B22/i);
-    expect(ALKAHEST_COPY.opusTitle).toBe('Via Sicca');
+    expect(ALKAHEST_COPY.opusTitle).toBe('The Scorching Way');
     expect(alkahestSvg(300)).toBe(alkahestSvg(300));
     expect(alkahestSvg(300)).toMatch(/w8akrays/);
     expect(alkahestSvg(300)).toMatch(/w8akglow/);

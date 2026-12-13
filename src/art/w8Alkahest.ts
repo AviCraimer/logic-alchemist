@@ -368,7 +368,8 @@ export function alkahestEmblemSvg(size = 40, o: { label?: string; dim?: boolean;
  * Distinct at a glance from the Hermetic Seal's squat jar with red wax: tall, clear, luminous, no wax.
  */
 export function alkahestTileSvg(size = 52, o: { disabled?: boolean; label?: string; top?: EggTop } = {}): string {
-  const s = seatedEgg(50, 58, 22, 24, size < 48, o.top ?? EGG_TOP);
+  // the egg fills the tile: knot top near the upper edge, ground shadow near the lower edge
+  const s = seatedEgg(50, 57, 29, 32, size < 48, o.top ?? EGG_TOP);
   return `<svg width="${f1(size)}" height="${f1(size)}" viewBox="0 0 100 100" ${aria(o.label)} focusable="false" style="display:block;overflow:visible${o.disabled ? ';filter:grayscale(1);opacity:.5' : ''}">${s}</svg>`;
 }
 
@@ -393,13 +394,13 @@ export function alkahestVialMarkup(cx: number, by: number, h: number): string {
 }
 
 export const ALKAHEST_COPY = {
-  kicker: 'Opus 8 · Via Sicca · the end of the dry way',
+  kicker: 'Opus 8 · The Scorching Way · the end of the dry way',
   title: 'The Alkahest',
   motto: 'The universal solvent: it dissolves every stone, and no vessel but the sealed egg can hold it.',
   body: 'Sixteen signs read. Every Sealed Door open. By the dry way and the wet, you have made the one thing that takes every stone apart. Keep it sealed: the next work begins with it.',
   tally: (signs: number, under: number, wet: number) => [`${signs}/16 signs`, `${under} under par`, `${wet} by the wet way`],
   next: 'Back to the hall',
-  opusTitle: 'Via Sicca',
+  opusTitle: 'The Scorching Way',
   level89: 'Alkahest the Universal Solvent',
   // the bench tile (predicate logic)
   tile: 'Alkahest',

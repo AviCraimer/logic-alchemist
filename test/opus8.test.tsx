@@ -844,7 +844,7 @@ describe('the two Ways: the dry way (via sicca) spreads, the wet way (via humida
     const tile = div!.querySelector('.levelbtn[data-level="8.2"]')!;
     expect(tile.querySelector('.w8wetlist')?.getAttribute('aria-label')).toBe(WAYS_COPY.wetChip);
     // and the Opus 8 heading: Via Sicca, with the Alkahest's emblem
-    expect(text()).toContain('Opus 8 · Via Sicca');
+    expect(text()).toContain('Opus 8 · The Scorching Way');
   });
   it('8.3’s card: the two Ways side by side, the wet (Brouwer) and the dry (Hilbert)', () => {
     won(['8.2']);

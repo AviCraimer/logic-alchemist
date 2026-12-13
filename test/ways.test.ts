@@ -105,8 +105,8 @@ describe('the player text: no Purification, no Stone mark, no Pure, no schools',
     expect(RECIPES.rectification.name).toBe('Rectification');
     expect(DOOR_OPEN_COPY[1].gift).toContain('Rectification');
   });
-  it('Opus 8 is Via Sicca; 8.9 is the Alkahest and still names Peirce’s law; the finale is the Alkahest, not the Stone', () => {
-    expect(WORLD_TITLE[8]).toBe('Via Sicca');
+  it('Opus 8 is The Scorching Way; 8.9 is the Alkahest and still names Peirce’s law; the finale is the Alkahest, not the Stone', () => {
+    expect(WORLD_TITLE[8]).toBe('The Scorching Way');
     expect(levelById('8.9')!.title).toBe('Alkahest the Universal Solvent');
     expect(INTROS['8.9']).toContain('Peirce’s law');
     expect(FINALE_COPY.title).toBe('The Alkahest');
