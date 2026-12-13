@@ -90,6 +90,18 @@ export function headpieceSvg(id: BookId, width = 300, o: { label?: string } = {}
       s += st(d, b.accent, 1, 0.75);
       break;
     }
+    case 'v9': {
+      // the Canones: a silver double rule broken by a ring of small stones round a white bottle, one place open
+      s += st(`M4 ${m - 3}H${f1(W / 2 - 24)}M${f1(W / 2 + 24)} ${m - 3}H${W - 4}`, b.inkSoft, 1.1, 0.8) + st(`M4 ${m + 2}H${f1(W / 2 - 24)}M${f1(W / 2 + 24)} ${m + 2}H${W - 4}`, b.inkSoft, 0.5, 0.7);
+      for (let i = 0; i < 15; i++) {
+        const a = (i / 15) * Math.PI * 2 - Math.PI / 2;
+        const x = W / 2 + Math.cos(a) * 11;
+        const y = m + Math.sin(a) * 11;
+        s += i === 0 ? `<circle cx="${f1(x)}" cy="${f1(y)}" r="1.6" fill="none" stroke="${b.accent}" stroke-width=".7"/>` : `<circle cx="${f1(x)}" cy="${f1(y)}" r="1.5" fill="${b.accent}"/>`;
+      }
+      s += `<path d="M${f1(W / 2)} ${m - 6}L${f1(W / 2 + 5)} ${m}L${f1(W / 2)} ${m + 6}L${f1(W / 2 - 5)} ${m}Z" fill="${b.paper}" stroke="${b.ink}" stroke-width="1"/>`;
+      break;
+    }
     case 'notebook':
       s += st(`M4 ${m + 2}Q${f1(W * 0.3)} ${m} ${f1(W * 0.6)} ${m + 2.5}T${W - 6} ${m + 1}M10 ${m + 6}Q${f1(W * 0.4)} ${m + 4} ${f1(W * 0.7)} ${m + 6.5}`, b.accent, 1.4, 0.8);
       break;
@@ -113,6 +125,7 @@ export function tailpieceSvg(id: BookId, o: { label?: string } = {}): string {
     case 'v6': s = st('M12 8L18 2L24 8ZM12 10L18 16L24 10Z', b.accent, 1.1); break;
     case 'v7': s = `<rect x="10" y="3" width="16" height="12" fill="none" stroke="#C9B078" stroke-width="1.2"/>`; break;
     case 'v8': s = st('M14 2V16M22 2V16M14 6H22M14 11H22', b.accent, 1); break;
+    case 'v9': s = `<path d="M18 3L23 9L18 15L13 9Z" fill="none" stroke="${b.accent}" stroke-width="1.2"/>` + st('M2 8H11M25 8H34M4 11H11M25 11H32', b.inkSoft, 0.7); break;
     case 'notebook': s = st('M4 10Q12 6 18 10T32 9', b.accent, 1.2); break;
     case 'grimoire': s = star4(18, 9, 6, b.accent); break;
   }
@@ -150,6 +163,10 @@ export function initialSvg(id: BookId, size = 44): string {
       break;
     case 'v8':
       s = '';
+      break;
+    case 'v9':
+      // a slate tablet with silver corner ticks (the canon's first letter sits on it)
+      s = `<rect x="4" y="4" width="92" height="92" rx="6" fill="${b.cover}"/><rect x="11" y="11" width="78" height="78" rx="3" fill="none" stroke="${b.tool}" stroke-width="1.4"/>` + st('M4 18V4H18M82 4H96V18M96 82V96H82M18 96H4V82', b.tool, 2.4);
       break;
   }
   return svg(size, size, s, undefined, '0 0 100 100');

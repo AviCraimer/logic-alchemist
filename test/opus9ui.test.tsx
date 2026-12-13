@@ -93,14 +93,14 @@ describe('quantified lines on the sheet', () => {
 });
 
 describe('the Alkahest, Distillation and Decantation in play', () => {
-  it('9.1: the Alkahest tile opens a clear seal on the white stone; the seal closes with Distillation alone; the level is won', () => {
+  it('9.1: the clear seal on the white stone is open from the start; the seal closes with Distillation alone; the level is won', () => {
     S().openLevel('9.1');
     mount();
     expect(worldHeading(9)).toBe('Opus 9');
     const tile = div!.querySelector<HTMLButtonElement>('[data-coach="bench:alkahest"]')!;
     expect(tile).toBeTruthy();
     expect(tile.getAttribute('aria-label')).toMatch(/^Alkahest: open a seal around a white stone/);
-    act(() => tile.click());
+    // (lead, 13 Dec) 9.1 opens with its Alkahest seal already open, as 3.2's first seal was
     expect(lines()).toHaveLength(1);
     expect(lines()[0]!.source).toEqual({ kind: 'assume', white: 'ws1' });
     expect(div!.querySelector('.seal.wyakseal')?.getAttribute('aria-label')).toMatch(/Alkahest seal: a white stone/);
@@ -187,7 +187,9 @@ describe('the Alkahest, Distillation and Decantation in play', () => {
 
 describe('cards, spots and copy', () => {
   it('9.1 spotlights the Alkahest and Distillation; 9.2 Decantation; both cards have How it works', () => {
-    expect(whatsNew(levelById('9.1')!).map((s) => s.id)).toEqual(expect.arrayContaining(['alkahest', 'card:distillation']));
+    expect(whatsNew(levelById('9.1')!).map((s) => s.id)).toContain('card:distillation');
+    expect(whatsNew(levelById('9.1')!).map((s) => s.id)).not.toContain('alkahest'); // scaffolded there
+    expect(whatsNew(levelById('9.4')!).map((s) => s.id)).toContain('alkahest');
     expect(whatsNew(levelById('9.2')!).map((s) => s.id)).toContain('card:decantation');
     for (const id of ['decantation', 'distillation'] as RecipeId[]) expect(HOWTO[id], id).toBeTruthy();
   });
@@ -199,5 +201,106 @@ describe('cards, spots and copy', () => {
     expect(open(a)).toBe(false);
     expect(open(b)).toBe(false);
     expect(b.some((f) => [...termsOf(f)].some((t) => t.startsWith('ws')))).toBe(false);
+  });
+});
+
+describe('Opus 9 content (M3)', () => {
+  it('is playable: 9.1–9.10 in the level list under "Opus 9", each with an intro', async () => {
+    const { LEVELS } = await import('../src/levels');
+    const { INTROS } = await import('../src/levels/intros');
+    expect(LEVELS.filter((l) => l.world === 9).map((l) => l.id)).toEqual(['9.1', '9.2', '9.3', '9.4', '9.5', '9.6', '9.7', '9.8', '9.9', '9.10']);
+    for (const L of LEVELS.filter((l) => l.world === 9)) expect(INTROS[L.id], L.id).toBeTruthy();
+  });
+
+  it('the cut scene opens 9.1 on first play: skippable, then "Begin Opus 9" starts the level', () => {
+    S().openLevel('9.1');
+    expect(S().session!.introCard).toBe('pending');
+    mount();
+    const scene = div!.querySelector('.cutscene')!;
+    expect(scene).toBeTruthy();
+    expect(scene.querySelectorAll('.cs-cap')).toHaveLength(5);
+    const skip = [...scene.querySelectorAll('button')].find((b) => b.textContent?.startsWith('Skip'));
+    if (skip) act(() => skip.click());
+    act(() => div!.querySelector<HTMLButtonElement>('.csdone')!.click());
+    expect(S().session!.introCard).toBe('done');
+    expect(div!.querySelector('.cutscene')).toBeNull();
+  });
+
+  it('a win records its distilled laws in the Canon (once), and the first law washes the elixir over every stone', async () => {
+    const { owedScreen } = await import('../src/ui/Opus5Screens');
+    const { canonOf } = await import('../src/levels/opus9');
+    S().openLevel('9.1');
+    act(() => S().setIntroCard('done'));
+    act(() => S().setPanel('seal'));
+    act(() => S().confirmPick(parseC('ws1.fire & ws1.hot')));
+    act(() => {
+      S().selectCard('separation');
+      S().pickIngredient(0);
+      S().clickRow(1);
+    });
+    act(() => S().chooseMake(1));
+    act(() => S().closeSealWith('alembic'));
+    act(() => S().closeSealWith('distillation'));
+    expect(S().session!.won).toBe(true);
+    const canon = S().progress.canon!;
+    expect(canon).toHaveLength(1);
+    expect(canon[0]!.level).toBe('9.1');
+    expect(canonOf(lines()).length).toBe(1);
+    expect(S().session!.libNews?.some((t) => t.startsWith('Canon:'))).toBe(true);
+    expect(owedScreen(levelById('9.1')!, S().progress)).toBe('elixir:9.1');
+    // the Notebook's Canon tab shows it, stamped
+    mount();
+    act(() => S().openLibrary({ book: 'notebook', section: 'canon' }));
+    expect(div!.querySelector('.q9canonentry')?.textContent).toMatch(/proved for every stone · proved in 9\.1/);
+  });
+
+  it('9.7 opens with the Forger’s law: the illegal line is the Distillation on gold', async () => {
+    const { FORGERIES } = await import('../src/levels');
+    S().openLevel('9.7');
+    expect(S().session!.forgery).toBe('pending');
+    expect(checkProof(FORGERIES['9.7']!).map((d) => d.line)).toEqual([1]);
+    mount();
+    expect(div!.querySelector('.forgery h2')?.textContent).toContain('The Forger’s law');
+    act(() => div!.querySelectorAll<HTMLButtonElement>('.forgery .rowbtn')[1]!.click());
+    expect(S().session!.forgery).toBe('spotted');
+    expect(div!.querySelector('.forgerynote')?.textContent).toMatch(/needs a white stone/);
+  });
+
+  it('the save is v10: the Canon starts empty and stray aura keys go', async () => {
+    const { migrateProgress, SAVE_VERSION } = await import('../src/state/store');
+    expect(SAVE_VERSION).toBe(10);
+    const { progress } = migrateProgress({ progress: { levels: {}, codex: [], deciphered: [], cardsUsed: [], auraProofs: { rub: ['3.1#a'], ws1: ['9.1#b'], x: ['9.1#b'] } } }, 9);
+    expect(progress.canon).toEqual([]);
+    expect(Object.keys(progress.auraProofs!)).toEqual(['rub']);
+  });
+});
+
+describe('Opus 9 transitions and access (M3)', () => {
+  it('the 8.9 finale hands over to Opus 9: "Begin Opus 9" opens 9.1 with its cut scene', async () => {
+    const { AfterWinScreen } = await import('../src/ui/Opus5Screens');
+    S().openLevel('8.9');
+    div = document.createElement('div');
+    document.body.appendChild(div);
+    root = createRoot(div);
+    act(() => root!.render(<AfterWinScreen k="finale:8.9" onDone={() => {}} />));
+    const begin = [...div.querySelectorAll('button')].find((b) => b.textContent === 'Begin Opus 9')!;
+    expect(begin).toBeTruthy();
+    act(() => begin.click());
+    expect(S().session!.levelId).toBe('9.1');
+    expect(S().session!.introCard).toBe('pending');
+  });
+
+  it('each bottle of a law row has a keyboard button with its binder and places; focus lights only that binder', () => {
+    S().openLevel('9.2');
+    mount();
+    act(() => S().addBookPage(parseC('A x (x.mercury > x.water)')));
+    const btns = [...div!.querySelectorAll<HTMLButtonElement>('.row[data-line="0"] .qbind')];
+    expect(btns).toHaveLength(3); // the lid bottle and its two places
+    expect(btns[0]!.getAttribute('aria-label')).toBe('x, bound by ‘for every stone’, 2 places');
+    expect(btns.map((b) => b.tabIndex)).toEqual([0, -1, -1]);
+    act(() => btns[0]!.focus());
+    expect(div!.querySelectorAll('.row[data-line="0"] .qhalo.on')).toHaveLength(3);
+    act(() => btns[0]!.blur());
+    expect(div!.querySelectorAll('.qhalo.on')).toHaveLength(0);
   });
 });

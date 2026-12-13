@@ -2,9 +2,15 @@
  * Opus 9 (∀) screens: Decantation's stone picker. (The cut scene, the canon stamp and the tome arrive in M3–M4.)
  */
 import { applyRecipe, cursor, whiteOf } from '../core/game';
-import { MATERIAL_NAME, type MaterialKey } from '../core/world';
+import { MATERIAL_NAME, type MaterialKey, readFormula } from '../core/world';
+import { parse } from '../core/parse';
 import { levelById } from '../levels';
-import { DECANT_COPY } from '../levels/opus9';
+import { CANON_COPY, CUTSCENE_COPY, DECANT_COPY, ELIXIR_COPY } from '../levels/opus9';
+import { canonStampSvg, elixirWashSvg } from '../art/q9Opus';
+import { WORLD } from '../core/world';
+import { useEffect, useRef, useState } from 'react';
+import { CUTSCENE_MS, cutsceneSvg } from './opus9Cutscene';
+import { prefersReducedMotion } from './fireSequence';
 import { pearlStoneSvg } from '../art/qTincture';
 import { whiteShape } from '../art/qJar';
 import { current, useStore } from '../state/store';
@@ -66,5 +72,122 @@ export function PourPicker() {
         </button>
       </div>
     </Modal>
+  );
+}
+
+/** the Opus 9 cut scene before 9.1 (first play): skippable; skipped or with reduced motion, the end frame and the button */
+export function Cutscene9() {
+  const setIntroCard = useStore((s) => s.setIntroCard);
+  const [reduced] = useState(prefersReducedMotion);
+  const [ended, setEnded] = useState(reduced);
+  const svg = useRef(cutsceneSvg());
+  const doneRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (ended) {
+      doneRef.current?.focus();
+      return;
+    }
+    const t = window.setTimeout(() => setEnded(true), CUTSCENE_MS);
+    return () => window.clearTimeout(t);
+  }, [ended]);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIntroCard('done');
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [setIntroCard]);
+  const caps = CUTSCENE_COPY.captions;
+  return (
+    <div className={`cutscene${reduced ? ' reduced' : ''}${ended && !reduced ? ' ended' : ''}`} role="dialog" aria-modal="true" aria-label="Opus 9 begins: the Alkahest">
+      {!ended && (
+        <button type="button" className="btn small csskip" onClick={() => setEnded(true)}>
+          {CUTSCENE_COPY.skip} ›
+        </button>
+      )}
+      <span className="art" dangerouslySetInnerHTML={{ __html: svg.current }} style={{ display: 'contents' }} />
+      <div className="caps" aria-live="polite">
+        {caps.map((c, i) => (
+          <p key={i} className={`cs-cap${i === caps.length - 1 ? ' last' : ''}`} style={{ ['--i' as string]: i } as React.CSSProperties}>
+            {c}
+          </p>
+        ))}
+      </div>
+      <button type="button" ref={doneRef} className="btn primary csdone" onClick={() => setIntroCard('done')}>
+        {CUTSCENE_COPY.done}
+      </button>
+    </div>
+  );
+}
+
+/** after the first law (9.1): the white elixir washes over every stone's codex page at once */
+export function ElixirWash({ onDone }: { onDone: () => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    ref.current?.querySelector<HTMLElement>('.autofocus')?.focus();
+  }, []);
+  const stones = Object.keys(WORLD);
+  const phone = typeof window !== 'undefined' && window.innerWidth <= 640;
+  const size = phone ? 30 : 40;
+  return (
+    <div className="scrim">
+      <div className="modal oneoff q9elixir" role="dialog" aria-modal="true" aria-labelledby="q9elixir-title" ref={ref}>
+        <span className="w4kick">{ELIXIR_COPY.kicker}</span>
+        <h2 id="q9elixir-title">{ELIXIR_COPY.title}</h2>
+        <div className="q9washstage" aria-hidden="true">
+          <div className="q9washstones">
+            {stones.map((k) => (
+              <Species key={k} k={k} size={size} />
+            ))}
+            <span className="q9unmet" title="a stone not yet met" />
+          </div>
+          <span className="art q9wash" dangerouslySetInnerHTML={{ __html: elixirWashSvg(phone ? 340 : 560, phone ? 150 : 200) }} />
+        </div>
+        <p>{ELIXIR_COPY.body}</p>
+        <p className="q9canonline">
+          <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: canonStampSvg(40) }} />
+          {ELIXIR_COPY.canon}
+        </p>
+        <div className="btnrow">
+          <button type="button" className="btn primary autofocus" onClick={onDone}>
+            {ELIXIR_COPY.done}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** the Notebook's Canon: every law distilled on the outer sheet of a winning proof, stamped "proved for every stone" */
+export function CanonContent() {
+  const canon = useStore((s) => s.progress.canon ?? []);
+  return (
+    <div className="q9canon">
+      <p className="muted small">{canon.length ? CANON_COPY.lead : CANON_COPY.empty}</p>
+      <ol className="q9canonlist">
+        {canon.map((c) => {
+          let f;
+          try {
+            f = parse(c.law);
+          } catch {
+            return null;
+          }
+          return (
+            <li key={c.law} className="q9canonentry">
+              <span className="art q9stamp" aria-hidden="true" dangerouslySetInnerHTML={{ __html: canonStampSvg(44) }} />
+              <span className="q9canonlaw">
+                <FormulaArt f={f} unit={22} maxW={240} maxH={150} card labelled={false} />
+              </span>
+              <span className="q9canonsay">
+                {readFormula(f)}
+                <span className="q9canonmeta">
+                  {CANON_COPY.stamp} · {CANON_COPY.provedIn(c.level)}
+                </span>
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
   );
 }

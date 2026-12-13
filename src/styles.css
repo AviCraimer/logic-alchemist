@@ -2378,9 +2378,7 @@ section.w4retort .row .formula svg { max-width: 100%; height: auto; }
 .benchcard.wyaktile { position: relative; background: linear-gradient(180deg, rgba(207, 239, 247, .07), rgba(169, 203, 242, .04)), var(--panel2); border-color: #5f7a96; }
 .benchcard.wyaktile:disabled { opacity: .55; }
 /* the Alkahest seal: clear glass with a prismatic sheen, no red wax; its first row (the white stone) has no assumption mark */
-.seal.wyakseal { border-color: #cfeff7; background: linear-gradient(100deg, rgba(244, 185, 203, .05), rgba(246, 227, 166, .05) 30%, rgba(181, 232, 200, .04) 55%, rgba(169, 203, 242, .06) 80%), rgba(207, 239, 247, .04); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06); }
 .seal.wyakseal > .wax { background: #1b2430; border: 2px solid #cfeff7; box-shadow: 0 0 12px rgba(207, 239, 247, .25), 0 4px 10px rgba(0, 0, 0, .4); }
-.seal.wyakseal.closedseal > .wax { filter: none; }
 .seal.wyakseal > .sealrows > .row:first-child { border: 1.5px dashed rgba(207, 239, 247, .55); box-shadow: none; background: rgba(207, 239, 247, .05); }
 .seal.wyakseal > .sealrows > .row:first-child .num::after { content: none; }
 .seal.wyakseal > .sealrows > .row:first-child .rule { color: #cfeff7; }
@@ -2390,30 +2388,159 @@ section.w4retort .row .formula svg { max-width: 100%; height: auto; }
 .q9pouropt:hover, .q9pouropt:focus-visible { border-color: #cfeff7; background: rgba(207, 239, 247, .06); }
 .q9pourname { font-size: 13px; }
 .q9pourprev { opacity: .9; }
-/* the ∀E pour (Decantation) and ∀I distillation (Distillation) on the new row: presentational, 1.3 s; the line is
-   written before it starts and a tap jumps to its end (fireSequence QUANT_ARRIVAL). Reduced motion: the still highlight. */
-.row.qpour, .row.qdistil { animation: none; }
-.row.qpour .formula, .row.qdistil .formula { position: relative; }
-.row.qpour .formula::before { content: ''; position: absolute; inset: -6px 0 0; pointer-events: none; z-index: 1; border-radius: 10px;
-  background: repeating-linear-gradient(90deg, transparent 0 18%, rgba(244, 246, 251, .85) 18% 22%, transparent 22% 40%);
-  -webkit-mask: linear-gradient(180deg, #000 0 60%, transparent 100%); mask: linear-gradient(180deg, #000 0 60%, transparent 100%);
-  transform-origin: top; animation: qribbon 1.3s cubic-bezier(.3, .6, .3, 1) both; }
-.row.qpour .formula .art { animation: qbloom 1.3s ease-out both; }
-@keyframes qribbon { 0% { transform: scaleY(0); opacity: 0; } 20% { opacity: 1; } 45% { transform: scaleY(1); opacity: 1; } 70% { opacity: .6; } 100% { transform: scaleY(1); opacity: 0; } }
-@keyframes qbloom { 0%, 40% { filter: brightness(1.9) saturate(.2); transform: scale(.94); } 62% { filter: brightness(1.5) saturate(.7); transform: scale(1.03); } 100% { filter: none; transform: none; } }
-.row.qdistil .formula::before { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 1; border-radius: 12px;
-  background: linear-gradient(0deg, rgba(244, 246, 251, .75), rgba(244, 246, 251, .25) 55%, transparent 80%);
-  transform-origin: bottom; animation: qrise 1.3s cubic-bezier(.3, .6, .3, 1) both; }
-.row.qdistil .formula .art { animation: qcap 1.3s cubic-bezier(.2, .8, .3, 1) both; }
-@keyframes qrise { 0% { transform: scaleY(0); opacity: 0; } 25% { opacity: 1; } 55% { transform: scaleY(1); opacity: 1; } 100% { transform: scaleY(1); opacity: 0; } }
-@keyframes qcap { 0%, 45% { opacity: .35; transform: translateY(-14px); filter: brightness(1.6); } 80% { opacity: 1; transform: translateY(2px); filter: brightness(1.15); } 100% { opacity: 1; transform: none; filter: none; } }
-@media (prefers-reduced-motion: reduce) {
-  .row.qpour .formula::before, .row.qdistil .formula::before { content: none; }
-  .row.qpour .formula .art, .row.qdistil .formula .art { animation: qfade .25s ease-out both; }
-  @keyframes qfade { from { opacity: .4; } to { opacity: 1; } }
-}
 @media (max-width: 640px) {
   /* a wide law (∀x∀y…) shrinks to the row on a phone (provisional, lead) */
-  .row.qfit .formula { overflow-x: hidden; }
-  .row.qfit .formula svg { max-width: 100%; height: auto; }
+  .row.qfit .formula { overflow-x: auto; }
+  .row.qfit .formula svg { max-width: 100%; min-width: var(--qmin, 0); height: auto; }
 }
+/* the Opus 9 cut scene (before 9.1; WAYS-DESIGN §7; developer port of design/ways/scripts/cutscene.mts) */
+.cutscene { position: fixed; inset: 0; z-index: 70; background: #100e16; color: #f3e9d4; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 16px; box-sizing: border-box; }
+.cutscene .cs { width: min(100%, 900px); height: auto; display: block; }
+.cutscene .caps { position: relative; width: min(100%, 760px); height: 3.4em; text-align: center; }
+.cutscene .cs-cap { position: absolute; inset: 0; margin: 0; font-family: 'IM Fell English', Georgia, serif; font-size: clamp(17px, 2.4vw, 24px); font-style: italic; opacity: 0; animation: cscap 1.4s ease both; animation-delay: calc(var(--i) * 1.3s + .2s); }
+.cutscene .cs-cap.last { animation: csstay .6s ease 5.4s both; }
+@keyframes cscap { 0% { opacity: 0; transform: translateY(6px); } 18%, 80% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@keyframes csstay { from { opacity: 0; } to { opacity: 1; } }
+.cutscene .csskip { position: absolute; top: 14px; right: 14px; }
+.cutscene .csdone { opacity: 0; animation: csstay .5s ease 6.2s both; }
+.cutscene.ended .csdone, .cutscene.ended .cs-cap.last { opacity: 1; animation: none; }
+.cutscene.ended .cs-cap:not(.last) { display: none; }
+.cs-vialpos { transform: translate(470px, 190px); }
+.cs-vial { transform-box: fill-box; transform-origin: 50% 50%; animation: cstilt .7s cubic-bezier(.4, 0, .2, 1) .9s both, cstiltback .5s ease-in 2.7s forwards; }
+@keyframes cstilt { to { transform: rotate(-110deg); } }
+@keyframes cstiltback { from { transform: rotate(-110deg); } to { transform: rotate(-30deg) translate(30px, -40px); opacity: 0; } }
+.cs-pour { stroke-dasharray: 1 1; stroke-dashoffset: 1; animation: cspour .45s cubic-bezier(.5, 0, .9, .6) 1.45s forwards, csfade .3s ease 2.6s forwards; }
+@keyframes cspour { to { stroke-dashoffset: 0; } }
+@keyframes csfade { to { opacity: 0; } }
+.cs-stone { animation: csmelt .7s ease-in calc(2.1s + var(--d)) forwards; }
+@keyframes csmelt { 0% { transform: none; filter: none; } 35% { filter: brightness(1.6) saturate(.6); } 100% { transform: scale(1.2, .05); opacity: 0; filter: brightness(2.2) saturate(.2); } }
+.cs-pool { transform-box: fill-box; transform-origin: 50% 50%; opacity: 0; animation: cspoolin .8s ease-out 2.2s forwards; }
+@keyframes cspoolin { from { opacity: 0; transform: scaleX(.3); } to { opacity: 1; transform: none; } }
+.cs-swirl { opacity: 0; animation: csswirl 1.6s ease calc(2.4s + var(--d)) forwards; }
+@keyframes csswirl { 0% { opacity: 0; } 25% { opacity: .75; } 100% { opacity: 0; transform: translateX(12px); } }
+.cs-pearl { opacity: 0; animation: csstay .9s ease 3.6s forwards; }
+.cs-white { transform-box: fill-box; transform-origin: 50% 100%; opacity: 0; animation: csbloom 1s cubic-bezier(.2, .9, .3, 1.2) 4.5s forwards; }
+@keyframes csbloom { 0% { opacity: 0; transform: scale(.1, .05); filter: brightness(3); } 40% { opacity: 1; filter: brightness(1.6); } 100% { opacity: 1; transform: none; filter: none; } }
+.cs-bench { opacity: 0; animation: csstay .6s ease 5.9s forwards; }
+.cs-spark path { transform-box: fill-box; transform-origin: 50% 50%; opacity: 0; animation: cstw .9s ease-out 5.1s forwards; }
+@keyframes cstw { 0% { opacity: 0; transform: scale(0); } 40% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(.3) rotate(45deg); } }
+/* skipped, or reduced motion: the end frame (the pool, the white stone, the egg), every caption as text, the button */
+.cutscene.ended .cs *, .cutscene.reduced .cs * { animation: none !important; }
+.cutscene.ended .cs-stone, .cutscene.ended .cs-vialpos, .cutscene.ended .cs-pour, .cutscene.ended .cs-swirl, .cutscene.ended .cs-spark,
+.cutscene.reduced .cs-stone, .cutscene.reduced .cs-vialpos, .cutscene.reduced .cs-pour, .cutscene.reduced .cs-swirl, .cutscene.reduced .cs-spark { display: none; }
+.cutscene.ended .cs-bench, .cutscene.ended .cs-pool, .cutscene.ended .cs-pearl, .cutscene.ended .cs-white,
+.cutscene.reduced .cs-bench, .cutscene.reduced .cs-pool, .cutscene.reduced .cs-pearl, .cutscene.reduced .cs-white { opacity: 1; }
+.cutscene.reduced .caps { height: auto; }
+.cutscene.reduced .cs-cap { position: static; opacity: 1; animation: none !important; font-size: 16px; margin: 2px 0; display: block; }
+.cutscene.reduced .csdone { opacity: 1; animation: none; }
+.cutscene.reduced { animation: csrm .4s ease both; }
+@keyframes csrm { from { opacity: 0; } }
+/* the first law: the white elixir washes over every stone (after 9.1) */
+.q9elixir { text-align: center; }
+.q9washstage { position: relative; margin: 10px auto; width: fit-content; }
+.q9washstones { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; max-width: 560px; padding: 18px 8px; }
+.q9unmet { width: 30px; height: 30px; align-self: center; border-radius: 50%; border: 2px dashed #8e9ab4; }
+.q9wash { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; animation: q9wash 2.4s ease-in-out both; }
+.q9wash svg { width: 100%; height: 100%; }
+@keyframes q9wash { 0% { clip-path: inset(0 100% 0 0); opacity: .95; } 60% { clip-path: inset(0 0 0 0); opacity: .9; } 100% { clip-path: inset(0 0 0 0); opacity: .35; } }
+.q9canonline { display: flex; align-items: center; justify-content: center; gap: 10px; }
+@media (prefers-reduced-motion: reduce) { .q9wash { animation: none; opacity: .35; } }
+/* the Notebook's Canon */
+.q9canon { padding: 4px 2px; }
+.q9canonlist { list-style: none; margin: 8px 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.q9canonentry { display: grid; grid-template-columns: 48px auto 1fr; align-items: center; gap: 12px; padding: 8px; border-bottom: 1px dashed rgba(107, 84, 64, .35); }
+.q9canonsay { font-size: 14px; }
+.q9canonmeta { display: block; font-style: italic; font-size: 12px; opacity: .75; margin-top: 4px; }
+@media (max-width: 640px) { .q9canonentry { grid-template-columns: 40px 1fr; } .q9canonsay { grid-column: 1 / -1; } }
+
+/* ================= Opus 9 production motion and looks (designer, design/opus9-prod/opus9-prod.css, pasted as is) ================= */
+/* Opus 9 production motion and looks (designer, 13 Dec). The same strings are exported from src/art/qPour.ts. */
+
+.qpour-ov .qp-lid, .qpour-ov .qp-tip, .qpour-ov .qp-lid .qstopper, .qpour-ov .qp-ring, .qpour-ov .qp-glint, .qpour-ov .qp-melt, .qpour-ov .qp-pool, .qpour-ov .qp-flash, .qpour-ov .qp-bloom, .qpour-ov .qp-ghost { transform-box: fill-box; }
+.qpour-ov .qp-lid { animation: qp-lift 1.4s ease-in-out both; }
+.qpour-ov .qp-tip { transform-origin: 50% 100%; animation: qp-tip 1.4s cubic-bezier(.45,0,.3,1) both; }
+.qpour-ov .qp-lid .qstopper { transform-origin: 50% 100%; animation: qp-pop 1.4s ease-out both; }
+.qpour-ov .qp-cup { opacity: 0; animation: qp-cup 1.4s linear both; }
+.qpour-ov .qp-ring { opacity: 0; transform-origin: 50% 50%; animation: qp-ring 1.4s ease-out both; }
+.qpour-ov .qp-glint { opacity: 0; transform-origin: 50% 50%; animation: qp-glint .5s ease-out var(--d) both; }
+.qpour-ov .qp-ribbon { stroke-dasharray: 1 1; stroke-dashoffset: 1; animation: qp-ribbon .55s cubic-bezier(.4,0,.6,1) var(--d) both; }
+.qpour-ov .qp-melt { transform-origin: 50% 100%; opacity: 0; animation: qp-melt .45s ease-in var(--d) both; }
+.qpour-ov .qp-pool { transform-origin: 50% 50%; opacity: 0; animation: qp-pool .6s ease-out var(--d) both; }
+.qpour-ov .qp-flash { transform-origin: 50% 50%; opacity: 0; animation: qp-flash .4s ease-out calc(var(--d) + .3s) both; }
+.qpour-ov .qp-bloom { transform-origin: 50% 100%; opacity: 0; animation: qp-bloom .4s cubic-bezier(.2,.9,.3,1.35) calc(var(--d) + .32s) both; }
+.qpour-ov .qp-ghost { transform-origin: 50% 50%; opacity: 0; animation: qp-ghost .5s ease-in .88s forwards; }
+@keyframes qp-lift { 0% { transform: none; } 7% { transform: translateY(var(--lift)); } 13%, 74% { transform: translate(var(--side), var(--lift)); } 80% { transform: translateY(var(--lift)); } 88%, 100% { transform: none; } }
+@keyframes qp-tip { 0%, 15% { transform: none; } 30%, 62% { transform: rotate(var(--tip)); } 74%, 100% { transform: none; } }
+@keyframes qp-pop { 0%, 10% { transform: none; opacity: 1; } 24% { transform: translate(var(--pop), var(--popy)) rotate(50deg); opacity: 0; } 70% { transform: translate(var(--pop), var(--popy)); opacity: 0; } 82%, 100% { transform: none; opacity: 1; } }
+@keyframes qp-cup { 0%, 8% { opacity: 0; } 14%, 78% { opacity: .9; } 86%, 100% { opacity: 0; } }
+@keyframes qp-ring { 0%, 86% { opacity: 0; transform: scale(.6); } 89% { opacity: .9; transform: scale(.8); } 100% { opacity: 0; transform: scale(1.5); } }
+@keyframes qp-glint { 0% { opacity: 0; transform: scale(.7); } 40% { opacity: .9; } 100% { opacity: 0; transform: scale(1.15); } }
+@keyframes qp-ribbon { 0% { stroke-dashoffset: 1; opacity: 1; } 55% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: -1; opacity: .6; } }
+@keyframes qp-melt { 0% { opacity: 0; transform: none; } 20% { opacity: 1; transform: none; } 100% { opacity: 0; transform: scale(1.15, .05); } }
+@keyframes qp-pool { 0% { opacity: 0; transform: scale(.3); } 45% { opacity: 1; transform: scale(1); } 75% { opacity: 1; } 100% { opacity: 0; transform: scale(1.2, .6); } }
+@keyframes qp-flash { 0% { opacity: 0; transform: scale(.3); } 35% { opacity: .85; } 100% { opacity: 0; transform: scale(1.3); } }
+@keyframes qp-bloom { 0% { opacity: 0; transform: scale(.3); } 60% { opacity: 1; } 100% { opacity: 1; transform: none; } }
+/* (the blooms sit exactly on the new line's stones; the game removes the overlay at POUR_MS) */
+@keyframes qp-ghost { 0% { opacity: .8; transform: none; } 100% { opacity: 0; transform: translateY(-14px) scale(1.03); } }
+/* the law's own lid bottle hides while the overlay's copy travels (the game adds .qpouring to the cited row) */
+.row.qpouring .qlid { animation: qp-hide 1.4s step-end both; }
+@keyframes qp-hide { 0% { opacity: 0; } 100% { opacity: 1; } }
+/* the new line's art arrives with the blooms */
+.row.qpour .formula .art { animation: qp-art 1.4s linear both; }
+@keyframes qp-art { 0%, 60% { opacity: 0; } 78%, 100% { opacity: 1; } }
+
+
+.qdistil-ov .qd-stone, .qdistil-ov .qd-pool, .qdistil-ov .qd-glass { transform-box: fill-box; }
+.qdistil-ov .qd-stone { transform-origin: 50% 100%; animation: qd-stone .5s ease-in var(--d) both; }
+.qdistil-ov .qd-pool { transform-origin: 50% 50%; opacity: 0; animation: qd-pool .6s ease-out calc(var(--d) + .25s) both; }
+.qdistil-ov .qd-rise { stroke-dasharray: 1 1; stroke-dashoffset: 1; opacity: 0; animation: qd-rise .4s ease-out calc(var(--d) + .4s) both; }
+.qdistil-ov .qd-glass { transform-origin: 50% 100%; opacity: 0; animation: qd-glass .45s ease-out calc(var(--d) + .55s) both; }
+@keyframes qd-stone { 0% { opacity: 1; transform: none; filter: none; } 50% { opacity: 1; transform: scale(1.06, .8); filter: blur(.4px); } 100% { opacity: 0; transform: scale(1.2, .1); } }
+@keyframes qd-pool { 0% { opacity: 0; transform: scale(.4); } 30% { opacity: 1; transform: none; } 70% { opacity: 1; } 100% { opacity: 0; transform: scale(.6, .4); } }
+@keyframes qd-rise { 0% { opacity: 1; stroke-dashoffset: 1; } 60% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: -1; opacity: 0; } }
+@keyframes qd-glass { 0% { opacity: 0; transform: scale(.85, .6); } 60% { opacity: 1; transform: scale(1.04); } 100% { opacity: 1; transform: none; } }
+/* the row's own art: hidden while the stones distil, then the jar settles and its lid bottle drops into the cup */
+.row.qdistil .formula .art { animation: qd-art 1.1s linear both; }
+.row.qdistil .qjar { transform-box: fill-box; animation: qd-jar 1.1s cubic-bezier(.2,.8,.3,1) both; }
+.row.qdistil .qlid { transform-box: fill-box; animation: qd-lid 1.1s cubic-bezier(.3,0,.3,1.3) both; }
+@keyframes qd-art { 0%, 62% { opacity: .3; } 80%, 100% { opacity: 1; } }
+@keyframes qd-jar { 0%, 62% { transform: translateY(-8px); } 92%, 100% { transform: none; } }
+@keyframes qd-lid { 0%, 74% { transform: translateY(-12px); } 96%, 100% { transform: none; } }
+
+
+.seal.wyakseal {
+  border: 2px solid transparent;
+  background:
+    linear-gradient(rgba(21, 18, 28, .92), rgba(21, 18, 28, .92)) padding-box,
+    linear-gradient(100deg, rgba(207, 239, 247, .05), rgba(244, 185, 203, .04) 35%, rgba(169, 203, 242, .05) 75%) padding-box,
+    linear-gradient(115deg, #cfeff7 0%, #f29ac2 20%, #cfeff7 38%, #f2c46d 56%, #cfeff7 72%, #8fb8f0 88%, #cfeff7 100%) border-box;
+  box-shadow: 0 0 0 1px rgba(207, 239, 247, .12), 0 0 18px rgba(207, 239, 247, .1);
+}
+.seal.wyakseal.closedseal { filter: saturate(.7); }
+.seal.wyakseal .stopper { background: none; border: none; width: 46px; height: 26px; }
+
+/* Opus 9 law volume (v9, face 'canon'): a numbered law code. Paste into styles.css after the .lib-v8 rules. */
+.libspine.lib-v9 .libtitle { font: 400 11.5px var(--fell); color: #d6dce6; letter-spacing: .2em; text-transform: uppercase; }
+.lib-v9 .libpage { font-family: var(--fell); counter-reset: canon; background-image: linear-gradient(90deg, rgba(95,122,166,.07) 0 34px, transparent 34px); }
+.lib-v9 .librun { font-family: var(--sg); letter-spacing: .14em; text-transform: uppercase; }
+.lib-v9 .libchap { font: 400 15px var(--fell); letter-spacing: .26em; text-transform: uppercase; text-align: center; border-top: 1px solid rgba(94,101,120,.45); border-bottom: 1px solid rgba(94,101,120,.45); padding: 6px 0; }
+.lib-v9 .libprose { font-size: 15px; text-align: left; }
+.lib-v9 .libprose .libinitial > span { color: var(--paper); }
+.lib-v9 .libpassage { counter-increment: canon; position: relative; grid-template-columns: 1fr; justify-items: center; text-align: center; border-radius: 4px; border: 1px solid rgba(95,122,166,.35); background: rgba(52,68,94,.04); padding-top: 26px; }
+.lib-v9 .libpassage::before { content: 'Canon ' counter(canon, upper-roman); position: absolute; top: 6px; left: 0; right: 0; text-align: center; font: 600 10.5px var(--sg); letter-spacing: .22em; text-transform: uppercase; color: var(--acc); }
+.lib-v9 .libpassage::after { content: ''; position: absolute; inset: 3px; border: 1px solid rgba(214,220,230,.9); border-radius: 2px; pointer-events: none; }
+.lib-v9 .libpassage .libsay { font-family: var(--fell); font-style: italic; font-size: 16px; }
+.lib-v9 .libpassage .libaddbtn { background: var(--cover); color: #f2f0ea; }
+
+/* (developer) the pour / distillation overlays sit over the sheet; reduced motion: no overlay, the 0.25 s fade */
+.sheet { position: relative; }
+.q9ov { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 3; }
+@media (prefers-reduced-motion: reduce) {
+  .row.qpour .formula .art, .row.qdistil .formula .art { animation: qfade .25s ease-out both; }
+  .row.qdistil .qjar, .row.qdistil .qlid, .row.qpouring .qlid { animation: none; }
+  @keyframes qfade { from { opacity: .4; } to { opacity: 1; } }
+}
+/* Opus 9: the bottles' keyboard targets over a row's drawing (focus only: a click or tap goes to the drawing, so the row stays pickable) */
+.qbinds { position: absolute; inset: 0; pointer-events: none; }
+.qbind { position: absolute; pointer-events: none; padding: 0; margin: 0; border: none; border-radius: 50%; background: transparent; cursor: help; }
+.qbind:focus-visible { outline: 2px solid #f4f6fb; outline-offset: 2px; }

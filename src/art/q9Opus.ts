@@ -160,17 +160,24 @@ function lawDevice(cx: number, cy: number, r: number): string {
   o += bottleMarkup('diamond', 'all', cx - r * 0.6, cy - r * 0.62, r * 1.2, r * 1.2, { glass: LAW_VOLUME.tool, small: r < 20 }).markup;
   return o;
 }
+/** the law volume's spine as markup in a W × H grid (the Library's spineSvg draws BOOKS.v9 with it) */
+export function lawVolumeSpineMarkup(W = 52, H = 202): string {
+  const k = H / 202;
+  let s = `<rect x="0" y="0" width="${f1(W)}" height="${f1(H)}" rx="2" fill="${LAW_VOLUME.cover}"/>`;
+  s += `<rect x="0" y="0" width="${f1(W * 0.15)}" height="${f1(H)}" fill="${LAW_VOLUME.coverD}" opacity=".7"/><rect x="${f1(W * 0.865)}" y="0" width="${f1(W * 0.135)}" height="${f1(H)}" fill="${LAW_VOLUME.coverHi}" opacity=".45"/>`;
+  for (const y of [10, 36, 160, 186]) s += `<rect x="0" y="${f1(y * k)}" width="${f1(W)}" height="${f1(5 * k)}" fill="${LAW_VOLUME.tool}" opacity=".85"/>`;
+  s += `<rect x="${f1(W * 0.17)}" y="${f1(50 * k)}" width="${f1(W * 0.66)}" height="${f1(100 * k)}" fill="none" stroke="${LAW_VOLUME.tool}" stroke-width="1"/>`;
+  s += lawDevice(W / 2, 23 * k, Math.min(11 * k, W * 0.21)) + lawDevice(W / 2, 173 * k, Math.min(10 * k, W * 0.19));
+  return s;
+}
 export function lawVolumeSpineSvg(height = 196, o: { label?: string } = {}): string {
   const W = 52;
   const H = 202;
-  let s = `<rect x="0" y="0" width="${W}" height="${H}" rx="2" fill="${LAW_VOLUME.cover}"/>`;
-  s += `<rect x="0" y="0" width="8" height="${H}" fill="${LAW_VOLUME.coverD}" opacity=".7"/><rect x="${W - 7}" y="0" width="7" height="${H}" fill="${LAW_VOLUME.coverHi}" opacity=".45"/>`;
-  for (const y of [10, 36, 160, 186]) s += `<rect x="0" y="${y}" width="${W}" height="5" fill="${LAW_VOLUME.tool}" opacity=".85"/>`;
-  s += `<rect x="9" y="50" width="${W - 18}" height="100" fill="none" stroke="${LAW_VOLUME.tool}" stroke-width="1"/>`;
-  s += lawDevice(W / 2, 23, 11) + lawDevice(W / 2, 173, 10);
-  return svg((height * W) / H, height, `0 0 ${W} ${H}`, s, o.label);
+  return svg((height * W) / H, height, `0 0 ${W} ${H}`, lawVolumeSpineMarkup(W, H), o.label);
 }
-export function lawVolumeCoverSvg(width = 120, o: { label?: string } = {}): string {
+
+/** the law volume's front board as markup in the Library's 100 × 136 cover grid */
+export function lawVolumeCoverMarkup(): string {
   const H = 136;
   let s = `<rect x="96" y="6" width="3" height="${H - 12}" fill="${LAW_VOLUME.paper}"/>`;
   s += `<rect x="2" y="2" width="96" height="${H - 4}" rx="4" fill="${LAW_VOLUME.cover}" stroke="${LAW_VOLUME.coverD}" stroke-width="2"/>`;
@@ -178,7 +185,10 @@ export function lawVolumeCoverSvg(width = 120, o: { label?: string } = {}): stri
   s += `<rect x="18" y="10" width="72" height="${H - 20}" fill="none" stroke="${LAW_VOLUME.tool}" stroke-width="1.2" opacity=".85"/>`;
   s += lawDevice(54, 62, 26);
   s += `<path d="M32 106H76M38 112H70" stroke="${LAW_VOLUME.tool}" stroke-width="1" opacity=".7"/>`;
-  return svg(width, (width * H) / 100, `0 0 100 ${H}`, s, o.label);
+  return s;
+}
+export function lawVolumeCoverSvg(width = 120, o: { label?: string } = {}): string {
+  return svg(width, (width * 136) / 100, `0 0 100 136`, lawVolumeCoverMarkup(), o.label);
 }
 
 // ================================================================ the Canon stamp, and the elixir wash

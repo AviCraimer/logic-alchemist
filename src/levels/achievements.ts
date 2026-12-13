@@ -66,13 +66,15 @@ export interface AchievementDef {
 // ---------------------------------------------------------------- helpers
 const parOf = (id: string) => ALL_LEVELS.find((l) => l.id === id)?.par;
 const order = (id: string) => ALL_LEVELS.findIndex((l) => l.id === id);
-const MAIN_LEVELS = ALL_LEVELS.filter((l) => l.id !== SECRET_LEVEL).map((l) => l.id);
+// the eight Opera (1.1–8.9, the feat's condition): Opus 9 on has feats of its own
+const MAIN_LEVELS = ALL_LEVELS.filter((l) => l.id !== SECRET_LEVEL && l.world <= 8).map((l) => l.id);
 /** the levels that list a Grimoire shortcut's under-par run (curriculum stars.py) */
 export const ECONOMY_LEVELS = ['5.7', '5.8', '7.6', '7.7', '7.9', '7.12', '8.3', '8.4', '8.5', '8.6', '8.7', '8.8', '8.9', 'B.1'];
 const GRIMOIRE_FIVE: RecipeId[] = ['descension', 'precipitation', 'philosophersStone', 'rebis', 'inversion'];
 export const GLASS_COLOURS = ['yellow', 'red', 'blue', 'green', 'violet', 'white', 'black'];
 const TABULA = ['2.5', '3.1', '6.2'];
-const ALL_PAGES = () => VOLUMES.flatMap((v) => v.pages.map((p) => p.id));
+// Ex Libris: every page of the six volumes of Opus 3–8 (its condition; Opus 9's canons are not among them)
+const ALL_PAGES = () => VOLUMES.filter((v) => v.opus <= 8).flatMap((v) => v.pages.map((p) => p.id));
 const countMarks = (m: ReadonlySet<string>, keys: readonly string[]) => keys.filter((k) => m.has(k)).length;
 
 /** the page ids a winning sheet added from its volume (dry book lines) */

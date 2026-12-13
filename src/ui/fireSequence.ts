@@ -33,14 +33,18 @@ export const FIRE_TIMING = {
   celebrate: 1500,
   /** reduced motion: how long the static highlight stays */
   still: 700,
-  /** Opus 9: the new row's pour (Decantation) or distillation (Distillation) */
-  quant: 1300,
+  /** Opus 9: the new row's pour (Decantation, qPour.POUR_MS) */
+  quant: 1400,
+  /** Opus 9: the distillation (qPour.DISTIL_MS); when the law is the goal, the celebration starts as its lid bottle lands */
+  distil: 1100,
+  distilGoal: 1000,
 } as const;
 
 /** Opus 9: the cards whose new row plays its own arrival (the white tincture poured, or distilled) */
 export const QUANT_ARRIVAL: Partial<Record<string, 'qpour' | 'qdistil'>> = { decantation: 'qpour', distillation: 'qdistil' };
 
-export type FirePhase = 'result' | 'closing' | 'arrive' | 'celebrate' | 'idle';
+/** distil (Opus 9): a Distillation that writes the goal plays in the goal box first, then the goal celebrates */
+export type FirePhase = 'result' | 'closing' | 'arrive' | 'distil' | 'celebrate' | 'idle';
 
 export function prefersReducedMotion(): boolean {
   return typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -58,6 +62,8 @@ export interface FireView {
   goalPending: boolean;
   /** the goal box is celebrating (it has become the final line) */
   celebrating: boolean;
+  /** Opus 9: the row playing its pour or distillation now (the goal row while it distils), with the cited law for a pour */
+  quantRow: { row: number; kind: 'qpour' | 'qdistil'; law: number | null } | null;
 }
 
 export function useFireSequence(): FireView {
@@ -68,7 +74,8 @@ export function useFireSequence(): FireView {
   const [reduced] = useState(prefersReducedMotion);
   const [st, setSt] = useState<{ seq: number; phase: FirePhase }>({ seq: 0, phase: 'idle' });
   // where the sequence lands once the card is down: the new row, or the goal box
-  const landing: FirePhase = fired?.goal ? 'celebrate' : 'arrive';
+  const distilGoal = !!fired?.goal && fired.card === 'distillation' && !reduced;
+  const landing: FirePhase = fired?.goal ? (distilGoal ? 'distil' : 'celebrate') : 'arrive';
   const initial: FirePhase = fired ? (fired.shown && !reduced ? 'result' : landing) : 'idle';
   let phase: FirePhase = !fired ? 'idle' : st.seq === fired.seq ? st.phase : initial;
   // another card was opened: the put-down card is gone at once
@@ -90,10 +97,14 @@ export function useFireSequence(): FireView {
             ? FIRE_TIMING.still
             : phase === 'celebrate'
               ? FIRE_TIMING.celebrate
-              : quant
-                ? FIRE_TIMING.quant
-                : FIRE_TIMING.arrive;
-    const next: FirePhase = phase === 'result' ? 'closing' : phase === 'closing' ? landing : 'idle';
+              : phase === 'distil'
+                ? FIRE_TIMING.distilGoal
+                : quant
+                  ? fired?.card === 'distillation'
+                    ? FIRE_TIMING.distil
+                    : FIRE_TIMING.quant
+                  : FIRE_TIMING.arrive;
+    const next: FirePhase = phase === 'result' ? 'closing' : phase === 'closing' ? landing : phase === 'distil' ? 'celebrate' : 'idle';
     const t = window.setTimeout(() => setSt({ seq, phase: next }), ms);
     return () => window.clearTimeout(t);
   }, [seq, phase, reduced, landing, quant]);
@@ -101,8 +112,8 @@ export function useFireSequence(): FireView {
   // a tap or key press while the card is still up fast-forwards to the new row (input is never blocked);
   // one during the goal's celebration ends it
   useEffect(() => {
-    if (!seq || (phase !== 'result' && phase !== 'closing' && phase !== 'celebrate' && !(phase === 'arrive' && quant))) return;
-    const to: FirePhase = phase === 'celebrate' || phase === 'arrive' ? 'idle' : landing;
+    if (!seq || (phase !== 'result' && phase !== 'closing' && phase !== 'celebrate' && phase !== 'distil' && !(phase === 'arrive' && quant))) return;
+    const to: FirePhase = phase === 'celebrate' || phase === 'arrive' ? 'idle' : phase === 'distil' ? 'celebrate' : landing;
     const skip = () => setSt({ seq, phase: to });
     window.addEventListener('pointerdown', skip, true);
     window.addEventListener('keydown', skip, true);
@@ -111,11 +122,12 @@ export function useFireSequence(): FireView {
       window.removeEventListener('keydown', skip, true);
     };
   }, [seq, phase, landing, quant]);
+  void distilGoal;
 
   // the new row (or the goal box that became it) comes into view: smoothly, and only if it is not already fully visible
   const row = fired?.row ?? -1;
   useEffect(() => {
-    if (!seq || (phase !== 'arrive' && phase !== 'celebrate')) return;
+    if (!seq || (phase !== 'arrive' && phase !== 'celebrate' && phase !== 'distil')) return;
     // wait a frame so the put-down sheet's padding is gone before measuring
     const raf = requestAnimationFrame(() => {
       const el = document.querySelector(`.sheet [data-line="${row}"]`);
@@ -132,6 +144,10 @@ export function useFireSequence(): FireView {
     arriving: fired && phase === 'arrive' ? fired.row : null,
     goalPending: !!fired?.goal && (phase === 'result' || phase === 'closing'),
     celebrating: !!fired?.goal && phase === 'celebrate',
+    quantRow:
+      fired && !reduced && quant && ((phase === 'arrive' && !fired.goal) || phase === 'distil')
+        ? { row: fired.row, kind: QUANT_ARRIVAL[fired.card!]!, law: fired.card === 'decantation' && fired.binding?.bound[0]?.kind === 'line' ? fired.binding.bound[0].index : null }
+        : null,
   };
 }
 

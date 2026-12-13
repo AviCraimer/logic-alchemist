@@ -26,6 +26,7 @@ import {
   shortcutEmblem,
 } from './opus8Art';
 import { prefersReducedMotion } from './fireSequence';
+import { ALKAHEST_COPY } from '../art/w8Alkahest';
 
 const phone = () => typeof window !== 'undefined' && window.innerWidth <= 640;
 
@@ -114,6 +115,7 @@ function Finale({ onDone }: { onDone: () => void }) {
   const wetWay = (progress.wetWay ?? []).length;
   const size = phone() ? Math.min(260, window.innerWidth - 80) : 300;
   const unlocked = secretUnlocked(progress.levels, (id) => levelById(id)?.par);
+  const openLevel = useStore((s) => s.openLevel);
   return (
     <div className="scrim">
       <div className="modal oneoff w8finale" role="dialog" aria-modal="true" aria-labelledby="w8finale-title" ref={ref}>
@@ -134,9 +136,22 @@ function Finale({ onDone }: { onDone: () => void }) {
         </div>
         <p className="muted small">{unlocked ? SECRET_COPY.found : SECRET_COPY.hiddenHint}</p>
         <div className="btnrow">
-          <button type="button" className="btn primary autofocus" onClick={onDone}>
+          <button type="button" className="btn" onClick={onDone}>
             Got it
           </button>
+          {/* Opus 9 begins with the Alkahest: the finale hands over to 9.1 (its cut scene plays on first entry) */}
+          {levelById('9.1') && LEVELS.some((l) => l.id === '9.1') && (
+            <button
+              type="button"
+              className="btn primary autofocus"
+              onClick={() => {
+                onDone();
+                openLevel('9.1');
+              }}
+            >
+              {ALKAHEST_COPY.scene.done}
+            </button>
+          )}
         </div>
       </div>
     </div>

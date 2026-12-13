@@ -39,6 +39,8 @@ import { shortcutEmblemSvg, shortcutOf } from '../art/w8Grimoire';
 import { DOOR_OPEN_COPY, doorBadge } from './opus8Art';
 import { current, hintUsed, sessionCards, underParVia, useStore } from '../state/store';
 import { FormulaArt, Star, ToolIcon, useDeciphered } from './Art';
+import { CanonContent } from './Opus9Screens';
+import { CANON_COPY } from '../levels/opus9';
 import { RUNS, SealedDoorArt, freshKey, listedRuns, reached, RULE_NAME } from './Opus5Screens';
 import { secretShown } from './Opus8Screens';
 import { RollContent } from './Opus7Screens';
@@ -901,7 +903,8 @@ function NotebookBook({ section }: { section?: string }) {
   const seeTab = useStore((s) => s.seeTab);
   const phone = usePhone();
   const ref = useDialog(() => close());
-  const tabs = NOTEBOOK_TABS.filter((t) => !t.from || progress.levels[t.from]);
+  // Opus 9: the Canon (laws proved for every stone) joins as a tab once a law is in it
+  const tabs = [...NOTEBOOK_TABS, { id: 'canon', name: CANON_COPY.tab }].filter((t) => (t.id === 'canon' ? (progress.canon ?? []).length > 0 : !('from' in t) || !t.from || progress.levels[t.from as string]));
   const [tab, setTab] = useState<NotebookTabId>(() => (tabs.find((t) => t.id === section)?.id ?? 'codex') as NotebookTabId);
   useEffect(() => {
     if (section && tabs.some((t) => t.id === section)) setTab(section as NotebookTabId);
@@ -940,7 +943,8 @@ function NotebookBook({ section }: { section?: string }) {
       </button>
     </div>
   );
-  const body = tab === 'codex' ? <CodexPages phone={phone} /> : tab === 'signs' ? <SignsPages phone={phone} /> : tab === 'recipes' ? <RecipesPages phone={phone} /> : tab === 'feats' ? <FeatsPages phone={phone} /> : <RollLeaf />;
+  const body =
+    tab === 'codex' ? <CodexPages phone={phone} /> : tab === 'signs' ? <SignsPages phone={phone} /> : tab === 'recipes' ? <RecipesPages phone={phone} /> : tab === 'feats' ? <FeatsPages phone={phone} /> : tab === 'canon' ? <CanonLeaf /> : <RollLeaf />;
   return (
     <div ref={ref}>
       <BookFrame id="notebook" bar={bar} leaves={[phone ? <div key={tab}>{body}</div> : <NbSpread key={tab}>{body}</NbSpread>]} at={0} setAt={() => {}} phone={phone} tabs={tabBar} label={BOOKS.notebook.title} pager={<span />} />
@@ -1490,6 +1494,18 @@ function FeatsPages({ phone }: { phone: boolean }) {
       }
     />
   );
+}
+
+function CanonLeaf() {
+  const phone = usePhone();
+  const body = (
+    <div className="libroll">
+      {run(CANON_COPY.tab, '')}
+      <h3 className="libchap">{CANON_COPY.title}</h3>
+      <CanonContent />
+    </div>
+  );
+  return phone ? body : <section className="libpage single" style={{ gridColumn: '1 / -1' }}>{body}</section>;
 }
 
 function RollLeaf() {

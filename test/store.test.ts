@@ -6,7 +6,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { current, recallable, useStore } from '../src/state/store';
 import { levelById } from '../src/levels';
-import { type Formula, conjunctsOf, equals, show } from '../src/core/formula';
+import { type Formula, conjunctsOf, equals, instanceTerm, show } from '../src/core/formula';
 import { genericTest } from '../src/core/world';
 import { stars, starsWhy } from '../src/core/game';
 import { parseC } from '../src/levels';
@@ -249,6 +249,28 @@ function playModelLine(L: (typeof LEVELS)[number], target: Line, i: number) {
     expect(equals(lines()[i]!.formula, target.formula), `${L.id}: ∨E at ${i + 1}`).toBe(true);
     return;
   }
+  // Opus 9: the Alkahest opens a seal on a white stone; Distillation closes it; Decantation pours onto a chosen stone
+  if (src.kind === 'assume' && src.white) {
+    S().openAlkahestSeal();
+    expect(lines()[current(S().session!).lastAdded!]!.source, `${L.id}: Alkahest at ${i + 1}`).toEqual({ kind: 'assume', white: src.white });
+    return;
+  }
+  if (src.kind === 'rule' && src.rule === 'allI') {
+    S().closeSealWith('distillation');
+    expect(equals(lines()[current(S().session!).lastAdded!]!.formula, target.formula), `${L.id}: Distillation at ${i + 1}`).toBe(true);
+    return;
+  }
+  if (src.kind === 'rule' && src.rule === 'allE') {
+    const law = lines()[src.lines[0]!]!.formula as Extract<Formula, { kind: 'all' }>;
+    const term = instanceTerm(law.body, law.v, target.formula)!;
+    S().selectCard('decantation');
+    S().pickIngredient(0);
+    S().clickRow(src.lines[0]!);
+    expect(S().session!.panel, `${L.id}: pour picker at ${i + 1}`).toBe('pour');
+    S().chooseTerm(term);
+    expect(equals(lines()[current(S().session!).lastAdded!]!.formula, target.formula), `${L.id}: Decantation at ${i + 1}`).toBe(true);
+    return;
+  }
   switch (src.kind) {
     case 'book':
       S().addBookPage(target.formula);
@@ -331,7 +353,7 @@ function playModelLine(L: (typeof LEVELS)[number], target: Line, i: number) {
 }
 
 describe('every playable level can be won through the UI actions, at par with 3 stars', () => {
-  it('plays Opus 1–8 in order (and B.1)', () => {
+  it('plays Opus 1–9 in order (and B.1)', () => {
     for (const L of LEVELS) {
       S().openLevel(L.id);
       L.solution.forEach((t, i) => playModelLine(L, t, i));

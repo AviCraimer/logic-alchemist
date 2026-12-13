@@ -1,5 +1,7 @@
 import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { type Formula, isQuantified, key } from '../core/formula';
+import { type Formula, instanceTerm, isQuantified, isWhiteStone, key, termsOf } from '../core/formula';
+import { type PBox, type RBox, alkahestStopperSvg, distilOverlaySvg, pourBoxesFromMarkup, pourOverlaySvg } from '../art/qPour';
+import { varShape } from '../art/qJar';
 import { SHEET, nodeOf, svgFor } from '../art/vessels';
 import { eqFor } from '../core/formula';
 import { type Line, RULE_LABEL, blot, justificationText, structure, subproofEnd, wetLines } from '../core/proof';
@@ -12,7 +14,7 @@ import { oathIconSvg, rulingIconSvg } from '../art/w7Turba';
 import { SheetCtx, useSheet } from './sheetView';
 import { RECIPES, type RecipeId } from '../core/recipes';
 import { type GameState, whiteOf, cursor, goalOnlyWet, twinMatches, lineCount, nextModelLine, openSeals, wetCount } from '../core/game';
-import { FAMILY_NAME, type Family, MASK_READ, honestyOf, mentionsHonesty, readFormula } from '../core/world';
+import { FAMILY_NAME, type Family, MASK_READ, honestyOf, mentionsHonesty, readFormula, termName } from '../core/world';
 import { levelById } from '../levels';
 import { GIVEN_SOURCE } from '../levels/opus5';
 import { BookJust } from './Library';
@@ -70,7 +72,8 @@ export function goalLineIndex(lines: readonly Line[], goal: Line['formula'], won
 }
 
 /** how the goal box is shown: `pending` while the card that wrote it is still up, `celebrate` while it becomes the line */
-export type GoalShow = 'pending' | 'celebrate' | null;
+/** distil (Opus 9): the goal line plays its Distillation before it celebrates */
+export type GoalShow = 'pending' | 'celebrate' | 'distil' | null;
 
 /**
  * `arriving`: the row a recipe card has just written, while it plays its arrival glow
@@ -108,7 +111,21 @@ function useBlot(on: boolean, n: number, still: boolean, key: string): { phase: 
   return { phase, renum };
 }
 
-export function ProofSheet({ rowMaxW, arriving = null, still = false, goal = null, coachOn = false }: { rowMaxW?: number; arriving?: number | null; still?: boolean; goal?: GoalShow; coachOn?: boolean }) {
+export function ProofSheet({
+  rowMaxW,
+  arriving = null,
+  still = false,
+  goal = null,
+  coachOn = false,
+  quant = null,
+}: {
+  rowMaxW?: number;
+  arriving?: number | null;
+  still?: boolean;
+  goal?: GoalShow;
+  coachOn?: boolean;
+  quant?: { row: number; kind: 'qpour' | 'qdistil'; law: number | null } | null;
+}) {
   const session = useStore((s) => s.session)!;
   const L = levelById(session.levelId)!;
   const real = current(session);
@@ -124,6 +141,7 @@ export function ProofSheet({ rowMaxW, arriving = null, still = false, goal = nul
   }) : null;
   const lines = st.lines;
   const structureInfo = structure(lines);
+  // (rows playing a pour or a distillation: QuantOverlay; the law row's lid bottle hides while its copy travels)
   // Opus 8: the mark of the dry way (B12): a dry step, or a line resting on one, carries it in the margin
   const dryMarks = L.world >= 8 ? dryWayMarks(lines) : null;
   const spread = useDrySpread(dryMarks, lines, session.levelId);
@@ -254,6 +272,7 @@ export function ProofSheet({ rowMaxW, arriving = null, still = false, goal = nul
     <SheetCtx.Provider value={{ st, was }}>
     <div className={`sheet ${pairsOpen || closed.size || closedM.size ? 'w4ctx' : ''} ${L.world === 1 ? 'words' : ''} ${isMutus(L) && plainMutus ? 'plain' : ''}`} role="list" aria-label="Proof sheet" ref={sheetRef} data-coach="sheet">
       {(pairsOpen || closed.size > 0) && <SourceConnectors sheet={sheetRef} version={`${session.index}|${lines.length}|${JSON.stringify(st.pairs ?? [])}`} />}
+      {quant && <QuantOverlay sheet={sheetRef} q={quant} lines={lines} />}
       {renderRange(0, lastRow - 1, 0)}
       {lines.length === 0 && !coachOn && <p className="empty">The sheet is empty. Start with an action to get a premise.</p>}
       {ghost?.kind === 'next' && (
@@ -380,6 +399,8 @@ function Row({
   // no lasting "newest" frame (lead decision): a new line gets only its arrival glow, then looks like any other line
   const reading = read(line.formula);
   const fit = useFitRow(line.formula, fitW);
+  // Opus 9 on phones: a wide line shrinks to its row, but its facts never below 55% (then the row pans instead)
+  const qMin = useMemo(() => (levelById(session.levelId)!.world >= 9 ? Math.round(svgFor(nodeOf(line.formula), SHEET).w * 0.55) : 0), [key(line.formula), session.levelId]);
   const turba = levelById(session.levelId)!.world === 7;
   const mutusRow = line.source.kind === 'book' && isMutus(levelById(session.levelId)!);
   // Opus 7: testimonies and rulings are givens (OPUS7-DESIGN §7); the copied words read "wet ink · the Lion"
@@ -455,7 +476,9 @@ function Row({
         ) : (
           <span className="num">{index + 1}</span>
         )}
-        <span className="formula">{orActive ? <TaggedOrArt f={line.formula} active={orActive} /> : <FormulaArt f={line.formula} labelled={false} />}</span>
+        <span className="formula" style={qMin ? ({ ['--qmin' as string]: `${qMin}px` } as React.CSSProperties) : undefined}>
+          {orActive ? <TaggedOrArt f={line.formula} active={orActive} /> : <FormulaArt f={line.formula} labelled={false} />}
+        </span>
         <span className="say">
           {reading}
           {orActive && <SourceNote />}
@@ -486,6 +509,8 @@ function Row({
         </span>
       </button>
       {orActive && <SourceChip />}
+      {/* Opus 9: real buttons over each bottle / white stone (keyboard ←/→, focus lights like hover, ≥ 32 px targets) */}
+      {(isQuantified(line.formula) || [...termsOf(line.formula)].some(isWhiteStone)) && <QBinds formula={line.formula} />}
       {/* a page from the level's book: "Tria Prima · p. 7" reopens the book at that page (LIBRARY-DESIGN §4.4) */}
       {line.source.kind === 'book' && !mutusRow && <BookJust levelId={session.levelId} f={line.formula} />}
       {closed && fb && (
@@ -541,6 +566,9 @@ function SealBox({ start, end, depth, open, innermost, locked, children }: { sta
           <FormulaArt f={hyp} unit={20} maxW={90} maxH={46} labelled={false} />
           {locked && <Lock size={12} color="#F6E7C8" />}
         </span>
+      ) : white ? (
+        // Opus 9: a closed Alkahest seal is stopped with clear glass and the glassblower's knot (qPour)
+        <span className="stopper" aria-hidden="true" dangerouslySetInnerHTML={{ __html: alkahestStopperSvg(46) }} />
       ) : (
         <span className="stopper" aria-hidden="true" />
       )}
@@ -714,7 +742,7 @@ function GoalRow({ at, show, still, rowMaxW }: { at: number | null; show: GoalSh
     // Opus 8: the goal line carries the dry way's mark too (or stays on the wet way)
     const marks = L.world >= 8 ? dryWayMarks(lines) : null;
     const dryWay = marks?.steps.has(at) ? 'step' : marks?.onWay.has(at) ? 'dust' : null;
-    const cls = ['row', 'goalrow', 'reached', wide ? 'widegoal' : '', show === 'celebrate' ? (still ? 'still' : 'celebrate') : '', dryWay ? 'w8stoned wydry' : '', dryWay === 'step' ? 'w8drop' : '']
+    const cls = ['row', 'goalrow', 'reached', wide ? 'widegoal' : '', show === 'celebrate' ? (still ? 'still' : 'celebrate') : show === 'distil' ? 'qdistil' : '', dryWay ? 'w8stoned wydry' : '', dryWay === 'step' ? 'w8drop' : '']
       .filter(Boolean)
       .join(' ');
     return (
@@ -849,4 +877,153 @@ export function stackStickyHeads(sheet: HTMLElement | null): number[] {
     tops.push(top);
   }
   return tops;
+}
+
+/**
+ * Opus 9: the production ∀E pour and ∀I distillation (the designer's qPour overlays), laid over the sheet in its own px
+ * from the rows' drawn boxes. Decoration only: the line is already written; it goes when the arrival ends or on a tap.
+ */
+function QuantOverlay({ sheet, q, lines }: { sheet: React.RefObject<HTMLDivElement | null>; q: { row: number; kind: 'qpour' | 'qdistil'; law: number | null }; lines: readonly Line[] }) {
+  const [markup, setMarkup] = useState('');
+  useLayoutEffect(() => {
+    const root = sheet.current;
+    if (!root) return;
+    const R = root.getBoundingClientRect();
+    const artOf = (i: number) => root.querySelector<SVGSVGElement>(`[data-line="${i}"] .formula svg`);
+    /** an svg's place in the overlay: its offset and its scale against its own viewBox */
+    const frame = (svg: SVGSVGElement) => {
+      const r = svg.getBoundingClientRect();
+      const vb = svg.viewBox.baseVal;
+      const k = vb && vb.width ? r.width / vb.width : 1;
+      return { ox: r.left - R.left + root.scrollLeft, oy: r.top - R.top + root.scrollTop, k, r };
+    };
+    const map = (fr: ReturnType<typeof frame>) => (b: PBox): PBox => ({ x: fr.ox + b.x * fr.k, y: fr.oy + b.y * fr.k, s: b.s * fr.k });
+    const box = (fr: ReturnType<typeof frame>): RBox => ({ x: fr.ox, y: fr.oy, w: fr.r.width, h: fr.r.height });
+    const W = root.scrollWidth;
+    const H = root.scrollHeight;
+    const newSvg = artOf(q.row);
+    if (!newSvg) return;
+    const nf = frame(newSvg);
+    if (q.kind === 'qdistil') {
+      const f = lines[q.row]?.formula;
+      if (!f || f.kind !== 'all') return;
+      const places = pourBoxesFromMarkup(newSvg.outerHTML, '', 'q').places.map(map(nf));
+      setMarkup(distilOverlaySvg({ width: W, height: H, places, shape: varShape(f.v) }));
+      return;
+    }
+    const lawLine = q.law !== null ? lines[q.law] : undefined;
+    const lawSvg = q.law !== null ? artOf(q.law) : null;
+    const inst = lines[q.row]?.formula;
+    if (!lawLine || !lawSvg || !inst || lawLine.formula.kind !== 'all') return;
+    const law = lawLine.formula;
+    const lf = frame(lawSvg);
+    const body = svgFor(nodeOf(law.body, false, { [law.v]: 'q' }, 'b'), SHEET).markup;
+    const bx = pourBoxesFromMarkup(lawSvg.outerHTML, body, 'q');
+    if (!bx.lid) return;
+    const stone = instanceTerm(law.body, law.v, inst) || '';
+    setMarkup(
+      pourOverlaySvg({
+        width: W,
+        height: H,
+        lid: map(lf)(bx.lid),
+        places: bx.places.map(map(lf)),
+        targets: bx.targets.map(map(nf)),
+        instance: box(nf),
+        law: box(lf),
+        stone: isWhiteStone(stone) ? 'sel' : stone,
+        shape: varShape(law.v),
+      }),
+    );
+    const lawRow = root.querySelector(`[data-line="${q.law}"]`);
+    lawRow?.classList.add('qpouring');
+    return () => lawRow?.classList.remove('qpouring');
+  }, [q.row, q.kind, q.law]);
+  return markup ? <div className="q9ov" aria-hidden="true" dangerouslySetInnerHTML={{ __html: markup }} /> : null;
+}
+
+/**
+ * Opus 9 (designer's recommendation, PROD-NOTES §6): an HTML button over each bound bottle or white stone of a row,
+ * a sibling of the row button. Tab reaches the row's first one; ←/→ step through them in reading order (the lid bottle
+ * first, then its places); Esc leaves. Focus lights the binder exactly as hover does. Each target is at least 32 px.
+ */
+function QBinds({ formula }: { formula: Formula }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [boxes, setBoxes] = useState<{ bind: string; x: number; y: number; s: number; label: string }[]>([]);
+  useLayoutEffect(() => {
+    const host = ref.current?.parentElement;
+    const svg = host?.querySelector<SVGSVGElement>('.formula svg');
+    if (!host || !svg) return;
+    const measure = () => {
+      const R = host.getBoundingClientRect();
+      const hits = [...svg.querySelectorAll<SVGRectElement>('.qhit[data-bind]')];
+      const count = (b: string) => hits.filter((h) => h.getAttribute('data-bind') === b).length;
+      const firstOf = new Map<string, number>();
+      hits.forEach((h, i) => {
+        if (!firstOf.has(h.getAttribute('data-bind')!)) firstOf.set(h.getAttribute('data-bind')!, i);
+      });
+      setBoxes(
+        hits.map((h) => {
+          const r = h.getBoundingClientRect();
+          const b = h.getAttribute('data-bind')!;
+          const white = b.startsWith('ws:');
+          // a law's binder counts its lid bottle among its hits: the places are the rest
+          const places = white ? count(b) : Math.max(0, count(b) - 1);
+          const name = white ? termName(b.slice(3)) : (b.length ? bottleName(formula, b) : 'a bottle');
+          const label = white ? `${name}, ${places} ${places === 1 ? 'place' : 'places'}` : `${name}, bound by ‘for every stone’, ${places} ${places === 1 ? 'place' : 'places'}`;
+          return { bind: b, x: r.left - R.left, y: r.top - R.top, s: r.width, label };
+        }),
+      );
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [key(formula)]);
+  const light = (el: HTMLElement, bind: string, on: boolean) => {
+    const svg = el.closest('.row')?.querySelector('.formula svg');
+    const scope: ParentNode = bind.startsWith('ws:') ? (el.closest('.sheet') ?? document) : (svg ?? document);
+    scope.querySelectorAll(`.qhalo[data-bind="${bind}"]`).forEach((h) => h.classList.toggle('on', on));
+  };
+  const step = (e: React.KeyboardEvent<HTMLButtonElement>, i: number) => {
+    const all = [...(ref.current?.querySelectorAll<HTMLButtonElement>('.qbind') ?? [])];
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      e.preventDefault();
+      all[(i + (e.key === 'ArrowRight' ? 1 : all.length - 1)) % all.length]?.focus();
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      (e.currentTarget as HTMLButtonElement).blur();
+    }
+  };
+  return (
+    <span ref={ref} className="qbinds">
+      {boxes.map((b, i) => {
+        const S = Math.max(32, b.s);
+        return (
+          <button
+            key={i}
+            type="button"
+            className="qbind"
+            data-bind={b.bind}
+            tabIndex={i === 0 ? 0 : -1}
+            aria-label={b.label}
+            style={{ left: b.x + b.s / 2 - S / 2, top: b.y + b.s / 2 - S / 2, width: S, height: S }}
+            onFocus={(e) => light(e.currentTarget, b.bind, true)}
+            onBlur={(e) => light(e.currentTarget, b.bind, false)}
+            onKeyDown={(e) => step(e, i)}
+          />
+        );
+      })}
+    </span>
+  );
+}
+
+/** a bound bottle's name for a screen reader: its letter (x, y, …), found by its binder's place in the formula */
+function bottleName(f: Formula, bind: string): string {
+  let cur: Formula = f;
+  for (const c of bind.slice(1)) {
+    if (cur.kind === 'all' && c === 'b') cur = cur.body;
+    else if (cur.kind === 'not' && c === 'n') cur = cur.arg;
+    else if ((cur.kind === 'and' || cur.kind === 'or' || cur.kind === 'imp' || cur.kind === 'iff') && (c === 'l' || c === 'r')) cur = c === 'l' ? cur.left : cur.right;
+    else break;
+  }
+  return cur.kind === 'all' ? cur.v : 'a bottle';
 }

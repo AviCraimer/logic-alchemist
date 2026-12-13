@@ -312,11 +312,11 @@ const CARD_INTRO: [RecipeId, string][] = [
 
 const order = (id: string) => RAW_LEVELS.findIndex((l) => l.id === id);
 
-/** levels that open with their first seal already open and locked (3.2: →I; 5.2: ¬E inside a seal) */
-const SCAFFOLD = new Set(['3.2', '5.2']);
+/** levels that open with their first seal already open and locked (3.2: →I; 5.2: ¬E inside a seal; 9.1: the Alkahest seal, lead 13 Dec) */
+const SCAFFOLD = new Set(['3.2', '5.2', '9.1']);
 
 /** The worlds the game plays so far (Stage 1: Worlds 1–3; Stage 2 adds World 4; Opus 5 Caput Corvi; Opus 6 Speculum Lunae; Opus 7 Turba Lapidum). */
-export const PLAYABLE_WORLDS = new Set([1, 2, 3, 4, 5, 6, 7, 8]);
+export const PLAYABLE_WORLDS = new Set([1, 2, 3, 4, 5, 6, 7, 8, 9]);
 
 /**
  * Data the game cannot load yet (the Opus 7 Turba sessions: honesty atoms hon.*, oath lines, wet ink).
@@ -388,7 +388,8 @@ function buildLevels(): LevelDef[] {
       par: L.par,
       tests: L.tests as Family[],
       supply: L.supply,
-      hint: L.hint,
+      // Opus 9: player text says "white stone" (the curriculum's notes write White Stone)
+      hint: L.world >= 9 ? L.hint.replace(/White Stone/g, 'white stone') : L.hint,
       challenge: L.star === '—' ? '' : L.star,
       intro: L.novelty,
       newText: L.new === '—' ? '' : L.new,
@@ -498,4 +499,10 @@ export const FORGERIES: Record<string, Line[]> = {
     { d: 1, f: '@moon0', rule: '>E', cites: [1, 2] },
     { d: 0, f: '@moon0', rule: 'R', cites: [3] },
   ].map(rowToLine),
+  // Opus 9 (9.7): the Forger "distils" a law from gold's recipe (the old page 3.b): Distillation on a real stone
+  '9.7': [
+    { d: 0, f: 'gol.fire > gol.fine', rule: 'BOOK', cites: [] },
+    { d: 0, f: 'A x (x.fire > x.fine)', rule: 'AI', cites: [[1, 1]] },
+    { d: 0, f: 'pyr.fire > pyr.fine', rule: 'AE', cites: [2] },
+  ].map((r) => rowToLine(r as RawRow)),
 };

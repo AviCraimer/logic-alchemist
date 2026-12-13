@@ -21,6 +21,8 @@ import { CARD, layout, nodeOf } from '../art/vessels';
 import { CoachText } from './Coach';
 import { AfterWin6, afterWinKeys6 } from './Opus6Screens';
 import { AfterWin8, DryShortcutEarned, afterWinKeys8, isDryShortcut } from './Opus8Screens';
+import { ElixirWash } from './Opus9Screens';
+import { ELIXIR_LEVEL } from '../levels/opus9';
 import { RUNS_8 } from '../levels/opus8';
 import { DOOR_OPEN_COPY, doorBadge, dryWayIcon, twoWaysEmblem, wetWayIcon } from './opus8Art';
 
@@ -263,6 +265,8 @@ export function afterWinKeys(L: LevelDef): string[] {
   // Opus 6: the twist's and the boss's cards (src/levels/opus6.ts)
   out.push(...afterWinKeys6(L));
   out.push(...k8.filter((k) => !k.startsWith('dooropen:')));
+  // Opus 9: the first law washes the white elixir over every stone
+  if (L.id === ELIXIR_LEVEL) out.push(`elixir:${L.id}`);
   return out;
 }
 
@@ -305,6 +309,7 @@ export function AfterWinScreen({ k, onDone }: { k: string; onDone: () => void })
   if (kind === 'talk') return <DiscussionCard id={id} onDone={onDone} />;
   if (kind === 'twist' || kind === 'foreshadow' || kind === 'greatwork') return <AfterWin6 k={k} onDone={onDone} />;
   if (kind === 'dooropen' || kind === 'finale') return <AfterWin8 k={k} onDone={onDone} />;
+  if (kind === 'elixir') return <ElixirWash onDone={onDone} />;
   if (kind === 'grimoire' && isDryShortcut(id)) return <DryShortcutEarned id={id} onDone={onDone} howStrip={<HowStrip id={id as RecipeId} />} />;
   if (kind === 'grimoire') {
     const g = GRIMOIRE.find((x) => x.id === id)!;

@@ -495,13 +495,16 @@ export const MOVE_TIPS: Record<string, Partial<Record<SpotId, MoveTip>>> = {
   },
   // Opus 9 (∀): the Alkahest and Distillation (9.1), Decantation (9.2)
   '9.1': {
-    alkahest: {
-      spot: 'New: the **Alkahest**. Tap it to open a seal around a **white stone**, a stone with no name. What you prove of it holds for every stone.',
-    },
     'card:distillation': {
-      spot: 'New card: **Distillation** closes an Alkahest seal and makes a law for every stone. Open it.',
+      spot: 'An **Alkahest seal** is open around a **white stone**: a stone with no name. Prove something of it, then close the seal with **Distillation**.',
+      spotAnchor: 'seal:wax',
       inCard: '**New card.** Tap the Alkahest seal to close it. What you proved of the white stone goes under the **white jar**: true of every stone.',
       inCardAnchor: 'card:slot:0',
+    },
+  },
+  '9.4': {
+    alkahest: {
+      spot: 'Now you open the seal yourself. Tap the **Alkahest**: it opens a seal around a new **white stone**.',
     },
   },
   '9.2': {

@@ -48,8 +48,7 @@ describe('libShelf', () => {
     }
     // each volume looks different: no two share a cover or a paper
     expect(new Set(BOOK_IDS.map((i) => BOOKS[i].cover)).size).toBe(9);
-    // (v9 borrows 'fell' until the designer gives the law volume its own reading face: ART-REQUESTS)
-    expect(new Set(BOOK_IDS.map((i) => BOOKS[i].face)).size).toBe(8);
+    expect(new Set(BOOK_IDS.map((i) => BOOKS[i].face)).size).toBe(BOOK_IDS.length);
   });
   it('maps levels to volumes', () => {
     expect(OLD_VOLUMES).toEqual(['v3', 'v4', 'v5', 'v6', 'v7', 'v8', 'v9']);

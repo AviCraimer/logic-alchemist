@@ -556,14 +556,15 @@ describe('the finale and the secret level', () => {
     expect(div!.querySelector('.w8shelf')).toBeNull();
   });
 
-  it('the win bar of 8.9 offers B.1 as next only once it is found', () => {
+  it('the win bar of 8.9 offers B.1 as next only once it is found (Opus 9 until then)', () => {
     won(['8.1', '8.2', '8.3', '8.4', '8.5', '8.6', '8.7']);
     won(['8.8'], { '8.8': 13 });
     playModel('8.9');
     useStore.setState({ progress: { ...S().progress, seen: { ...S().progress.seen, 'finale:8.9': true } } });
     mount();
     act(() => useStore.setState({ session: { ...S().session!, fired: null } }));
-    expect(div!.querySelector('.winbar')!.textContent).toContain('Back to the levels');
+    // (Opus 9 follows: 8.9's win bar leads on into it until B.1 is found)
+    expect(div!.querySelector('.winbar')!.textContent).toContain('Next: 9.1 The White Stone');
     act(() => root!.unmount());
     root = undefined;
     div!.remove();

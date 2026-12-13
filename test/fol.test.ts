@@ -85,10 +85,10 @@ describe('the world: every stone, Star-iron included', () => {
 });
 
 describe('Opus 9 levels load from the export', () => {
-  it('9.1–9.10 are there, checked, not playable yet', () => {
+  it('9.1–9.10 are there, checked and playable (M3)', () => {
     const ids = ALL_LEVELS.filter((l) => l.world === 9).map((l) => l.id);
     expect(ids).toEqual(['9.1', '9.2', '9.3', '9.4', '9.5', '9.6', '9.7', '9.8', '9.9', '9.10']);
-    expect(PLAYABLE_WORLDS.has(9)).toBe(false);
+    expect(PLAYABLE_WORLDS.has(9)).toBe(true);
     for (const L of ALL_LEVELS.filter((l) => l.world === 9)) {
       expect(checkProof(L.solution), L.id).toEqual([]);
       expect(proves(L.solution, L.goal), L.id).toBe(true);

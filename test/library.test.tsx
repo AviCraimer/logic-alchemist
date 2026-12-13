@@ -95,7 +95,7 @@ const won = (...ids: string[]) => useStore.setState({ progress: { ...S().progres
 
 // ---------------------------------------------------------------- volumes
 describe('volumes (the curriculum’s volumes.json: one per Opus, one leaf per page)', () => {
-  it('one volume per Opus 3–8, with the designer’s ids; 51 pages, 15 of them thematic', () => {
+  it('one volume per Opus 3–9, with the designer’s ids; 63 pages, 18 of them thematic', () => {
     expect(VOLUMES.map((v) => [v.opus, v.id])).toEqual([
       [3, 'v3'],
       [4, 'v4'],
@@ -103,14 +103,15 @@ describe('volumes (the curriculum’s volumes.json: one per Opus, one leaf per p
       [6, 'v6'],
       [7, 'v7'],
       [8, 'v8'],
+      [9, 'v9'],
     ]);
     expect(VOLUMES_PROVISIONAL).toBe(false);
     expect(volumeOf(8)!.title).toBe('Liber Mutus');
     expect(volumeOf(3)!.title).toBe('Liber de Igne Secreto');
     expect(volumeOf(1)).toBeNull();
     const pages = VOLUMES.flatMap((v) => v.pages);
-    expect(pages).toHaveLength(51);
-    expect(pages.filter((p) => p.role === 'thematic')).toHaveLength(15);
+    expect(pages).toHaveLength(63);
+    expect(pages.filter((p) => p.role === 'thematic')).toHaveLength(18);
   });
   it('every level’s own pages are in its Opus’s volume; page ids are unique; each page is a leaf with its text as prose', () => {
     for (const L of ALL_LEVELS) for (const b of L.book) expect(volumeFor(L)!.leaves.some((l) => l.items.some((p) => equals(p.formula, b))), `${L.id} ${key(b)}`).toBe(true);
@@ -556,8 +557,8 @@ describe('the Library on screen', () => {
     S().dismissAnnounce('v3');
     mount();
     act(() => S().openLibrary({ book: null }));
-    expect($('.libsub')?.textContent).toBe('2 of 8 on the shelf');
-    expect($$('.libspine.libghost')).toHaveLength(6); // the Grimoire and Opus 4–8
+    expect($('.libsub')?.textContent).toBe('2 of 9 on the shelf');
+    expect($$('.libspine.libghost')).toHaveLength(7); // the Grimoire and Opus 4–9
     expect($$('.libspine.libghost').every((g) => g.getAttribute('aria-disabled') === 'true')).toBe(true);
     expect($('.libtrophy')?.textContent).toContain('Ruby, Tinged');
     expect($('.libdeskcard')?.textContent).toContain('The book for 3.1');

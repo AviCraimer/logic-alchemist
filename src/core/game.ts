@@ -3,7 +3,7 @@
  * supply and the locked prefix. Every function here is pure; the UI store keeps
  * a history of these states for undo/redo.
  */
-import { type Formula, conjunctsOf, eqFor, equals, isWhiteStone, termsOf, whiteLine } from './formula';
+import { type Formula, WHITE_PRED, conjunctsOf, eqFor, equals, isWhiteStone, termsOf, whiteLine } from './formula';
 import { type Cursor, type Line, type Proof, type Source, checkProof, endCursor, structure, subproofEnd, wetLines } from './proof';
 import { honestyOf } from './world';
 import { type Binding, type Choice, fire } from './recipes';
@@ -79,7 +79,10 @@ export function initialState(setup: LevelSetup): GameState {
   ];
   let depth = 0;
   if (setup.scaffoldAssume) {
-    lines.push({ formula: setup.scaffoldAssume, depth: 1, source: { kind: 'assume' } });
+    // Opus 9 (9.1): the scaffold is an Alkahest seal, opened on the white stone
+    const f = setup.scaffoldAssume;
+    const white = f.kind === 'atom' && f.pred === WHITE_PRED ? f.args[0] : undefined;
+    lines.push({ formula: f, depth: 1, source: white ? { kind: 'assume', white } : { kind: 'assume' } });
     depth = 1;
   }
   return { lines, depth, supplyUsed: 0, locked: lines.length, ...(setup.orderFree ? { orderFree: true } : {}) };

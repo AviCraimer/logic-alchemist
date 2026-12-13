@@ -22,6 +22,7 @@
  */
 import { f1 } from './svg';
 import { ALCH } from './materials';
+import { lawVolumeCoverMarkup, lawVolumeSpineMarkup } from './q9Opus';
 
 const aria = (label?: string) => (label ? `role="img" aria-label="${label.replace(/"/g, '&quot;')}"` : 'aria-hidden="true"');
 
@@ -56,7 +57,7 @@ export interface BookInfo {
   inkSoft: string;
   accent: string;
   /** the typographic treatment of the reading view (all with the game's four faces; see LIBRARY-DESIGN §4) */
-  face: 'hand' | 'fell' | 'fellCaps' | 'fellNight' | 'mirror' | 'plate' | 'mute' | 'grimoire';
+  face: 'hand' | 'fell' | 'fellCaps' | 'fellNight' | 'mirror' | 'plate' | 'mute' | 'grimoire' | 'canon';
 }
 
 export const BOOKS: Record<BookId, BookInfo> = {
@@ -119,11 +120,11 @@ export const BOOKS: Record<BookId, BookInfo> = {
   // (developer, Opus 9: the law volume, colours from q9Opus LAW_VOLUME; title a placeholder until the lead decides.
   // The shelf shows it once Opus 9 is playable or the book is found: levels/library.ts shelfVolumes.)
   v9: {
-    id: 'v9', title: 'Canones', gloss: 'The Canons (title to be decided)', opus: 9, w: 50, h: 204,
+    id: 'v9', title: 'Canones', gloss: 'The Canons (title to be decided)', opus: 9, w: 52, h: 202,
     spine: ['Canones'],
     blurb: 'Slate-blue cloth on silver ribs: laws for every stone, the ones you have met and the ones you have not.',
     cover: '#34445E', coverD: '#1E2A3E', coverHi: '#4C6080', tool: '#D6DCE6',
-    paper: '#F2F0EA', ink: '#22283A', inkSoft: '#5E6578', accent: '#5F7AA6', face: 'fell',
+    paper: '#F2F0EA', ink: '#22283A', inkSoft: '#5E6578', accent: '#5F7AA6', face: 'canon',
   },
 };
 export const bookOf = (id: BookId): BookInfo => BOOKS[id];
@@ -307,6 +308,10 @@ function spineBody(b: BookInfo): string {
       o += star4(w * 0.28, h * 0.12, 2.4, b.tool) + star4(w * 0.74, h * 0.15, 2, b.tool) + star4(w * 0.66, h * 0.25, 1.8, b.tool);
       break;
     }
+    case 'v9':
+      // slate-blue cloth on silver ribs, the white-bottle device at head and tail (q9Opus.lawVolumeSpineMarkup)
+      o += lawVolumeSpineMarkup(w, h);
+      break;
   }
   return o;
 }
@@ -407,6 +412,9 @@ export function coverSvg(id: BookId, width = 120, o: { label?: string } = {}): s
       s += frame(6, b.coverHi, 1);
       s += ladder(cx, 40, 112, 16, b.tool, 1.8);
       s += crescent(cx - 3, 26, 9, b.tool) + star4(34, 22, 3, b.tool) + star4(78, 30, 2.6, b.tool) + star4(70, 16, 2.2, b.tool);
+      break;
+    case 'v9':
+      s = lawVolumeCoverMarkup();
       break;
   }
   return `<svg width="${f1(width)}" height="${f1((width * H) / 100)}" viewBox="0 0 100 ${H}" ${aria(o.label)} focusable="false" style="display:block;overflow:visible">${s}</svg>`;

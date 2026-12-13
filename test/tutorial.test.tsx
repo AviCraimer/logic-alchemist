@@ -356,7 +356,7 @@ describe('skip, replay and memory', () => {
   it('progress is persisted (version 9, Rectification)', () => {
     S().coachAck('1.1/intro');
     const raw = JSON.parse(localStorage.getItem('logic-alchemist')!);
-    expect(raw.version).toBe(9);
+    expect(raw.version).toBe(10);
     expect(raw.state.progress.tutorial.acked).toContain('1.1/intro');
   });
 

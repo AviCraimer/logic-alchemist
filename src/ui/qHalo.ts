@@ -14,7 +14,9 @@ let installed = false;
 let pinned: string | null = null;
 let pinnedScope: ParentNode | null = null;
 
-const scopeOf = (el: Element, bind: string): ParentNode => (bind.startsWith('ws:') ? (el.closest('.sheet, .play, .card') ?? document) : (el.closest('svg') ?? document));
+// (a .qbind button sits beside its row's drawing: its scope is that drawing)
+const scopeOf = (el: Element, bind: string): ParentNode =>
+  bind.startsWith('ws:') ? (el.closest('.sheet, .play, .card') ?? document) : (el.closest('svg') ?? el.closest('.row')?.querySelector('.formula svg') ?? document);
 
 function setLit(scope: ParentNode, bind: string, on: boolean): void {
   scope.querySelectorAll(`.qhalo[data-bind="${CSS.escape(bind)}"]`).forEach((h) => h.classList.toggle('on', on));
@@ -23,7 +25,7 @@ function clearAll(): void {
   document.querySelectorAll('.qhalo.on').forEach((h) => h.classList.remove('on'));
 }
 
-const targetOf = (e: Event): Element | null => (e.target instanceof Element ? e.target.closest('.qhit[data-bind]') : null);
+const targetOf = (e: Event): Element | null => (e.target instanceof Element ? e.target.closest('.qhit[data-bind], .qbind[data-bind]') : null);
 
 /** installs the document-level listeners once (idempotent) */
 export function installHalo(): void {

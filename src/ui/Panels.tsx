@@ -15,6 +15,7 @@ import { WET_COPY, wetBlotSvg } from '../art/w7Ink';
 import { shortTitle } from '../levels/opus7';
 import { FAMILY_NAME, FAMILY_VALUES, type Family, INSTRUMENT, MATERIAL_NAME, type MaterialKey, SIGNS, UNARY, atomFromKey, factParts, genericTest, readFormula, truth } from '../core/world';
 import { FORGERIES, levelById, LEVELS } from '../levels';
+import { FORGERY_9 } from '../levels/opus9';
 import { WIN_LINES } from '../levels/opus5';
 import { UnderParStamp } from './Opus5Screens';
 import { checkProof, justificationText } from '../core/proof';
@@ -913,18 +914,22 @@ export function ForgeryScreen() {
     if (bad.includes(i)) setForgery('spotted');
   };
   const sealStart = lines.findIndex((l) => l.source.kind === 'assume');
+  // Opus 9 (9.7): the Forger's law, distilled from gold
+  const q = levelById(session.levelId)!.world === 9 ? FORGERY_9 : null;
   const leak = bad[0] ?? -1;
   const leakFrom = lines[leak]?.source.kind === 'rule' ? (lines[leak]!.source as { lines: readonly number[] }).lines[0]! : -1;
   return (
     <div className="scrim">
-      <div className="modal wide forgery" role="dialog" aria-modal="true" aria-label="The Forger's decipherment">
+      <div className="modal wide forgery" role="dialog" aria-modal="true" aria-label={q ? q.title : "The Forger's decipherment"}>
         <div className="modalhead">
           <h2>
-            <ForgerMask /> The Forger’s “decipherment”
+            <ForgerMask /> {q ? q.title : 'The Forger’s “decipherment”'}
           </h2>
           <span className="small gold">Tap the line that cheats</span>
         </div>
-        <p className="muted small">The Forger claims to have read the sign. Lines 2–3 sit inside a Hermetic Seal: there the Forger only supposes the sealed fact. One line breaks the rules of the seal.</p>
+        <p className="muted small">
+          {q ? q.sub : 'The Forger claims to have read the sign. Lines 2–3 sit inside a Hermetic Seal: there the Forger only supposes the sealed fact. One line breaks the rules of the seal.'}
+        </p>
         <div className="sheet">
           {(() => {
             const row = (l: (typeof lines)[number], i: number) => (
@@ -965,7 +970,13 @@ export function ForgeryScreen() {
           })()}
         </div>
         <p className="forgerynote" aria-live="polite">
-          {spotted
+          {q
+            ? spotted
+              ? q.caught(leak)
+              : tapped !== null
+                ? q.wrong(tapped)
+                : ' '
+            : spotted
             ? `Caught! Line ${leak + 1} uses ${sourceName(lines[leak]!)} to copy line ${leakFrom + 1} out of a seal that is already closed. Line ${leakFrom + 1} only holds while the seal's assumption is supposed, so a fact made inside a sealed flask stays inside it.`
             : tapped !== null
               ? `Line ${tapped + 1} follows the rules. Look for a line that uses something it cannot reach.`
@@ -973,7 +984,7 @@ export function ForgeryScreen() {
         </p>
         <div className="btnrow">
           <button type="button" className="btn primary" disabled={!spotted} onClick={() => setForgery('done')}>
-            Now decipher it honestly
+            {q ? q.done : 'Now decipher it honestly'}
           </button>
         </div>
       </div>

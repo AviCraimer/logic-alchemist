@@ -3,9 +3,11 @@
  * Written from each level's "New" and hint columns in the curriculum.
  */
 import { INTROS_8 } from './opus8';
+import { INTROS_9 } from './opus9';
 
 export const INTROS: Record<string, string> = {
   ...INTROS_8,
+  ...INTROS_9,
   '1.1': 'A citrine sits on your bench. What colour is it? Don’t guess: test it.',
   '1.2': 'Two stones, one flask. Test both, then your first recipe card puts them together.',
   '1.3': 'This time a line is already on your sheet, given to you as true.',

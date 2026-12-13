@@ -39,7 +39,7 @@ describe('the save, v7 → v8', () => {
   }
   it('every renamed id is renamed wherever the save keeps it; stars, facts and earned feats are kept', () => {
     const { progress } = migrateProgress(v7(), 7);
-    expect(SAVE_VERSION).toBe(9);
+    expect(SAVE_VERSION).toBe(10);
     expect(progress.levels).toEqual(v7().progress.levels);
     expect(progress.codex).toEqual(['colour(cit, yellow)']);
     expect(progress.cardsUsed).toEqual(['conjunction', 'rectification', 'rebis']);

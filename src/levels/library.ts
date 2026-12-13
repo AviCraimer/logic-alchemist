@@ -220,7 +220,7 @@ export function codexByMaterial(codex: readonly string[]): Partial<Record<Materi
 export const grimoireEarned = (levels: Record<string, unknown>): RecipeId[] => GRIMOIRE.filter((g) => !!levels[g.earnedIn]).map((g) => g.id);
 
 // ---------------------------------------------------------------- "New pages": what is new in the books
-export type NotebookTabId = 'codex' | 'signs' | 'recipes' | 'feats' | 'roll';
+export type NotebookTabId = 'codex' | 'signs' | 'recipes' | 'feats' | 'roll' | 'canon';
 /** one thing a book holds that can be new (a slip in "New pages") */
 export interface LibItem {
   id: string;

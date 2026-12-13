@@ -241,7 +241,7 @@ lod.black & ~lod.moon ; DNE ; 18`);
     const under = Object.fromEntries(ECONOMY_LEVELS.map((id) => [id, { stars: 3, bestLines: levelById(id)!.par - 1 }]));
     expect(feat('economy-of-the-stone').judge({ ...c, levels: under })).toBe(true);
     expect(feat('economy-of-the-stone').judge({ ...c, levels: { ...under, '8.9': { stars: 3, bestLines: levelById('8.9')!.par } } })).toBe(false);
-    const pages = VOLUMES.flatMap((v) => v.pages.map((p) => `page:${p.id}`));
+    const pages = VOLUMES.filter((v) => v.opus <= 8).flatMap((v) => v.pages.map((p) => `page:${p.id}`));
     expect(pages).toHaveLength(51);
     expect(feat('ex-libris').judge({ ...c, marks: new Set(pages) })).toBe(true);
     expect(feat('ex-libris').judge({ ...c, marks: new Set(pages.slice(1)) })).toBe(false);

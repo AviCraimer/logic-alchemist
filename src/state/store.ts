@@ -68,6 +68,7 @@ import { parse } from '../core/parse';
 import { type Proof, dryWayLines, wetLines } from '../core/proof';
 import { WET_COPY } from '../art/w7Ink';
 import { FORGERIES, type LevelDef, levelById } from '../levels';
+import { CANON_COPY, canonOf, hasIntro9 } from '../levels/opus9';
 import { DOORS, SPEECH } from '../levels/opus5';
 import { LEVEL_INTRO } from '../levels/opus6';
 import { hasIntro7 } from '../levels/opus7';
@@ -149,6 +150,16 @@ export interface Progress {
    * 'door:5.7:0', 'raven:5.9', 'ways:rebis', 'grim:descension', 'page:3.a', 'read:<sign>:<level>'
    */
   featMarks?: string[];
+  /**
+   * (v10) the Canon (Opus 9): every law distilled onto the outer sheet of a winning proof, in the order first proved:
+   * its key (core/formula key, parse() reads it back), the level, the day. "Proved for every stone."
+   */
+  canon?: CanonEntry[];
+}
+export interface CanonEntry {
+  law: string;
+  level: string;
+  day: string;
 }
 const emptyProgress = (): Progress => ({
   v: 1,
@@ -515,7 +526,7 @@ function newSession(L: LevelDef, tutorial?: TutorialProgress, progress?: Pick<Pr
     forgery: FORGERIES[L.id] ? 'pending' : null,
     doors: DOORS[L.id] ? 'pending' : null,
     // Opus 6's twist and boss, Opus 7's session intros and plates: until the level is first won
-    introCard: (LEVEL_INTRO[L.id] || hasIntro7(L.id) || hasIntro8(L.id)) && !progress?.levels[L.id] ? 'pending' : null,
+    introCard: (LEVEL_INTRO[L.id] || hasIntro7(L.id) || hasIntro8(L.id) || hasIntro9(L.id)) && !progress?.levels[L.id] ? 'pending' : null,
     grimoire: progress ? grimoireFor(L, progress) : [],
     sealNudge: null,
     fired: null,
@@ -626,7 +637,7 @@ const RENAMED_CARDS: Record<string, RecipeId> = { hermeticSeal: 'alembic', caput
 /** v2 → v3: a new 4.6 (Solve et Coagula) was inserted, so the old 4.6–4.8 are now 4.7–4.9 */
 const RENUMBERED_V3: Record<string, string> = { '4.6': '4.7', '4.7': '4.8', '4.8': '4.9' };
 /** the persisted save's version (a Courier scroll carries it too) */
-export const SAVE_VERSION = 9;
+export const SAVE_VERSION = 10;
 /** the one-off key of the Archivist's word on the dry way's mark (saves before v8: 'note:stone') */
 export const DRY_WAY_SEEN = 'note:dryway';
 /**
@@ -741,6 +752,12 @@ export const useStore = create<Store>()(
               if (lv > auraLevel(before[m]?.length ?? 0)) libNews.push(`${AURA_COPY.ascends}: ${AURA_COPY.ascendBody(MATERIAL_NAME[m], lv)}`);
             }
             progress.wins = { ...(progress.wins ?? {}), [L.id]: addWin(progress.wins?.[L.id], win) };
+            // Opus 9: the laws this proof distilled on its outer sheet enter the Canon ("proved for every stone")
+            const canonNew = canonOf(next.lines).filter((f) => !(progress.canon ?? []).some((c) => c.law === key(f)));
+            if (canonNew.length) {
+              progress.canon = [...(progress.canon ?? []), ...canonNew.map((f) => ({ law: key(f), level: L.id, day }))];
+              for (const f of canonNew) libNews.push(`${CANON_COPY.news}: ${readFormula(f)}`);
+            }
             // feat tokens of this win (achievements.ts): routes, glasses held up, pages copied, signs first read here
             const newlyRead = progress.deciphered.filter((k) => !get().progress.deciphered.includes(k));
             const marks = new Set([...(progress.featMarks ?? []), ...marksOfWin(L, win, next.lines, { glasses: s.glasses ?? [], newlyRead })]);
@@ -1565,6 +1582,11 @@ export function migrateProgress(persisted: unknown, version: number): { progress
     Object.assign(progress, ways);
   }
   if (version < 9) Object.assign(progress, renameIds(progress, RENAMED_V9));
+  if (version < 10) {
+    // Opus 9: the Canon starts empty; an aura key that is no cabinet stone (a bottle or white stone) is dropped
+    progress.canon = progress.canon ?? [];
+    if (progress.auraProofs) progress.auraProofs = Object.fromEntries(Object.entries(progress.auraProofs).filter(([m]) => m in MATERIAL_NAME)) as AuraProofs;
+  }
   return { progress };
 }
 

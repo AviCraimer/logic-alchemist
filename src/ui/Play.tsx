@@ -62,8 +62,8 @@ function Logo({ size }: { size: number }) {
 import { RecipeCard } from './RecipeCard';
 import { SealTileArt } from './SealTileArt';
 import { alkahestTileSvg } from '../art/w8Alkahest';
-import { ALKAHEST_TILE } from '../levels/opus9';
-import { PourPicker } from './Opus9Screens';
+import { ALKAHEST_TILE, hasIntro9 } from '../levels/opus9';
+import { Cutscene9, PourPicker } from './Opus9Screens';
 
 function useWidth() {
   const [w, setW] = useState(() => window.innerWidth);
@@ -200,8 +200,9 @@ export function Play() {
   const spotOf = (...ids: SpotId[]): Spot | undefined => spots.find((x) => ids.includes(x.id));
   // the Archivist's note (src/levels/tutorial.ts): one voice at a time, so while it shows, every
   // spotlight but its anchor's goes still and loses its NEW pill (design §5.3)
-  const coach = coachFor(L, session, s.progress, seqv.phase === 'idle');
   const announce = useAnnounce(session.won || session.panel !== null || session.introCard === 'pending' || session.doors === 'pending' || session.forgery === 'pending' || session.forgery === 'spotted');
+  // a book's discovery card comes first: the coach waits until it is put away
+  const coach = announce ? null : coachFor(L, session, s.progress, seqv.phase === 'idle');
   const coachAnchor: CoachAnchor | 'intro' | null = coach ? (coach.kind === 'intro' ? 'intro' : coach.anchor) : null;
   const quiet = (at: CoachAnchor) => coachAnchor !== null && coachAnchor !== at;
   const spotCls = (sp: Spot | undefined, at: CoachAnchor) =>
@@ -478,7 +479,7 @@ export function Play() {
           )}
           {turba && narrow && <TurbaCards L={L} compact point={pointOath} />}
           {speech && narrow && !speechHidden && <SpeechCard speech={speech} compact onHide={() => setSpeechHidden(true)} onSeal={session.won ? undefined : () => s.setPanel('seal')} />}
-          <ProofSheet coachOn={!!coach} rowMaxW={sheetW} arriving={seqv.arriving} still={seqv.reduced} goal={seqv.goalPending ? 'pending' : seqv.celebrating ? 'celebrate' : null} />
+          <ProofSheet coachOn={!!coach} rowMaxW={sheetW} arriving={seqv.arriving} still={seqv.reduced} goal={seqv.goalPending ? 'pending' : seqv.celebrating ? 'celebrate' : seqv.phase === 'distil' ? 'distil' : null} quant={seqv.quantRow} />
           <LineAnnouncer />
         </main>
 
@@ -632,6 +633,7 @@ export function Play() {
       {session.introCard === 'pending' && LEVEL_INTRO[L.id] && <LevelIntro L={L} />}
       {session.introCard === 'pending' && hasIntro7(L.id) && <Intro7 L={L} />}
       {session.introCard === 'pending' && hasIntro8(L.id) && <Intro8 L={L} />}
+      {session.introCard === 'pending' && hasIntro9(L.id) && <Cutscene9 />}
       {session.reuseOffer && <ReuseRetort />}
       <Toast />
       <CoachLayer view={coach} narrow={narrow} />
