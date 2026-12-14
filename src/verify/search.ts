@@ -39,7 +39,7 @@
  * So OPTIMAL means: no proof with fewer lines exists whose formulas all lie in C.
  * See docs/curriculum-verification.md for what that does and does not cover.
  */
-import { type Formula, conjunctsOf, equals, isWhiteStone, key, orderFreeKey, show, subformulas, subst, termsOf, WHITE_PRED, whiteLine } from '../core/formula';
+import { type Formula, conjunctsOf, equals, isWhiteStone, key, keyFor, lidOf, pourBottle, show, subformulas, subst, termsOf, WHITE_PRED, whiteLine } from '../core/formula';
 import { type Line, type RuleId, type Source, checkProof } from '../core/proof';
 import { RECIPES } from '../core/recipes';
 import { type Family, factParts, truth } from '../core/world';
@@ -54,7 +54,7 @@ interface Node {
   a: number; // left / arg, -1 if none
   b: number; // right, -1 if none
   /** Opus 9: a ∀ node's instances in the search space, by term (stones of the level, White Stones ws1…wsK) */
-  inst?: Map<string, number>;
+  inst?: [string, number][];
   /** Opus 9: the White Stones the formula mentions */
   ws: string[];
 }
@@ -121,7 +121,7 @@ const WHITES = 3;
  * volume is an optional premise; pass the level's own pages to search as before the Library).
  */
 export function setupLevel(L: LevelDef, unlocks: Unlocks, book: readonly Formula[] = premisePages(L)): Setup {
-  const U = new Universe(L.orderFree ? orderFreeKey : key);
+  const U = new Universe(keyFor(L.orderFree));
   const negs = NEG_CARDS.some((c) => L.cards.includes(c));
   const base: Formula[] = [];
   const rules0 = new Set(L.cards.map((c) => RECIPES[c].rule));
@@ -143,12 +143,19 @@ export function setupLevel(L: LevelDef, unlocks: Unlocks, book: readonly Formula
   for (const f of [...L.givens, ...book, L.goal]) for (const g of subformulas(f)) if (g.kind === 'all' && closed(g) && !premiseKeys.has(key(g))) needed += bottles(g);
   const whites = rules0.has('allI') ? Math.min(WHITES, needed) : 0;
   const terms = [...stones, ...Array.from({ length: whites }, (_, i) => `ws${i + 1}`)];
+  // Opus 10 (orderless binding, after 10.2): a pour may take any bottle of a shared lid (at most 3 choices per jar)
+  const pours = (g: Formula): [string, Formula][] =>
+    g.kind !== 'all'
+      ? []
+      : L.orderFree === 'bind'
+        ? lidOf(g)!.vars.flatMap((v) => terms.map((t): [string, Formula] => [t, pourBottle(g, v, t)!]))
+        : terms.map((t): [string, Formula] => [t, subst(g.body, g.v, t)]);
   /** subformulas, with a ∀'s instances (on every term) in place of its open body */
   const subsQ = (f: Formula, acc: Formula[]): void => {
     for (const g of subformulas(f)) {
       if (g.kind === 'all') {
         if (!acc.some((h) => equals(h, g))) acc.push(g);
-        for (const t of terms) subsQ(subst(g.body, g.v, t), acc);
+        for (const [, h] of pours(g)) subsQ(h, acc);
       } else if (termsOf(g).size === 0 || ![...termsOf(g)].some((t) => /^[xyzwv]$/.test(t))) {
         if (!acc.some((h) => equals(h, g))) acc.push(g);
       }
@@ -163,10 +170,10 @@ export function setupLevel(L: LevelDef, unlocks: Unlocks, book: readonly Formula
   for (const n of U.nodes) {
     if (n.f.kind !== 'all') continue;
     const law = n.f;
-    n.inst = new Map();
-    for (const t of terms) {
-      const id = U.id(subst(law.body, law.v, t));
-      if (id !== undefined) n.inst.set(t, id);
+    n.inst = [];
+    for (const [t, h] of pours(law)) {
+      const id = U.id(h);
+      if (id !== undefined && !n.inst.some(([u, j]) => u === t && j === id)) n.inst.push([t, id]);
     }
   }
   const whiteNode = new Map<string, number>();
@@ -301,7 +308,7 @@ export function searchShortest(L: LevelDef, unlocks: Unlocks, budgetMs: number, 
   const andSplits: [number, number][][] = N.map((n) => {
     if (n.kind !== 'and') return [];
     if (!OF) return [[n.a, n.b]];
-    const items = conjunctsOf(n.f).map(orderFreeKey);
+    const items = conjunctsOf(n.f).map(keyFor(L.orderFree));
     if (items.length > 10) return [[n.a, n.b]];
     const idOf = (ks: string[]) => U.ids.get(ks.length === 1 ? ks[0]! : `&[${[...ks].sort().join(';')}]`);
     const out: [number, number][] = [];
@@ -345,7 +352,7 @@ export function searchShortest(L: LevelDef, unlocks: Unlocks, budgetMs: number, 
     if (n.a >= 0) for (const x of closeSubs(n.a)) st.add(x);
     if (n.b >= 0) for (const x of closeSubs(n.b)) st.add(x);
     // a law's instances are what Decantation can extract from it
-    if (n.inst) for (const t of n.inst.values()) if (t !== id) for (const x of closeSubs(t)) st.add(x);
+    if (n.inst) for (const [, t] of n.inst) if (t !== id) for (const x of closeSubs(t)) st.add(x);
     return st;
   };
   N.forEach((_, i) => closeSubs(i));
@@ -642,7 +649,7 @@ export function searchShortest(L: LevelDef, unlocks: Unlocks, budgetMs: number, 
           if (!OF || src.kind !== 'rule' || src.rule !== 'andI') return l;
           return { ...l, formula: { kind: 'and' as const, left: lines[src.lines[0]!]!.formula, right: lines[src.lines[1]!]!.formula } };
         });
-        const diags = checkProof(proof, { orderFree: OF, stones: L.materials });
+        const diags = checkProof(proof, { orderFree: L.orderFree, stones: L.materials });
         if (diags.length) throw new Error(`search produced an invalid proof for ${L.id}: ${diags.map((x) => x.message).join('; ')}`);
         return { kind: 'shorter', lines: proof, nodes, ms: now() - t0 };
       }

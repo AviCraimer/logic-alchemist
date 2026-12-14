@@ -3,7 +3,7 @@
  * supply and the locked prefix. Every function here is pure; the UI store keeps
  * a history of these states for undo/redo.
  */
-import { type Formula, WHITE_CAP, WHITE_PRED, conjunctsOf, eqFor, equals, isWhiteStone, termsOf, whiteLine } from './formula';
+import { type Formula, type Sameness, WHITE_CAP, WHITE_PRED, conjunctsOf, eqFor, equals, isNoGoal, isWhiteStone, termsOf, whiteLine } from './formula';
 import { type Cursor, type Line, type Proof, type Source, checkProof, dryLineCount, endCursor, structure, subproofEnd, wetLines } from './proof';
 import { honestyOf } from './world';
 import { type Binding, type Choice, fire } from './recipes';
@@ -61,7 +61,7 @@ export interface GameState {
   /** open Twin Retorts, outermost first */
   readonly pairs?: readonly TwinPair[];
   /** order-free ∧ (levels from 4.7): matching, the goal and the checker ignore the order and grouping of facts in a flask */
-  readonly orderFree?: boolean;
+  readonly orderFree?: Sameness;
   /** Opus 9: the bench's stones (Decantation pours onto these, or a White Stone in reach) */
   readonly stones?: readonly string[];
 }
@@ -69,7 +69,7 @@ export interface GameState {
 export interface LevelSetup {
   givens: readonly Formula[];
   scaffoldAssume?: Formula | null;
-  orderFree?: boolean;
+  orderFree?: Sameness;
   /** Opus 7 (7.3): wet ink the scribe has already written, above the givens */
   claims?: readonly { formula: Formula; mask: string }[];
   /** the bench's stones (Opus 9: Decantation) */
@@ -89,7 +89,7 @@ export function initialState(setup: LevelSetup): GameState {
     lines.push({ formula: f, depth: 1, source: white ? { kind: 'assume', white } : { kind: 'assume' } });
     depth = 1;
   }
-  return { lines, depth, supplyUsed: 0, locked: lines.length, ...(setup.orderFree ? { orderFree: true } : {}), ...(setup.stones ? { stones: setup.stones } : {}) };
+  return { lines, depth, supplyUsed: 0, locked: lines.length, ...(setup.orderFree ? { orderFree: setup.orderFree } : {}), ...(setup.stones ? { stones: setup.stones } : {}) };
 }
 
 export type MoveResult = { ok: true; state: GameState } | { ok: false; reason: string };
@@ -491,6 +491,8 @@ export function openSeals(s: GameState): number[] {
 }
 
 export function isSolved(s: GameState, goal: Formula): boolean {
+  // a workbook (10.1) has no goal: it is never "solved", the player closes it
+  if (isNoGoal(goal)) return false;
   const eq = eqFor(s.orderFree);
   // the goal must be reached in dry ink (Opus 7): a wet goal line does not count
   const wet = wetLines(s.lines);

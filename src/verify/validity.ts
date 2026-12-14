@@ -80,6 +80,17 @@ export function checkLevel(L: LevelDef, raw: RawLevel, unlocks: Unlocks): LevelV
   const proof = L.solution;
   const cardRules = new Set(L.cards.map((c) => RECIPES[c].rule));
 
+  // Opus 10.1 Tome Tinkering: no goal, no par, no model proof. Its sources must be true, and a workbook has no
+  // instruments and no givens (PREDICATE-PROPOSAL §9.10: everything provable there is trusted, so inscribable)
+  if (L.workbook) {
+    if (proof.length) add('logic', 'A workbook has no model proof.');
+    if (L.givens.length) add('sources', 'A workbook has no givens.');
+    if (L.tests.length || L.supply) add('unlocks', 'A workbook has no instruments.');
+    if (!L.allVolumes) add('sources', 'A workbook offers every found volume (volumes: allFound).');
+    for (const b of premisePages(L)) if (!truthOf(b)) add('world', `Book page is false in the world: ${show(b)}`);
+    return { id: L.id, title: L.title, par: L.par, lines: 0, issues };
+  }
+
   // 1. logic (order-free ∧ from 4.7, as the game plays it)
   for (const d of checkProof(proof, { orderFree: L.orderFree, stones: L.materials })) add('logic', d.message, d.line + 1);
   const last = proof[proof.length - 1];

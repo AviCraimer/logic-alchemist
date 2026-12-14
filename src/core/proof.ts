@@ -10,7 +10,7 @@
  * Line indices are 0-based here; the UI shows them 1-based.
  */
 import { isStone } from './world';
-import { type Formula, WHITE_CAP, WHITE_CAP_TEXT, WHITE_PRED, eqFor, instanceTerm, isConjunctPart, isWhiteStone, orderFreeEquals, subst, termsOf } from './formula';
+import { type Formula, WHITE_CAP, WHITE_CAP_TEXT, WHITE_PRED, eqFor, instanceTerm, isConjunctPart, isWhiteStone, keyFor, lidOf, rotateLid, type Sameness, subst, termsOf } from './formula';
 
 export type RuleId =
   | 'R'
@@ -187,7 +187,7 @@ export function endCursor(proof: Proof, depth: number, st: Structure = structure
 
 export interface CheckOptions {
   /** order-free ∧ (levels from 4.7) */
-  orderFree?: boolean;
+  orderFree?: Sameness;
   /**
    * Opus 9 (lead, 13 Dec): the stones on the level's bench. Decantation pours only onto one of them (or a White Stone in
    * reach). Left out (no level in view), any stone of the world.
@@ -283,13 +283,13 @@ function checkLine(proof: Proof, st: Structure, i: number, opts: CheckOptions): 
     case 'andI':
       if (!need(2, 0) || C.kind !== 'and') return bad;
       // order-free: the new flask holds the two lines' facts, in any order and grouping
-      if (opts.orderFree) return ok(orderFreeEquals(C, { kind: 'and', left: L[0]!, right: L[1]! }));
+      if (opts.orderFree) return ok(equals(C, { kind: 'and', left: L[0]!, right: L[1]! }));
       return ok(equals(C.left, L[0]!) && equals(C.right, L[1]!));
     case 'andE': {
       const a = L[0];
       if (!need(1, 0) || a?.kind !== 'and') return bad;
       // order-free: any of its facts (or several of them, as one flask)
-      if (opts.orderFree) return ok(isConjunctPart(C, a));
+      if (opts.orderFree) return ok(isConjunctPart(C, a, keyFor(opts.orderFree)));
       return ok(equals(a.left, C) || equals(a.right, C));
     }
     case 'orI':
@@ -369,7 +369,10 @@ function checkLine(proof: Proof, st: Structure, i: number, opts: CheckOptions): 
       // ∀x φ gives φ[t/x]: t a stone, or a White Stone whose seal is open here (the scope check above)
       const a = L[0];
       if (!need(1, 0) || a?.kind !== 'all') return bad;
-      const t = instanceTerm(a.body, a.v, C, equals);
+      // Opus 10 (after 10.2, orderless binding): any ONE bottle of the lid may be poured, the others stay on it (§11.4)
+      const tryOn = (law: Formula) => (law.kind === 'all' ? instanceTerm(law.body, law.v, C, equals) : undefined);
+      let t = tryOn(a);
+      if (t === undefined && opts.orderFree === 'bind') for (const v of lidOf(a)!.vars.slice(1)) if ((t = tryOn(rotateLid(a, v))) !== undefined) break;
       if (t === undefined) return bad;
       // poured onto a stone of the bench (lead, 13 Dec; any stone of the world when no level is in view) or a White
       // Stone in reach ('' : a jar without its bottle, any stone)

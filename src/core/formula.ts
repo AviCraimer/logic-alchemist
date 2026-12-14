@@ -47,6 +47,13 @@ export const WHITE_CAP = 5;
 export const WHITE_CAP_TEXT = 'Five white stones are all in use in this proof, one for each bottle shape. Undo one to create another.';
 /** the predicate of an Alkahest seal's opening line: white(wsN) ("the White Stone") */
 export const WHITE_PRED = 'white';
+/**
+ * Opus 10.1 Tome Tinkering: a level with NO goal (a workbook). Its LevelDef.goal is this sentinel, which no proof can
+ * reach (no card or page makes a sign of that name), and isSolved() never holds for it: the session ends by Close the
+ * workbook instead. Test with isNoGoal(), never by printing it.
+ */
+export const NO_GOAL: Formula = { kind: 'sign', key: '__no_goal__' };
+export const isNoGoal = (f: Formula): boolean => f === NO_GOAL || (f.kind === 'sign' && f.key === NO_GOAL.key);
 export const whiteLine = (ws: string): Formula => ({ kind: 'atom', pred: WHITE_PRED, args: [ws] });
 /** the stone-places of an atom (signs, honesty and the white-stone line aside): one-place facts and scratches */
 export function atomTerms(f: Formula): readonly string[] {
@@ -240,21 +247,96 @@ function orderFreeKeyC(f: Formula, d: number): string {
 
 export const orderFreeEquals = (a: Formula, b: Formula): boolean => a === b || orderFreeKey(a) === orderFreeKey(b);
 
-/** formula equality for a level: strict (up to 4.6, and replays of those levels) or order-free ∧ (from 4.7) */
-export type Eq = (a: Formula, b: Formula) => boolean;
-export const eqFor = (orderFree: boolean | undefined): Eq => (orderFree ? orderFreeEquals : equals);
+// ---------------------------------------------------------------- orderless binding (Opus 10, after 10.2)
+/**
+ * A level's sameness: strict (up to 4.6), order-free ∧ (true, from 4.7), or order-free ∧ AND orderless binding
+ * ('bind', after 10.2's exchange law: PREDICATE-PROPOSAL §11). Every truthy value includes order-free ∧.
+ */
+export type Sameness = boolean | 'bind';
+/** at most this many bottles on one lid (one jar): LIDS-DESIGN */
+export const LID_MAX = 3;
 
-/** key matching eqFor: key() or orderFreeKey() */
-export const keyFor = (orderFree: boolean | undefined): ((f: Formula) => string) => (orderFree ? orderFreeKey : key);
+/**
+ * The lid of a jar: the block of jars directly inside one another (∀x∀y φ, no connective between them), outermost
+ * first, and the body under the innermost. With orderless binding the block is ONE jar carrying several bottles.
+ */
+export function lidOf(f: Formula): { vars: string[]; body: Formula } | null {
+  if (f.kind !== 'all') return null;
+  const vars: string[] = [];
+  let g: Formula = f;
+  while (g.kind === 'all') {
+    vars.push(g.v);
+    g = g.body;
+  }
+  return { vars, body: g };
+}
+
+/** the same law with bottle v moved to the outside of its lid (∀x∀y φ, y → ∀y∀x φ): sound under orderless binding */
+export function rotateLid(f: Formula, v: string): Formula {
+  const lid = lidOf(f);
+  if (!lid || !lid.vars.includes(v)) return f;
+  const rest = lid.vars.filter((x) => x !== v);
+  return [v, ...rest].reduceRight<Formula>((body, x) => ({ kind: 'all', v: x, body }), lid.body);
+}
+
+/** Decantation from a shared lid: bottle v poured onto term t; the other bottles stay on the lid (§11.4) */
+export function pourBottle(f: Formula, v: string, t: string): Formula | null {
+  const r = rotateLid(f, v);
+  return r.kind === 'all' && r.v === v ? subst(r.body, v, t) : null;
+}
+
+const perms = <T>(xs: readonly T[]): T[][] => (xs.length <= 1 ? [[...xs]] : xs.flatMap((x, i) => perms([...xs.slice(0, i), ...xs.slice(i + 1)]).map((p) => [x, ...p])));
+
+/**
+ * The sameness key with orderless binding (§11.3): order-free ∧, bound bottles renamed by depth, and every lid's
+ * bottles taken as a SET (the body is keyed under every order of its block, at most 3! = 6, and the least key wins).
+ * ∀x∀y φ, ∀y∀x φ and ∀x,y φ share one key; a role swap that is only a renaming does too.
+ */
+export function bindKey(f: Formula): string {
+  const bk = (g: Formula, d: number): string => {
+    switch (g.kind) {
+      case 'atom':
+      case 'sign':
+      case 'bot':
+        return orderFreeKey(g);
+      case 'not':
+        return `~${bk(g.arg, d)}`;
+      case 'and':
+        return `&[${conjunctsOf(g).map((h) => bk(h, d)).sort().join(';')}]`;
+      case 'all': {
+        const lid = lidOf(g)!;
+        let best: string | null = null;
+        for (const order of perms(lid.vars)) {
+          let body = lid.body;
+          order.forEach((v, i) => (body = subst(body, v, `_b${d + i}`)));
+          const k = bk(body, d + order.length);
+          if (best === null || k < best) best = k;
+        }
+        return `A${lid.vars.length}(${best})`;
+      }
+      default:
+        return `${g.kind}(${bk(g.left, d)},${bk(g.right, d)})`;
+    }
+  };
+  return bk(f, 0);
+}
+export const bindEquals = (a: Formula, b: Formula): boolean => a === b || bindKey(a) === bindKey(b);
+
+/** formula equality for a level: strict (up to 4.6, and replays of those levels), order-free ∧ (from 4.7), or also orderless binding (after 10.2) */
+export type Eq = (a: Formula, b: Formula) => boolean;
+export const eqFor = (orderFree: Sameness | undefined): Eq => (orderFree === 'bind' ? bindEquals : orderFree ? orderFreeEquals : equals);
+
+/** key matching eqFor: key(), orderFreeKey() or bindKey() */
+export const keyFor = (orderFree: Sameness | undefined): ((f: Formula) => string) => (orderFree === 'bind' ? bindKey : orderFree ? orderFreeKey : key);
 
 /**
  * Under order-free ∧: the conjuncts of `part` are a non-empty proper sub-multiset of the conjuncts of
  * `whole` (an ∧). Separation's results (and the checker's ∧E) under order-free.
  */
-export function isConjunctPart(part: Formula, whole: Formula): boolean {
+export function isConjunctPart(part: Formula, whole: Formula, k: (f: Formula) => string = orderFreeKey): boolean {
   if (whole.kind !== 'and') return false;
-  const big = conjunctsOf(whole).map(orderFreeKey);
-  const small = conjunctsOf(part).map(orderFreeKey);
+  const big = conjunctsOf(whole).map(k);
+  const small = conjunctsOf(part).map(k);
   if (small.length >= big.length) return false;
   for (const k of small) {
     const i = big.indexOf(k);

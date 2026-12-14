@@ -38,6 +38,14 @@ for L in LV.L:
     # Opus 9 (EXPORT-FORMAT.md §3): the tome flags (provisional)
     if 'tome_open' in L: keep['tomeOpen'] = bool(L['tome_open'])
     if L.get('unlocks_tome'): keep['unlocksTome'] = True
+    # Opus 10.1: a goal-free workbook level (EXPORT-FORMAT.md §A): goal/par/star null, all found volumes, full cabinet,
+    # the proof is a SAMPLE SESSION (tests only) and `inscribable` lists the distinct inscriptions it allows.
+    if L.get('workbook'):
+        keep['workbook'] = True
+        keep['volume'] = 'allFound'
+        keep['hintPages'] = []
+        keep['materials'] = list(L['bench'])
+        keep['inscribable'] = list(L.get('_inscribable', []))
     out.append(keep)
 json.dump(out, open(sys.argv[2], 'w'), ensure_ascii=False, indent=1)
 print(len(out), 'levels')
@@ -49,7 +57,7 @@ if len(sys.argv) > 3:
 
 if VOLOUT:
     import volumes as V
-    hints = {k['id']: k['hintPages'] for k in out if 'hintPages' in k}
+    hints = {k['id']: k['hintPages'] for k in out if 'hintPages' in k and not k.get('workbook')}
     used = {}
     for lid, ps in hints.items():
         for p_ in ps: used.setdefault(p_, []).append(lid)

@@ -8,7 +8,7 @@
  * stamped with that row's facts) or fails with a mismatch that reveals nothing
  * beyond "this glass won't seat" or "this clashes with an earlier binding".
  */
-import { type BinaryKind, type Eq, type Formula, VARS, WHITE_PRED, conjunctsOf, eqFor, equals, isWhiteStone, subst, termsOf } from './formula';
+import { type BinaryKind, type Eq, type Formula, type Sameness, VARS, WHITE_PRED, conjunctsOf, eqFor, equals, isWhiteStone, pourBottle, subst, termsOf } from './formula';
 import {
   type Cursor,
   type Line,
@@ -521,7 +521,7 @@ function shapeFits(p: Pattern, f: Formula): boolean {
   }
 }
 
-export function instantiate(p: Pattern, env: Env, term?: string): Formula | null {
+export function instantiate(p: Pattern, env: Env, term?: string, bottle?: string): Formula | null {
   switch (p.kind) {
     case 'meta':
     case 'jar':
@@ -531,6 +531,8 @@ export function instantiate(p: Pattern, env: Env, term?: string): Formula | null
       // Decantation: the law poured onto the chosen stone
       const law = env[p.m];
       if (!law || law.kind !== 'all' || !term) return null;
+      // Opus 10: one bottle of a shared lid pours; the rest stay on the lid
+      if (bottle && bottle !== law.v) return pourBottle(law, bottle, term);
       return subst(law.body, law.v, term);
     }
     case 'distil': {
@@ -734,6 +736,8 @@ export interface Choice {
   readonly free: Env;
   /** Opus 9, Decantation: the stone the white tincture is poured onto (a stone key, or a White Stone in reach) */
   readonly term?: string;
+  /** Opus 10, Decantation from a shared lid (after 10.2): which bottle pours (default: the outermost) */
+  readonly bottle?: string;
 }
 
 export type FireResult = { ok: true; line: Line } | { ok: false; reason: string };
@@ -742,7 +746,7 @@ export type FireResult = { ok: true; line: Line } | { ok: false; reason: string 
  * Separation under order-free ∧ (from 4.7): a flask of three or more facts gives any one of them
  * (its facts through any grouping, in reading order). Otherwise null: the card's own results (△ or □).
  */
-export function separationChoices(proof: Proof, b: Binding, orderFree: boolean | undefined): Formula[] | null {
+export function separationChoices(proof: Proof, b: Binding, orderFree: Sameness | undefined): Formula[] | null {
   if (!orderFree || b.recipe !== 'separation') return null;
   const t = b.bound[0];
   if (!t || t.kind !== 'line') return null;
@@ -752,7 +756,7 @@ export function separationChoices(proof: Proof, b: Binding, orderFree: boolean |
 
 export interface FireOptions {
   /** order-free ∧ (levels from 4.7) */
-  orderFree?: boolean;
+  orderFree?: Sameness;
   /** Opus 9: the bench's stones (Decantation pours only onto one of them, or a White Stone in reach) */
   stones?: readonly string[];
 }
@@ -776,7 +780,8 @@ export function fire(proof: Proof, at: At, b: Binding, choice: Choice, opts: Fir
       if (!choice.free[m]) return { ok: false, reason: `Choose what the ${META_NAME[m]} stands for.` };
     }
     if (make.kind === 'pour' && !choice.term) return { ok: false, reason: 'Choose the stone to pour onto.' };
-    f = instantiate(make, { ...choice.free, ...e.env }, choice.term);
+    if (choice.bottle && opts.orderFree !== 'bind') return { ok: false, reason: 'Only the outer bottle pours (the jars are nested).' };
+    f = instantiate(make, { ...choice.free, ...e.env }, choice.term, choice.bottle);
   }
   if (!f) return { ok: false, reason: 'Could not build the result.' };
   const st = structure(proof);

@@ -23,13 +23,14 @@
 import { f1 } from './svg';
 import { ALCH } from './materials';
 import { lawVolumeCoverMarkup, lawVolumeSpineMarkup } from './q9Opus';
+import { LAW_VOLUME_10, lawVolume10CoverMarkup, lawVolume10SpineMarkup } from './q10Volume';
 
 const aria = (label?: string) => (label ? `role="img" aria-label="${label.replace(/"/g, '&quot;')}"` : 'aria-hidden="true"');
 
 // ---------------------------------------------------------------- the books
-export type BookId = 'notebook' | 'grimoire' | 'v3' | 'v4' | 'v5' | 'v6' | 'v7' | 'v8' | 'v9';
-export const BOOK_IDS: readonly BookId[] = ['notebook', 'grimoire', 'v3', 'v4', 'v5', 'v6', 'v7', 'v8', 'v9'];
-export const OLD_VOLUMES: readonly BookId[] = ['v3', 'v4', 'v5', 'v6', 'v7', 'v8', 'v9'];
+export type BookId = 'notebook' | 'grimoire' | 'v3' | 'v4' | 'v5' | 'v6' | 'v7' | 'v8' | 'v9' | 'v10';
+export const BOOK_IDS: readonly BookId[] = ['notebook', 'grimoire', 'v3', 'v4', 'v5', 'v6', 'v7', 'v8', 'v9', 'v10'];
+export const OLD_VOLUMES: readonly BookId[] = ['v3', 'v4', 'v5', 'v6', 'v7', 'v8', 'v9', 'v10'];
 
 export interface BookInfo {
   id: BookId;
@@ -57,7 +58,7 @@ export interface BookInfo {
   inkSoft: string;
   accent: string;
   /** the typographic treatment of the reading view (all with the game's four faces; see LIBRARY-DESIGN §4) */
-  face: 'hand' | 'fell' | 'fellCaps' | 'fellNight' | 'mirror' | 'plate' | 'mute' | 'grimoire' | 'canon';
+  face: 'hand' | 'fell' | 'fellCaps' | 'fellNight' | 'mirror' | 'plate' | 'mute' | 'grimoire' | 'canon' | 'concord';
 }
 
 export const BOOKS: Record<BookId, BookInfo> = {
@@ -126,11 +127,19 @@ export const BOOKS: Record<BookId, BookInfo> = {
     cover: '#34445E', coverD: '#1E2A3E', coverHi: '#4C6080', tool: '#D6DCE6',
     paper: '#F2F0EA', ink: '#22283A', inkSoft: '#5E6578', accent: '#5F7AA6', face: 'canon',
   },
+  v10: {
+    // title to be decided by the lead (q10Volume.LAW10_TITLE_OPTIONS); placeholder spine words
+    id: 'v10', title: 'Leges Ligatae', gloss: 'The Bound Laws (title to be decided)', opus: 10, w: 52, h: 202,
+    spine: ['Leges', 'Ligatae'],
+    blurb: 'Verdigris cloth on gilt ribs, the twin of the Laws of the Stones: laws over several stones at once, bound under one lid.',
+    cover: LAW_VOLUME_10.cover, coverD: LAW_VOLUME_10.coverD, coverHi: LAW_VOLUME_10.coverHi, tool: LAW_VOLUME_10.tool,
+    paper: LAW_VOLUME_10.paper, ink: LAW_VOLUME_10.ink, inkSoft: LAW_VOLUME_10.inkSoft, accent: LAW_VOLUME_10.accent, face: 'concord',
+  },
 };
 export const bookOf = (id: BookId): BookInfo => BOOKS[id];
 
 /** the old volume of each Opus (Opus 3–8; Opus 1–2 have none) */
-export const VOLUME_OF_OPUS: Record<number, BookId> = { 3: 'v3', 4: 'v4', 5: 'v5', 6: 'v6', 7: 'v7', 8: 'v8', 9: 'v9' };
+export const VOLUME_OF_OPUS: Record<number, BookId> = { 3: 'v3', 4: 'v4', 5: 'v5', 6: 'v6', 7: 'v7', 8: 'v8', 9: 'v9', 10: 'v10' };
 /** which volume a level reads from ('3.5' → 'v3'; B.1 is Opus 8) */
 export function volumeOfLevel(levelId: string): BookId | null {
   const n = levelId.startsWith('B') ? 8 : Number(levelId.split('.')[0]);
@@ -164,6 +173,7 @@ export function spineLabelBox(id: BookId): { top: number; bottom: number } | nul
     case 'v7': return { top: 0.2, bottom: 0.2 };
     case 'v8': return null;
     case 'v9': return { top: 0.2, bottom: 0.2 };
+    case 'v10': return { top: 0.2, bottom: 0.2 };
   }
 }
 
@@ -308,6 +318,9 @@ function spineBody(b: BookInfo): string {
       o += star4(w * 0.28, h * 0.12, 2.4, b.tool) + star4(w * 0.74, h * 0.15, 2, b.tool) + star4(w * 0.66, h * 0.25, 1.8, b.tool);
       break;
     }
+    case 'v10':
+      o += lawVolume10SpineMarkup(w, h);
+      break;
     case 'v9':
       // slate-blue cloth on silver ribs, the white-bottle device at head and tail (q9Opus.lawVolumeSpineMarkup)
       o += lawVolumeSpineMarkup(w, h);
@@ -415,6 +428,9 @@ export function coverSvg(id: BookId, width = 120, o: { label?: string } = {}): s
       break;
     case 'v9':
       s = lawVolumeCoverMarkup();
+      break;
+    case 'v10':
+      s = lawVolume10CoverMarkup();
       break;
   }
   return `<svg width="${f1(width)}" height="${f1((width * H) / 100)}" viewBox="0 0 100 ${H}" ${aria(o.label)} focusable="false" style="display:block;overflow:visible">${s}</svg>`;

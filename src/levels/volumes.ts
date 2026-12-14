@@ -182,9 +182,10 @@ export const volumeOf = (opus: number): Volume | null => ALL_VOLUMES.find((v) =>
 /** the volume a level reads from: its Opus's */
 export const volumeFor = (L: { world: number; volume?: number | null }): Volume | null => ('volume' in L ? (L.volume ? volumeOf(L.volume) : null) : volumeOf(L.world));
 /** the pages a level may add as premises: its whole volume (provisional: only its Opus's volume) */
-export const premisePages = (L: { world: number; volume?: number | null; book: readonly Formula[] }): Formula[] => {
-  const v = volumeFor(L);
-  const out = v ? v.pages.map((p) => p.formula) : [];
+export const premisePages = (L: { world: number; volume?: number | null; book: readonly Formula[]; allVolumes?: boolean }, found?: readonly number[]): Formula[] => {
+  // Opus 10.1 (the workbook): every volume found so far (the model campaign: every volume up to this Opus)
+  const vs = L.allVolumes ? ALL_VOLUMES.filter((x) => (found ? found.includes(x.opus) : x.opus <= L.world)) : [volumeFor(L)].filter((x): x is Volume => !!x);
+  const out = vs.flatMap((v) => v.pages.map((p) => p.formula));
   // a level's own pages are always offered (a volume that left one out would otherwise strand the model proof)
   for (const b of L.book) if (!out.some((f) => equals(f, b))) out.push(b);
   return out;

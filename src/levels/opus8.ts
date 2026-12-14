@@ -4,7 +4,7 @@
  * margin card (the two Ways: the dry way, via sicca, and the wet way, via humida), the wet-way challenges (8.2, 8.8), the finale after 8.9 and the secret level B.1 (Dummett's Choice).
  * Player-facing copy: second person, Canadian spelling, "Opus" not "World".
  */
-import { type Formula, eqFor, equals } from '../core/formula';
+import { type Formula, type Sameness, eqFor, equals } from '../core/formula';
 import { type Proof, classicalInversion, dryWayLines, wetLines } from '../core/proof';
 import { WAYS_COPY } from './waysCopy';
 import type { LevelDef } from './index';
@@ -95,7 +95,7 @@ export function dryWayMarks(proof: Proof): { steps: Set<number>; onWay: Set<numb
 }
 
 /** a finished sheet is of the wet way when no dry step reaches its goal line (the masters of the wet way would sign it) */
-export function proofWetWay(proof: Proof, goal: Formula, orderFree?: boolean): boolean {
+export function proofWetWay(proof: Proof, goal: Formula, orderFree?: Sameness): boolean {
   const eq = eqFor(orderFree);
   const { onWay } = dryWayMarks(proof);
   const wet = wetLines(proof);

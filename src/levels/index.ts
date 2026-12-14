@@ -8,13 +8,13 @@
  * work out what the player is expected to know at the start of each level.
  */
 import raw from './curriculum.json';
-import { type Formula, isVar, key, whiteLine } from '../core/formula';
+import { NO_GOAL, type Formula, type Sameness, isVar, key, whiteLine } from '../core/formula';
 import type { Line, RuleId, Source } from '../core/proof';
 import type { RecipeId } from '../core/recipes';
 import { type Family, SIGNS, atomFromKey, atomKey, honestyOf } from '../core/world';
 
 // ---------------------------------------------------------------- raw shape
-interface RawRow {
+export interface RawRow {
   d: number;
   f: string;
   rule: string;
@@ -53,6 +53,10 @@ export interface RawLevel {
   unlocksTome?: boolean;
   /** the Opus whose volume the level reads (Opus 3–9; none on 1.x, 2.x and 9.1) */
   volume?: number;
+  /** Opus 10 (10.1 Tome Tinkering, PREDICATE-PROPOSAL §9.10): every found volume is on the bench, and the tome */
+  volumes?: 'allFound';
+  /** Opus 10: a level with no goal (a workbook): no par, no stars, no model proof. Also implied by an empty goal. */
+  workbook?: boolean;
 }
 export const RAW_LEVELS = raw as unknown as RawLevel[];
 
@@ -260,7 +264,7 @@ export interface LevelDef {
    * Order-free ∧ (from 4.7 in campaign order; a property of the level, not of the player's progress):
    * conjunctions match in any order and grouping, and every ∧ tree of 3+ facts is drawn as one flask.
    */
-  orderFree: boolean;
+  orderFree: Sameness;
   /** Recall can tick several facts about one stone and add them as one ∧ line (from 4.7) */
   multiRecall: boolean;
   /** what winning this level unlocks (curriculum unlockAfter: test families, 'orderfree', 'bundle') */
@@ -281,6 +285,10 @@ export interface LevelDef {
   unlocksTome: boolean;
   /** the Opus whose volume is on the bench (its Book tile), or null (Opus 1–2; 9.1: the volume first appears in 9.2) */
   volume: number | null;
+  /** Opus 10.1: no goal (goal is NO_GOAL), no par, no stars, no model proof; the session ends with Close the workbook */
+  workbook: boolean;
+  /** Opus 10.1: every volume the player has found is on the bench (the book switcher), not just this Opus's */
+  allVolumes: boolean;
 }
 
 /** a mask on a speech card (Opus 7) */
@@ -334,7 +342,7 @@ export const PLAYABLE_WORLDS = new Set([1, 2, 3, 4, 5, 6, 7, 8, 9]);
 export function unsupportedReason(L: RawLevel): string | null {
   try {
     L.proof.forEach((r) => rowToLine(r));
-    parseC(L.goal);
+    if (!isWorkbook(L)) parseC(L.goal);
     [...L.given, ...L.book, ...L.claims, ...(L.oath ?? [])].forEach(parseC);
   } catch (e) {
     return e instanceof Error ? e.message : String(e);
@@ -347,12 +355,14 @@ function buildLevels(): LevelDef[] {
   const known = new Map<string, Formula>();
   const deciphered: string[] = [];
   const out: LevelDef[] = [];
-  let orderFree = false;
+  let orderFree: Sameness = false;
   let multiRecall = false;
   let valueTests = false;
   const tests: Family[] = [];
   const unlock = (u: string) => {
     if (u === 'orderfree') orderFree = true;
+    // Opus 10 (after 10.2's exchange law): orderless binding, one jar may carry several bottles (§11)
+    else if (u === 'orderlessbind' || u === 'orderless_bind' || u === 'bind') orderFree = 'bind';
     else if (u === 'bundle') multiRecall = true;
     else if (u === 'value') valueTests = true;
     else if (u !== 'value' && !tests.includes(u as Family)) tests.push(u as Family);
@@ -392,7 +402,7 @@ function buildLevels(): LevelDef[] {
       session: sessionOf(L),
       speech,
       book: L.book.map(parseC),
-      goal: parseC(L.goal),
+      goal: isWorkbook(L) ? NO_GOAL : parseC(L.goal),
       par: L.par,
       tests: L.tests as Family[],
       supply: L.supply,
@@ -419,6 +429,8 @@ function buildLevels(): LevelDef[] {
       tomeOpen: L.tomeOpen !== false,
       unlocksTome: !!L.unlocksTome,
       volume: L.volume ?? null,
+      workbook: isWorkbook(L),
+      allVolumes: L.volumes === 'allFound',
     });
     L.unlockAfter.forEach(unlock);
     // what this level teaches the codex: Keep-testing results, then top-level facts untainted by claims
@@ -449,6 +461,9 @@ function buildLevels(): LevelDef[] {
   });
   return out;
 }
+
+/** a level with no goal (Opus 10.1): flagged, or with an empty goal */
+export const isWorkbook = (L: RawLevel): boolean => !!L.workbook || !L.goal || !String(L.goal).trim();
 
 /** the Turba session of a level (from its honesty atoms), or null */
 function sessionOf(L: RawLevel): string | null {

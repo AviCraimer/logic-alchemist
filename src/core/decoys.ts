@@ -7,7 +7,7 @@
  * computes the options once, when the picker opens, and keeps them in the session, so re-renders
  * and re-opening the same picker in the same attempt never reshuffle.
  */
-import { type Formula, atomsOf, equals, isVar, isWhiteStone, key, orderFreeEquals, subformulas, subst, termsOf } from './formula';
+import { type Formula, type Sameness, atomsOf, eqFor, equals, isVar, isWhiteStone, key, subformulas, subst, termsOf } from './formula';
 import type { Proof } from './proof';
 import { FAMILY_VALUES, type Family, UNARY, atomFromKey, factParts } from './world';
 
@@ -69,7 +69,7 @@ export interface PickContext {
   /** dissolve: what is in the bulb you have */
   have?: Formula;
   /** order-free ∧ (from 4.7): a decoy that is the answer's flask in another order would be the answer too */
-  orderFree?: boolean;
+  orderFree?: Sameness;
   /** Opus 9: the White Stones whose Alkahest seal is open here (a law's instances on them are offered) */
   whites?: readonly string[];
 }
@@ -141,7 +141,7 @@ export function pickOptions(ctx: PickContext): PickResult {
   const A = ctx.answer;
   const seen: Formula[] = A ? [A] : [];
   const fits = (c: Formula, strictSize: boolean): boolean => {
-    if (seen.some((s) => (ctx.orderFree ? orderFreeEquals(s, c) : equals(s, c)))) return false;
+    if (seen.some((s) => eqFor(ctx.orderFree)(s, c))) return false;
     if (c.kind === 'bot') return false;
     // Opus 9: never a bottle left open, and a White Stone only inside its own seal
     if ([...termsOf(c)].some((t) => isVar(t) || (isWhiteStone(t) && !(ctx.whites ?? []).includes(t)))) return false;

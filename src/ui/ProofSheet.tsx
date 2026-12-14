@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { type Formula, instanceTerm, isQuantified, isWhiteStone, key, termsOf } from '../core/formula';
+import { type Formula, type Sameness, instanceTerm, isQuantified, isWhiteStone, key, termsOf } from '../core/formula';
 import { type PBox, type RBox, alkahestStopperSvg, distilOverlaySvg, pourBoxesFromMarkup, pourOverlaySvg } from '../art/qPour';
 import { varShape } from '../art/qJar';
 import { SHEET, nodeOf, svgFor } from '../art/vessels';
@@ -69,7 +69,7 @@ export function sourceName(l: Line, levelId?: string): string {
  * level as the sheet's last line (a solved level is never added to). Otherwise null, and every
  * line is a row of its own (the goal written inside an open seal is not the goal reached).
  */
-export function goalLineIndex(lines: readonly Line[], goal: Line['formula'], won: boolean, orderFree = false): number | null {
+export function goalLineIndex(lines: readonly Line[], goal: Line['formula'], won: boolean, orderFree: Sameness = false): number | null {
   const i = lines.length - 1;
   const l = lines[i];
   return won && l && l.depth === 0 && eqFor(orderFree)(l.formula, goal) ? i : null;

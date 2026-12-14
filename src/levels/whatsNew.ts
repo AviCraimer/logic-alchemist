@@ -134,7 +134,7 @@ export function whatsNew(L: LevelDef): Spot[] {
   if (firstIndex((l) => l.cards.some(closesSeal)) === i) ids.push('seal');
   if (firstIndex((l) => l.cards.includes('distillation')) === i) ids.push('alkahest');
   if (firstIndex((l) => l.multiRecall) === i) ids.push('multiRecall');
-  if (firstIndex((l) => l.orderFree) === i) ids.push('laws');
+  if (firstIndex((l) => !!l.orderFree) === i) ids.push('laws');
   if (firstIndex((l) => l.valueTests) === i) ids.push('value');
   if (firstIndex((l) => l.speech.length > 0) === i) ids.push('speech');
   if (firstIndex((l) => l.speech.some((sp) => sp.testimony && !sp.given)) === i) ids.push('oath');
