@@ -52,9 +52,10 @@ export const INTROS_9: Record<string, string> = {
 export const FORGERY_9 = {
   title: 'The Forger’s law',
   sub: 'The Forger copied gold’s recipe from the old book and made it a law for every stone. One step cheats.',
-  caught: (bad: number) =>
-    `Caught! Step ${bad + 1} distils a law from gold. Distillation needs a white stone, a stone with no name: what holds of gold need not hold of every stone. Pyrite will show it.`,
-  wrong: (n: number) => `Step ${n + 1} follows the rules. Look for the step that turns one stone into every stone.`,
+  /** (step: the number the player sees, stepNo) */
+  caught: (step: number) =>
+    `Caught! Step ${step} distils a law from gold. Distillation needs a white stone, a stone with no name: what holds of gold need not hold of every stone. Pyrite will show it.`,
+  wrong: (step: number) => `Step ${step} follows the rules. Look for the step that turns one stone into every stone.`,
   done: 'Now find the truth about pyrite',
 } as const;
 

@@ -4,7 +4,7 @@ import { type PBox, type RBox, alkahestStopperSvg, distilOverlaySvg, pourBoxesFr
 import { varShape } from '../art/qJar';
 import { SHEET, nodeOf, svgFor } from '../art/vessels';
 import { eqFor } from '../core/formula';
-import { type Line, RULE_LABEL, blot, justificationText, structure, subproofEnd, wetLines } from '../core/proof';
+import { type Line, RULE_LABEL, blot, isUncounted, justificationText, stepNo, structure, subproofEnd, wetLines } from '../core/proof';
 import { WAYS_COPY, dryWayMarkSvg, mutusIcon } from './opus8Art';
 import { alkahestSealMarkSvg } from '../art/w8Alkahest';
 import { ALKAHEST_TILE, TOME_NAME } from '../levels/opus9';
@@ -282,13 +282,13 @@ export function ProofSheet({
       {ghost?.kind === 'next' && (
         <GhostRow
           line={ghost.line}
-          n={lines.length + 1}
+          n={isUncounted(ghost.line) ? null : stepNo(lines, lines.length)}
           twin={L.solution.some((l) => l.source.kind === 'rule' && l.source.rule === 'orE' && (l.source.subproofs[0]![0] === ghost.index || ghost.line === l))}
           mirror={L.solution.some((l) => l.source.kind === 'rule' && l.source.rule === 'iffI' && (l.source.subproofs[0]![0] === ghost.index || ghost.line === l))}
         />
       )}
       {ghost?.kind === 'diverged' && !session.won && (
-        <p className="ghostnote">Your proof has left the model route at step {ghost.at + 1}. Undo back to step {ghost.at} to see the next model step.</p>
+        <p className="ghostnote">Your proof has left the model route at step {stepNo(lines, ghost.at)}. Undo back to step {stepNo(lines, ghost.at) - 1} to see the next model step.</p>
       )}
       <GoalDivider solved={goalAt !== null && goal !== 'pending'} />
       <GoalRow at={goalAt} show={goal} still={still} rowMaxW={rowMaxW} />
@@ -396,13 +396,16 @@ function Row({
   const read = useRead();
   const lines = useSheet(session).lines;
   const wetSet = wet === 'smear' ? wetLines(lines) : null;
-  const citesWet = wetSet && line.source.kind === 'rule' ? [...line.source.lines, ...line.source.subproofs.map(([, b]) => b)].filter((k) => wetSet.has(k)).map((k) => k + 1) : [];
+  const citesWet = wetSet && line.source.kind === 'rule' ? [...line.source.lines, ...line.source.subproofs.map(([, b]) => b)].filter((k) => wetSet.has(k)).map((k) => stepNo(lines, k)) : [];
   const fb = session.feedback?.kind === 'mismatch' && session.feedback.row === index ? session.feedback : null;
   const boundAs = session.binding?.bound.findIndex((t) => t && ((t.kind === 'line' && t.index === index) || (t.kind === 'seal' && t.start <= index && index <= t.end)));
   const picking = session.picked !== null && !!session.card && !session.won;
   // no lasting "newest" frame (lead decision): a new line gets only its arrival glow, then looks like any other line
   const reading = read(line.formula);
   const fit = useFitRow(line.formula, fitW);
+  // Opus 9 (lead, 14 Dec): the Alkahest row is not a step: no number, an Alkahest mark in its gutter
+  const unnumbered = isUncounted(line);
+  const no = stepNo(lines, index);
   // Opus 9 on phones: a wide line shrinks to its row, but its facts never below 55% (then the row pans instead)
   const gridRef = useRowGrid<HTMLDivElement>(`${key(line.formula)}|${line.source.kind}|${index}`);
   const qMin = useMemo(() => (levelById(session.levelId)!.world >= 9 ? Math.round(svgFor(nodeOf(line.formula), SHEET).w * 0.55) : 0), [key(line.formula), session.levelId]);
@@ -464,27 +467,31 @@ function Row({
         className="rowbtn"
         onClick={act}
         disabled={!picking}
-        aria-label={`Step ${index + 1}${extra?.say ? `, ${extra.say}` : ''}${wet ? ', wet ink' : ''}${dryWay ? `, ${WAYS_COPY.markLabel[dryWay]}` : ''}: ${reading}. ${just}, ${startOf ? `${startOf.or < 0 ? `starts Retort ${startOf.n === 1 ? 'I' : 'II'} of the Rebis split` : `starts with bulb ${startOf.n === 1 ? 'I' : 'II'} of step ${startOf.or + 1}`}` : mirrorSide ? `seal ${mirrorSide} starts here` : sourceName(line, session.levelId)}.${orActive ? ' Open in Twin Retorts below.' : ''}${picking ? ' Press to put this step in the picked blank.' : ''}`}
+        aria-label={`${unnumbered ? 'Not a step' : `Step ${no}`}${extra?.say ? `, ${extra.say}` : ''}${wet ? ', wet ink' : ''}${dryWay ? `, ${WAYS_COPY.markLabel[dryWay]}` : ''}: ${reading}. ${just}, ${startOf ? `${startOf.or < 0 ? `starts Retort ${startOf.n === 1 ? 'I' : 'II'} of the Rebis split` : `starts with bulb ${startOf.n === 1 ? 'I' : 'II'} of step ${stepNo(lines, startOf.or)}`}` : mirrorSide ? `seal ${mirrorSide} starts here` : sourceName(line, session.levelId)}.${orActive ? ' Open in Twin Retorts below.' : ''}${picking ? ' Press to put this step in the picked blank.' : ''}`}
       >
         {wet ? (
           <span className="num">
             <span className="w7blot" aria-hidden="true" dangerouslySetInnerHTML={{ __html: wetBlotSvg(wet, 26) }} />
-            <b>{index + 1}</b>
+            <b>{no}</b>
           </span>
         ) : was !== null ? (
           <span className="num">
-            <b>{index + 1}</b>
+            <b>{no}</b>
             <span className="w7was" aria-hidden="true">
               {was + 1}
             </span>
           </span>
         ) : dryWay ? (
           <span className="num">
-            <b>{index + 1}</b>
+            <b>{no}</b>
             <span className="w8speckbox" aria-hidden="true" dangerouslySetInnerHTML={{ __html: dryWayMarkSvg(15, dryWay) }} title={WAYS_COPY.markLabel[dryWay]} />
           </span>
+        ) : unnumbered ? (
+          <span className="num qnonum" title="The Alkahest: not a step">
+            <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: alkahestSealMarkSvg(16) }} />
+          </span>
         ) : (
-          <span className="num">{index + 1}</span>
+          <span className="num">{no}</span>
         )}
         <span className="formula" style={qMin ? ({ ['--qmin' as string]: `${qMin}px` } as React.CSSProperties) : undefined}>
           {orActive ? <TaggedOrArt f={line.formula} active={orActive} /> : <FormulaArt f={line.formula} labelled={false} />}
@@ -502,7 +509,7 @@ function Row({
             {startOf ? (
               <>
                 <StartTag n={startOf.n} />
-                {startOf.or < 0 ? `Retort ${startOf.n === 1 ? 'I' : 'II'} of the Rebis split` : `starts with bulb ${startOf.n === 1 ? 'I' : 'II'} of step ${startOf.or + 1}`}
+                {startOf.or < 0 ? `Retort ${startOf.n === 1 ? 'I' : 'II'} of the Rebis split` : `starts with bulb ${startOf.n === 1 ? 'I' : 'II'} of step ${stepNo(lines, startOf.or)}`}
               </>
             ) : mirrorSide ? (
               <>
@@ -538,6 +545,7 @@ function SealBox({ start, end, depth, open, innermost, locked, children }: { sta
   const deciphered = useDeciphered();
   const L = levelById(session.levelId)!;
   const st = useSheet(session);
+  const lines = st.lines;
   const hyp = st.lines[start]!.formula;
   const last = st.lines[end]!.formula;
   const canClose = open && innermost && end > start && !session.won;
@@ -562,8 +570,8 @@ function SealBox({ start, end, depth, open, innermost, locked, children }: { sta
       className={`seal d${Math.min(depth, 3)} ${open ? 'open' : 'closedseal'}${white ? ' wyakseal' : ''}`}
       aria-label={
         white
-          ? `${open ? '' : 'Broken '}${ALKAHEST_TILE.sealLabel}, steps ${start + 1} to ${end + 1}`
-          : `${open ? 'Seal' : 'Broken seal'}, steps ${start + 1} to ${end + 1}, assuming ${readFormula(hyp, deciphered)}`
+          ? `${open ? '' : 'Broken '}${ALKAHEST_TILE.sealLabel}${end > start ? (stepNo(lines, start) === stepNo(lines, end) ? `, step ${stepNo(lines, end)}` : `, steps ${stepNo(lines, start)} to ${stepNo(lines, end)}`) : ''}`
+          : `${open ? 'Seal' : 'Broken seal'}, steps ${stepNo(lines, start)} to ${stepNo(lines, end)}, assuming ${readFormula(hyp, deciphered)}`
       }
     >
       {open && white ? (
@@ -585,7 +593,7 @@ function SealBox({ start, end, depth, open, innermost, locked, children }: { sta
       {open && <span className="shimmer" aria-hidden="true" />}
       {reusePair && reusedRange && (
         <span className="w7reusetag">
-          Retort {reusePair.reused === 0 ? 'II' : 'I'} of step {reusePair.or + 1} · Retort {reusePair.reused === 0 ? 'I' : 'II'} is steps {reusedRange[0]! + 1}–{reusedRange[1]! + 1}
+          Retort {reusePair.reused === 0 ? 'II' : 'I'} of step {stepNo(lines, reusePair.or)} · Retort {reusePair.reused === 0 ? 'I' : 'II'} is steps {stepNo(lines, reusedRange[0]!)}–{stepNo(lines, reusedRange[1]!)}
         </span>
       )}
       <div className="sealrows">{children}</div>
@@ -593,10 +601,10 @@ function SealBox({ start, end, depth, open, innermost, locked, children }: { sta
         <div className="closebar">
           {twinMatches(st, reuseIdx) ? (
             <button type="button" className="btn small primary" onClick={() => closeRetorts(reuseIdx)} disabled={session.won}>
-              <ToolIcon k="cases" size={20} color="#1a140a" /> Close both retorts → step {Math.max(end, reusedRange![1]!) + 2}
+              <ToolIcon k="cases" size={20} color="#1a140a" /> Close both retorts → step {stepNo(lines, Math.max(end, reusedRange![1]!) + 1)}
             </button>
           ) : (
-            <span>End this retort as steps {reusedRange![0]! + 1}–{reusedRange![1]! + 1} end, then close both.</span>
+            <span>End this retort as steps {stepNo(lines, reusedRange![0]!)}–{stepNo(lines, reusedRange![1]!)} end, then close both.</span>
           )}
         </div>
       )}
@@ -615,7 +623,7 @@ function SealBox({ start, end, depth, open, innermost, locked, children }: { sta
   );
 }
 
-function GhostRow({ line, n, twin = false, mirror = false }: { line: Line; n: number; twin?: boolean; mirror?: boolean }) {
+function GhostRow({ line, n, twin = false, mirror = false }: { line: Line; n: number | null; twin?: boolean; mirror?: boolean }) {
   const gridRef = useRowGrid<HTMLDivElement>(`${key(line.formula)}|${n}`);
   const deciphered = useDeciphered();
   const src = line.source;
@@ -645,8 +653,14 @@ function GhostRow({ line, n, twin = false, mirror = false }: { line: Line; n: nu
                   ? 'Copy the words (wet ink)'
                   : 'given';
   return (
-    <div ref={gridRef} className="row ghost" role="note" aria-label={`Hint: next step ${n} would be ${readFormula(line.formula, deciphered)}, by ${what}`} style={{ marginLeft: line.depth * 36 }}>
-      <span className="num">{n}</span>
+    <div ref={gridRef} className="row ghost" role="note" aria-label={`Hint: next ${n === null ? 'move' : `step ${n}`} would be ${readFormula(line.formula, deciphered)}, by ${what}`} style={{ marginLeft: line.depth * 36 }}>
+      {n === null ? (
+        <span className="num qnonum" title="The Alkahest: not a step">
+          <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: alkahestSealMarkSvg(16) }} />
+        </span>
+      ) : (
+        <span className="num">{n}</span>
+      )}
       <span className="formula faint">
         <FormulaArt f={line.formula} labelled={false} />
       </span>
@@ -762,12 +776,12 @@ function GoalRow({ at, show, still, rowMaxW }: { at: number | null; show: GoalSh
       .filter(Boolean)
       .join(' ');
     return (
-      <div ref={gridRef} className={cls} role="listitem" data-line={at} data-coach="goal" aria-label={`Step ${at + 1}${dryWay ? `, ${WAYS_COPY.markLabel[dryWay]}` : ''}: ${reading}. ${just}, ${sourceName(line)}. Goal reached.`}>
+      <div ref={gridRef} className={cls} role="listitem" data-line={at} data-coach="goal" aria-label={`Step ${stepNo(lines, at)}${dryWay ? `, ${WAYS_COPY.markLabel[dryWay]}` : ''}: ${reading}. ${just}, ${sourceName(line)}. Goal reached.`}>
         <GoalCheck />
         <div className="rowbtn">
           <span className="num goalgutter">
             {dryWay && <span className="w8speckbox" aria-hidden="true" dangerouslySetInnerHTML={{ __html: dryWayMarkSvg(15, dryWay) }} />}
-            <span className="goalnum">{at + 1}</span>
+            <span className="goalnum">{stepNo(lines, at)}</span>
             <span className="goallbl">Goal</span>
           </span>
           <span className="formula" style={qStyle}>
@@ -812,7 +826,7 @@ function GoalRow({ at, show, still, rowMaxW }: { at: number | null; show: GoalSh
     {wetAt !== null && (
       <p className="w7goalmsg" role="note">
         <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: wetBlotSvg('source', 20) }} />
-        The goal is in step {wetAt + 1}, but only in wet ink. {WET_COPY.goalWet}
+        The goal is in step {stepNo(lines, wetAt)}, but only in wet ink. {WET_COPY.goalWet}
       </p>
     )}
     </>
@@ -850,14 +864,17 @@ export function LineAnnouncer() {
     if (p.levelId !== session.levelId) return setMsg('');
     if (p.index === session.index) return;
     const dry = lineCount(st);
-    const count = `${dry} ${dry === 1 ? 'step' : 'steps'}${dry !== n ? `, ${n - dry} wet` : ''}, par ${L.par}.`;
+    const wetN = wetCount(st);
+    const count = `${dry} ${dry === 1 ? 'step' : 'steps'}${wetN ? `, ${wetN} wet` : ''}, par ${L.par}.`;
     if (session.index > p.index && n > p.n) {
       const at = st.lastAdded ?? n - 1;
       const line = st.lines[at]!;
       const reached = goalLineIndex(st.lines, L.goal, session.won, L.orderFree) === at ? ' Goal reached!' : '';
       const wet = wetLines(st.lines);
-      const wetSay = !wet.has(at) ? '' : line.source.kind === 'claim' ? ' Wet ink: it does not count.' : ` Step ${at + 1} is wet: it cites wet ink.`;
-      setMsg(`Step ${at + 1} written: ${readFormula(line.formula, deciphered)}. ${justificationText(st.lines, at)}, ${sourceName(line)}.${wetSay}${reached} ${count}`);
+      const no = stepNo(st.lines, at);
+      const wetSay = !wet.has(at) ? '' : line.source.kind === 'claim' ? ' Wet ink: it does not count.' : ` Step ${no} is wet: it cites wet ink.`;
+      if (isUncounted(line)) return setMsg(`The Alkahest: ${readFormula(line.formula, deciphered)}, in a new seal. Not a step. ${count}`);
+      setMsg(`Step ${no} written: ${readFormula(line.formula, deciphered)}. ${justificationText(st.lines, at)}, ${sourceName(line)}.${wetSay}${reached} ${count}`);
     } else setMsg(count);
   }, [session.levelId, session.index, n]);
   return (

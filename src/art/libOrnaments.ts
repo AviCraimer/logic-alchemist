@@ -91,7 +91,7 @@ export function headpieceSvg(id: BookId, width = 300, o: { label?: string } = {}
       break;
     }
     case 'v9': {
-      // the Canones: a silver double rule broken by a ring of small stones round a white bottle, one place open
+      // the Leges Lapidum (Opus 9): a silver double rule broken by a ring of small stones round a white bottle, one place open
       s += st(`M4 ${m - 3}H${f1(W / 2 - 24)}M${f1(W / 2 + 24)} ${m - 3}H${W - 4}`, b.inkSoft, 1.1, 0.8) + st(`M4 ${m + 2}H${f1(W / 2 - 24)}M${f1(W / 2 + 24)} ${m + 2}H${W - 4}`, b.inkSoft, 0.5, 0.7);
       for (let i = 0; i < 15; i++) {
         const a = (i / 15) * Math.PI * 2 - Math.PI / 2;

@@ -16,7 +16,7 @@ import { type KeyboardEvent, type MouseEvent, type ReactNode, useEffect, useLayo
 import { type Formula, key } from '../core/formula';
 import { type GameState, type TwinPair, cursor, isMirror, mirrorHit, mirrorMark, retortLast, retortRange } from '../core/game';
 import type { Proof } from '../core/proof';
-import { structure } from '../core/proof';
+import { stepNo, structure } from '../core/proof';
 import { levelById } from '../levels';
 import {
   MIRROR_CAPTION,
@@ -126,7 +126,7 @@ export function MirrorPairOpen({ pair, index, depth, renderRange }: { pair: Twin
   const ranges = [retortRange(lines, pair, 0, struct), retortRange(lines, pair, 1, struct)] as const;
   const cur = cursor(st);
   const onPath = (side: 0 | 1) => cur.scope.includes(pair.starts[side]);
-  const closeLine = ranges[1][1] + 2;
+  const closeLine = stepNo(lines, ranges[1][1] + 1);
   const buttons = [hits[0] !== null ? { line: hits[0], reading: rb } : null, hits[1] !== null ? { line: hits[1], reading: ra } : null] as [
     { line: number; reading: string } | null,
     { line: number; reading: string } | null,
@@ -182,7 +182,7 @@ export function MirrorPairOpen({ pair, index, depth, renderRange }: { pair: Twin
     const hit = hits[side];
     const startR = read(lines[a]!.formula);
     const markR = read(mark);
-    const label = `Seal ${name}, starts with ${startR}, must reach ${markR}; ${hit !== null ? `reached in step ${hit + 1}` : 'not reached yet'}${active ? '. Active: new steps go here' : ''}`;
+    const label = `Seal ${name}, starts with ${startR}, must reach ${markR}; ${hit !== null ? `reached in step ${stepNo(lines, hit)}` : 'not reached yet'}${active ? '. Active: new steps go here' : ''}`;
     const activate = (e: MouseEvent | KeyboardEvent) => {
       if ('key' in e && e.key !== 'Enter' && e.key !== ' ') return;
       // a click on a row while a card is binding belongs to the row (the store switches seals if it must)
@@ -315,7 +315,7 @@ export function MirrorPairClosed({ pair, depth, renderRange }: { pair: ClosedMir
         tabIndex={0}
         role="button"
         aria-expanded={expanded}
-        aria-label={`Seal ${name}, broken, steps ${a + 1} to ${b + 1}: from ${read(lines[a]!.formula)} to ${read(lines[b]!.formula)}. Press to ${expanded ? 'fold' : 'unfold'}.`}
+        aria-label={`Seal ${name}, broken, steps ${stepNo(lines, a)} to ${stepNo(lines, b)}: from ${read(lines[a]!.formula)} to ${read(lines[b]!.formula)}. Press to ${expanded ? 'fold' : 'unfold'}.`}
         onClick={toggle}
         onKeyDown={toggle}
       >
@@ -326,7 +326,7 @@ export function MirrorPairClosed({ pair, depth, renderRange }: { pair: ClosedMir
             <span className="w4lbl2">
               <b>Seal {name}</b>
               <span className="w4lines">
-                steps {a + 1}–{b + 1} {expanded ? '▴' : '▾'}
+                steps {stepNo(lines, a)}–{stepNo(lines, b)} {expanded ? '▴' : '▾'}
               </span>
             </span>
           </span>

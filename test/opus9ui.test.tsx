@@ -493,3 +493,55 @@ describe('9.1’s guide (lead, 13 Dec)', () => {
     expect(view()?.kind ?? null).not.toBe('step');
   });
 });
+
+describe('the Alkahest row has no step number (lead, 14 Dec)', () => {
+  it('stepNo: counted steps are numbered 1, 2, 3… around Alkahest rows (nested too); an Alkahest row takes the next step\'s number for ranges', async () => {
+    const { stepNo, stepRange, isUncounted } = await import('../src/core/proof');
+    const W = (ws: string, depth: number) => ({ formula: parseC(`[${ws}]`), depth, source: { kind: 'assume' as const, white: ws } });
+    const A = (f: string, depth: number) => ({ formula: parseC(f), depth, source: { kind: 'assume' as const } });
+    // [ws1] { [ws2] { ws1.fire & ws2.fire (AS) } }
+    const proof = [W('ws1', 1), W('ws2', 2), A('ws1.fire & ws2.fire', 3), A('ws1.hot', 4)];
+    expect(proof.map((l) => isUncounted(l as never))).toEqual([true, true, false, false]);
+    expect(proof.map((_, i) => stepNo(proof as never, i))).toEqual([1, 1, 1, 2]);
+    expect(stepNo(proof as never, proof.length)).toBe(3); // the next step
+    expect(stepRange(proof as never, 0, 3)).toBe('1–2');
+  });
+
+  it('9.1 on screen: the Alkahest row shows a mark, not a number; the steps are 1, 2, 3…; Distillation cites "∀I 1–3"; the goal and the announcer agree', () => {
+    S().openLevel('9.1');
+    mount();
+    act(() => div!.querySelector<HTMLButtonElement>('[data-coach="bench:alkahest"]')!.click());
+    const white = div!.querySelector('.sheet .row[data-line="0"]')!;
+    expect(white.querySelector('.num.qnonum')).toBeTruthy();
+    expect(white.querySelector('.num')!.textContent!.trim()).toBe('');
+    expect(white.querySelector('.rowbtn')!.getAttribute('aria-label')).toMatch(/^Not a step: /);
+    act(() => S().setPanel('seal'));
+    act(() => S().confirmPick(parseC('ws1.fire & ws1.hot')));
+    act(() => {
+      S().selectCard('separation');
+      S().pickIngredient(0);
+      S().clickRow(1);
+    });
+    act(() => S().chooseMake(1));
+    act(() => S().closeSealWith('alembic'));
+    act(() => S().closeSealWith('distillation'));
+    expect(S().session!.won).toBe(true);
+    const nums = [...div!.querySelectorAll('.sheet .row:not(.goalrow) .num')].map((n) => n.textContent!.trim());
+    expect(nums).toEqual(['', '1', '2', '3']);
+    const last = lines().length - 1;
+    expect(div!.querySelector('.goalrow .goalnum')!.textContent).toBe(String(last)); // 4 lines + the Alkahest row: step 4
+    expect(div!.querySelector('.goalrow .just .rule')!.textContent).toBe('∀I 1–3');
+    expect(div!.querySelector('.goalrow')!.getAttribute('aria-label')).toMatch(/^Step 4: /);
+    // the inner seal's citation and the Alkahest seal's label use the same numbers
+    expect(div!.querySelector('.sheet .row[data-line="3"] .rule')!.textContent).toBe('→I 1–2');
+    expect(div!.querySelector('.seal.wyakseal')!.getAttribute('aria-label')).toMatch(/steps 1 to 3/);
+    expect(lines().length).toBe(levelById('9.1')!.par + 1);
+  });
+
+  it('the Forger of 9.7 names the step by its visible number', async () => {
+    const { FORGERY_9 } = await import('../src/levels/opus9');
+    expect(FORGERY_9.caught(3)).toMatch(/^Caught! Step 3 /);
+    expect(FORGERY_9.wrong(2)).toMatch(/^Step 2 follows/);
+  });
+});
+

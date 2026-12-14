@@ -13,6 +13,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { eqFor, equals } from '../core/formula';
 import { readFormula } from '../core/world';
+import { stepNo } from '../core/proof';
 import { levelById } from '../levels';
 import { TOME_NAME } from '../levels/opus9';
 import { INSCRIBE_WHY, PAGE_BLOCK, TOME_CAP, activePages, inscribable, inscribeWhy, pageBlock, pageFormula, roman, scrappedPages, type TomePage } from '../levels/tome';
@@ -168,11 +169,11 @@ export function TomeInscribe() {
       ))}
       {rows.map((i) => (
         <span key={i} className="q9inscribeline">
-          <button type="button" className="btn small q9quill" onClick={() => (full ? setReplacing(i) : inscribe(i))} aria-label={`Inscribe step ${i + 1}: ${readFormula(lines[i]!.formula)}`}>
+          <button type="button" className="btn small q9quill" onClick={() => (full ? setReplacing(i) : inscribe(i))} aria-label={`Inscribe step ${stepNo(lines, i)}: ${readFormula(lines[i]!.formula)}`}>
             <Html html={quillSvg('ready', 16)} /> Inscribe
           </button>
           <span className="small">
-            step {i + 1}: {readFormula(lines[i]!.formula)}
+            step {stepNo(lines, i)}: {readFormula(lines[i]!.formula)}
           </span>
         </span>
       ))}

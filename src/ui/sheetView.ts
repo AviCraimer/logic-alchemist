@@ -5,7 +5,8 @@
  */
 import { createContext, useContext } from 'react';
 import type { GameState } from '../core/game';
-import { type Session, current } from '../state/store';
+import { stepNo } from '../core/proof';
+import { type Session, current, useStore } from '../state/store';
 
 export interface SheetView {
   st: GameState;
@@ -18,3 +19,11 @@ export function useSheet(session: Session): GameState {
   return useContext(SheetCtx)?.st ?? current(session);
 }
 export const useWas = () => useContext(SheetCtx)?.was ?? null;
+
+/** the number a player sees for line i (the Alkahest row has none; the steps are numbered around it): see stepNo */
+export function useStepNo(): (i: number) => number {
+  const session = useStore((s) => s.session);
+  const view = useContext(SheetCtx)?.st;
+  const lines = view?.lines ?? (session ? current(session).lines : []);
+  return (i: number) => stepNo(lines, i);
+}

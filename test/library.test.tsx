@@ -756,3 +756,14 @@ describe('the level list header (lead, 14 Dec): Library, Courier and How to play
   });
 });
 
+
+describe('the Opus 9 law volume is "Leges Lapidum" (lead, 14 Dec)', () => {
+  it('on the shelf, its spine and cover, and in the curriculum export', async () => {
+    const { BOOKS } = await import('../src/art/libShelf');
+    expect(BOOKS.v9.title).toBe('Leges Lapidum');
+    expect(BOOKS.v9.spine).toEqual(['Leges', 'Lapidum']);
+    expect(VOLUMES.find((v) => v.opus === 9)?.title).toBe('Leges Lapidum');
+    const raw = JSON.stringify(await import('../src/levels/volumes.json'));
+    expect(raw).not.toMatch(/Canones/);
+  });
+});

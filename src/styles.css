@@ -2636,3 +2636,7 @@ section.w4retort .row .formula svg { max-width: 100%; height: auto; }
 .row[data-grid='stack'] > .rowbtn > .formula svg, .row[data-grid='tall'] > .rowbtn > .formula svg,
 .row.ghost[data-grid='stack'] > .formula svg, .row.ghost[data-grid='tall'] > .formula svg { max-width: 100%; min-width: var(--qmin, 0); height: auto; }
 
+
+/* the Alkahest row has no step number (lead, 14 Dec): its gutter carries a small Alkahest mark instead */
+.row .num.qnonum { display: flex; align-items: center; justify-content: flex-start; color: #cfeff7; }
+.row .num.qnonum .art { display: inline-flex; opacity: .9; }

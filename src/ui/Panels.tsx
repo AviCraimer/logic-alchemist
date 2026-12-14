@@ -19,7 +19,7 @@ import { FORGERY_9 } from '../levels/opus9';
 import { MasterStamp, TomeInscribe } from './TomeScreens';
 import { WIN_LINES } from '../levels/opus5';
 import { UnderParStamp } from './Opus5Screens';
-import { checkProof, justificationText } from '../core/proof';
+import { checkProof, isUncounted, justificationText, stepNo } from '../core/proof';
 import { current, decipheredNow, hintUsed, recallable, unwrittenResults, useStore } from '../state/store';
 import { FormulaArt, InstrIcon, Species, Star, Tag, useDeciphered, useRead } from './Art';
 import { sourceName } from './ProofSheet';
@@ -145,7 +145,7 @@ export function StoneDialog({ initial, focus = 'test' }: { initial?: MaterialKey
   const fam = (f: Formula) => factParts(f.kind === 'not' ? f.arg : f)!.family;
   const multi = L.multiRecall;
   const toggle = (f: Formula) => setTicked((t) => (t.some((g) => equals(g, f)) ? t.filter((g) => !equals(g, f)) : [...t, f]));
-  const lineNo = current(session).lines.length + 1;
+  const lineNo = stepNo(current(session).lines, current(session).lines.length);
   const flask: Formula | null = ticked.length >= 2 ? ticked.slice(1).reduce<Formula>((a, g) => ({ kind: 'and', left: a, right: g }), ticked[0]!) : null;
   const families = ticked.map((f) => FAMILY_NAME[fam(f)]).join(' · ');
   const title = mat ? MATERIAL_NAME[mat] : 'The bench';
@@ -183,7 +183,7 @@ export function StoneDialog({ initial, focus = 'test' }: { initial?: MaterialKey
             </span>
             <div className="btnrow">
               <button type="button" className="btn primary" data-coach="test:add" onClick={() => addResult(result.fact!, result.fam, result.value)}>
-                Add as Step {current(session).lines.length + 1}
+                Add as Step {lineNo}
               </button>
               <button type="button" className="btn" onClick={() => setResult(null)}>
                 {result.again ? 'Back' : 'Back to the stone'}
@@ -509,7 +509,7 @@ export function PropositionPicker() {
   const bond = picker.use === 'bond';
   // Rebis (Opus 8): what to split on; confirming opens two retorts, on it and on its bell jar (lines N and N+1)
   const rebis = picker.use === 'rebis';
-  const lineNo = cursor(st).at + 1;
+  const lineNo = stepNo(st.lines, cursor(st).at);
   const have = picker.have !== undefined ? st.lines[picker.have]!.formula : null;
   const pick = sel !== null ? picker.options[sel]! : null;
   const made: Formula | null = pick
@@ -583,12 +583,12 @@ export function PropositionPicker() {
             </>
           ) : multiply ? (
             <>
-              <span>Multiplying step {picker.have! + 1}:</span>
+              <span>Multiplying step {stepNo(st.lines, picker.have!)}:</span>
               <FormulaArt f={have!} maxH={30} maxW={60} labelled={false} />
             </>
           ) : (
             <>
-              <span>Dissolving step {picker.have! + 1}:</span>
+              <span>Dissolving step {stepNo(st.lines, picker.have!)}:</span>
               <FormulaArt f={have!} maxH={30} maxW={120} labelled={false} />
               <span>
                 stays in the <b style={{ color: 'var(--txt)' }}>{picker.side === 'left' ? 'right' : 'left'}</b> bulb
@@ -942,8 +942,8 @@ export function ForgeryScreen() {
           {(() => {
             const row = (l: (typeof lines)[number], i: number) => (
               <GridRowDiv key={`${i}-${tapped === i ? tapped : ''}`} dep={i} className={['row', tapped === i ? (bad.includes(i) ? 'caught' : 'fog') : ''].join(' ')}>
-                <button type="button" className="rowbtn" onClick={() => tap(i)} disabled={spotted} aria-label={`Step ${i + 1}: ${readFormula(l.formula, deciphered)}, ${justificationText(lines, i)}, ${sourceName(l)}`}>
-                  <span className="num">{i + 1}</span>
+                <button type="button" className="rowbtn" onClick={() => tap(i)} disabled={spotted} aria-label={`${isUncounted(l) ? 'Not a step' : `Step ${stepNo(lines, i)}`}: ${readFormula(l.formula, deciphered)}, ${justificationText(lines, i)}, ${sourceName(l)}`}>
+                  <span className="num">{isUncounted(l) ? '' : stepNo(lines, i)}</span>
                   <span className="formula">
                     <FormulaArt f={l.formula} labelled={false} />
                   </span>
@@ -963,7 +963,7 @@ export function ForgeryScreen() {
                 while (j < lines.length && lines[j]!.depth > 0) j++;
                 const hyp = lines[i]!.formula;
                 out.push(
-                  <section key={`seal-${i}`} className="seal d1 closedseal" aria-label={`Broken seal, steps ${i + 1} to ${j}, assuming ${readFormula(hyp, deciphered)}`}>
+                  <section key={`seal-${i}`} className="seal d1 closedseal" aria-label={`Broken seal, steps ${stepNo(lines, i)} to ${stepNo(lines, j - 1)}, assuming ${readFormula(hyp, deciphered)}`}>
                     <span className="stopper" aria-hidden="true" />
                     <div className="sealrows">{lines.slice(i, j).map((l, k) => row(l, i + k))}</div>
                   </section>,
@@ -980,14 +980,14 @@ export function ForgeryScreen() {
         <p className="forgerynote" aria-live="polite">
           {q
             ? spotted
-              ? q.caught(leak)
+              ? q.caught(stepNo(lines, leak))
               : tapped !== null
-                ? q.wrong(tapped)
+                ? q.wrong(stepNo(lines, tapped))
                 : ' '
             : spotted
-            ? `Caught! Step ${leak + 1} uses ${sourceName(lines[leak]!)} to copy step ${leakFrom + 1} out of a seal that is already broken. Step ${leakFrom + 1} only holds while the seal's assumption is supposed, so it was lost when the seal was broken.`
+            ? `Caught! Step ${stepNo(lines, leak)} uses ${sourceName(lines[leak]!)} to copy step ${stepNo(lines, leakFrom)} out of a seal that is already broken. Step ${stepNo(lines, leakFrom)} only holds while the seal's assumption is supposed, so it was lost when the seal was broken.`
             : tapped !== null
-              ? `Step ${tapped + 1} follows the rules. Look for a step that uses something it cannot reach.`
+              ? `Step ${stepNo(lines, tapped)} follows the rules. Look for a step that uses something it cannot reach.`
               : ' '}
         </p>
         <div className="btnrow">

@@ -117,11 +117,11 @@ export const BOOKS: Record<BookId, BookInfo> = {
     cover: '#3A2418', coverD: '#21140C', coverHi: '#5A3A26', tool: '#8E6A48',
     paper: '#EDE3CC', ink: '#3A2A1C', inkSoft: '#7E6A52', accent: '#8E6A48', face: 'mute',
   },
-  // (developer, Opus 9: the law volume, colours from q9Opus LAW_VOLUME; title a placeholder until the lead decides.
+  // (developer, Opus 9: the law volume, colours from q9Opus LAW_VOLUME; title Leges Lapidum, the lead, 14 Dec.
   // The shelf shows it once Opus 9 is playable or the book is found: levels/library.ts shelfVolumes.)
   v9: {
-    id: 'v9', title: 'Canones', gloss: 'The Canons (title to be decided)', opus: 9, w: 52, h: 202,
-    spine: ['Canones'],
+    id: 'v9', title: 'Leges Lapidum', gloss: 'The Laws of the Stones', opus: 9, w: 52, h: 202,
+    spine: ['Leges', 'Lapidum'],
     blurb: 'Slate-blue cloth on silver ribs: laws for every stone, the ones you have met and the ones you have not.',
     cover: '#34445E', coverD: '#1E2A3E', coverHi: '#4C6080', tool: '#D6DCE6',
     paper: '#F2F0EA', ink: '#22283A', inkSoft: '#5E6578', accent: '#5F7AA6', face: 'canon',

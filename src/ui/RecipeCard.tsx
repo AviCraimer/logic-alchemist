@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { type CoachView, HOWTO, howtoFormulas } from '../levels/tutorial';
 import { CoachDock, CoachText } from './Coach';
+import { useStepNo } from './sheetView';
 import { eqFor, key } from '../core/formula';
 import { cursor } from '../core/game';
 import { RULE_LABEL } from '../core/proof';
@@ -43,6 +44,7 @@ export function mismatchText(why: Mismatch, ing?: Ingredient): string {
  * `coach`: on phones, the Archivist's note docked in the card in place of its hint strip (src/ui/Coach.tsx).
  */
 export function RecipeCard({ id, compact = false, onClose, done, closing = false, coach = null }: { id: RecipeId; compact?: boolean; onClose?: () => void; done?: Fired; closing?: boolean; coach?: CoachView | null }) {
+  const sn = useStepNo();
   const r = RECIPES[id];
   const [flipped, setFlipped] = useState(false);
   const tipSeen = useStore((s) => s.tipSeen);
@@ -98,11 +100,11 @@ export function RecipeCard({ id, compact = false, onClose, done, closing = false
     if (sealCard) {
       if (noSeal) return id === 'distillation' ? 'The Alkahest seal: you’re not working inside one. Create one with the Alkahest on your bench first.' : 'The sealed flask: you’re not working inside one. Create one with the Hermetic Seal on your bench first.';
       const s = innermostOpenSeal(st.lines, cur);
-      const at = s ? `the seal ${s.start + 1}–${s.end + 1}` : 'the seal you are working in';
+      const at = s ? `the seal ${sn(s.start)}–${sn(s.end)}` : 'the seal you are working in';
       return `The sealed flask: ${at}. Press to break it with the ${r.name} card.`;
     }
     const t = active?.bound[i];
-    if (t) return `Ingredient ${i + 1}, bound to ${t.kind === 'line' ? `step ${t.index + 1}` : `the seal ${t.start + 1}–${t.end + 1}`}. Press to release.`;
+    if (t) return `Ingredient ${i + 1}, bound to ${t.kind === 'line' ? `step ${sn(t.index)}` : `the seal ${sn(t.start)}–${sn(t.end)}`}. Press to release.`;
     const shapes = [...metasOf(ing.kind === 'line' ? ing.pattern : ing.assume)].map((m) => META_NAME[m]).join(' and ');
     return `Ingredient ${i + 1}${ing.kind === 'seal' ? ': a sealed flask' : `: ${shapes}`}. Press, then tap the step you think fits.`;
   };
@@ -164,8 +166,8 @@ export function RecipeCard({ id, compact = false, onClose, done, closing = false
                 {active?.bound[i] && (
                   <span className="chip">
                     {active.bound[i]!.kind === 'line'
-                      ? `step ${(active.bound[i] as { index: number }).index + 1}`
-                      : `${(active.bound[i] as { start: number }).start + 1}–${(active.bound[i] as { end: number }).end + 1}`}
+                      ? `step ${sn((active.bound[i] as { index: number }).index)}`
+                      : `${sn((active.bound[i] as { start: number }).start)}–${sn((active.bound[i] as { end: number }).end)}`}
                   </span>
                 )}
               </button>
@@ -265,7 +267,7 @@ export function RecipeCard({ id, compact = false, onClose, done, closing = false
         </div>
       </div>
       {!compact && <p className={`explain ${r.grimoire ? 'w5note' : ''}`}>{r.explain}</p>}
-      {made && <p className="cardhint madehint">Written in your proof as step {done!.row + 1}.</p>}
+      {made && <p className="cardhint madehint">Written in your proof as step {sn(done!.row)}.</p>}
       {!compact && r.note && <p className="redink">{r.note}</p>}
       {sealCard && session.card === id && !session.won && !coach && (
         <p className="cardhint" aria-live="polite">

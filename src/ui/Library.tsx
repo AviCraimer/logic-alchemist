@@ -16,6 +16,7 @@ import { courierShown } from '../state/courier';
 import { type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 import { type Formula, atomsOf, equals } from '../core/formula';
 import { RULE_LABEL } from '../core/proof';
+import { useStepNo } from './sheetView';
 import { GRIMOIRE, RECIPES, type RecipeId } from '../core/recipes';
 import { FAMILY_NAME, FAMILY_VALUES, type Family, MATERIAL_NAME, type MaterialKey, SIGNS, atomFromKey, factParts, readFormula } from '../core/world';
 import { ALL_LEVELS, levelById } from '../levels';
@@ -717,6 +718,7 @@ function LeafView({
   flash: boolean;
   firstInLevel: boolean;
 }) {
+  const sn = useStepNo();
   const b = BOOKS[book];
   const deciphered = useDeciphered();
   const plain = useStore((s) => !!s.progress.mutusPlain);
@@ -745,7 +747,7 @@ function LeafView({
             {line >= 0 ? (
               <span className="libonsheet">
                 <Html html={maniculeSvg(26, b.inkSoft)} />
-                {LIB_COPY.added(line + 1)}
+                {LIB_COPY.added(sn(line))}
               </span>
             ) : canAdd ? (
               <button type="button" className="libaddbtn" onClick={() => onAdd(pg.formula)}>

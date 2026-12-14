@@ -256,8 +256,8 @@ function checkLine(proof: Proof, st: Structure, i: number, opts: CheckOptions): 
       break;
   }
   for (const k of src.lines) {
-    if (k < 0 || k >= i) return `Step ${k + 1} is not above this step.`;
-    if (!lineAccessible(st, k, here)) return `Step ${k + 1} is inside a broken seal.`;
+    if (k < 0 || k >= i) return `Step ${stepNo(proof, k)} is not above this step.`;
+    if (!lineAccessible(st, k, here)) return `Step ${stepNo(proof, k)} is inside a broken seal.`;
   }
   const scoped = whiteScope(proof, st, i);
   if (scoped) return scoped;
@@ -265,11 +265,11 @@ function checkLine(proof: Proof, st: Structure, i: number, opts: CheckOptions): 
   for (const [a, b] of src.subproofs) {
     if (a < 0 || b >= i || a > b) return 'Bad subproof citation.';
     const opener = proof[a]!.source;
-    if (opener.kind !== 'assume') return `Step ${a + 1} is not an assumption.`;
+    if (opener.kind !== 'assume') return `Step ${stepNo(proof, a)} is not an assumption.`;
     // an Alkahest seal is closed by Distillation alone; Distillation closes nothing else
     if ((opener.white !== undefined) !== (src.rule === 'allI')) return opener.white !== undefined ? 'Only Distillation breaks an Alkahest seal.' : 'Distillation breaks an Alkahest seal.';
-    if (!subproofAccessible(st, a, here)) return `The seal ${a + 1}–${b + 1} cannot be used here.`;
-    if (subproofEnd(st, a) !== b) return `The seal created at ${a + 1} does not end at ${b + 1}.`;
+    if (!subproofAccessible(st, a, here)) return `The seal ${stepRange(proof, a, b)} cannot be used here.`;
+    if (subproofEnd(st, a) !== b) return `The seal created at ${stepNo(proof, a)} does not end at ${stepNo(proof, b)}.`;
     sub.push([proof[a]!.formula, proof[b]!.formula]);
   }
   const L = src.lines.map((k) => proof[k]!.formula);
@@ -464,6 +464,19 @@ export function wetLines(proof: Proof): Set<number> {
  * is never counted as a line (the Hermetic Seal's assumption is). It still stands on the sheet and can be cited.
  */
 export const isUncounted = (l: Line): boolean => l.source.kind === 'assume' && !!l.source.white;
+/**
+ * The number a player sees for line i (lead, 14 Dec): the Alkahest row has NO step number (it is not a step), and the
+ * counted steps are numbered 1, 2, 3… around it. For the Alkahest row itself (or a position past the end) this is the
+ * number the next counted step there takes: so a seal's range "a–b" starts at its first numbered step.
+ */
+export function stepNo(proof: readonly Line[], i: number): number {
+  if (i < 0) return i + 1;
+  let n = 0;
+  for (let k = 0; k < i && k < proof.length; k++) if (!isUncounted(proof[k]!)) n++;
+  return n + 1 + Math.max(0, i - proof.length);
+}
+/** a seal's range as the player sees it: "first numbered step–last step" */
+export const stepRange = (proof: readonly Line[], a: number, b: number): string => `${stepNo(proof, a)}–${stepNo(proof, b)}`;
 /** the lines par counts: dry ink (wet ink is blotted at the end), not an Alkahest seal's white stone */
 export const dryLineCount = (proof: Proof): number => {
   const wet = wetLines(proof);
@@ -533,8 +546,8 @@ export function justificationText(proof: Proof, i: number): string {
       return 'wet ink';
     case 'rule': {
       const parts = [
-        ...s.lines.map((k) => String(k + 1)),
-        ...s.subproofs.map(([a, b]) => `${a + 1}–${b + 1}`),
+        ...s.lines.map((k) => String(stepNo(proof, k))),
+        ...s.subproofs.map(([a, b]) => stepRange(proof, a, b)),
       ];
       return `${RULE_LABEL[s.rule]} ${parts.join(', ')}`.trim();
     }
