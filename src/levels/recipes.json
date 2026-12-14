@@ -87,7 +87,7 @@
   "explain": "Creating a seal means saying \"suppose A, just for the sake of argument\". Inside the seal you may use A as if it were proved, and every step outside the seal above you as well. Nothing proved inside counts outside, because it might depend on a supposition that is false. A seal is useful only when you break it with a card that turns the whole sealed argument into one honest step: Alembic (→I), Calcination (¬I), Twin Retorts (∨E) or Sublimation (↔I). When you break a seal, everything inside is lost except what the card makes from it. Logicians call this closing the subproof, or discharging the assumption. Fitch-style proofs draw the seal as an indented bar; the game draws a sealed flask.",
   "alchemy": "The Hermetic Seal, named after Hermes Trismegistus, closes a vessel airtight: what happens inside stays inside until the work is finished.",
   "example": "3.2 · create a seal on \"Citrine is yellow ∧ Citrine is lustrous\" and work inside it.",
-  "explainWords": 99
+  "explainWords": 124
  },
  "alembic": {
   "recipeIds": [
@@ -133,7 +133,7 @@
   "explain": "You may copy a step you can reach: one above you on the same proof, or one outside the seal you are working in. You may never copy a step out of a seal that is already broken, because that step rested on a supposition that is no longer in force. Reiteration seems too simple to need a name, but it is what lets an outside fact end a seal: to break a seal with the Alembic card, its last step must be the thing you reached, and sometimes that thing was already proved before the seal was created.",
   "alchemy": "A pelican is a flask whose neck curves back into its own body, so the liquid passes through it again and again: the same thing, once more.",
   "example": "3.7 · Citrine is ruled by the Sun ⊢ Pyrite is lustrous → Citrine is ruled by the Sun (copy the Sun fact into the seal).",
-  "explainWords": 98
+  "explainWords": 99
  },
  "dissolution": {
   "recipeIds": [
@@ -227,7 +227,7 @@
   "explain": "⊥, read \"bottom\" or \"falsum\", is a statement that is always false. It appears in a proof only as the result of Putrefaction, when a step and its denial meet. A seal that reaches ⊥ has shown that its supposition is impossible. That is the heart of proof by contradiction. In logic, \"not A\" means the same as \"A → ⊥\": 5.2 shows one direction, since the Alembic card turns a seal on A that ends in ⊥ into A → ⊥. Calcination is that same seal-breaking step, written with the bell jar instead.",
   "alchemy": "The Caput Mortuum (\"dead head\") is the useless residue left in the retort after distillation. Alchemists drew it as a skull, or as a cross with a ring.",
   "example": "5.2 · ¬(Amethyst is blue) ⊢ Amethyst is blue → ⊥.",
-  "explainWords": 87
+  "explainWords": 89
  },
  "ashes": {
   "recipeIds": [
