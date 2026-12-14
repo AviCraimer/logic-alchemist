@@ -346,7 +346,7 @@ export function whiteStoneMarkup(x: number, y: number, size: number, sigil = 1, 
  * with the bottle body's outline (no neck, no stopper), nacre facets and a pearl sheen ('cut'), or the pearl egg
  * with the bottle's silhouette engraved on it ('engraved'). Either way, the stone and its bottle share one shape.
  */
-export function pearlStoneMarkup(shape: BottleShape, x: number, y: number, size: number, style: 'cut' | 'engraved' = 'cut'): string {
+function pearlStoneInner(shape: BottleShape, x: number, y: number, size: number, style: 'cut' | 'engraved' = 'cut'): string {
   if (style === 'engraved') {
     let o = whiteStoneMarkup(x, y, size, 1).replace(/<g transform="translate[^]*$/, '');
     // the bottle's body outline engraved on the egg (scaled into the lower middle)
@@ -389,6 +389,13 @@ export function pearlStoneMarkup(shape: BottleShape, x: number, y: number, size:
   o += `<ellipse cx="${f1(cx - 8 * s)}" cy="${f1(cy - 8 * s)}" rx="${f1(9 * s)}" ry="${f1(6 * s)}" fill="#FFFFFF" opacity=".75" transform="rotate(-30 ${f1(cx - 8 * s)} ${f1(cy - 8 * s)})"/>`;
   o += `<polygon points="${pts(outline)}" fill="none" stroke="${PEARL.edge}" stroke-width="${f1(Math.max(1, 2.2 * s))}" stroke-linejoin="round"/>`;
   return o;
+}
+/**
+ * A White Stone cut like its bottle. Wrapped in `data-leaf="pearl"` so the stylesheet can give it the same dark
+ * keyline as the stones on light grounds (cards, Library pages): see styles.css `[data-leaf="stone"], [data-leaf="pearl"]`.
+ */
+export function pearlStoneMarkup(shape: BottleShape, x: number, y: number, size: number, style: 'cut' | 'engraved' = 'cut'): string {
+  return `<g data-leaf="pearl">${pearlStoneInner(shape, x, y, size, style)}</g>`;
 }
 
 // ---------------------------------------------------------------- the ∃E witness: a stone in a rose velvet pouch
