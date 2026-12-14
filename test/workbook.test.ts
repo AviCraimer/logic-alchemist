@@ -52,3 +52,17 @@ describe('what counts', () => {
     expect(t.longest).toBe(21);
   });
 });
+
+import { checkProof } from '../src/core/proof';
+import { levelById } from '../src/levels';
+import { key } from '../src/core/formula';
+describe('10.1: no model proof; the curriculum sample session (when exported) checks, and allows its inscriptions', () => {
+  it('the sample checks step by step; each listed inscription is a top-level step of it', () => {
+    const L = levelById('10.1')!;
+    expect(L.workbook).toBe(true);
+    expect(L.solution).toEqual([]);
+    if (!L.sample) return; // the developer's stub has none
+    expect(checkProof(L.sample, { orderFree: L.orderFree })).toEqual([]);
+    for (const f of L.inscribable ?? []) expect(L.sample.some((l) => l.depth === 0 && key(l.formula) === key(parseC(f))), f).toBe(true);
+  });
+});

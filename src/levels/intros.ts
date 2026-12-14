@@ -4,10 +4,12 @@
  */
 import { INTROS_8 } from './opus8';
 import { INTROS_9 } from './opus9';
+import { INTROS_10 } from './opus10';
 
 export const INTROS: Record<string, string> = {
   ...INTROS_8,
   ...INTROS_9,
+  ...INTROS_10,
   '1.1': 'A citrine sits on your bench. What colour is it? Don’t guess: test it.',
   '1.2': 'Two stones, one conjunction. Test both, then your first recipe card puts them together.',
   '1.3': 'This time a step is already in your proof, given to you as true.',

@@ -12,7 +12,6 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { equals } from '../src/core/formula';
 import { ALL_LEVELS, levelById } from '../src/levels';
 import { LEAVES_LEVEL, leavesRestored, setLeavesLive } from '../src/levels/opus10';
-import { PLAYABLE_WORLDS } from '../src/levels';
 import { addBook } from '../src/core/game';
 import { emptyTome, inscribeWhy } from '../src/levels/tome';
 import { volumeBook } from '../src/levels/library';
@@ -45,7 +44,7 @@ beforeEach(() => {
   setLeavesLive(true);
 });
 afterEach(() => {
-  setLeavesLive(PLAYABLE_WORLDS.has(10));
+  setLeavesLive(null);
   if (root) act(() => root!.unmount());
   div?.remove();
   div = root = null;
@@ -134,7 +133,9 @@ describe('in play', () => {
     const at = v.leaves.findIndex((l) => l.fromOpus);
     act(() => S().openLibrary({ book: 'v9', page: at }));
     expect(document.querySelector('.libpage.lvstubs')).toBeNull();
-    const page = document.querySelector('.libpage.lvrestored');
+    // (the chapter's title leaf, if any, comes first: the first restored leaf with a statement)
+    act(() => S().openLibrary({ book: 'v9', page: v.leaves.findIndex((l) => l.fromOpus && l.items.some((p) => onlyLater().includes(p))) }));
+    const page = [...document.querySelectorAll('.libpage.lvrestored')].find((e) => e.querySelector('.libaddbtn')) ?? null;
     expect(page).not.toBeNull();
     const btn = page!.querySelector('.libaddbtn')!;
     expect(btn.getAttribute('aria-disabled')).toBe('true');
@@ -183,5 +184,24 @@ describe('the gate: until Opus 10 is playable, Leges Lapidum reads as before', (
     const ls = [{ ...r.state.lines[0]!, source: { kind: 'recall', family: 'x' } }] as never;
     expect(inscribeWhy(ls, 0, emptyTome(), new Set([0]), true)).toBe('onPage');
     expect(inscribeWhy(ls, 0, emptyTome(), new Set([0]), false)).toBeNull();
+  });
+});
+
+describe('the 9 → 10 hand-over', () => {
+  it('Opus 10 is playable: 10.1 follows 9.10, under "Opus 10 · Every Stone Unturned"; the gate is live; the reveal is owed after 9.10', async () => {
+    const { LEVELS, worldHeading, PLAYABLE_WORLDS } = await import('../src/levels');
+    const { leavesLive } = await import('../src/levels/opus10');
+    setLeavesLive(null);
+    expect(PLAYABLE_WORLDS.has(10)).toBe(true);
+    expect(leavesLive()).toBe(true);
+    const ids = LEVELS.map((l) => l.id);
+    expect(ids[ids.indexOf(LEAVES_LEVEL) + 1]).toBe('10.1');
+    expect(ids.filter((i) => i.startsWith('10.'))).toEqual(['10.1', '10.2', '10.3', '10.4', '10.5', '10.6', '10.7', '10.8']);
+    expect(worldHeading(10)).toBe('Opus 10 · Every Stone Unturned');
+    expect(afterWinKeys(levelById(LEAVES_LEVEL)!)).toContain(`leaves:${LEAVES_LEVEL}`);
+    // the restored chapter opens with its heading leaf
+    const ch = v9().leaves.find((l) => l.fromOpus && !l.items.length);
+    expect(ch?.chap).toBe('Folia Restituta: the Leaves Restored');
+    expect(laterPages().map((p) => p.id)).toEqual(['9.m', '9.n', '9.o']);
   });
 });

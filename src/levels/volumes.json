@@ -536,7 +536,8 @@
      "usedBy": [
       "9.3",
       "9.6",
-      "9.10"
+      "9.10",
+      "10.4"
      ]
     },
     {
@@ -574,7 +575,8 @@
      "reading": "∀x (x shines in the dark → x is ruled by the Sun)",
      "role": "level",
      "usedBy": [
-      "9.9"
+      "9.9",
+      "10.6"
      ]
     },
     {
@@ -624,7 +626,8 @@
      "reading": "∀x (∀y ((x yields to the file ∧ y yields to the nail) → x scratches y))",
      "role": "level",
      "usedBy": [
-      "9.8"
+      "9.8",
+      "10.7"
      ]
     },
     {
@@ -632,16 +635,64 @@
      "formula": "A x ~(x.hot & x.cold)",
      "text": "No stone is both hot and cold.",
      "reading": "∀x ¬(x is hot ∧ x is cold)",
-     "role": "thematic",
-     "usedBy": []
+     "role": "level",
+     "usedBy": [
+      "10.4"
+     ]
     },
     {
      "id": "9.l",
      "formula": "A x ~rel.x.scr.x",
      "text": "No stone scratches itself.",
      "reading": "∀x x does not scratch x",
+     "role": "level",
+     "usedBy": [
+      "10.7"
+     ]
+    },
+    {
+     "id": "9.m",
+     "formula": "A x A y (y.hard > ~rel.x.scr.y)",
+     "text": "No stone scratches a stone that resists the file.",
+     "reading": "∀x (∀y (y resists the file → x does not scratch y))",
+     "role": "level",
+     "usedBy": [
+      "10.3"
+     ],
+     "fromOpus": 10
+    },
+    {
+     "id": "9.n",
+     "formula": "A x (x.sun + x.moon + x.stars)",
+     "text": "Every stone is ruled by the Sun, the Moon or the fixed stars.",
+     "reading": "∀x ((x is ruled by the Sun ∨ x is ruled by the Moon) ∨ x is ruled by the fixed stars)",
+     "role": "level",
+     "usedBy": [
+      "10.5"
+     ],
+     "fromOpus": 10
+    },
+    {
+     "id": "9.o",
+     "formula": "A x (x.earth <> (x.cold & x.dry))",
+     "text": "A stone holds the earth exactly when it is cold and dry.",
+     "reading": "∀x (x is earth-aligned ↔ (x is cold ∧ x is dry))",
      "role": "thematic",
-     "usedBy": []
+     "usedBy": [],
+     "fromOpus": 10
+    }
+   ],
+   "chapters": [
+    {
+     "id": "restored",
+     "title": "Folia Restituta: the Leaves Restored",
+     "prose": "Three leaves were cut from this book before it came to your bench, and their stubs have waited in the binding. They are sewn back in now. Read them as you read the rest: each holds of every stone, met or unmet. The first speaks of two stones at once and asks for two bottles. The second counts the lights that rule the stones. The third gives the fourth element, which the earlier leaves passed over.",
+     "fromOpus": 10,
+     "pages": [
+      "9.m",
+      "9.n",
+      "9.o"
+     ]
     }
    ]
   }
@@ -801,7 +852,26 @@
   "9.10": [
    "9.a",
    "9.d"
-  ]
+  ],
+  "10.2": [],
+  "10.3": [
+   "9.m"
+  ],
+  "10.4": [
+   "9.a",
+   "9.k"
+  ],
+  "10.5": [
+   "9.n"
+  ],
+  "10.6": [
+   "9.e"
+  ],
+  "10.7": [
+   "9.j",
+   "9.l"
+  ],
+  "10.8": []
  },
- "rule": "A level may add pages only from its own Opus volume (provisional); earlier volumes stay readable in the library."
+ "rule": "A goal level may add pages only from the volume its `volume` field names (provisional: its own Opus volume; Opus 10 reads Leges Lapidum, volume 9), and only pages whose fromOpus (absent: the volume's own Opus) is at most the level's Opus. The workbook (volume: \"allFound\") reads every found volume under the same fromOpus rule. A page with fromOpus stays out of the Library until the player wins the last level of the Opus before it (Leges Lapidum's restored leaves appear on the win of 9.10). Earlier volumes stay readable in the library."
 }

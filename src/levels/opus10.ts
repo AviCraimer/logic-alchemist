@@ -37,9 +37,22 @@ export const LEAVES_LEVEL = '9.10';
  * (M3). Until then the deployed game reads Leges Lapidum exactly as before: no stubs, no restored leaves, no reveal.
  * Tests turn it on with setLeavesLive(true).
  */
-let LIVE = PLAYABLE_WORLDS.has(10);
-export const leavesLive = (): boolean => LIVE;
-export const setLeavesLive = (on: boolean): void => {
+let LIVE: boolean | null = null;
+export const leavesLive = (): boolean => LIVE ?? PLAYABLE_WORLDS.has(10);
+/** tests: force the gate (null: back to PLAYABLE_WORLDS) */
+export const setLeavesLive = (on: boolean | null): void => {
   LIVE = on;
 };
-export const leavesRestored = (levels: Readonly<Record<string, unknown>>): boolean => LIVE && !!levels[LEAVES_LEVEL];
+export const leavesRestored = (levels: Readonly<Record<string, unknown>>): boolean => leavesLive() && !!levels[LEAVES_LEVEL];
+
+/** the level-start line above the proof (short, second person, no spoilers) */
+export const INTROS_10: Record<string, string> = {
+  '10.1': 'Your workbook: no goal. Every book you have found lies on your bench, with your codex and your tome. Prove what you like, and keep the best.',
+  '10.2': 'Two white jars, one inside the other. Does their order matter? Prove that it does not, and jars of one tincture may share a lid.',
+  '10.3': 'A restored leaf carries two bottles on one lid. Pour one bottle per step, in any order you like.',
+  '10.4': 'Every stone of fire is hot, and no stone is hot and cold at once. What follows for fire and cold?',
+  '10.5': 'Every stone answers to one of three lights. Where does a stone turn when the Sun does not rule it?',
+  '10.6': 'Whatever shines in the dark is ruled by the Sun. Build the twin alembic on a white stone.',
+  '10.7': 'Two laws about scratching. Pour one white stone into both bottles of a lid, and a law about hardness comes out.',
+  '10.8': 'The Tablet of Mercury: two laws make one, and one law makes two again. No book is needed, only logic.',
+};

@@ -7633,5 +7633,1199 @@
    "9.a",
    "9.d"
   ]
+ },
+ {
+  "id": "10.1",
+  "world": 10,
+  "title": "Tome Tinkering",
+  "role": "W",
+  "goal": null,
+  "par": null,
+  "tests": [],
+  "supply": 0,
+  "new": "The workbook: no goal, no par, no stars. Prove whatever you like from what you know (the codex), every book you have found (switch books on the bench), your tome, and every recipe you have earned; inscribe what you prove in your tome",
+  "novelty": "The first level with no goal. Close the workbook to keep what you found. Come back whenever new tools arrive (\"New tools in your workbook\")",
+  "star": null,
+  "hint": "Try a law from one book with a fact from your codex. Which of your proofs would save you the most steps later?",
+  "keep": [],
+  "given": [],
+  "book": [],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [],
+  "materials": [
+   "ame",
+   "bol",
+   "cit",
+   "eme",
+   "gol",
+   "lod",
+   "mer",
+   "pyr",
+   "roc",
+   "rub",
+   "sal",
+   "sap",
+   "sel",
+   "sil"
+  ],
+  "proof": [
+   {
+    "d": 0,
+    "f": "A x (x.fire <> (x.hot & x.dry))",
+    "rule": "BOOK",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "[ws1]",
+    "rule": "WS",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "ws1.fire <> (ws1.hot & ws1.dry)",
+    "rule": "AE",
+    "cites": [
+     1
+    ]
+   },
+   {
+    "d": 2,
+    "f": "ws1.fire",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 2,
+    "f": "ws1.hot & ws1.dry",
+    "rule": "<>E",
+    "cites": [
+     3,
+     4
+    ]
+   },
+   {
+    "d": 2,
+    "f": "ws1.dry",
+    "rule": "&E",
+    "cites": [
+     5
+    ]
+   },
+   {
+    "d": 1,
+    "f": "ws1.fire > ws1.dry",
+    "rule": ">I",
+    "cites": [
+     [
+      4,
+      6
+     ]
+    ]
+   },
+   {
+    "d": 0,
+    "f": "A x (x.fire > x.dry)",
+    "rule": "AI",
+    "cites": [
+     [
+      2,
+      7
+     ]
+    ]
+   },
+   {
+    "d": 0,
+    "f": "A x (x.fire > x.hot)",
+    "rule": "BOOK",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "cit.fire > cit.hot",
+    "rule": "AE",
+    "cites": [
+     9
+    ]
+   },
+   {
+    "d": 0,
+    "f": "cit.fire",
+    "rule": "RECALL",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "cit.hot",
+    "rule": ">E",
+    "cites": [
+     10,
+     11
+    ]
+   }
+  ],
+  "volume": "allFound",
+  "hintPages": [],
+  "tomeOpen": true,
+  "workbook": true,
+  "inscribable": [
+   "A x (x.fire > x.dry)",
+   "cit.fire > cit.hot"
+  ]
+ },
+ {
+  "id": "10.2",
+  "world": 10,
+  "title": "The Two Bottles",
+  "role": "I",
+  "goal": "(A x A y (x.fire & y.hot)) <> (A y A x (x.fire & y.hot))",
+  "par": 11,
+  "tests": [],
+  "supply": 0,
+  "new": "The exchange law: two white jars, one inside the other, may change places. On the win: orderless binding. From now on one white jar can carry two or three bottles on its lid, in any order",
+  "novelty": "Each half creates two Alkahest seals, one inside the other. Create the outer seal for the bottle you want to bind last",
+  "star": "No hints",
+  "hint": "In each half, create the outer Alkahest seal first and the inner one inside it; pour twice; then break the seals in turn.",
+  "keep": [],
+  "given": [],
+  "book": [],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [
+   "orderlessBind"
+  ],
+  "deciphers": [],
+  "materials": [],
+  "proof": [
+   {
+    "d": 1,
+    "f": "A x A y (x.fire & y.hot)",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 2,
+    "f": "[ws1]",
+    "rule": "WS",
+    "cites": []
+   },
+   {
+    "d": 3,
+    "f": "[ws2]",
+    "rule": "WS",
+    "cites": []
+   },
+   {
+    "d": 3,
+    "f": "A y (ws2.fire & y.hot)",
+    "rule": "AE",
+    "cites": [
+     1
+    ]
+   },
+   {
+    "d": 3,
+    "f": "ws2.fire & ws1.hot",
+    "rule": "AE",
+    "cites": [
+     4
+    ]
+   },
+   {
+    "d": 2,
+    "f": "A x (x.fire & ws1.hot)",
+    "rule": "AI",
+    "cites": [
+     [
+      3,
+      5
+     ]
+    ]
+   },
+   {
+    "d": 1,
+    "f": "A y A x (x.fire & y.hot)",
+    "rule": "AI",
+    "cites": [
+     [
+      2,
+      6
+     ]
+    ]
+   },
+   {
+    "d": 1,
+    "f": "A y A x (x.fire & y.hot)",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 2,
+    "f": "[ws3]",
+    "rule": "WS",
+    "cites": []
+   },
+   {
+    "d": 3,
+    "f": "[ws4]",
+    "rule": "WS",
+    "cites": []
+   },
+   {
+    "d": 3,
+    "f": "A x (x.fire & ws4.hot)",
+    "rule": "AE",
+    "cites": [
+     8
+    ]
+   },
+   {
+    "d": 3,
+    "f": "ws3.fire & ws4.hot",
+    "rule": "AE",
+    "cites": [
+     11
+    ]
+   },
+   {
+    "d": 2,
+    "f": "A y (ws3.fire & y.hot)",
+    "rule": "AI",
+    "cites": [
+     [
+      10,
+      12
+     ]
+    ]
+   },
+   {
+    "d": 1,
+    "f": "A x A y (x.fire & y.hot)",
+    "rule": "AI",
+    "cites": [
+     [
+      9,
+      13
+     ]
+    ]
+   },
+   {
+    "d": 0,
+    "f": "(A x A y (x.fire & y.hot)) <> (A y A x (x.fire & y.hot))",
+    "rule": "<>I",
+    "cites": [
+     [
+      1,
+      7
+     ],
+     [
+      8,
+      14
+     ]
+    ]
+   }
+  ],
+  "volume": 9,
+  "hintPages": []
+ },
+ {
+  "id": "10.3",
+  "world": 10,
+  "title": "One Lid, Two Bottles",
+  "role": "P",
+  "goal": "A x ~rel.x.scr.sap",
+  "par": 6,
+  "tests": [],
+  "supply": 0,
+  "new": "A lid with two bottles: pour one bottle per step, in any order",
+  "novelty": "No stone scratches Sapphire. The restored leaf has two bottles on one lid: Sapphire can go into the second bottle first, and the first bottle waits for a white stone",
+  "star": "Use no hints",
+  "hint": "Pour Sapphire into the second bottle first. Then create an Alkahest seal and pour its White Stone into the first bottle.",
+  "keep": [],
+  "given": [],
+  "book": [
+   "A x A y (y.hard > ~rel.x.scr.y)"
+  ],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [],
+  "materials": [
+   "sap"
+  ],
+  "proof": [
+   {
+    "d": 0,
+    "f": "A x A y (y.hard > ~rel.x.scr.y)",
+    "rule": "BOOK",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "A x (sap.hard > ~rel.x.scr.sap)",
+    "rule": "AE",
+    "cites": [
+     1
+    ]
+   },
+   {
+    "d": 0,
+    "f": "sap.hard",
+    "rule": "RECALL",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "[ws1]",
+    "rule": "WS",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "sap.hard > ~rel.ws1.scr.sap",
+    "rule": "AE",
+    "cites": [
+     2
+    ]
+   },
+   {
+    "d": 1,
+    "f": "~rel.ws1.scr.sap",
+    "rule": ">E",
+    "cites": [
+     5,
+     3
+    ]
+   },
+   {
+    "d": 0,
+    "f": "A x ~rel.x.scr.sap",
+    "rule": "AI",
+    "cites": [
+     [
+      4,
+      6
+     ]
+    ]
+   }
+  ],
+  "volume": 9,
+  "hintPages": [
+   "9.m"
+  ]
+ },
+ {
+  "id": "10.4",
+  "world": 10,
+  "title": "No Fire Is Cold",
+  "role": "P",
+  "goal": "A x (x.fire > ~x.cold)",
+  "par": 12,
+  "tests": [],
+  "supply": 0,
+  "new": "Celarent: a law and a contrary make a negative law",
+  "novelty": "\"No fire-aligned stone is cold\": every fire is hot, and nothing is hot and cold at once",
+  "star": "No hints",
+  "hint": "On the White Stone: if it holds the fire it is hot; suppose it cold as well, and let it rot.",
+  "keep": [],
+  "given": [],
+  "book": [
+   "A x (x.fire > x.hot)",
+   "A x ~(x.hot & x.cold)"
+  ],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [],
+  "materials": [],
+  "proof": [
+   {
+    "d": 0,
+    "f": "A x (x.fire > x.hot)",
+    "rule": "BOOK",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "A x ~(x.hot & x.cold)",
+    "rule": "BOOK",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "[ws1]",
+    "rule": "WS",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "ws1.fire > ws1.hot",
+    "rule": "AE",
+    "cites": [
+     1
+    ]
+   },
+   {
+    "d": 1,
+    "f": "~(ws1.hot & ws1.cold)",
+    "rule": "AE",
+    "cites": [
+     2
+    ]
+   },
+   {
+    "d": 2,
+    "f": "ws1.fire",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 2,
+    "f": "ws1.hot",
+    "rule": ">E",
+    "cites": [
+     4,
+     6
+    ]
+   },
+   {
+    "d": 3,
+    "f": "ws1.cold",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 3,
+    "f": "ws1.hot & ws1.cold",
+    "rule": "&I",
+    "cites": [
+     7,
+     8
+    ]
+   },
+   {
+    "d": 3,
+    "f": "#",
+    "rule": "~E",
+    "cites": [
+     9,
+     5
+    ]
+   },
+   {
+    "d": 2,
+    "f": "~ws1.cold",
+    "rule": "~I",
+    "cites": [
+     [
+      8,
+      10
+     ]
+    ]
+   },
+   {
+    "d": 1,
+    "f": "ws1.fire > ~ws1.cold",
+    "rule": ">I",
+    "cites": [
+     [
+      6,
+      11
+     ]
+    ]
+   },
+   {
+    "d": 0,
+    "f": "A x (x.fire > ~x.cold)",
+    "rule": "AI",
+    "cites": [
+     [
+      3,
+      12
+     ]
+    ]
+   }
+  ],
+  "volume": 9,
+  "hintPages": [
+   "9.a",
+   "9.k"
+  ]
+ },
+ {
+  "id": "10.5",
+  "world": 10,
+  "title": "Under One Light",
+  "role": "T",
+  "goal": "A x (~x.sun > (x.moon + x.stars))",
+  "par": 15,
+  "tests": [],
+  "supply": 0,
+  "new": "Twin Retorts on a White Stone: a law over \"or\"",
+  "novelty": "Every stone is ruled by one of three lights. If not the Sun, then the Moon or the stars",
+  "star": "Grimoire run (Precipitation)",
+  "hint": "Pour the three lights onto the White Stone, then open Twin Retorts: twice, one inside the other.",
+  "keep": [],
+  "given": [],
+  "book": [
+   "A x (x.sun + x.moon + x.stars)"
+  ],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [],
+  "materials": [],
+  "proof": [
+   {
+    "d": 0,
+    "f": "A x (x.sun + x.moon + x.stars)",
+    "rule": "BOOK",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "[ws1]",
+    "rule": "WS",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "(ws1.sun + ws1.moon) + ws1.stars",
+    "rule": "AE",
+    "cites": [
+     1
+    ]
+   },
+   {
+    "d": 2,
+    "f": "~ws1.sun",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 3,
+    "f": "ws1.sun + ws1.moon",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 4,
+    "f": "ws1.sun",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 4,
+    "f": "#",
+    "rule": "~E",
+    "cites": [
+     6,
+     4
+    ]
+   },
+   {
+    "d": 4,
+    "f": "ws1.moon + ws1.stars",
+    "rule": "X",
+    "cites": [
+     7
+    ]
+   },
+   {
+    "d": 4,
+    "f": "ws1.moon",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 4,
+    "f": "ws1.moon + ws1.stars",
+    "rule": "+I",
+    "cites": [
+     9
+    ]
+   },
+   {
+    "d": 3,
+    "f": "ws1.moon + ws1.stars",
+    "rule": "+E",
+    "cites": [
+     5,
+     [
+      6,
+      8
+     ],
+     [
+      9,
+      10
+     ]
+    ]
+   },
+   {
+    "d": 3,
+    "f": "ws1.stars",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 3,
+    "f": "ws1.moon + ws1.stars",
+    "rule": "+I",
+    "cites": [
+     12
+    ]
+   },
+   {
+    "d": 2,
+    "f": "ws1.moon + ws1.stars",
+    "rule": "+E",
+    "cites": [
+     3,
+     [
+      5,
+      11
+     ],
+     [
+      12,
+      13
+     ]
+    ]
+   },
+   {
+    "d": 1,
+    "f": "~ws1.sun > (ws1.moon + ws1.stars)",
+    "rule": ">I",
+    "cites": [
+     [
+      4,
+      14
+     ]
+    ]
+   },
+   {
+    "d": 0,
+    "f": "A x (~x.sun > (x.moon + x.stars))",
+    "rule": "AI",
+    "cites": [
+     [
+      2,
+      15
+     ]
+    ]
+   }
+  ],
+  "volume": 9,
+  "hintPages": [
+   "9.n"
+  ]
+ },
+ {
+  "id": "10.6",
+  "world": 10,
+  "title": "The Solar Glow",
+  "role": "P",
+  "goal": "A x (x.glows <> (x.glows & x.sun))",
+  "par": 9,
+  "tests": [],
+  "supply": 0,
+  "new": "Sublimation (the twin alembic) on a White Stone: a law with \"exactly when\"",
+  "novelty": "A stone shines in the dark exactly when it shines and is ruled by the Sun",
+  "star": "No hints",
+  "hint": "On the White Stone, build the twin alembic: one seal each way.",
+  "keep": [],
+  "given": [],
+  "book": [
+   "A x (x.glows > x.sun)"
+  ],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [],
+  "materials": [],
+  "proof": [
+   {
+    "d": 0,
+    "f": "A x (x.glows > x.sun)",
+    "rule": "BOOK",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "[ws1]",
+    "rule": "WS",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "ws1.glows > ws1.sun",
+    "rule": "AE",
+    "cites": [
+     1
+    ]
+   },
+   {
+    "d": 2,
+    "f": "ws1.glows",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 2,
+    "f": "ws1.sun",
+    "rule": ">E",
+    "cites": [
+     3,
+     4
+    ]
+   },
+   {
+    "d": 2,
+    "f": "ws1.glows & ws1.sun",
+    "rule": "&I",
+    "cites": [
+     4,
+     5
+    ]
+   },
+   {
+    "d": 2,
+    "f": "ws1.glows & ws1.sun",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 2,
+    "f": "ws1.glows",
+    "rule": "&E",
+    "cites": [
+     7
+    ]
+   },
+   {
+    "d": 1,
+    "f": "ws1.glows <> (ws1.glows & ws1.sun)",
+    "rule": "<>I",
+    "cites": [
+     [
+      4,
+      6
+     ],
+     [
+      7,
+      8
+     ]
+    ]
+   },
+   {
+    "d": 0,
+    "f": "A x (x.glows <> (x.glows & x.sun))",
+    "rule": "AI",
+    "cites": [
+     [
+      2,
+      9
+     ]
+    ]
+   }
+  ],
+  "volume": 9,
+  "hintPages": [
+   "9.e"
+  ]
+ },
+ {
+  "id": "10.7",
+  "world": 10,
+  "title": "One Grade of Hardness",
+  "role": "T",
+  "goal": "A x ~(x.file & x.nail)",
+  "par": 10,
+  "tests": [],
+  "supply": 0,
+  "new": "Pour the same White Stone into both bottles of a lid",
+  "novelty": "A stone that yielded to the file and to the nail at once would scratch itself, and no stone does. So no stone has two grades of hardness: two laws about scratching make a law about hardness",
+  "star": "No hints",
+  "hint": "Pour the White Stone into both bottles of the scratching law, then suppose it yields to the file and to the nail, and let it rot.",
+  "keep": [],
+  "given": [],
+  "book": [
+   "A x A y ((x.file & y.nail) > rel.x.scr.y)",
+   "A x ~rel.x.scr.x"
+  ],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [],
+  "materials": [],
+  "proof": [
+   {
+    "d": 0,
+    "f": "A x A y ((x.file & y.nail) > rel.x.scr.y)",
+    "rule": "BOOK",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "A x ~rel.x.scr.x",
+    "rule": "BOOK",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "[ws1]",
+    "rule": "WS",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "A y ((ws1.file & y.nail) > rel.ws1.scr.y)",
+    "rule": "AE",
+    "cites": [
+     1
+    ]
+   },
+   {
+    "d": 1,
+    "f": "(ws1.file & ws1.nail) > rel.ws1.scr.ws1",
+    "rule": "AE",
+    "cites": [
+     4
+    ]
+   },
+   {
+    "d": 1,
+    "f": "~rel.ws1.scr.ws1",
+    "rule": "AE",
+    "cites": [
+     2
+    ]
+   },
+   {
+    "d": 2,
+    "f": "ws1.file & ws1.nail",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 2,
+    "f": "rel.ws1.scr.ws1",
+    "rule": ">E",
+    "cites": [
+     5,
+     7
+    ]
+   },
+   {
+    "d": 2,
+    "f": "#",
+    "rule": "~E",
+    "cites": [
+     8,
+     6
+    ]
+   },
+   {
+    "d": 1,
+    "f": "~(ws1.file & ws1.nail)",
+    "rule": "~I",
+    "cites": [
+     [
+      7,
+      9
+     ]
+    ]
+   },
+   {
+    "d": 0,
+    "f": "A x ~(x.file & x.nail)",
+    "rule": "AI",
+    "cites": [
+     [
+      3,
+      10
+     ]
+    ]
+   }
+  ],
+  "volume": 9,
+  "hintPages": [
+   "9.j",
+   "9.l"
+  ]
+ },
+ {
+  "id": "10.8",
+  "world": 10,
+  "title": "The Tablet of Mercury",
+  "role": "B",
+  "goal": "(A x (x.mercury > x.water) & A x (x.mercury > x.moon)) <> A x (x.mercury > (x.water & x.moon))",
+  "par": 26,
+  "tests": [],
+  "supply": 0,
+  "new": "Boss: the white tincture shares out over a conjunction, both ways",
+  "novelty": "Two laws about mercury make one law, and one law makes two again. No book page is needed: logic alone",
+  "star": "No hints",
+  "hint": "Two big seals. In the second, create two Alkahest seals, one for each law.",
+  "keep": [],
+  "given": [],
+  "book": [],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [],
+  "materials": [],
+  "proof": [
+   {
+    "d": 1,
+    "f": "A x (x.mercury > x.water) & A x (x.mercury > x.moon)",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "A x (x.mercury > x.water)",
+    "rule": "&E",
+    "cites": [
+     1
+    ]
+   },
+   {
+    "d": 1,
+    "f": "A x (x.mercury > x.moon)",
+    "rule": "&E",
+    "cites": [
+     1
+    ]
+   },
+   {
+    "d": 2,
+    "f": "[ws1]",
+    "rule": "WS",
+    "cites": []
+   },
+   {
+    "d": 2,
+    "f": "ws1.mercury > ws1.water",
+    "rule": "AE",
+    "cites": [
+     2
+    ]
+   },
+   {
+    "d": 2,
+    "f": "ws1.mercury > ws1.moon",
+    "rule": "AE",
+    "cites": [
+     3
+    ]
+   },
+   {
+    "d": 3,
+    "f": "ws1.mercury",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 3,
+    "f": "ws1.water",
+    "rule": ">E",
+    "cites": [
+     5,
+     7
+    ]
+   },
+   {
+    "d": 3,
+    "f": "ws1.moon",
+    "rule": ">E",
+    "cites": [
+     6,
+     7
+    ]
+   },
+   {
+    "d": 3,
+    "f": "ws1.water & ws1.moon",
+    "rule": "&I",
+    "cites": [
+     8,
+     9
+    ]
+   },
+   {
+    "d": 2,
+    "f": "ws1.mercury > (ws1.water & ws1.moon)",
+    "rule": ">I",
+    "cites": [
+     [
+      7,
+      10
+     ]
+    ]
+   },
+   {
+    "d": 1,
+    "f": "A x (x.mercury > (x.water & x.moon))",
+    "rule": "AI",
+    "cites": [
+     [
+      4,
+      11
+     ]
+    ]
+   },
+   {
+    "d": 1,
+    "f": "A x (x.mercury > (x.water & x.moon))",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 2,
+    "f": "[ws2]",
+    "rule": "WS",
+    "cites": []
+   },
+   {
+    "d": 2,
+    "f": "ws2.mercury > (ws2.water & ws2.moon)",
+    "rule": "AE",
+    "cites": [
+     13
+    ]
+   },
+   {
+    "d": 3,
+    "f": "ws2.mercury",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 3,
+    "f": "ws2.water & ws2.moon",
+    "rule": ">E",
+    "cites": [
+     15,
+     16
+    ]
+   },
+   {
+    "d": 3,
+    "f": "ws2.water",
+    "rule": "&E",
+    "cites": [
+     17
+    ]
+   },
+   {
+    "d": 2,
+    "f": "ws2.mercury > ws2.water",
+    "rule": ">I",
+    "cites": [
+     [
+      16,
+      18
+     ]
+    ]
+   },
+   {
+    "d": 1,
+    "f": "A x (x.mercury > x.water)",
+    "rule": "AI",
+    "cites": [
+     [
+      14,
+      19
+     ]
+    ]
+   },
+   {
+    "d": 2,
+    "f": "[ws3]",
+    "rule": "WS",
+    "cites": []
+   },
+   {
+    "d": 2,
+    "f": "ws3.mercury > (ws3.water & ws3.moon)",
+    "rule": "AE",
+    "cites": [
+     13
+    ]
+   },
+   {
+    "d": 3,
+    "f": "ws3.mercury",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 3,
+    "f": "ws3.water & ws3.moon",
+    "rule": ">E",
+    "cites": [
+     22,
+     23
+    ]
+   },
+   {
+    "d": 3,
+    "f": "ws3.moon",
+    "rule": "&E",
+    "cites": [
+     24
+    ]
+   },
+   {
+    "d": 2,
+    "f": "ws3.mercury > ws3.moon",
+    "rule": ">I",
+    "cites": [
+     [
+      23,
+      25
+     ]
+    ]
+   },
+   {
+    "d": 1,
+    "f": "A x (x.mercury > x.moon)",
+    "rule": "AI",
+    "cites": [
+     [
+      21,
+      26
+     ]
+    ]
+   },
+   {
+    "d": 1,
+    "f": "A x (x.mercury > x.water) & A x (x.mercury > x.moon)",
+    "rule": "&I",
+    "cites": [
+     20,
+     27
+    ]
+   },
+   {
+    "d": 0,
+    "f": "(A x (x.mercury > x.water) & A x (x.mercury > x.moon)) <> A x (x.mercury > (x.water & x.moon))",
+    "rule": "<>I",
+    "cites": [
+     [
+      1,
+      12
+     ],
+     [
+      13,
+      28
+     ]
+    ]
+   }
+  ],
+  "volume": 9,
+  "hintPages": []
  }
 ]

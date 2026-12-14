@@ -6,7 +6,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { current, recallable, useStore } from '../src/state/store';
 import { levelById } from '../src/levels';
-import { type Formula, conjunctsOf, equals, instanceTerm, show } from '../src/core/formula';
+import { type Formula, conjunctsOf, eqFor, equals, instanceTerm, lidOf, rotateLid, show } from '../src/core/formula';
 import { genericTest } from '../src/core/world';
 import { stars, starsWhy } from '../src/core/game';
 import { parseC } from '../src/levels';
@@ -261,13 +261,17 @@ function playModelLine(L: (typeof LEVELS)[number], target: Line, i: number) {
     return;
   }
   if (src.kind === 'rule' && src.rule === 'allE') {
-    const law = lines()[src.lines[0]!]!.formula as Extract<Formula, { kind: 'all' }>;
-    const term = instanceTerm(law.body, law.v, target.formula)!;
+    // Opus 10 (after 10.2): any bottle of a shared lid may pour (the picker's bottle choice)
+    const law0 = lines()[src.lines[0]!]!.formula as Extract<Formula, { kind: 'all' }>;
+    const vars = L.orderFree === 'bind' ? lidOf(law0)!.vars : [law0.v];
+    const pick = vars.map((v) => [v, rotateLid(law0, v) as Extract<Formula, { kind: 'all' }>] as const).find(([, r]) => instanceTerm(r.body, r.v, target.formula, eqFor(L.orderFree)) !== undefined) ?? [law0.v, law0];
+    const law = pick[1];
+    const term = instanceTerm(law.body, law.v, target.formula, eqFor(L.orderFree))!;
     S().selectCard('decantation');
     S().pickIngredient(0);
     S().clickRow(src.lines[0]!);
     expect(S().session!.panel, `${L.id}: pour picker at ${i + 1}`).toBe('pour');
-    S().chooseTerm(term);
+    S().chooseTerm(term, pick[0] !== law0.v ? pick[0] : undefined);
     expect(equals(lines()[current(S().session!).lastAdded!]!.formula, target.formula), `${L.id}: Decantation at ${i + 1}`).toBe(true);
     return;
   }
@@ -353,9 +357,15 @@ function playModelLine(L: (typeof LEVELS)[number], target: Line, i: number) {
 }
 
 describe('every playable level can be won through the UI actions, at par with 3 stars', () => {
-  it('plays Opus 1–9 in order (and B.1)', () => {
+  it('plays every playable Opus in order (and B.1)', () => {
     for (const L of LEVELS) {
       S().openLevel(L.id);
+      // a workbook (10.1) has no goal: it is "won" by closing it
+      if (L.workbook) {
+        S().closeWorkbook({ inscribe: [], scrap: [] });
+        expect(S().progress.levels[L.id], `${L.id} closed`).toBeTruthy();
+        continue;
+      }
       L.solution.forEach((t, i) => playModelLine(L, t, i));
       expect(S().session!.won, `${L.id} won`).toBe(true);
       expect(S().progress.levels[L.id]!.stars, `${L.id} stars`).toBe(3);

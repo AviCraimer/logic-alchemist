@@ -9,7 +9,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type Formula, equals, key } from '../src/core/formula';
 import { factParts } from '../src/core/world';
-import { ALL_LEVELS, RAW_LEVELS, levelById, parseC , OPUS10_STUBBED } from '../src/levels';
+import { ALL_LEVELS, RAW_LEVELS, levelById, parseC } from '../src/levels';
 import { ACHIEVEMENTS } from '../src/levels/achievements';
 import { WINS_PER_LEVEL, addAuraProof, addWin, materialsMentioned, newCount, newItems, proofKey, shelf, auraLevel, winRecord } from '../src/levels/library';
 import { NOTEBOOK_CARDS, discoveredRecipes, fromCurriculum, recipeEntry } from '../src/levels/recipeBook';
@@ -112,15 +112,19 @@ describe('volumes (the curriculum’s volumes.json: one per Opus, one leaf per p
     // (Leges Lapidum's restored chapter, Opus 10's laws, is counted apart)
     const pages = VOLUMES.flatMap((v) => v.pages).filter((p) => !p.fromOpus);
     expect(pages).toHaveLength(63);
-    expect(pages.filter((p) => p.role === 'thematic')).toHaveLength(18);
+    // (9.k and 9.l became level pages when Opus 10 came to use them)
+    expect(pages.filter((p) => p.role === 'thematic')).toHaveLength(16);
   });
   it('every level’s own pages are in its Opus’s volume; page ids are unique; each page is a leaf with its text as prose', () => {
     for (const L of ALL_LEVELS) for (const b of L.book) expect(volumeFor(L)!.leaves.some((l) => l.items.some((p) => equals(p.formula, b))), `${L.id} ${key(b)}`).toBe(true);
     const ids = VOLUMES.flatMap((v) => v.pages.map((p) => p.id));
     expect(new Set(ids).size).toBe(ids.length);
     for (const v of VOLUMES) {
-      expect(v.leaves.map((l) => l.items.map((p) => p.id))).toEqual(v.pages.map((p) => [p.id]));
-      for (const l of v.leaves) expect(l.prose, l.items[0]!.id).toBeTruthy();
+      // (a chapter's title leaf, Leges Lapidum's "Folia Restituta", holds no statement)
+      const own = v.leaves.filter((l) => l.items.length > 0);
+      expect(own.map((l) => l.items.map((p) => p.id))).toEqual(v.pages.map((p) => [p.id]));
+      for (const l of v.leaves) expect(l.prose, l.items[0]?.id ?? l.chap).toBeTruthy();
+      for (const l of v.leaves) if (!l.items.length) expect(l.chap && l.fromOpus).toBeTruthy();
     }
     expect(volumeOf(3)!.leaves[0]!.prose).toBe('Ruby that holds the fire is of the finest grade.');
   });
@@ -132,8 +136,7 @@ describe('volumes (the curriculum’s volumes.json: one per Opus, one leaf per p
   it('the book hints agree with the exported curriculum (hintPages) and with the levels’ own pages', () => {
     for (const raw of RAW_LEVELS) {
       // (9.1 has no book: lead, 13 Dec)
-      // (and while Opus 10 is the developer's stubs, it has no exported hints yet)
-      if (raw.world < 3 || raw.id === '9.1' || (OPUS10_STUBBED && raw.world === 10)) continue;
+      if (raw.world < 3 || raw.id === '9.1') continue;
       const exported = (raw as unknown as { hintPages?: string[] }).hintPages;
       expect(exported, raw.id).toBeDefined();
       expect(hintPages(raw.id), raw.id).toEqual(exported);

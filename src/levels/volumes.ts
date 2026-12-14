@@ -13,15 +13,6 @@ import volumesJson from './volumes.json';
 import { type BookId, BOOKS } from '../art/libShelf';
 import { MUTUS_PLATE_OF } from '../art/w8Stone';
 import { PLATES } from '../art/w7Plates';
-import { opus10LeafStubs } from './opus10stub';
-
-/** STUB (until the curriculum exports Opus 10): the restored chapter's pages, when the export has none */
-function withLeafStubs(raw: RawVolumes): RawVolumes {
-  const has = raw.volumes.some((v) => v.opus >= 10 || v.pages.some((p) => p.fromOpus));
-  return has ? raw : { ...raw, volumes: [...raw.volumes, opus10LeafStubs()] };
-}
-/** true while the restored chapter of Leges Lapidum is the developer's stub */
-export const LEAVES_STUBBED = !(volumesJson as unknown as RawVolumes).volumes.some((v) => v.opus >= 10 || v.pages.some((p) => p.fromOpus));
 
 // ---------------------------------------------------------------- raw shape (curriculum syntax)
 export interface RawPage {
@@ -49,6 +40,16 @@ export interface RawLeaf {
   items: string[];
   /** Opus 7: a copperplate key (art/w7Plates); Opus 8: a Liber Mutus plate key (art/w8Stone) */
   plate?: string;
+  /** a chapter's title leaf from a later work (no statements of its own) */
+  fromOpus?: number;
+}
+/** a chapter of a volume (Leges Lapidum's restored leaves: "Folia Restituta"): its heading and prose open its first page */
+export interface RawChapter {
+  id: string;
+  title: string;
+  prose: string;
+  fromOpus?: number;
+  pages: string[];
 }
 export interface RawVolume {
   opus: number;
@@ -59,6 +60,8 @@ export interface RawVolume {
   pages: RawPage[];
   /** the leaves the reader turns (placeholder: one per level that brought statements) */
   leaves?: RawLeaf[];
+  /** chapters (Opus 10: the restored chapter of Leges Lapidum) */
+  chapters?: RawChapter[];
 }
 export interface RawVolumes {
   volumes: RawVolume[];
@@ -137,7 +140,7 @@ export function placeholderVolumes(): RawVolumes {
 }
 
 // ---------------------------------------------------------------- THE SWAP POINT
-const RAW: RawVolumes = fromCurriculum(foldLaterWorks(withLeafStubs(volumesJson as unknown as RawVolumes)));
+const RAW: RawVolumes = fromCurriculum(foldLaterWorks(volumesJson as unknown as RawVolumes));
 /** true while the volumes are the placeholder built from curriculum.json */
 export const VOLUMES_PROVISIONAL = false;
 
@@ -176,11 +179,16 @@ export function fromCurriculum(raw: RawVolumes): RawVolumes {
       ...v,
       leaves:
         v.leaves ??
-        v.pages.map((p, i) => {
-          const lv = p.usedBy?.[0];
-          const plate = v.opus === 7 ? (lv ? PLATES.find((x) => x.id === lv)?.key : undefined) : v.opus === 8 ? ((lv && MUTUS_PLATE_OF[lv]) ?? 'title') : undefined;
-          return { n: i + 1, ...(p.text ? { prose: p.text } : {}), items: [p.id], ...(plate ? { plate } : {}) };
-        }),
+        v.pages
+          .flatMap((p) => {
+            // a chapter opens with its own leaf: the heading and its prose (EXPORT-FORMAT §C, "Folia Restituta")
+            const ch = v.chapters?.find((c) => c.pages[0] === p.id);
+            const lv = p.usedBy?.[0];
+            const plate = v.opus === 7 ? (lv ? PLATES.find((x) => x.id === lv)?.key : undefined) : v.opus === 8 ? ((lv && MUTUS_PLATE_OF[lv]) ?? 'title') : undefined;
+            const leaf: RawLeaf = { n: 0, ...(p.text ? { prose: p.text } : {}), items: [p.id], ...(plate ? { plate } : {}) };
+            return ch ? [{ n: 0, chap: ch.title, prose: ch.prose, items: [], ...(ch.fromOpus ? { fromOpus: ch.fromOpus } : {}) }, leaf] : [leaf];
+          })
+          .map((l, i) => ({ ...l, n: i + 1 })),
     })),
   };
 }
@@ -200,8 +208,8 @@ export function load(raw: RawVolumes): { volumes: Volume[]; hints: Record<string
       ...(l.prose ? { prose: l.prose } : {}),
       ...(l.plate ? { plate: l.plate } : {}),
       items: l.items.map(byId),
-    })).map((l) => {
-      const later = l.items.map((p) => p.fromOpus ?? 0);
+    })).map((l, k) => {
+      const later = [...l.items.map((p) => p.fromOpus ?? 0), v.leaves?.[k]?.fromOpus ?? 0];
       return Math.max(0, ...later) > 0 ? { ...l, fromOpus: Math.max(...later) } : l;
     });
     // a later work's chapter is bound after the volume's own last leaf (its torn stubs show there until it is restored)

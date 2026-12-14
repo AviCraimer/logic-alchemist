@@ -12,7 +12,7 @@ import { equals, show, termsOf } from '../src/core/formula';
 import { type Line, checkProof, dryLineCount, structure } from '../src/core/proof';
 import { RECIPES, type Binding, type Env, type RecipeId, bind, emptyBinding, fire, freeMetas } from '../src/core/recipes';
 import { genericTest, truthOf as worldTruthOf } from '../src/core/world';
-import { ALL_LEVELS, LEVELS, PLAYABLE_WORLDS, RAW_LEVELS, UNSUPPORTED_LEVELS , OPUS10_STUBBED } from '../src/levels';
+import { ALL_LEVELS, LEVELS, PLAYABLE_WORLDS, RAW_LEVELS, UNSUPPORTED_LEVELS } from '../src/levels';
 import { checkCampaign, formatIssues } from '../src/verify/validity';
 
 const CAMPAIGN = checkCampaign();
@@ -21,8 +21,8 @@ const RECIPES_FOR_RULE = (rule: string): RecipeId[] =>
   (Object.keys(RECIPES) as RecipeId[]).filter((id) => RECIPES[id].rule === rule);
 
 describe('curriculum data', () => {
-  it('has 84 levels (and while the Opus 10 export is pending, the 3 stubs), all loadable (the Opus 7 Turba sessions too); the game plays the playable worlds', () => {
-    expect(RAW_LEVELS).toHaveLength(OPUS10_STUBBED ? 87 : RAW_LEVELS.length);
+  it('has 92 levels, all loadable (the Opus 7 Turba sessions too); the game plays the playable worlds', () => {
+    expect(RAW_LEVELS).toHaveLength(92);
     expect(UNSUPPORTED_LEVELS).toEqual([]);
     expect(ALL_LEVELS).toHaveLength(RAW_LEVELS.length);
     expect(UNSUPPORTED_LEVELS.every((u) => !PLAYABLE_WORLDS.has(Number(u.id.split('.')[0])))).toBe(true);
@@ -74,7 +74,7 @@ describe('curriculum data', () => {
       it('Recall uses only known facts', () => {
         raw.proof.forEach((r, i) => {
           if (r.rule === 'RECALL') {
-            const f = L.solution[i]!.formula;
+            const f = (L.sample ?? L.solution)[i]!.formula;
             expect(L.knownAtStart.some((k) => equals(k, f)), show(f)).toBe(true);
           }
         });

@@ -63,11 +63,21 @@ if VOLOUT:
         for p_ in ps: used.setdefault(p_, []).append(lid)
     vols = []
     for op, v in sorted(V.VOLUMES.items()):
-        pages = [dict(id=pid, formula=f, text=text, reading=E.show(E.parse(f)), role=role, usedBy=sorted(set(used.get(pid, [])), key=lambda x: [int(t) if t.isdigit() else t for t in x.split('.')]))
+        # (Opus 10, EXPORT-FORMAT §C) a page restored to a volume in a later Opus carries fromOpus; the volume its chapters
+        fo = getattr(V, 'from_opus', lambda pid: op)
+        pages = [dict(id=pid, formula=f, text=text, reading=E.show(E.parse(f)), role=role, usedBy=sorted(set(used.get(pid, [])), key=lambda x: [int(t) if t.isdigit() else t for t in x.split('.')]),
+                      **({'fromOpus': fo(pid)} if fo(pid) != op else {}))
                  for pid, f, text, role in v['pages']]
-        vols.append(dict(opus=op, title=v['title'], voice=v['voice'], pages=pages))
+        chapters = [dict(id=c['id'], title=c['title'], prose=c['prose'], fromOpus=c['fromOpus'], pages=list(c['pages'])) for c in v.get('chapters', [])]
+        vols.append(dict(opus=op, title=v['title'], voice=v['voice'], pages=pages, **({'chapters': chapters} if chapters else {})))
     json.dump(dict(volumes=vols, hints=hints,
-                   rule='A level may add pages only from its own Opus volume (provisional); earlier volumes stay readable in the library.'),
+                   rule=('A goal level may add pages only from the volume its `volume` field names (provisional: its own Opus volume; '
+                         'Opus 10 reads Leges Lapidum, volume 9), and only pages whose fromOpus (absent: the volume\'s own Opus) is at '
+                         'most the level\'s Opus. The workbook (volume: "allFound") reads every found volume under the same fromOpus '
+                         'rule. A page with fromOpus stays out of the Library until the player wins the last level of the Opus before it '
+                         '(Leges Lapidum\'s restored leaves appear on the win of 9.10). Earlier volumes stay readable in the library.')
+                   if any('fromOpus' in p_ for v_ in vols for p_ in v_['pages']) else
+                   'A level may add pages only from its own Opus volume (provisional); earlier volumes stay readable in the library.'),
               open(VOLOUT[0], 'w'), ensure_ascii=False, indent=1)
     print('volumes written:', len(vols))
 

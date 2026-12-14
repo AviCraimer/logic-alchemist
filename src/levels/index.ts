@@ -8,7 +8,6 @@
  * work out what the player is expected to know at the start of each level.
  */
 import raw from './curriculum.json';
-import { opus10Stubs } from './opus10stub';
 import { NO_GOAL, type Formula, type Sameness, isVar, key, whiteLine } from '../core/formula';
 import type { Line, RuleId, Source } from '../core/proof';
 import type { RecipeId } from '../core/recipes';
@@ -58,12 +57,11 @@ export interface RawLevel {
   volumes?: 'allFound';
   /** Opus 10: a level with no goal (a workbook): no par, no stars, no model proof. Also implied by an empty goal. */
   workbook?: boolean;
+  /** Opus 10.1: the inscriptions the sample session allows (tests only) */
+  inscribable?: string[];
 }
 const CURRICULUM = raw as unknown as RawLevel[];
-/** the curriculum's levels; while its export has no Opus 10, the developer's stubs for 10.1–10.3 follow (opus10stub.ts) */
-export const RAW_LEVELS: RawLevel[] = CURRICULUM.some((l) => l.world === 10) ? CURRICULUM : [...CURRICULUM, ...opus10Stubs(CURRICULUM)];
-/** true while the Opus 10 levels are the developer's stubs */
-export const OPUS10_STUBBED = !CURRICULUM.some((l) => l.world === 10);
+export const RAW_LEVELS: RawLevel[] = CURRICULUM;
 
 // ---------------------------------------------------------------- curriculum syntax
 /** Parses the curriculum's formula syntax: ~ & + > <> # ( ) and atoms like cit.yellow or @sun1. */
@@ -253,6 +251,9 @@ export interface LevelDef {
   materials: string[];
   /** the curriculum's model solution, as core lines */
   solution: Line[];
+  /** Opus 10.1 (a workbook): the curriculum's sample session (never shown; tests only) and the inscriptions it allows */
+  sample?: Line[];
+  inscribable?: string[];
   /** recipe cards available in this level */
   cards: RecipeId[];
   /** 3.2: the level opens with this seal already open (locked) */
@@ -347,7 +348,7 @@ export function cardsEarned(L: Pick<LevelDef, 'id'>, won: Readonly<Record<string
 const SCAFFOLD = new Set(['3.2', '5.2']);
 
 /** The worlds the game plays so far (Stage 1: Worlds 1–3; Stage 2 adds World 4; Opus 5 Caput Corvi; Opus 6 Speculum Lunae; Opus 7 Turba Lapidum). */
-export const PLAYABLE_WORLDS = new Set([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+export const PLAYABLE_WORLDS = new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
 
 /**
  * Data the game cannot load yet (the Opus 7 Turba sessions: honesty atoms hon.*, oath lines, wet ink).
@@ -429,7 +430,10 @@ function buildLevels(): LevelDef[] {
       newText: !L.new || L.new === '—' ? '' : L.new,
       // the Turba is not a stone on the bench
       materials: L.materials.filter((m) => m !== 'turba'),
-      solution,
+      // a workbook has no model proof: the export's proof is a sample session (EXPORT-FORMAT §A), kept apart
+      solution: isWorkbook(L) ? [] : solution,
+      ...(isWorkbook(L) && solution.length ? { sample: solution } : {}),
+      ...(isWorkbook(L) && L.inscribable ? { inscribable: L.inscribable } : {}),
       cards,
       // the model's first seal, opened for the player (5.2: the Recall line goes above it, onto the outer sheet)
       scaffoldAssume: SCAFFOLD.has(L.id) ? (solution.find((l) => l.source.kind === 'assume' && l.depth === 1)?.formula ?? null) : null,
@@ -525,6 +529,8 @@ export const WORLD_TITLE: Record<number, string> = {
   // provisional (lead): the heading reads just "Opus 9" ("Tinctura Alba" if approved later): see worldHeading
   // lead, 13 Dec
   9: 'The Albedo',
+  // lead, 14 Dec: ∀ practice and the tome
+  10: 'Every Stone Unturned',
 };
 /** "Opus 8 · The Scorching Way"; an Opus without a title yet reads just "Opus 9" */
 export const worldHeading = (w: number): string => (WORLD_TITLE[w] ? `Opus ${w} · ${WORLD_TITLE[w]}` : `Opus ${w}`);
