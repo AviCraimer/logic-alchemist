@@ -80,6 +80,7 @@ describe('quantified lines on the sheet', () => {
   it('the halo: hover lights only its binder, instantly; leaving clears it', () => {
     installHalo();
     const host = document.createElement('div');
+    host.className = 'sheet'; // (the halo lives on the proof only)
     host.innerHTML = html('A x A y ((x.file & y.nail) > rel.x.scr.y)');
     document.body.appendChild(host);
     const hit = host.querySelector('.qhit[data-bind="qb"]')!;
@@ -89,6 +90,72 @@ describe('quantified lines on the sheet', () => {
     hit.dispatchEvent(new (window.PointerEvent ?? MouseEvent)('pointerout', { bubbles: true }));
     expect(litBinds()).toEqual([]);
     host.remove();
+  });
+});
+
+describe('hotfix 14 Dec (lead): no halo inside recipe cards', () => {
+  const touchEv = (type: string) => {
+    const E = (window.PointerEvent ?? MouseEvent) as typeof MouseEvent;
+    const e = new E(type, { bubbles: true, cancelable: true });
+    Object.defineProperty(e, 'pointerType', { value: 'touch' });
+    return e;
+  };
+  it('9.1 Separation: a tap on a white stone inside a MAKE option chooses that option (mouse and touch); nothing lights', () => {
+    installHalo();
+    S().openLevel('9.1');
+    mount();
+    act(() => div!.querySelector<HTMLButtonElement>('[data-coach="bench:alkahest"]')!.click());
+    act(() => S().setPanel('seal'));
+    act(() => S().confirmPick(parseC('ws1.fire & ws1.hot')));
+    act(() => {
+      S().selectCard('separation');
+      S().pickIngredient(0);
+      S().clickRow(1);
+    });
+    const opts = [...document.querySelectorAll<HTMLButtonElement>('.card .make .choose-me')];
+    expect(opts).toHaveLength(2);
+    // the art in each option carries halo targets (a white stone), but they are not the halo's on a card
+    const hit = opts[1]!.querySelector('.qhit, .qhitpad')!;
+    expect(hit).toBeTruthy();
+    const n = lines().length;
+    act(() => {
+      hit.dispatchEvent(touchEv('pointerdown'));
+      hit.dispatchEvent(touchEv('pointerup'));
+      hit.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    });
+    expect(litBinds()).toEqual([]);
+    expect(lines().length).toBe(n + 1); // the option was chosen: its step is written
+    act(() => S().undo());
+    act(() => {
+      S().selectCard('separation');
+      S().pickIngredient(0);
+      S().clickRow(1);
+    });
+    const again = document.querySelectorAll<HTMLButtonElement>('.card .make .choose-me')[0]!.querySelector('.qhit, .qhitpad')!;
+    act(() => {
+      again.dispatchEvent(new (window.PointerEvent ?? MouseEvent)('pointerover', { bubbles: true }));
+      again.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    });
+    expect(litBinds()).toEqual([]);
+    expect(lines().length).toBe(n + 1);
+  });
+  it('the CSS: halo targets take pointer events on the proof only; the halo script ignores cards, pickers and dialogs', async () => {
+    const fsName = 'node:fs';
+    const fs = (await import(/* @vite-ignore */ fsName)) as { readFileSync(p: string, e: string): string };
+    const css = fs.readFileSync('src/styles.css', 'utf8');
+    expect(css).toMatch(/\n\.qhit, \.qhitpad \{ pointer-events: none; \}/);
+    expect(css).toMatch(/\.sheet \.qhit, \.sheet \.qhitpad \{ cursor: help; pointer-events: all; \}/);
+    const { HALO_ZONE } = await import('../src/ui/qHalo');
+    expect(HALO_ZONE).toBe('.sheet');
+    // the halo still works on the proof: a white stone's row
+    S().openLevel('9.1');
+    mount();
+    act(() => div!.querySelector<HTMLButtonElement>('[data-coach="bench:alkahest"]')!.click());
+    const rowHit = div!.querySelector('.sheet .row .qhit')!;
+    installHalo();
+    rowHit.dispatchEvent(new (window.PointerEvent ?? MouseEvent)('pointerover', { bubbles: true }));
+    expect(litBinds()).toEqual(['ws:ws1']);
+    rowHit.dispatchEvent(new (window.PointerEvent ?? MouseEvent)('pointerout', { bubbles: true }));
   });
 });
 

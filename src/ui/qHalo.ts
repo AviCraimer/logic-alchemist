@@ -5,6 +5,7 @@
  *  - Instant on and off (no fade, so nothing to reduce under reduced motion).
  *  - Bottles light within their own drawing (binder ids are per formula); a White Stone lights every place it stands on
  *    the sheet (its id is the stone's: `ws:ws1`).
+ *  - Only on the proof (HALO_ZONE): never in recipe cards, pickers or dialogs, whose taps belong to their buttons.
  *  - Touch: a tap on a bottle holds the light until a tap anywhere else, and that tap is used up by the light (it does
  *    not also pick the row for a card). A tap elsewhere on the row still picks the row.
  *
@@ -25,7 +26,12 @@ function clearAll(): void {
   document.querySelectorAll('.qhalo.on').forEach((h) => h.classList.remove('on'));
 }
 
-const targetOf = (e: Event): Element | null => (e.target instanceof Element ? e.target.closest('.qhit[data-bind], .qhitpad[data-bind], .qbind[data-bind]') : null);
+/** the halo works on the proof only (its rows and the goal box): never inside a recipe card, picker or dialog (lead, 14 Dec) */
+export const HALO_ZONE = '.sheet';
+const targetOf = (e: Event): Element | null => {
+  const t = e.target instanceof Element ? e.target.closest('.qhit[data-bind], .qhitpad[data-bind], .qbind[data-bind]') : null;
+  return t && t.closest(HALO_ZONE) && !t.closest('.card, .modal, [role="dialog"]') ? t : null;
+};
 
 /** installs the document-level listeners once (idempotent) */
 export function installHalo(): void {

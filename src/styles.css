@@ -2379,7 +2379,12 @@ section.w4retort .row .formula svg { max-width: 100%; height: auto; }
 /* the halo behind a bottle / White Stone: hidden until its binder is hovered, focused or tapped (src/ui/qHalo.ts) */
 .qhalo { display: none; }
 .qhalo.on { display: inline; }
-.qhit, .qhitpad { cursor: help; pointer-events: all; }
+/* the halo's hit targets live on the proof only (its rows and the goal box). Everywhere else (recipe cards'
+   HAVE/MAKE slots and choose-me options, How it works, the pour and seal pickers, dialogs) the art takes no pointer
+   events for the halo, so the slot or option button under it gets the tap (lead, 14 Dec: MAKE options with white
+   stones did not respond to a tap) */
+.qhit, .qhitpad { pointer-events: none; }
+.sheet .qhit, .sheet .qhitpad { cursor: help; pointer-events: all; }
 /* the Alkahest tile (beside the Hermetic Seal): a cool-tinted card (WAYS-DESIGN §8) */
 .benchcard.wyaktile { position: relative; background: linear-gradient(180deg, rgba(207, 239, 247, .07), rgba(169, 203, 242, .04)), var(--panel2); border-color: #5f7a96; }
 .benchcard.wyaktile:disabled { opacity: .55; }
