@@ -6,8 +6,9 @@
  * cannot be distilled into a law, and cannot leave a seal it was found inside.
  *
  *  - hiddenPouchMarkup(n, x, y, size, o) / hiddenPouchSvg(n, size, o): the pouch in a state, on dark or card ground.
- *      size ≥ 40: the full velvet pouch (qTincture.velvetPouchMarkup) with the serifed numeral (unchanged look).
- *      size < 40: a drawn-for-size pouch: plain silhouette, a three-scallop ruff, the rope, and a face plate that
+ *      size ≥ 40: the full velvet pouch (qTincture.velvetPouchMarkup): ruffle, twisted gold rope and bow, the stone's
+ *      hexagonal face pressing through, the serifed numeral in deep antique gold with a dark edge (≥ 4.5:1 on the face).
+ *      size < 40: a drawn-for-size pouch: plain silhouette, a three-lobe ruffle, the rope, and a hexagonal face that
  *      widens with the numeral; bold condensed numerals (no serifs) so Ⅶ and Ⅷ read at 28 and 20 px.
  *      states: rest · lit (hover: rose ring + dark separator, ink line on cards) · focus (keyboard) · new (just
  *      fixed: gold glints) · refused (dropped where a pouch may not go: tilted, rose ⊘ mark) · dim · ghost (dashed).
@@ -16,7 +17,7 @@
  * Deterministic SVG strings; no ids, gradients, <text> or images.
  */
 import { f1 } from './svg';
-import { HIDDEN_CAP, POUCH_FACE, boldNumeral, bottleMarkup, hiddenStoneMarkup, romanNumeral, smallVelvetPouchMarkup } from './qTincture';
+import { HIDDEN_CAP, POUCH_FACE, POUCH_NUMERAL, boldNumeral, bottleMarkup, hiddenStoneMarkup, romanNumeral, smallVelvetPouchMarkup, velvetPouchSilhouette } from './qTincture';
 export { boldNumeral, smallVelvetPouchMarkup };
 
 export type PouchState = 'rest' | 'lit' | 'focus' | 'new' | 'refused' | 'dim' | 'ghost';
@@ -30,8 +31,9 @@ export interface PouchOpts {
 }
 
 export const POUCH_COL = {
-  velvet: '#BC6A7E', lit: '#D88D9E', dark: '#8C4258', deep: '#6E2E43', inner: '#5A2236',
-  face: '#D697A7', faceHi: '#EBB0BD', gold: '#D9B45E', goldD: '#8A6A2A', thread: '#F3D88E', shadow: '#4A1628',
+  velvet: '#BC6A7E', lit: '#CF8697', dark: '#8C4258', deep: '#6E2E43', inner: '#5A2236',
+  face: POUCH_NUMERAL.face, faceHi: '#F6CFD7', gold: '#D9B45E', goldD: '#8A6A2A', thread: '#F3D88E',
+  numeral: POUCH_NUMERAL.gold, numeralEdge: POUCH_NUMERAL.edge, shadow: '#4A1628',
   ring: '#F2A7C6', ink: '#2E2A3A', sep: '#1A1622', refuse: '#EE86B4',
 } as const;
 
@@ -51,7 +53,7 @@ function pouchOutline(x: number, y: number, size: number, grow = 0): string {
   const s = size / 100;
   const g = grow;
   const T = (px: number, py: number) => `${f1(x + px * s)} ${f1(y + py * s)}`;
-  return `M${T(28 - g, 12 - g)}Q${T(50, 2 - g)} ${T(72 + g, 12 - g)}C${T(74 + g, 24)} ${T(66 + g, 32)} ${T(62 + g, 38)}C${T(78 + g, 46)} ${T(88 + g, 60)} ${T(88 + g, 78)}C${T(88 + g, 92 + g)} ${T(76, 97 + g)} ${T(50, 97 + g)}C${T(24, 97 + g)} ${T(12 - g, 92 + g)} ${T(12 - g, 78)}C${T(12 - g, 60)} ${T(22 - g, 46)} ${T(38 - g, 38)}C${T(34 - g, 32)} ${T(26 - g, 24)} ${T(28 - g, 12 - g)}Z`;
+  return `M${T(28 - g, 11 - g)}C${T(34, 3 - g)} ${T(42, 2.5 - g)} ${T(50, 2.5 - g)}C${T(58, 2.5 - g)} ${T(66, 3 - g)} ${T(72 + g, 11 - g)}C${T(74 + g, 20)} ${T(66 + g, 26)} ${T(59 + g, 31)}C${T(75 + g, 39)} ${T(88 + g, 60)} ${T(88 + g, 80)}C${T(88 + g, 86)} ${T(90 + g, 92 + g)} ${T(86, 95 + g)}Q${T(68, 98 + g)} ${T(50, 97.6 + g)}Q${T(32, 98 + g)} ${T(14, 95 + g)}C${T(10 - g, 92 + g)} ${T(12 - g, 86)} ${T(12 - g, 80)}C${T(12 - g, 60)} ${T(25 - g, 39)} ${T(41 - g, 31)}C${T(34 - g, 26)} ${T(26 - g, 20)} ${T(28 - g, 11 - g)}Z`;
 }
 
 export function hiddenPouchMarkup(n: number, x: number, y: number, size: number, o: PouchOpts = {}): string {
@@ -70,16 +72,18 @@ export function hiddenPouchMarkup(n: number, x: number, y: number, size: number,
     const outline = `<path d="${d}" fill="none" stroke="${card ? C.ink : C.ring}" stroke-width="${f1(Math.max(1, 2.4 * s))}" stroke-dasharray="${f1(Math.max(2, 6 * s))} ${f1(Math.max(1.6, 4 * s))}" opacity=".7" stroke-linejoin="round"/>`;
     if (o.numeral === false) return outline;
     return outline +
-      `<path d="${nd}" transform="translate(${f1(x + 50 * s - (w * kk) / 2)} ${f1(y + 70 * s - 8 * kk)}) scale(${kk.toFixed(3)})" fill="none" stroke="${card ? C.ink : C.ring}" stroke-width="2.4" opacity=".55"/>`;
+      `<path d="${nd}" transform="translate(${f1(x + 50 * s - (w * kk) / 2)} ${f1(y + POUCH_FACE.cy * s - 8 * kk)}) scale(${kk.toFixed(3)})" fill="none" stroke="${card ? C.ink : C.ring}" stroke-width="2.4" opacity=".55"/>`;
   }
-  if (card) pre += `<path d="${pouchOutline(x, y, size, 1.5)}" fill="none" stroke="${C.ink}" stroke-width="${f1(Math.max(1.4, 3.2 * s))}" stroke-linejoin="round"/>`;
+  // ink lines and rings are the drawing's own outline, stroked wider behind it: they follow the pouch exactly
+  const sil = velvetPouchSilhouette(x, y, size).join('');
+  const own = size < 40 ? 1.6 : 0.8; // half of the pouch's own outline, in units
+  const halo = (grow: number, w: number, minW: number, col: string) => `<path d="${sil}" fill="${col}" stroke="${col}" stroke-width="${f1(2 * (own + grow) * s + Math.max(minW, w * s))}" stroke-linejoin="round"/>`;
   if (st === 'lit') {
     // the hover language: a ring with a dark separator (on cards also the ink outer line)
-    const d1 = pouchOutline(x, y, size, 6);
-    if (card) pre = `<path d="${pouchOutline(x, y, size, 9)}" fill="none" stroke="${C.ink}" stroke-width="${f1(Math.max(1.2, 2.4 * s))}" stroke-linejoin="round"/>` + pre;
-    pre += `<path d="${d1}" fill="none" stroke="${C.ring}" stroke-width="${f1(Math.max(2, 4.4 * s))}" stroke-linejoin="round"/>`;
-    pre += `<path d="${pouchOutline(x, y, size, 3)}" fill="none" stroke="${C.sep}" stroke-width="${f1(Math.max(1.2, 2.4 * s))}" stroke-linejoin="round"/>`;
+    if (card) pre += halo(9, 2.4, 1.2, C.ink);
+    pre += halo(5, 4.4, 2, C.ring) + halo(2.4, 2.4, 1.2, C.sep);
   }
+  if (card) pre += halo(0, 3.2, 1.4, C.ink);
   if (st === 'focus') pre += `<path d="${pouchOutline(x, y, size, 7)}" fill="none" stroke="#F2C46D" stroke-width="${f1(Math.max(1.6, 3 * s))}" stroke-dasharray="${f1(Math.max(3, 7 * s))} ${f1(Math.max(2, 4 * s))}" stroke-linejoin="round"/>`;
   if (st === 'new') {
     const gl = (gx: number, gy: number, r: number) => `<path d="M${f1(x + gx * s)} ${f1(y + (gy - r) * s)}Q${f1(x + gx * s)} ${f1(y + gy * s)} ${f1(x + (gx + r) * s)} ${f1(y + gy * s)}Q${f1(x + gx * s)} ${f1(y + gy * s)} ${f1(x + gx * s)} ${f1(y + (gy + r) * s)}Q${f1(x + gx * s)} ${f1(y + gy * s)} ${f1(x + (gx - r) * s)} ${f1(y + gy * s)}Q${f1(x + gx * s)} ${f1(y + gy * s)} ${f1(x + gx * s)} ${f1(y + (gy - r) * s)}Z" fill="${C.thread}"/>`;
@@ -121,7 +125,7 @@ export const FIXATION_FRAMES = [
 ] as const;
 
 const noNumeral = (n: number, x: number, y: number, size: number) =>
-  hiddenPouchMarkup(n, x, y, size, {}).replace(/<path d="[^"]*" transform="translate[^"]*"[^>]*stroke="#(4A1628|F3D88E)"[^>]*\/>/g, '');
+  hiddenPouchMarkup(n, x, y, size, {}).replace(/<path d="[^"]*" transform="translate[^"]*"[^>]*stroke="#(2B1904|5F4107|A07A22|452E05)"[^>]*\/>/g, '');
 /** key frame k (0–6) of Fixation, drawn in a size × size box; n is the pouch's numeral */
 export function fixationFrameMarkup(k: number, n: number, x: number, y: number, size: number): string {
   const s = size / 100;
@@ -146,7 +150,7 @@ export function fixationFrameMarkup(k: number, n: number, x: number, y: number, 
     case 4:
       return pool(28, 0.8) + `<g transform="translate(0 ${f1(y + 92 * s)}) scale(1 .55) translate(0 ${f1(-(y + 92 * s))})">${P(-1, 0.75)}</g>`;
     case 5:
-      return P(-1) + `<path d="M${T(36, 46)}Q${T(50, 40)} ${T(64, 46)}" fill="none" stroke="${C.thread}" stroke-width="${f1(Math.max(1, 1.6 * s))}" opacity=".8" stroke-dasharray="${f1(2 * s)} ${f1(3 * s)}"/>`;
+      return P(-1) + `<path d="M${T(37, 42.5)}Q${T(50, 47)} ${T(63, 42.5)}" fill="none" stroke="${C.thread}" stroke-width="${f1(Math.max(1, 1.6 * s))}" opacity=".8" stroke-dasharray="${f1(2 * s)} ${f1(3 * s)}"/>`;
     default:
       return P(1);
   }
