@@ -802,7 +802,7 @@ function LeafView({
         </div>
       )}
       {book === 'v4' && !phone ? <div className="libcols">{passages}</div> : passages}
-      {firstInLevel && <p className="small" style={{ margin: 0, color: 'var(--inks)' }}>Each statement you add becomes a step in your proof, above any open seal.</p>}
+      {firstInLevel && <p className="small" style={{ margin: 0, color: 'var(--inks)' }}>Each statement you add becomes a step in your proof, outside every seal.</p>}
       {unread.length > 0 && (
         <p className="small" style={{ margin: 0, color: 'var(--inks)' }}>
           {unread.join(' ')}: undeciphered. Get one alone in a step, outside every seal, to read it.

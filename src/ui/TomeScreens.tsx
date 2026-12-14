@@ -82,7 +82,7 @@ export function TomeDialog({ onClose, manage = false }: { onClose: () => void; m
         <Html cls="q9tomecover" html={tomeCoverSvg(72)} />
         <p className="muted small">
           {active.length} of {TOME_CAP} pages.{' '}
-          {inLevel ? 'Each page you add becomes a step in your proof, above any open seal. Par never counts on your pages.' : TOME_COPY.unlockBody}
+          {inLevel ? 'Each page you add becomes a step in your proof, outside every seal. Par never counts on your pages.' : TOME_COPY.unlockBody}
         </p>
       </div>
       {active.length === 0 && <p className="muted">{TOME_COPY.free}: inscribe a law from the win card of a level you have won.</p>}

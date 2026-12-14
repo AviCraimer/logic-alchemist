@@ -197,8 +197,8 @@ export const RECIPES: Record<RecipeId, Recipe> = {
     tool: 'alembic',
     have: [seal(T, Q)],
     make: [pImp(T, Q)],
-    explain: 'Close the seal you are working in. If its sealed fact leads to something, you may write the alembic.',
-    note: 'Open a seal with the Hermetic Seal on your bench.',
+    explain: 'Break the seal you are working in. If its sealed fact leads to something, you may write the alembic.',
+    note: 'Create a seal with the Hermetic Seal on your bench.',
   },
   calcination: {
     id: 'calcination',
@@ -208,7 +208,7 @@ export const RECIPES: Record<RecipeId, Recipe> = {
     have: [seal(T, pBot)],
     make: [pNot(T)],
     explain: 'If assuming something leaves only the Caput Mortuum (⊥), it must be false: put it under the jar.',
-    note: 'Open a seal with the Hermetic Seal on your bench.',
+    note: 'Create a seal with the Hermetic Seal on your bench.',
   },
   pelican: {
     id: 'pelican',
@@ -218,7 +218,7 @@ export const RECIPES: Record<RecipeId, Recipe> = {
     have: [line(T)],
     make: [T],
     explain: 'Repeat a step you can reach: above you, or outside the flask you are in.',
-    note: 'Never from inside a closed seal.',
+    note: 'Never from inside a broken seal.',
   },
   annihilation: {
     id: 'annihilation',
@@ -248,7 +248,7 @@ export const RECIPES: Record<RecipeId, Recipe> = {
     have: [seal(T, Q), seal(Q, T)],
     make: [pIff(T, Q)],
     explain: 'Two seals running in opposite directions make a twin alembic.',
-    note: 'Choose the bond: both seals open at once, each the other’s mirror.',
+    note: 'Choose the bond: both seals are created at once, each the other’s mirror.',
   },
   bondCrossL: {
     id: 'bondCrossL',
@@ -300,7 +300,7 @@ export const RECIPES: Record<RecipeId, Recipe> = {
     have: [seal(T, Q), seal(pNot(T), Q)],
     make: [Q],
     explain: 'A thing or its bell jar: one of them always holds. If both seals reach the same thing, you have it.',
-    note: 'Grimoire: a shortcut you proved in 8.3. Choose what to split on: both seals open at once.',
+    note: 'Grimoire: a shortcut you proved in 8.3. Choose what to split on: both seals are created at once.',
     grimoire: true,
   },
   inversion: {
@@ -367,8 +367,8 @@ export const RECIPES: Record<RecipeId, Recipe> = {
     tool: 'distil',
     have: [seal({ kind: 'white', m: 'rho' }, Q)],
     make: [{ kind: 'distil', of: 'sq', by: 'rho' }],
-    explain: 'Close the Alkahest seal: what you proved of the white stone holds of every stone. The white stone dissolves into white tincture, and the white jar closes over the step.',
-    note: 'Open the seal with the Alkahest on your bench. The white stone can’t leave its seal.',
+    explain: 'Break the Alkahest seal: what you proved of the white stone holds of every stone. The white stone dissolves into white tincture, and the white jar closes over the step.',
+    note: 'Create the seal with the Alkahest on your bench. The white stone can’t leave its seal.',
   },
   descension: {
     id: 'descension',

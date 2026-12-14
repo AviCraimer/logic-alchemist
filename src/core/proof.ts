@@ -118,13 +118,13 @@ export function structure(proof: Proof): Structure {
   proof.forEach((ln, i) => {
     if (ln.source.kind === 'assume') {
       if (ln.depth < 1 || ln.depth > stack.length + 1) {
-        shapeErrors.push({ line: i, message: 'An assumption must open a seal exactly one level deeper.' });
+        shapeErrors.push({ line: i, message: 'An assumption must create a seal exactly one level deeper.' });
       }
       while (stack.length > Math.max(0, ln.depth - 1)) stack.pop();
       stack.push(i);
     } else {
       if (ln.depth > stack.length) {
-        shapeErrors.push({ line: i, message: 'Only an assumption can open a new seal.' });
+        shapeErrors.push({ line: i, message: 'Only an assumption can create a new seal.' });
       }
       while (stack.length > ln.depth) stack.pop();
     }
@@ -244,7 +244,7 @@ function checkLine(proof: Proof, st: Structure, i: number, opts: CheckOptions): 
       const ws = src.white;
       if (ws === undefined) return whiteScope(proof, st, i);
       // the Alkahest: a White Stone new to the whole sheet (no line above mentions it)
-      if (!isWhiteStone(ws) || ln.formula.kind !== 'atom' || ln.formula.pred !== WHITE_PRED || ln.formula.args[0] !== ws) return 'An Alkahest seal opens on a White Stone.';
+      if (!isWhiteStone(ws) || ln.formula.kind !== 'atom' || ln.formula.pred !== WHITE_PRED || ln.formula.args[0] !== ws) return 'An Alkahest seal starts with a White Stone.';
       if (proof.slice(0, i).some((l) => termsOf(l.formula).has(ws))) return 'The White Stone must be new to the proof.';
       // one White Stone per bottle shape: five on a sheet at most (a closed seal's stone is not reused)
       if (proof.slice(0, i).filter((l) => l.source.kind === 'assume' && !!l.source.white).length >= WHITE_CAP) return WHITE_CAP_TEXT;
@@ -257,7 +257,7 @@ function checkLine(proof: Proof, st: Structure, i: number, opts: CheckOptions): 
   }
   for (const k of src.lines) {
     if (k < 0 || k >= i) return `Step ${k + 1} is not above this step.`;
-    if (!lineAccessible(st, k, here)) return `Step ${k + 1} is sealed inside a closed flask.`;
+    if (!lineAccessible(st, k, here)) return `Step ${k + 1} is inside a broken seal.`;
   }
   const scoped = whiteScope(proof, st, i);
   if (scoped) return scoped;
@@ -267,9 +267,9 @@ function checkLine(proof: Proof, st: Structure, i: number, opts: CheckOptions): 
     const opener = proof[a]!.source;
     if (opener.kind !== 'assume') return `Step ${a + 1} is not an assumption.`;
     // an Alkahest seal is closed by Distillation alone; Distillation closes nothing else
-    if ((opener.white !== undefined) !== (src.rule === 'allI')) return opener.white !== undefined ? 'Only Distillation closes an Alkahest seal.' : 'Distillation closes an Alkahest seal.';
+    if ((opener.white !== undefined) !== (src.rule === 'allI')) return opener.white !== undefined ? 'Only Distillation breaks an Alkahest seal.' : 'Distillation breaks an Alkahest seal.';
     if (!subproofAccessible(st, a, here)) return `The seal ${a + 1}–${b + 1} cannot be used here.`;
-    if (subproofEnd(st, a) !== b) return `The seal opened at ${a + 1} does not end at ${b + 1}.`;
+    if (subproofEnd(st, a) !== b) return `The seal created at ${a + 1} does not end at ${b + 1}.`;
     sub.push([proof[a]!.formula, proof[b]!.formula]);
   }
   const L = src.lines.map((k) => proof[k]!.formula);

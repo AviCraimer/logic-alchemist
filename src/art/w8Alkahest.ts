@@ -404,9 +404,9 @@ export const ALKAHEST_COPY = {
   level89: 'Alkahest the Universal Solvent',
   // the bench tile (predicate logic)
   tile: 'Alkahest',
-  tileAria: 'Alkahest: open a seal around a white stone, a stone with no name',
+  tileAria: 'Alkahest: create a seal around a white stone, a stone with no name',
   spotTitle: 'The Alkahest is on your bench',
-  spotBody: 'Tap it to open a seal around a white stone: a stone with no name. Whatever you prove about it inside, you prove about every stone.',
+  spotBody: 'Tap it to create a seal around a white stone: a stone with no name. Whatever you prove about it inside, you prove about every stone.',
   sealLabel: 'Alkahest seal: a white stone',
   // the Opus 9 cut scene
   scene: {

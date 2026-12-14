@@ -357,7 +357,7 @@ export const TUTORIAL: Record<string, LevelTutorial> = {
                 id: '9.1/alkahest',
                 n: 1,
                 anchor: 'bench:alkahest',
-                text: 'New: the **Alkahest**. Tap it to open a seal on a **white stone**: any stone at all.',
+                text: 'New: the **Alkahest**. Tap it to create a seal on a **white stone**: any stone at all.',
                 show: (c) => c.s.panel === null && c.s.card === null,
                 done: (c) => c.s.won || c.st.lines.some((l) => l.source.kind === 'assume' && !!l.source.white),
             },
@@ -376,7 +376,7 @@ export const TUTORIAL: Record<string, LevelTutorial> = {
                 id: '9.1/seal',
                 n: 3,
                 anchor: 'bench:seal',
-                text: 'Now open a **Hermetic Seal** inside it: suppose the white stone is fire-aligned and hot.',
+                text: 'Now create a **Hermetic Seal** inside it: suppose the white stone is fire-aligned and hot.',
                 show: (c) => c.s.panel === null && c.s.card === null && c.st.lines.some((l) => l.source.kind === 'assume' && !!l.source.white),
                 done: (c) => c.s.won || hermeticInAlkahest(c),
             },
@@ -454,16 +454,16 @@ export const MOVE_TIPS: Record<string, Partial<Record<SpotId, MoveTip>>> = {
     '3.1': { book: { spot: 'New: an **ancient book** of knowledge lies open on your bench. Each statement in this book is true, and they can be used in your proofs although some of the symbols are difficult to decipher. Open it.' } },
     '3.2': {
         'card:alembic': {
-            spot: 'New: a **Hermetic seal**. There is an assumption sealed inside it. This counts as true within the seal, but the seal can only be broken with special tools. Work your proof inside, then break it with the **Alembic** card.',
+            spot: 'New: a **Hermetic Seal**. There is an assumption sealed inside it. This counts as true within the seal, but the seal can only be broken with special tools. Work your proof inside, then break it with the **Alembic** card.',
             spotAnchor: 'seal:wax',
-            inCard: 'Tap the flask on the card to break the seal you’re working in.',
+            inCard: 'Tap the flask on the card to break the seal you’re working in. Everything inside is lost except what the card makes from it.',
             inCardAnchor: 'card:slot:0',
         },
     },
     '3.3': {
         seal: {
             spot: 'Now you create a seal yourself. Tap the **Hermetic Seal**, then choose what to assume.',
-            inCard: 'Pick what goes inside the seal. You can always close it and try another.',
+            inCard: 'Pick what goes inside the seal. You can always undo it and try another.',
             inCardAnchor: 'picker',
             inCardShow: (c) => c.s.panel === 'seal' && !!c.s.picker,
         },
@@ -520,7 +520,7 @@ export const MOVE_TIPS: Record<string, Partial<Record<SpotId, MoveTip>>> = {
     '6.3': {
         'card:bondForge': {
             spot: 'New card: **Sublimation** forges a bond (↔) from two seals, one each way. Open it.',
-            inCard: '**New card.** Tap the bond under **MAKE** to choose it. Both seals open at once, each the other’s mirror.',
+            inCard: '**New card.** Tap the bond under **MAKE** to choose it. Both seals are created at once, each the other’s mirror.',
             inCardAnchor: 'card:make',
         },
     },
@@ -538,9 +538,9 @@ export const MOVE_TIPS: Record<string, Partial<Record<SpotId, MoveTip>>> = {
     '9.1': {
         // (the tutorial guides 9.1 up to the Hermetic Seal inside the Alkahest seal; this tip waits for the inner seal to close)
         'card:distillation': {
-            spot: 'New card: **Distillation** closes the Alkahest seal: what you proved of the white stone becomes a law for **every stone**.',
+            spot: 'New card: **Distillation** breaks the Alkahest seal: what you proved of the white stone becomes a law for **every stone**.',
             spotShow: (c) => c.st.lines.some((l) => l.source.kind === 'rule' && l.source.rule === 'impI' && l.depth === 1),
-            inCard: '**New card.** Tap the Alkahest seal to close it. What you proved of the white stone goes under the **white jar**: true of every stone.',
+            inCard: '**New card.** Tap the Alkahest seal to break it. What you proved of the white stone goes under the **white jar**: true of every stone.',
             inCardAnchor: 'card:slot:0',
         },
     },
@@ -561,8 +561,8 @@ export const MOVE_TIPS: Record<string, Partial<Record<SpotId, MoveTip>>> = {
     },
     '5.4': {
         'card:calcination': {
-            spot: 'New card: **Calcination** closes a seal that ends in ⊥ and jars what you sealed. Open it.',
-            inCard: 'Tap the flask to close the seal you’re working in. Its last step must be ⊥.',
+            spot: 'New card: **Calcination** breaks a seal that ends in ⊥ and jars what you sealed. Open it.',
+            inCard: 'Tap the flask to break the seal you’re working in. Its last step must be ⊥.',
             inCardAnchor: 'card:slot:0',
         },
     },
@@ -628,7 +628,7 @@ export const HOWTO: Partial<Record<RecipeId, HowTo>> = {
         bindings: '[tri] was *sapphire is blue*, [sq] was *ruby is red*.',
     },
     alembic: {
-        caption: 'Close a seal: what you assumed, and what you reached inside it, become an alembic.',
+        caption: 'Break a seal: what you assumed, and what you reached inside it, become an alembic.',
         from: '1.2',
         have: [],
         seal: { assume: 'rub.red', reach: 'rub.red & sap.blue' },
@@ -664,12 +664,12 @@ export const HOWTO: Partial<Record<RecipeId, HowTo>> = {
         bindings: 'The dead head inside the seal of 5.2 could have become anything, even *pyrite is blue*.',
     },
     calcination: {
-        caption: 'Close a seal that ends in ⊥: what you sealed goes under the bell jar.',
+        caption: 'Break a seal that ends in ⊥: what you sealed goes under the bell jar.',
         from: '5.2',
         have: [],
         seal: { assume: 'ame.blue', reach: '#' },
         make: '~ame.blue',
-        bindings: 'The seal of 5.2 on *amethyst is blue* rotted to ⊥. Calcination would close it as *amethyst is not blue*.',
+        bindings: 'The seal of 5.2 on *amethyst is blue* rotted to ⊥. Calcination would break it and make *amethyst is not blue*.',
     },
     descension: {
         caption: 'An alembic and the bell jar of its right flask: its left flask goes under the jar too.',
@@ -705,16 +705,16 @@ export const HOWTO: Partial<Record<RecipeId, HowTo>> = {
         note: 'You choose the stone: any stone of your bench, or the white stone of a seal you are working in. One pour fills one bottle.',
     },
     distillation: {
-        caption: 'Prove something of the white stone inside an Alkahest seal: closing it makes the law for every stone.',
+        caption: 'Prove something of the white stone inside an Alkahest seal: breaking it makes the law for every stone.',
         from: '3.2',
         have: [],
         seal: { assume: '[ws1]', reach: '(ws1.yellow & ws1.lustrous) > ws1.lustrous' },
         make: 'A x ((x.yellow & x.lustrous) > x.lustrous)',
         bindings: 'In 3.2 you proved this of citrine, but nothing in the proof needed citrine. Done on the white stone, it holds of every stone.',
-        note: 'Open the seal with the Alkahest on your bench. The white stone never leaves its seal: the law that comes out cannot mention it.',
+        note: 'Create the seal with the Alkahest on your bench. The white stone never leaves its seal: the law that comes out cannot mention it.',
     },
     philosophersStone: {
-        caption: 'Close a seal on a bell jar that rots to ⊥: the thing itself comes back, in one step.',
+        caption: 'Break a seal on a bell jar that rots to ⊥: the thing itself comes back, in one step.',
         from: '8.2',
         have: [],
         seal: { assume: '~@sulphur1', reach: '#' },

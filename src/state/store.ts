@@ -1138,7 +1138,7 @@ export const useStore = create<Store>()(
               };
             } else if (r.why.kind === 'outOfReach' && !seen.includes('scope')) {
               seen.push('scope');
-              feedback = { kind: 'archivist', text: 'That step was made inside a seal that is now closed. A fact made inside a sealed flask stays inside it.', at: now() };
+              feedback = { kind: 'archivist', text: 'That step was made inside a seal that is now broken. When you break a seal, everything inside is lost except what the card makes from it.', at: now() };
             }
             set({ session: { ...s, feedback, mismatchesByCard: { ...s.mismatchesByCard, [card]: count }, archivistSeen: seen } });
             return;
@@ -1321,7 +1321,7 @@ export const useStore = create<Store>()(
           const pairOf = inner !== undefined ? st.pairs?.find((p) => p.starts.includes(inner)) : undefined;
           if (pairOf) {
             const text = isMirror(pairOf)
-              ? 'A mirror seal closes only with its twin: when both seals reach their marks, close the mirror.'
+              ? 'A mirror seal breaks only with its twin: when both seals reach their marks, close the mirror.'
               : 'A retort closes only with its twin: make both retorts end in the same thing, then close both.';
             set({ session: { ...s, feedback: { kind: 'note', text, at: now() } } });
             return;

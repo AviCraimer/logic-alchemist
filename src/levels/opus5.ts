@@ -86,7 +86,7 @@ export const DISCUSSION: Record<string, Discussion> = {
     recipe: parseC('ame.blue > ame.sun'),
     prompts: ['Is the recipe “if amethyst is blue, it is ruled by the Sun” true?', 'Could you ever catch it out? What would you need to find?'],
     paras: [
-      'The dead head only appears where something impossible has been supposed: a fact and its own bell jar, side by side. The world never holds both, so a seal that reaches ⊥ is a seal that can never really be opened.',
+      'The dead head only appears where something impossible has been supposed: a fact and its own bell jar, side by side. The world never holds both, so if a seal reaches ⊥, what you sealed in it cannot be true.',
       'A recipe is only broken by a stone that fits its left flask and fails its right. “If amethyst is blue, it is ruled by the Sun” has no such stone: amethyst is never blue. So the recipe stands, whatever its right flask says.',
       'Multiplication says the same thing from the inside: once you have reached the impossible, nothing more you write can be shown false.',
     ],

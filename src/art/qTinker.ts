@@ -78,7 +78,7 @@ export function workbookTileSvg(size = 48): string {
 
 /** why a line shows a struck quill (§9.2), shown on hover / tap-hold */
 export const INSCRIBE_REASONS = {
-  openSeal: 'Still inside an open seal: close it first.',
+  openSeal: 'Still inside a seal: break it first.',
   whiteStone: 'It speaks of the white stone: only laws about every stone go in the Tome.',
   hiddenStone: 'It speaks of a Hidden Stone: the Tome keeps laws about every stone.',
   singleFact: 'A single fact: your Notebook’s codex already keeps it.',

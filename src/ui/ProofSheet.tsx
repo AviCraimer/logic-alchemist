@@ -559,8 +559,8 @@ function SealBox({ start, end, depth, open, innermost, locked, children }: { sta
       className={`seal d${Math.min(depth, 3)} ${open ? 'open' : 'closedseal'}${white ? ' wyakseal' : ''}`}
       aria-label={
         white
-          ? `${open ? 'Open' : 'Closed'} ${ALKAHEST_TILE.sealLabel}, steps ${start + 1} to ${end + 1}`
-          : `${open ? 'Open' : 'Closed'} seal, steps ${start + 1} to ${end + 1}, assuming ${readFormula(hyp, deciphered)}`
+          ? `${open ? '' : 'Broken '}${ALKAHEST_TILE.sealLabel}, steps ${start + 1} to ${end + 1}`
+          : `${open ? 'Seal' : 'Broken seal'}, steps ${start + 1} to ${end + 1}, assuming ${readFormula(hyp, deciphered)}`
       }
     >
       {open && white ? (
@@ -599,7 +599,7 @@ function SealBox({ start, end, depth, open, innermost, locked, children }: { sta
       )}
       {canClose && !reusePair && closers.length > 0 && (
         <div className="closebar">
-          <span>Close this seal with…</span>
+          <span>Break this seal with…</span>
           {closers.map((id) => (
             <button key={id} type="button" className="btn small closer" onClick={() => closeWith(id)}>
               <ToolIcon k={RECIPES[id].tool} size={20} color="#F2C46D" />
@@ -627,8 +627,8 @@ function GhostRow({ line, n, twin = false, mirror = false }: { line: Line; n: nu
       ? `${RULE_NAME[src.rule] ?? ''} ${RULE_LABEL[src.rule]}`
       : src.kind === 'assume'
         ? src.white
-          ? 'Alkahest: open a seal around a white stone'
-          : 'Hermetic Seal: open a seal'
+          ? 'Alkahest: create a seal around a white stone'
+          : 'Hermetic Seal: create a seal'
         : src.kind === 'test'
           ? 'Run a test'
           : src.kind === 'recall'

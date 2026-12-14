@@ -315,7 +315,7 @@ export function MirrorPairClosed({ pair, depth, renderRange }: { pair: ClosedMir
         tabIndex={0}
         role="button"
         aria-expanded={expanded}
-        aria-label={`Seal ${name}, closed, steps ${a + 1} to ${b + 1}: from ${read(lines[a]!.formula)} to ${read(lines[b]!.formula)}. Press to ${expanded ? 'fold' : 'unfold'}.`}
+        aria-label={`Seal ${name}, broken, steps ${a + 1} to ${b + 1}: from ${read(lines[a]!.formula)} to ${read(lines[b]!.formula)}. Press to ${expanded ? 'fold' : 'unfold'}.`}
         onClick={toggle}
         onKeyDown={toggle}
       >

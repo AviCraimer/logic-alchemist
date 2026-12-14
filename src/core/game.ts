@@ -474,7 +474,7 @@ export function closeMirror(s: GameState, i: number): MoveResult {
 
 /** End the innermost seal without a rule (needed before a second Twin Retort seal). */
 export function closeSealPlain(s: GameState): MoveResult {
-  if (s.depth === 0) return { ok: false, reason: 'No seal is open.' };
+  if (s.depth === 0) return { ok: false, reason: 'You’re not working inside a seal.' };
   return { ok: true, state: { ...s, depth: s.depth - 1 } };
 }
 
@@ -623,15 +623,15 @@ export function strategyHint(goal: Formula): string {
     case 'and':
       return 'Your goal is a conjunction: make each of its two parts, then use Conjunction.';
     case 'imp':
-      return 'Your goal is an alembic: open a Hermetic Seal from your bench holding its left flask, reach its right flask inside, then close the seal with the Alembic card.';
+      return 'Your goal is an alembic: create a Hermetic Seal from your bench holding its left flask, reach its right flask inside, then break the seal with the Alembic card.';
     case 'or':
       return 'Your goal is a dumbbell: one side is enough.';
     case 'not':
-      return 'Your goal is a bell jar: seal what is inside it, reach the Caput Mortuum (⊥), then close the seal with Calcination.';
+      return 'Your goal is a bell jar: seal what is inside it, reach the Caput Mortuum (⊥), then break the seal with the Calcination card.';
     case 'iff':
       return 'Your goal is a twin alembic: two seals, one each way.';
     case 'all':
-      return 'Your goal is a law in the white jar: open the Alkahest on your bench, prove it of the white stone inside the seal, then close the seal with Distillation.';
+      return 'Your goal is a law in the white jar: create an Alkahest seal from your bench, prove it of the white stone inside, then break the seal with the Distillation card.';
     default:
       return 'Your goal is a single fact. Which step or recipe could produce it?';
   }

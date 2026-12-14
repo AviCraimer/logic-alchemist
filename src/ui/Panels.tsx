@@ -552,9 +552,9 @@ export function PropositionPicker() {
               {rebis
                 ? 'A thing or its bell jar: one of them always holds. Two retorts open at once: Retort I seals your choice, Retort II its bell jar.'
                 : bond
-                ? 'Two seals open at once, each the other’s mirror: forth assumes the left side and must reach the right, back the other way round.'
+                ? 'Two seals are created at once, each the other’s mirror: forth assumes the left side and must reach the right, back the other way round.'
                 : seal
-                ? 'Inside the seal you may use it as if it were true. Nothing made inside can leave until a recipe closes the seal.'
+                ? 'Inside the seal you may use it as if it were true. Break the seal with a recipe card: everything inside is lost except what the card makes from it.'
                 : multiply
                   ? 'Anything at all may come out, true or not: where the dead head lies, nothing can be shown false.'
                   : 'Anything at all may go in, true or not: the dumbbell holds as long as one bulb does.'}
@@ -568,17 +568,17 @@ export function PropositionPicker() {
           {rebis ? (
             <>
               <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: w8ToolIconSvg('rebis', 22, '#C9D3E6') }} />
-              <span>{cursor(st).scope.length > 0 ? 'Opens two retorts inside the open seal' : 'Opens two retorts at the bottom of your proof'}</span>
+              <span>{cursor(st).scope.length > 0 ? 'Opens two retorts inside the seal you’re working in' : 'Opens two retorts at the bottom of your proof'}</span>
             </>
           ) : bond ? (
             <>
               <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: w6ToolIconSvg('sublime', 22, '#C9D3E6') }} />
-              <span>{cursor(st).scope.length > 0 ? 'Opens a mirror pair inside the open seal' : 'Opens a mirror pair at the bottom of your proof'}</span>
+              <span>{cursor(st).scope.length > 0 ? 'Opens a mirror pair inside the seal you’re working in' : 'Opens a mirror pair at the bottom of your proof'}</span>
             </>
           ) : seal ? (
             <>
               <SealTileArt size={22} />
-              <span>{cursor(st).scope.length > 0 ? 'Opens a new seal inside the open seal' : 'Opens a new seal at the bottom of your proof'}</span>
+              <span>{cursor(st).scope.length > 0 ? 'Creates a new seal inside the one you’re working in' : 'Creates a new seal at the bottom of your proof'}</span>
             </>
           ) : multiply ? (
             <>
@@ -632,7 +632,7 @@ export function PropositionPicker() {
                 <FormulaArt f={made} maxH={64} maxW={220} labelled={false} />
               </span>
               <span className="w4say">
-                {read(made)} <span className="muted">· {rebis ? 'two retorts: on it, and on its bell jar' : bond ? 'two seals: forth from its left side, back from its right' : seal ? 'AS · Hermetic Seal, a new seal opens' : multiply ? `X ${picker.have! + 1} · Multiplication` : `∨I ${picker.have! + 1}`}</span>
+                {read(made)} <span className="muted">· {rebis ? 'two retorts: on it, and on its bell jar' : bond ? 'two seals: forth from its left side, back from its right' : seal ? 'AS · Hermetic Seal, a new seal' : multiply ? `X ${picker.have! + 1} · Multiplication` : `∨I ${picker.have! + 1}`}</span>
               </span>
             </>
           ) : (
@@ -935,7 +935,7 @@ export function ForgeryScreen() {
           <span className="small gold">Tap the step that cheats</span>
         </div>
         <p className="muted small">
-          {q ? q.sub : 'The Forger claims to have read the sign. Steps 2–3 sit inside a Hermetic Seal: there the Forger only supposes the sealed fact. One step breaks the rules of the seal.'}
+          {q ? q.sub : 'The Forger claims to have read the sign. Steps 2–3 sit inside a Hermetic Seal: there the Forger only supposes the sealed fact. One step cheats.'}
         </p>
         <div className="sheet">
           {(() => {
@@ -962,7 +962,7 @@ export function ForgeryScreen() {
                 while (j < lines.length && lines[j]!.depth > 0) j++;
                 const hyp = lines[i]!.formula;
                 out.push(
-                  <section key={`seal-${i}`} className="seal d1 closedseal" aria-label={`Closed seal, steps ${i + 1} to ${j}, assuming ${readFormula(hyp, deciphered)}`}>
+                  <section key={`seal-${i}`} className="seal d1 closedseal" aria-label={`Broken seal, steps ${i + 1} to ${j}, assuming ${readFormula(hyp, deciphered)}`}>
                     <span className="stopper" aria-hidden="true" />
                     <div className="sealrows">{lines.slice(i, j).map((l, k) => row(l, i + k))}</div>
                   </section>,
@@ -984,7 +984,7 @@ export function ForgeryScreen() {
                 ? q.wrong(tapped)
                 : ' '
             : spotted
-            ? `Caught! Step ${leak + 1} uses ${sourceName(lines[leak]!)} to copy step ${leakFrom + 1} out of a seal that is already closed. Step ${leakFrom + 1} only holds while the seal's assumption is supposed, so a fact made inside a sealed flask stays inside it.`
+            ? `Caught! Step ${leak + 1} uses ${sourceName(lines[leak]!)} to copy step ${leakFrom + 1} out of a seal that is already broken. Step ${leakFrom + 1} only holds while the seal's assumption is supposed, so it was lost when the seal was broken.`
             : tapped !== null
               ? `Step ${tapped + 1} follows the rules. Look for a step that uses something it cannot reach.`
               : ' '}

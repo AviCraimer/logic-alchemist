@@ -24,11 +24,11 @@ const SHAPE_CH: Record<Meta, string> = { tri: '△', sq: '□', pent: '⬠', rho
 export function mismatchText(why: Mismatch, ing?: Ingredient): string {
   switch (why.kind) {
     case 'outOfReach':
-      return 'Sealed: that step is inside a closed flask.';
+      return 'That step is inside a broken seal.';
     case 'notASeal':
       return 'This blank needs a seal: tap a step inside an indented flask.';
     case 'sealTooShort':
-      return 'A seal can’t close on its own first step. Use Pelican to repeat it.';
+      return 'You can’t break a seal at its own first step. Use Pelican to repeat it.';
     case 'clash':
       return `Won’t seat: ${SHAPE_CH[why.meta]} already holds a different fact.`;
     default: {
@@ -96,10 +96,10 @@ export function RecipeCard({ id, compact = false, onClose, done, closing = false
 
   const ingredientLabel = (ing: Ingredient, i: number) => {
     if (sealCard) {
-      if (noSeal) return id === 'distillation' ? 'The Alkahest seal: no seal is open. Open one with the Alkahest on your bench first.' : 'The sealed flask: no seal is open. Open one with the Hermetic Seal on your bench first.';
+      if (noSeal) return id === 'distillation' ? 'The Alkahest seal: you’re not working inside one. Create one with the Alkahest on your bench first.' : 'The sealed flask: you’re not working inside one. Create one with the Hermetic Seal on your bench first.';
       const s = innermostOpenSeal(st.lines, cur);
       const at = s ? `the seal ${s.start + 1}–${s.end + 1}` : 'the seal you are working in';
-      return `The sealed flask: ${at}. Press to close it with ${r.name}.`;
+      return `The sealed flask: ${at}. Press to break it with the ${r.name} card.`;
     }
     const t = active?.bound[i];
     if (t) return `Ingredient ${i + 1}, bound to ${t.kind === 'line' ? `step ${t.index + 1}` : `the seal ${t.start + 1}–${t.end + 1}`}. Press to release.`;
@@ -212,7 +212,7 @@ export function RecipeCard({ id, compact = false, onClose, done, closing = false
           ) : id === 'bondForge' && session.card === id && !done ? (
             // Sublimation: the bond is chosen in the picker; both seals then open at once
             <span className="item">
-              <button type="button" className="slot choose-me" onClick={openBondPicker} disabled={session.won} aria-label="Choose the bond to forge: both seals open at once">
+              <button type="button" className="slot choose-me" onClick={openBondPicker} disabled={session.won} aria-label="Choose the bond to forge: both seals are created at once">
                 <PatternArt p={r.make[0]!} env={env} maxW={150} maxH={100} />
               </button>
             </span>
@@ -271,16 +271,16 @@ export function RecipeCard({ id, compact = false, onClose, done, closing = false
         <p className="cardhint" aria-live="polite">
           {id === 'distillation'
             ? noSeal
-              ? 'No seal is open. Open one with the Alkahest on your bench.'
-              : 'Tap the Alkahest seal to close the one you are working in.'
+              ? 'You’re not working inside a seal. Create one with the Alkahest on your bench.'
+              : 'Tap the Alkahest seal to break the one you are working in.'
             : noSeal
-              ? 'No seal is open. Open one with the Hermetic Seal on your bench.'
-              : 'Tap the flask to close the seal you are working in.'}
+              ? 'You’re not working inside a seal. Create one with the Hermetic Seal on your bench.'
+              : 'Tap the flask to break the seal you are working in.'}
         </p>
       )}
       {id === 'bondForge' && session.card === id && !session.won && !coach && (
         <p className="cardhint" aria-live="polite">
-          Tap the bond under MAKE to choose it. Both seals open at once: forth from its left side, back from its right. Each must reach the other’s start.
+          Tap the bond under MAKE to choose it. Both seals are created at once: forth from its left side, back from its right. Each must reach the other’s start.
         </p>
       )}
       {id === 'rebis' && session.card === id && !session.won && !coach && (

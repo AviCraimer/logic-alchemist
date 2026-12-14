@@ -290,13 +290,13 @@ describe('Sublimation: the mirror pair', () => {
     expect(st().pairs ?? []).toHaveLength(0);
   });
 
-  it('a mirror seal closes only with its twin: the Alembic is refused with a note', () => {
+  it('a mirror seal breaks only with its twin: the Alembic is refused with a note', () => {
     S().openLevel('6.3');
     openGoalMirror();
     pickCard('projection', 0, 2);
     S().setActiveRetort(0, 0);
     S().closeSealWith('alembic');
-    expect(S().session!.feedback).toMatchObject({ kind: 'note', text: expect.stringContaining('mirror seal closes only with its twin') });
+    expect(S().session!.feedback).toMatchObject({ kind: 'note', text: expect.stringContaining('mirror seal breaks only with its twin') });
     expect(lines()).toHaveLength(5);
   });
 

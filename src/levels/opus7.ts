@@ -72,7 +72,7 @@ export const SEALED_DOOR_II = {
   id: 'door2',
   after: '7.8',
   law: 'A → B ⊢ ¬A ∨ B',
-  says: 'You have just turned a dumbbell into a recipe. The way back, from the recipe to “not this, or that”, is locked: no seal you can open yet will reach it.',
+  says: 'You have just turned a dumbbell into a recipe. The way back, from the recipe to “not this, or that”, is locked: no seal you can create yet will reach it.',
   opensIn: '8.4',
 };
 

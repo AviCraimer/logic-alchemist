@@ -558,7 +558,7 @@ export function Play() {
                   className={`benchcard sealtile ${session.sealNudge && !session.alkNudge ? 'nudged' : ''} ${pointerSeal ? 'pointed' : ''}${spotCls(sealSpot, 'bench:seal')}`}
                   onClick={() => s.setPanel('seal')}
                   disabled={session.won}
-                  aria-label={`Hermetic Seal: open a new seal${sealSpot ? ', new' : ''}`}
+                  aria-label={`Hermetic Seal: create a new seal${sealSpot ? ', new' : ''}`}
                 >
                   {newTag(sealSpot, 'bench:seal')}
                   <SealTileArt size={52} disabled={session.won} />

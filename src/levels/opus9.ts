@@ -14,7 +14,7 @@ export const TOME_NAME = 'Liber Magistri';
 
 export const ALKAHEST_TILE = {
   name: ALKAHEST_COPY.tile,
-  aria: 'open a seal around a white stone, a stone with no name',
+  aria: 'create a seal around a white stone, a stone with no name',
   sealLabel: ALKAHEST_COPY.sealLabel,
   spotTitle: ALKAHEST_COPY.spotTitle,
   spotBody: ALKAHEST_COPY.spotBody,
@@ -51,7 +51,7 @@ export const INTROS_9: Record<string, string> = {
 // ---------------------------------------------------------------- the Forger's law (9.7)
 export const FORGERY_9 = {
   title: 'The Forger’s law',
-  sub: 'The Forger copied gold’s recipe from the old book and made it a law for every stone. One step breaks the rules of the white jar.',
+  sub: 'The Forger copied gold’s recipe from the old book and made it a law for every stone. One step cheats.',
   caught: (bad: number) =>
     `Caught! Step ${bad + 1} distils a law from gold. Distillation needs a white stone, a stone with no name: what holds of gold need not hold of every stone. Pyrite will show it.`,
   wrong: (n: number) => `Step ${n + 1} follows the rules. Look for the step that turns one stone into every stone.`,

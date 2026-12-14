@@ -84,9 +84,9 @@
    "│ …",
    "│ (steps that may use A)"
   ],
-  "explain": "Opening a seal means saying \"suppose A, just for the sake of argument\". Inside the seal you may use A as if it were proved, and every step outside the seal above you as well. Nothing proved inside counts outside, because it might depend on a supposition that is false. A seal is useful only when you close it with a card that turns the whole sealed argument into one honest step: the Alembic (→I), Calcination (¬I), Twin Retorts (∨E) or Sublimation (↔I). Fitch-style proofs draw the seal as an indented bar; the game draws a sealed flask.",
+  "explain": "Creating a seal means saying \"suppose A, just for the sake of argument\". Inside the seal you may use A as if it were proved, and every step outside the seal above you as well. Nothing proved inside counts outside, because it might depend on a supposition that is false. A seal is useful only when you break it with a card that turns the whole sealed argument into one honest step: Alembic (→I), Calcination (¬I), Twin Retorts (∨E) or Sublimation (↔I). When you break a seal, everything inside is lost except what the card makes from it. Logicians call this closing the subproof, or discharging the assumption. Fitch-style proofs draw the seal as an indented bar; the game draws a sealed flask.",
   "alchemy": "The Hermetic Seal, named after Hermes Trismegistus, closes a vessel airtight: what happens inside stays inside until the work is finished.",
-  "example": "3.2 · open a seal on \"Citrine is yellow ∧ Citrine is lustrous\" and work inside it.",
+  "example": "3.2 · create a seal on \"Citrine is yellow ∧ Citrine is lustrous\" and work inside it.",
   "explainWords": 99
  },
  "alembic": {
@@ -108,8 +108,8 @@
    "n  │ B",
    "   A → B         →I m–n"
   ],
-  "explain": "To prove \"if A then B\", suppose A in a seal and reach B inside it. Then close the seal and write A → B. The sealed work is a method that turns any A into B, and that is exactly what the arrow promises. The rule does not claim A is true; the step A → B is true even when A is false. That surprises many people (3.7 is about it): \"if pyrite is lustrous, citrine is ruled by the Sun\" is true simply because citrine is ruled by the Sun. Logicians call this the material conditional.",
-  "alchemy": "Close a seal into an alembic: its sealed supposition becomes the heated flask on the left, and what you reached inside becomes the receiver on the right.",
+  "explain": "To prove \"if A then B\", suppose A in a seal and reach B inside it. Then break the seal and write A → B. The sealed work is a method that turns any A into B, and that is exactly what the arrow promises. The rule does not claim A is true; the step A → B is true even when A is false. That surprises many people (3.7 is about it): \"if pyrite is lustrous, citrine is ruled by the Sun\" is true simply because citrine is ruled by the Sun. Logicians call this the material conditional.",
+  "alchemy": "Break a seal to make an alembic: its sealed supposition becomes the heated flask on the left, and what you reached inside becomes the receiver on the right.",
   "example": "3.3 · Gold is fire-aligned → Gold is fine-grade ⊢ (Gold is lustrous ∧ Gold is fire-aligned) → Gold is fine-grade.",
   "explainWords": 98
  },
@@ -130,7 +130,7 @@
    "   …",
    "   A             R m"
   ],
-  "explain": "You may copy a step you can reach: one above you on the same proof, or one outside the seal you are working in. You may never copy a step out of a seal that is already closed, because that step rested on a supposition that is no longer in force. Reiteration seems too simple to need a name, but it is what lets an outside fact end a seal: to close a seal with an Alembic, its last step must be the thing you reached, and sometimes that thing was already proved before the seal was opened.",
+  "explain": "You may copy a step you can reach: one above you on the same proof, or one outside the seal you are working in. You may never copy a step out of a seal that is already broken, because that step rested on a supposition that is no longer in force. Reiteration seems too simple to need a name, but it is what lets an outside fact end a seal: to break a seal with the Alembic card, its last step must be the thing you reached, and sometimes that thing was already proved before the seal was created.",
   "alchemy": "A pelican is a flask whose neck curves back into its own body, so the liquid passes through it again and again: the same thing, once more.",
   "example": "3.7 · Citrine is ruled by the Sun ⊢ Pyrite is lustrous → Citrine is ruled by the Sun (copy the Sun fact into the seal).",
   "explainWords": 98
@@ -224,7 +224,7 @@
   "schema": [
    "⊥   (a step that can never be true)"
   ],
-  "explain": "⊥, read \"bottom\" or \"falsum\", is a statement that is always false. It appears in a proof only as the result of Putrefaction, when a step and its denial meet. A seal that reaches ⊥ has shown that its supposition is impossible. That is the heart of proof by contradiction. In logic, \"not A\" means the same as \"A → ⊥\": 5.2 shows one direction, since the Alembic turns a seal on A that ends in ⊥ into A → ⊥. Calcination is that same closing step, written with the bell jar instead.",
+  "explain": "⊥, read \"bottom\" or \"falsum\", is a statement that is always false. It appears in a proof only as the result of Putrefaction, when a step and its denial meet. A seal that reaches ⊥ has shown that its supposition is impossible. That is the heart of proof by contradiction. In logic, \"not A\" means the same as \"A → ⊥\": 5.2 shows one direction, since the Alembic card turns a seal on A that ends in ⊥ into A → ⊥. Calcination is that same seal-breaking step, written with the bell jar instead.",
   "alchemy": "The Caput Mortuum (\"dead head\") is the useless residue left in the retort after distillation. Alchemists drew it as a skull, or as a cross with a ring.",
   "example": "5.2 · ¬(Amethyst is blue) ⊢ Amethyst is blue → ⊥.",
   "explainWords": 87
@@ -246,7 +246,7 @@
    "m  ⊥",
    "   B             X m"
   ],
-  "explain": "From a contradiction you may write anything at all. Why is that allowed? An \"if\" statement is only false when its left side is true and its right side false, and a contradiction is never true, so \"if ⊥ then B\" can never fail. Another way to see it: a proof that holds ⊥ describes a situation that cannot happen, and about an impossible situation every claim is equally safe. The rule is safe because ⊥ only appears where something has already gone impossible, usually inside a seal you are about to close.",
+  "explain": "From a contradiction you may write anything at all. Why is that allowed? An \"if\" statement is only false when its left side is true and its right side false, and a contradiction is never true, so \"if ⊥ then B\" can never fail. Another way to see it: a proof that holds ⊥ describes a situation that cannot happen, and about an impossible situation every claim is equally safe. The rule is safe because ⊥ only appears where something has already gone impossible, usually inside a seal you are about to break.",
   "alchemy": "In alchemy, multiplication is the stage where the Stone increases without limit. From the Caput Mortuum, anything at all may be drawn.",
   "example": "5.3 · inside a seal on \"Amethyst is blue\": ⊥ ⊢ Amethyst is ruled by the Sun.",
   "explainWords": 90
@@ -270,7 +270,7 @@
    "n  │ ⊥",
    "   ¬A            ¬I m–n"
   ],
-  "explain": "To prove \"not A\", suppose A in a seal and reach the contradiction ⊥. Then close the seal and write ¬A. If A leads to something impossible, A cannot be true. This is the honest half of proof by contradiction, and both ways of logic accept it, the wet and the dry. Notice what it proves: always a \"not\" statement. Supposing ¬A and reaching ⊥ gives you ¬¬A, not A itself. Getting from ¬¬A back to A needs a further card, Rectification, which waits behind the Sealed Door until Opus 8.",
+  "explain": "To prove \"not A\", suppose A in a seal and reach the contradiction ⊥. Then break the seal and write ¬A. If A leads to something impossible, A cannot be true. This is the honest half of proof by contradiction, and both ways of logic accept it, the wet and the dry. Notice what it proves: always a \"not\" statement. Supposing ¬A and reaching ⊥ gives you ¬¬A, not A itself. Getting from ¬¬A back to A needs a further card, Rectification, which waits behind the Sealed Door until Opus 8.",
   "alchemy": "Calcining a substance burns it to a white ash: the supposition goes into the fire and comes out under the bell jar.",
   "example": "5.4 · ¬(Amethyst is ruled by the Moon ∧ by the Sun); Amethyst is ruled by the Moon ⊢ ¬(Amethyst is ruled by the Sun).",
   "explainWords": 89
