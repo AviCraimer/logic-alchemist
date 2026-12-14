@@ -62,12 +62,12 @@ export const WET_COPY = {
   chip: 'wet ink',
   goalWet: "Wet ink doesn't count: prove it in dry ink.",
   codexNo: 'Wet ink never goes in your codex.',
-  sealDry: (last: number) => `The seal closes dry: its last line (${last}) is dry.`,
-  sealWet: (last: number) => `The seal closes wet: its last line (${last}) is wet.`,
-  blotted: (n: number) => (n === 1 ? 'One wet line blotted. The numbers close up.' : `${n} wet lines blotted. The numbers close up.`),
+  sealDry: (last: number) => `The seal closes dry: its last step (${last}) is dry.`,
+  sealWet: (last: number) => `The seal closes wet: its last step (${last}) is wet.`,
+  blotted: (n: number) => (n === 1 ? 'One wet step blotted. The numbers close up.' : `${n} wet steps blotted. The numbers close up.`),
   firstTime: 'The scribe was too quick: these are only the words. Anything that cites wet ink is wet too. Let it dry first.',
-  parSolid: 'Par counts dry lines only.',
-  parAll: 'Par counts every line, wet ink too.',
+  parSolid: 'Par counts dry steps only.',
+  parAll: 'Par counts every step, wet ink too.',
 } as const;
 
 // ---------------------------------------------------------------- the gutter blot

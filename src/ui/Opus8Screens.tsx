@@ -188,7 +188,7 @@ export function DryShortcutEarned({ id, onDone, howStrip }: { id: string; onDone
         </p>
         {HOWTO[g.id] && howStrip}
         <p className="muted small">
-          From the next level on (and on replays), {r.name} sits in your recipe box under Grimoire. Par never counts it: a level finished in fewer lines than par earns an under-par stamp. {id === 'inversion' ? 'Only its classical shape, ¬(A ∧ B) to ¬A ∨ ¬B, is on the dry way and carries its mark.' : 'A shortcut of the dry way: its line carries the dry mark.'}
+          From the next level on (and on replays), {r.name} sits in your recipe box under Grimoire. Par never counts it: a level finished in fewer steps than par earns an under-par stamp. {id === 'inversion' ? 'Only its classical shape, ¬(A ∧ B) to ¬A ∨ ¬B, is on the dry way and carries its mark.' : 'A shortcut of the dry way: its step carries the dry mark.'}
         </p>
         <div className="btnrow">
           <button type="button" className="btn primary autofocus" onClick={onDone}>

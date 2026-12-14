@@ -84,9 +84,9 @@ export function retortRowInfo(st: GameState): Map<number, { cls: string[]; say?:
     const matched = lasts[0] !== null && lasts[1] !== null && eq(st.lines[lasts[0]]!.formula, st.lines[lasts[1]]!.formula);
     ([0, 1] as const).forEach((side) => {
       if (p.reused === side) return; // 7.5: a reused retort belongs to the pair it was made for
-      add(p.starts[side], 'w4start', `starting line of Retort ${ROMAN[side]}`);
+      add(p.starts[side], 'w4start', `starting step of Retort ${ROMAN[side]}`);
       const l = lasts[side];
-      if (l !== null) add(l, matched ? 'w4last w4lastmatch' : 'w4last', `last line of Retort ${ROMAN[side]}`);
+      if (l !== null) add(l, matched ? 'w4last w4lastmatch' : 'w4last', `last step of Retort ${ROMAN[side]}`);
     });
   }
   return out;
@@ -194,7 +194,7 @@ export function TwinPairOpen({ pair, index, depth, renderRange }: { pair: TwinPa
     const [a, b] = ranges[side];
     const n = (side + 1) as 1 | 2;
     const startR = read(lines[a]!.formula);
-    const label = `Retort ${ROMAN[side]}, starts with ${startR}; ${lasts[side] !== null ? `ends in ${reads[side]}` : 'seal empty'}${active ? '. Active: new lines go here' : ''}`;
+    const label = `Retort ${ROMAN[side]}, starts with ${startR}; ${lasts[side] !== null ? `ends in ${reads[side]}` : 'seal empty'}${active ? '. Active: new steps go here' : ''}`;
     const activate = (e: MouseEvent | KeyboardEvent) => {
       if ('key' in e && e.key !== 'Enter' && e.key !== ' ') return;
       // a click on a row while a card is binding belongs to the row (the store switches retorts if it must)
@@ -238,7 +238,7 @@ export function TwinPairOpen({ pair, index, depth, renderRange }: { pair: TwinPa
       <>
         <b>Match</b>
         <button type="button" className="btn small primary" onClick={() => closeRetorts(index)} disabled={session.won}>
-          Close both → line {closeLine}
+          Close both → step {closeLine}
         </button>
       </>
     ) : state === 'differ' ? (
@@ -259,7 +259,7 @@ export function TwinPairOpen({ pair, index, depth, renderRange }: { pair: TwinPa
     );
 
   return (
-    <div className={`w4twin ${state === 'match' ? 'matched' : ''}`} role="group" aria-label={pair.split ? 'Rebis: two retorts, on a thing and on its bell jar' : `Twin Retorts on line ${pair.or + 1}`} ref={ref} data-pair={index} data-or={pair.or}>
+    <div className={`w4twin ${state === 'match' ? 'matched' : ''}`} role="group" aria-label={pair.split ? 'Rebis: two retorts, on a thing and on its bell jar' : `Twin Retorts on step ${pair.or + 1}`} ref={ref} data-pair={index} data-or={pair.or}>
       {pair.split ? <SplitHead split={pair.split} /> : <TwinHead orLine={pair.or} active={(pair.active + 1) as 1 | 2} />}
       <div className="w4bal" onClick={onSealActivate} onKeyDown={onSealActivate}>
         <Svg markup={balance} />
@@ -282,7 +282,7 @@ export function TwinPairOpen({ pair, index, depth, renderRange }: { pair: TwinPa
               <b>{reads[0]}</b>
             </>
           ) : state === 'empty' ? (
-            <>Both seals are empty. Work in each retort: its last line shows in its seal.</>
+            <>Both seals are empty. Work in each retort: its last step shows in its seal.</>
           ) : (
             <>
               {art1 ? (
@@ -307,7 +307,7 @@ export function TwinPairOpen({ pair, index, depth, renderRange }: { pair: TwinPa
         </span>
         {state === 'match' && (
           <button type="button" className="btn primary" onClick={() => closeRetorts(index)} disabled={session.won}>
-            <ToolIcon k="cases" size={20} color="#1a140a" /> Close both retorts → line {closeLine}
+            <ToolIcon k="cases" size={20} color="#1a140a" /> Close both retorts → step {closeLine}
           </button>
         )}
       </div>
@@ -358,7 +358,7 @@ function TwinHead({ orLine, active, closed }: { orLine: number; active?: 1 | 2; 
     <div className={`w4twin-head ${closed ? '' : 'sticky'}`} data-coach={closed ? undefined : 'twin:head'}>
       <ToolIcon k="cases" size={22} color={closed ? '#8c7fa8' : '#F2C46D'} />
       <span className="w4headtxt">
-        <b>Twin Retorts on line {orLine + 1}</b>
+        <b>Twin Retorts on step {orLine + 1}</b>
         <span className="w4headmore">{closed ? ' · closed: both ended in the same thing' : ' · each retort starts with one bulb of it'}</span>
       </span>
       {!closed && <span className="w4headmini" data-reading={read(f)} dangerouslySetInnerHTML={{ __html: mini }} />}
@@ -393,7 +393,7 @@ export function TwinPairClosed({ pair, depth, renderRange }: { pair: ClosedPair;
         tabIndex={0}
         role="button"
         aria-expanded={expanded}
-        aria-label={`Retort ${ROMAN[side]}, closed, lines ${a + 1} to ${b + 1}: from ${read(lines[a]!.formula)} to ${read(lines[b]!.formula)}. Press to ${expanded ? 'fold' : 'unfold'}.`}
+        aria-label={`Retort ${ROMAN[side]}, closed, steps ${a + 1} to ${b + 1}: from ${read(lines[a]!.formula)} to ${read(lines[b]!.formula)}. Press to ${expanded ? 'fold' : 'unfold'}.`}
         onClick={toggle}
         onKeyDown={toggle}
       >
@@ -404,7 +404,7 @@ export function TwinPairClosed({ pair, depth, renderRange }: { pair: ClosedPair;
             <span className="w4lbl2">
               <b>Retort {ROMAN[side]}</b>
               <span className="w4lines">
-                lines {a + 1}–{b + 1} {expanded ? '▴' : '▾'}
+                steps {a + 1}–{b + 1} {expanded ? '▴' : '▾'}
               </span>
             </span>
           </span>
@@ -423,7 +423,7 @@ export function TwinPairClosed({ pair, depth, renderRange }: { pair: ClosedPair;
       className={`w4twin w4closedpair ${pair.split ? 'w8closedsplit' : ''}`}
       data-or={pair.or}
       role="group"
-      aria-label={pair.split ? `Rebis on ${read(pair.split)}, closed: both retorts end in ${read(concl)}` : `Twin Retorts on line ${pair.or + 1}, closed: both retorts end in ${read(concl)}`}
+      aria-label={pair.split ? `Rebis on ${read(pair.split)}, closed: both retorts end in ${read(concl)}` : `Twin Retorts on step ${pair.or + 1}, closed: both retorts end in ${read(concl)}`}
     >
       {pair.split ? <SplitHead split={pair.split} closed /> : <TwinHead orLine={pair.or} closed />}
       <div className="w4pair">

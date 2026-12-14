@@ -234,7 +234,7 @@ export interface SealOpts {
 
 /** an accessible name for a seal button: "Retort I ends in line 6: <reading>. Show line" */
 export function sealButtonLabel(n: 1 | 2, lineNo: number, reading: string): string {
-  return `Retort ${n === 1 ? 'I' : 'II'} ends in line ${lineNo}: ${reading}. Show line`;
+  return `Retort ${n === 1 ? 'I' : 'II'} ends in step ${lineNo}: ${reading}. Show step`;
 }
 
 /** the geometry of one seal, centred on 0,0: outline and inner capsule (stadium, end radius = its ry), and the formula's box */

@@ -260,7 +260,7 @@ export function ProofSheet({
     if (pairsOpen && to === cur.at - 1 && depth === cur.scope.length && !session.won) {
       out.push(
         <div key="insert" className="w4insert" aria-hidden="true">
-          next line goes here
+          next step goes here
         </div>,
       );
     }
@@ -273,11 +273,11 @@ export function ProofSheet({
 
   return (
     <SheetCtx.Provider value={{ st, was }}>
-    <div className={`sheet ${pairsOpen || closed.size || closedM.size ? 'w4ctx' : ''} ${L.world === 1 ? 'words' : ''} ${isMutus(L) && plainMutus ? 'plain' : ''}`} role="list" aria-label="Proof sheet" ref={sheetRef} data-coach="sheet">
+    <div className={`sheet ${pairsOpen || closed.size || closedM.size ? 'w4ctx' : ''} ${L.world === 1 ? 'words' : ''} ${isMutus(L) && plainMutus ? 'plain' : ''}`} role="list" aria-label="Proof" ref={sheetRef} data-coach="sheet">
       {(pairsOpen || closed.size > 0) && <SourceConnectors sheet={sheetRef} version={`${session.index}|${lines.length}|${JSON.stringify(st.pairs ?? [])}`} />}
       {quant && <QuantOverlay sheet={sheetRef} q={quant} lines={lines} />}
       {renderRange(0, lastRow - 1, 0)}
-      {lines.length === 0 && !coachOn && <p className="empty">The sheet is empty. Start with an action to get a premise.</p>}
+      {lines.length === 0 && !coachOn && <p className="empty">The proof is empty. Start with an action to get a premise.</p>}
       {ghost?.kind === 'next' && (
         <GhostRow
           line={ghost.line}
@@ -287,7 +287,7 @@ export function ProofSheet({
         />
       )}
       {ghost?.kind === 'diverged' && !session.won && (
-        <p className="ghostnote">Your sheet has left the model route at line {ghost.at + 1}. Undo back to line {ghost.at} to see the next model line.</p>
+        <p className="ghostnote">Your proof has left the model route at step {ghost.at + 1}. Undo back to step {ghost.at} to see the next model step.</p>
       )}
       <GoalDivider solved={goalAt !== null && goal !== 'pending'} />
       <GoalRow at={goalAt} show={goal} still={still} rowMaxW={rowMaxW} />
@@ -337,7 +337,7 @@ function useDrySpread(dry: { steps: Set<number>; onWay: Set<number> } | null, li
 /** under a closed seal that holds wet ink: it closes dry unless its last line is wet (OPUS7-DESIGN §3) */
 function SealNote({ last, wetInside, wetLast }: { last: number; wetInside: number[]; wetLast: boolean }) {
   const others = wetInside.filter((k) => k !== last).map((k) => k + 1);
-  const list = others.length > 1 ? `Lines ${others.slice(0, -1).join(', ')} and ${others[others.length - 1]}` : `Line ${others[0]}`;
+  const list = others.length > 1 ? `Steps ${others.slice(0, -1).join(', ')} and ${others[others.length - 1]}` : `Step ${others[0]}`;
   return (
     <p className="w7sealnote">
       <span className={wetLast ? 'w7chipwet' : 'w7chipdry'}>{wetLast ? 'wet' : 'dry'}</span>
@@ -461,7 +461,7 @@ function Row({
         className="rowbtn"
         onClick={act}
         disabled={!picking}
-        aria-label={`Line ${index + 1}${extra?.say ? `, ${extra.say}` : ''}${wet ? ', wet ink' : ''}${dryWay ? `, ${WAYS_COPY.markLabel[dryWay]}` : ''}: ${reading}. ${just}, ${startOf ? `${startOf.or < 0 ? `starts Retort ${startOf.n === 1 ? 'I' : 'II'} of the Rebis split` : `starts with bulb ${startOf.n === 1 ? 'I' : 'II'} of line ${startOf.or + 1}`}` : mirrorSide ? `seal ${mirrorSide} starts here` : sourceName(line, session.levelId)}.${orActive ? ' Open in Twin Retorts below.' : ''}${picking ? ' Press to put this line in the picked blank.' : ''}`}
+        aria-label={`Step ${index + 1}${extra?.say ? `, ${extra.say}` : ''}${wet ? ', wet ink' : ''}${dryWay ? `, ${WAYS_COPY.markLabel[dryWay]}` : ''}: ${reading}. ${just}, ${startOf ? `${startOf.or < 0 ? `starts Retort ${startOf.n === 1 ? 'I' : 'II'} of the Rebis split` : `starts with bulb ${startOf.n === 1 ? 'I' : 'II'} of step ${startOf.or + 1}`}` : mirrorSide ? `seal ${mirrorSide} starts here` : sourceName(line, session.levelId)}.${orActive ? ' Open in Twin Retorts below.' : ''}${picking ? ' Press to put this step in the picked blank.' : ''}`}
       >
         {wet ? (
           <span className="num">
@@ -499,7 +499,7 @@ function Row({
             {startOf ? (
               <>
                 <StartTag n={startOf.n} />
-                {startOf.or < 0 ? `Retort ${startOf.n === 1 ? 'I' : 'II'} of the Rebis split` : `starts with bulb ${startOf.n === 1 ? 'I' : 'II'} of line ${startOf.or + 1}`}
+                {startOf.or < 0 ? `Retort ${startOf.n === 1 ? 'I' : 'II'} of the Rebis split` : `starts with bulb ${startOf.n === 1 ? 'I' : 'II'} of step ${startOf.or + 1}`}
               </>
             ) : mirrorSide ? (
               <>
@@ -559,8 +559,8 @@ function SealBox({ start, end, depth, open, innermost, locked, children }: { sta
       className={`seal d${Math.min(depth, 3)} ${open ? 'open' : 'closedseal'}${white ? ' wyakseal' : ''}`}
       aria-label={
         white
-          ? `${open ? 'Open' : 'Closed'} ${ALKAHEST_TILE.sealLabel}, lines ${start + 1} to ${end + 1}`
-          : `${open ? 'Open' : 'Closed'} seal, lines ${start + 1} to ${end + 1}, assuming ${readFormula(hyp, deciphered)}`
+          ? `${open ? 'Open' : 'Closed'} ${ALKAHEST_TILE.sealLabel}, steps ${start + 1} to ${end + 1}`
+          : `${open ? 'Open' : 'Closed'} seal, steps ${start + 1} to ${end + 1}, assuming ${readFormula(hyp, deciphered)}`
       }
     >
       {open && white ? (
@@ -582,7 +582,7 @@ function SealBox({ start, end, depth, open, innermost, locked, children }: { sta
       {open && <span className="shimmer" aria-hidden="true" />}
       {reusePair && reusedRange && (
         <span className="w7reusetag">
-          Retort {reusePair.reused === 0 ? 'II' : 'I'} of line {reusePair.or + 1} · Retort {reusePair.reused === 0 ? 'I' : 'II'} is lines {reusedRange[0]! + 1}–{reusedRange[1]! + 1}
+          Retort {reusePair.reused === 0 ? 'II' : 'I'} of step {reusePair.or + 1} · Retort {reusePair.reused === 0 ? 'I' : 'II'} is steps {reusedRange[0]! + 1}–{reusedRange[1]! + 1}
         </span>
       )}
       <div className="sealrows">{children}</div>
@@ -590,10 +590,10 @@ function SealBox({ start, end, depth, open, innermost, locked, children }: { sta
         <div className="closebar">
           {twinMatches(st, reuseIdx) ? (
             <button type="button" className="btn small primary" onClick={() => closeRetorts(reuseIdx)} disabled={session.won}>
-              <ToolIcon k="cases" size={20} color="#1a140a" /> Close both retorts → line {Math.max(end, reusedRange![1]!) + 2}
+              <ToolIcon k="cases" size={20} color="#1a140a" /> Close both retorts → step {Math.max(end, reusedRange![1]!) + 2}
             </button>
           ) : (
-            <span>End this retort as lines {reusedRange![0]! + 1}–{reusedRange![1]! + 1} end, then close both.</span>
+            <span>End this retort as steps {reusedRange![0]! + 1}–{reusedRange![1]! + 1} end, then close both.</span>
           )}
         </div>
       )}
@@ -641,12 +641,12 @@ function GhostRow({ line, n, twin = false, mirror = false }: { line: Line; n: nu
                   ? 'Copy the words (wet ink)'
                   : 'given';
   return (
-    <div className="row ghost" role="note" aria-label={`Hint: next line ${n} would be ${readFormula(line.formula, deciphered)}, by ${what}`} style={{ marginLeft: line.depth * 36 }}>
+    <div className="row ghost" role="note" aria-label={`Hint: next step ${n} would be ${readFormula(line.formula, deciphered)}, by ${what}`} style={{ marginLeft: line.depth * 36 }}>
       <span className="num">{n}</span>
       <span className="formula faint">
         <FormulaArt f={line.formula} labelled={false} />
       </span>
-      <span className="say">next line, in outline</span>
+      <span className="say">next step, in outline</span>
       <span className="pill">{what}</span>
     </div>
   );
@@ -756,7 +756,7 @@ function GoalRow({ at, show, still, rowMaxW }: { at: number | null; show: GoalSh
       .filter(Boolean)
       .join(' ');
     return (
-      <div className={cls} role="listitem" data-line={at} data-coach="goal" aria-label={`Line ${at + 1}${dryWay ? `, ${WAYS_COPY.markLabel[dryWay]}` : ''}: ${reading}. ${just}, ${sourceName(line)}. Goal reached.`}>
+      <div className={cls} role="listitem" data-line={at} data-coach="goal" aria-label={`Step ${at + 1}${dryWay ? `, ${WAYS_COPY.markLabel[dryWay]}` : ''}: ${reading}. ${just}, ${sourceName(line)}. Goal reached.`}>
         <GoalCheck />
         <div className="rowbtn">
           <span className="num goalgutter">
@@ -787,13 +787,13 @@ function GoalRow({ at, show, still, rowMaxW }: { at: number | null; show: GoalSh
   const n = at !== null ? at : dry;
   return (
     <>
-    <div className={`row goalrow unsolved${wide ? ' widegoal' : ''}${wetAt !== null ? ' w7wetgoal' : ''}${q9 ? ' qfit' : ''}`} role="listitem" data-coach="goal" aria-label={`Goal, not reached yet: ${reading}. ${n} ${n === 1 ? 'line' : 'lines'} so far${wet ? `, and ${wet} wet` : ''}, par ${L.par}.`}>
+    <div className={`row goalrow unsolved${wide ? ' widegoal' : ''}${wetAt !== null ? ' w7wetgoal' : ''}${q9 ? ' qfit' : ''}`} role="listitem" data-coach="goal" aria-label={`Goal, not reached yet: ${reading}. ${n} ${n === 1 ? 'step' : 'steps'} so far${wet ? `, and ${wet} wet` : ''}, par ${L.par}.`}>
       <div className="rowbtn">
         <span className="num goalgutter">
           <span className="goallbl">Goal</span>
           <span className="goalpar">par {L.par}</span>
           <span className="goalpar">
-            {n} {n === 1 ? 'line' : 'lines'}
+            {n} {n === 1 ? 'step' : 'steps'}
             {wet > 0 && at === null ? ` · +${wet} wet` : ''}
           </span>
         </span>
@@ -806,7 +806,7 @@ function GoalRow({ at, show, still, rowMaxW }: { at: number | null; show: GoalSh
     {wetAt !== null && (
       <p className="w7goalmsg" role="note">
         <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: wetBlotSvg('source', 20) }} />
-        The goal is on line {wetAt + 1}, but only in wet ink. {WET_COPY.goalWet}
+        The goal is in step {wetAt + 1}, but only in wet ink. {WET_COPY.goalWet}
       </p>
     )}
     </>
@@ -844,14 +844,14 @@ export function LineAnnouncer() {
     if (p.levelId !== session.levelId) return setMsg('');
     if (p.index === session.index) return;
     const dry = lineCount(st);
-    const count = `${dry} ${dry === 1 ? 'line' : 'lines'}${dry !== n ? `, ${n - dry} wet` : ''}, par ${L.par}.`;
+    const count = `${dry} ${dry === 1 ? 'step' : 'steps'}${dry !== n ? `, ${n - dry} wet` : ''}, par ${L.par}.`;
     if (session.index > p.index && n > p.n) {
       const at = st.lastAdded ?? n - 1;
       const line = st.lines[at]!;
       const reached = goalLineIndex(st.lines, L.goal, session.won, L.orderFree) === at ? ' Goal reached!' : '';
       const wet = wetLines(st.lines);
-      const wetSay = !wet.has(at) ? '' : line.source.kind === 'claim' ? ' Wet ink: it does not count.' : ` Line ${at + 1} is wet: it cites wet ink.`;
-      setMsg(`Line ${at + 1} written: ${readFormula(line.formula, deciphered)}. ${justificationText(st.lines, at)}, ${sourceName(line)}.${wetSay}${reached} ${count}`);
+      const wetSay = !wet.has(at) ? '' : line.source.kind === 'claim' ? ' Wet ink: it does not count.' : ` Step ${at + 1} is wet: it cites wet ink.`;
+      setMsg(`Step ${at + 1} written: ${readFormula(line.formula, deciphered)}. ${justificationText(st.lines, at)}, ${sourceName(line)}.${wetSay}${reached} ${count}`);
     } else setMsg(count);
   }, [session.levelId, session.index, n]);
   return (

@@ -126,7 +126,7 @@ export const SPECULUM_FRAMES = [
   { t: 0.2, cap: 'the mirror rises beside it' },
   { t: 0.45, cap: 'its reflection forms in the glass' },
   { t: 0.7, cap: 'the reflection steps out: the same stone' },
-  { t: 0.9, cap: 'the line: Citrine is the same stone as Citrine' },
+  { t: 0.9, cap: 'the step: Citrine is the same stone as Citrine' },
 ] as const;
 
 export function speculumFrameMarkup(k: number, t: Term, x: number, y: number, size: number): string {
@@ -148,7 +148,7 @@ export const TRANSMUTE_FRAMES = [
   { t: 0.2, cap: 'tap Transmutation: the mirror stands up in each chosen place' },
   { t: 0.45, cap: 'the name passes through the glass' },
   { t: 0.7, cap: 'it comes out as the other name; the tag keeps its cord' },
-  { t: 0.9, cap: 'the line: Pyrite is lustrous' },
+  { t: 0.9, cap: 'the step: Pyrite is lustrous' },
 ] as const;
 
 /** a term with a tag-like dot on a cord (a stand-in for the fact's property tag in the storyboard) */

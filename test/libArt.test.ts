@@ -97,7 +97,7 @@ describe('libShelf', () => {
   it('copy', () => {
     expect(LIB_COPY.hintCost).toMatch(/third star/);
     expect(LIB_COPY.buttonAria(2, 'Liber Corvi')).toBe('Library, Liber Corvi is open on the desk, 2 new pages');
-    expect(LIB_COPY.backToSheet(0)).toBe('Back to the sheet');
+    expect(LIB_COPY.backToSheet(0)).toBe('Back to the proof');
     expect(JSON.stringify(LIB_COPY)).not.toMatch(/\bcolor|center|favorite/i);
   });
 });

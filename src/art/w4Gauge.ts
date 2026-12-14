@@ -52,7 +52,7 @@ export const TWIN_CAPTION: Record<TwinState, string> = {
 export function twinStatusText(state: TwinState, r1 = '', r2 = ''): string {
   switch (state) {
     case 'empty':
-      return 'Both seals are empty. Work in each retort: its last line shows in its seal.';
+      return 'Both seals are empty. Work in each retort: its last step shows in its seal.';
     case 'left':
       return `Retort I ends in ${r1} · Retort II is still empty.`;
     case 'right':
@@ -69,8 +69,8 @@ export function twinFigureLabel(state: TwinState, layout: 'balance' | 'link'): s
   const what = layout === 'balance' ? 'Balance' : 'Gold link';
   const how =
     layout === 'balance'
-      ? { empty: 'level, both seals empty', left: 'tipped toward Retort I, only its seal is filled', right: 'tipped toward Retort II, only its seal is filled', differ: 'tipped, the two seals hold different lines', match: 'level and gold, both seals hold the same line' }[state]
-      : { empty: 'broken, both seals empty', left: 'broken, only Retort I’s seal is filled', right: 'broken, only Retort II’s seal is filled', differ: 'broken, the two seals hold different lines', match: 'whole and glowing, both seals hold the same line' }[state];
+      ? { empty: 'level, both seals empty', left: 'tipped toward Retort I, only its seal is filled', right: 'tipped toward Retort II, only its seal is filled', differ: 'tipped, the two seals hold different steps', match: 'level and gold, both seals hold the same step' }[state]
+      : { empty: 'broken, both seals empty', left: 'broken, only Retort I’s seal is filled', right: 'broken, only Retort II’s seal is filled', differ: 'broken, the two seals hold different steps', match: 'whole and glowing, both seals hold the same step' }[state];
   return `${what}: ${how}`;
 }
 

@@ -106,7 +106,7 @@ export function mirrorFigureLabel(s: MirrorState, layout: 'band' | 'link'): stri
 
 /** accessible name of a reached gold mark that is a button */
 export function targetButtonLabel(side: MirrorSide, lineNo: number, reading: string): string {
-  return `Seal ${side} reaches its mark in line ${lineNo}: ${reading}. Show line`;
+  return `Seal ${side} reaches its mark in step ${lineNo}: ${reading}. Show step`;
 }
 
 // ---------------------------------------------------------------- the capsules

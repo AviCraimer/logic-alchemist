@@ -93,7 +93,7 @@ export const WORKBOOK_COPY = {
   barNote: 'No goal: prove whatever you like, and keep what you want in your Tome.',
   close: 'Close the workbook',
   tray: 'Loose leaves',
-  trayEmpty: 'Tap a quill beside a line to set it aside here.',
+  trayEmpty: 'Tap a quill beside a step to set it aside here.',
   trayRemove: 'Put back',
   closeTitle: 'Close the workbook',
   closeBody: 'Choose the loose leaves to inscribe. Facts you deduced go into your Notebook’s codex either way.',

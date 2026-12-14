@@ -24,17 +24,17 @@ const SHAPE_CH: Record<Meta, string> = { tri: '△', sq: '□', pent: '⬠', rho
 export function mismatchText(why: Mismatch, ing?: Ingredient): string {
   switch (why.kind) {
     case 'outOfReach':
-      return 'Sealed: that line is inside a closed flask.';
+      return 'Sealed: that step is inside a closed flask.';
     case 'notASeal':
-      return 'This blank needs a seal: tap a line inside an indented flask.';
+      return 'This blank needs a seal: tap a step inside an indented flask.';
     case 'sealTooShort':
-      return 'A seal can’t close on its own first line. Use Pelican to repeat it.';
+      return 'A seal can’t close on its own first step. Use Pelican to repeat it.';
     case 'clash':
       return `Won’t seat: ${SHAPE_CH[why.meta]} already holds a different fact.`;
     default: {
       const p: Pattern | undefined = ing?.kind === 'line' ? ing.pattern : undefined;
-      const what = p?.kind === 'and' ? 'a flask of two' : p?.kind === 'imp' ? 'an alembic' : p?.kind === 'iff' ? 'a twin alembic' : p?.kind === 'or' ? 'a dumbbell' : p?.kind === 'not' ? 'a calcined line' : 'the right shape';
-      return `Won’t seat: that line isn’t ${what}.`;
+      const what = p?.kind === 'and' ? 'a conjunction' : p?.kind === 'imp' ? 'an alembic' : p?.kind === 'iff' ? 'a twin alembic' : p?.kind === 'or' ? 'a dumbbell' : p?.kind === 'not' ? 'a calcined step' : 'the right shape';
+      return `Won’t seat: that step isn’t ${what}.`;
     }
   }
 }
@@ -102,9 +102,9 @@ export function RecipeCard({ id, compact = false, onClose, done, closing = false
       return `The sealed flask: ${at}. Press to close it with ${r.name}.`;
     }
     const t = active?.bound[i];
-    if (t) return `Ingredient ${i + 1}, bound to ${t.kind === 'line' ? `line ${t.index + 1}` : `the seal ${t.start + 1}–${t.end + 1}`}. Press to release.`;
+    if (t) return `Ingredient ${i + 1}, bound to ${t.kind === 'line' ? `step ${t.index + 1}` : `the seal ${t.start + 1}–${t.end + 1}`}. Press to release.`;
     const shapes = [...metasOf(ing.kind === 'line' ? ing.pattern : ing.assume)].map((m) => META_NAME[m]).join(' and ');
-    return `Ingredient ${i + 1}${ing.kind === 'seal' ? ': a sealed flask' : `: ${shapes}`}. Press, then tap the line you think fits.`;
+    return `Ingredient ${i + 1}${ing.kind === 'seal' ? ': a sealed flask' : `: ${shapes}`}. Press, then tap the step you think fits.`;
   };
 
   return (
@@ -164,7 +164,7 @@ export function RecipeCard({ id, compact = false, onClose, done, closing = false
                 {active?.bound[i] && (
                   <span className="chip">
                     {active.bound[i]!.kind === 'line'
-                      ? `line ${(active.bound[i] as { index: number }).index + 1}`
+                      ? `step ${(active.bound[i] as { index: number }).index + 1}`
                       : `${(active.bound[i] as { start: number }).start + 1}–${(active.bound[i] as { end: number }).end + 1}`}
                   </span>
                 )}
@@ -265,7 +265,7 @@ export function RecipeCard({ id, compact = false, onClose, done, closing = false
         </div>
       </div>
       {!compact && <p className={`explain ${r.grimoire ? 'w5note' : ''}`}>{r.explain}</p>}
-      {made && <p className="cardhint madehint">Written on your sheet as line {done!.row + 1}.</p>}
+      {made && <p className="cardhint madehint">Written in your proof as step {done!.row + 1}.</p>}
       {!compact && r.note && <p className="redink">{r.note}</p>}
       {sealCard && session.card === id && !session.won && !coach && (
         <p className="cardhint" aria-live="polite">
@@ -290,7 +290,7 @@ export function RecipeCard({ id, compact = false, onClose, done, closing = false
       )}
       {id === 'twinRetorts' && session.card === id && !session.won && !coach && (
         <p className="cardhint" aria-live="polite">
-          Tap the dumbbell&nbsp;(∨) line: each of its bulbs starts a retort. Work in both; when their gold seals match, close both.
+          Tap the dumbbell&nbsp;(∨) step: each of its bulbs starts a retort. Work in both; when their gold seals match, close both.
         </p>
       )}
       {!sealCard && id !== 'twinRetorts' && id !== 'bondForge' && id !== 'rebis' && session.card === id && !complete && fb && !coach && (
@@ -302,15 +302,15 @@ export function RecipeCard({ id, compact = false, onClose, done, closing = false
         <p className="cardhint" aria-live="polite">
           {dir && session.picked === 1 ? (
             <>
-              {dir === 'forth' ? 'Forth' : 'Back'}: now tap the line that fits <ShapeIcon m={dir === 'forth' ? 'tri' : 'sq'} size={14} ink={THEME.INKC} />,{' '}
+              {dir === 'forth' ? 'Forth' : 'Back'}: now tap the step that fits <ShapeIcon m={dir === 'forth' ? 'tri' : 'sq'} size={14} ink={THEME.INKC} />,{' '}
               the {dir === 'forth' ? 'left' : 'right'}-hand side.
             </>
           ) : dir ? (
-            <>Now tap the bond: a twin alembic (↔) line. Then the side you feed it.</>
+            <>Now tap the bond: a twin alembic (↔) step. Then the side you feed it.</>
           ) : (
             <>
-              Now tap the line you think fits <ShapeIcon m={firstMeta(r.have[session.picked]!)} size={14} ink={THEME.INKC} />
-              {r.have[session.picked]!.kind === 'seal' ? ' (any line inside the seal)' : ''}.
+              Now tap the step you think fits <ShapeIcon m={firstMeta(r.have[session.picked]!)} size={14} ink={THEME.INKC} />
+              {r.have[session.picked]!.kind === 'seal' ? ' (any step inside the seal)' : ''}.
             </>
           )}
         </p>

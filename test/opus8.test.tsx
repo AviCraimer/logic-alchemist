@@ -276,7 +276,7 @@ describe('8.1 The Philosopher’s Stone', () => {
     expect(dry[0]!.querySelector('svg.w8dry.step')).not.toBeNull();
     expect(dry[0]!.classList.contains('w8drop')).toBe(true);
     expect(dry[0]!.getAttribute('aria-label')).toContain(WAYS_COPY.markLabel.step);
-    expect(div!.querySelector('.winbar .wydrychip')?.textContent).toContain('one line on the dry way');
+    expect(div!.querySelector('.winbar .wydrychip')?.textContent).toContain('one step on the dry way');
     // the old red speck is gone: the red Stone is never a line mark
     expect(div!.querySelector('.sheet .w8speckbox svg:not(.w8dry)')).toBeNull();
   });
@@ -416,7 +416,7 @@ describe('Inversion: one card, four shapes', () => {
     expect(S().session!.grimoire).toContain('inversion');
     S().selectCard('inversion');
     S().clickRow(0);
-    expect(S().session!.feedback).toMatchObject({ kind: 'note', text: 'Inversion turned to fit the line.' });
+    expect(S().session!.feedback).toMatchObject({ kind: 'note', text: 'Inversion turned to fit the step.' });
     expect(lines()[1]!.source).toMatchObject({ kind: 'rule', rule: 'DEM' });
     expect(S().session!.won).toBe(true);
     expect(S().progress.levels['5.9']!.bestLines).toBe(2);
@@ -665,7 +665,7 @@ describe('Opus 8 polish: the Grimoire page', () => {
     mount('select');
     openGrimoire('rebis');
     expect(runRow('rebis', '8.5')!.querySelector('.libstamp')).not.toBeNull();
-    expect(runRow('rebis', '8.5')!.textContent).toContain('7 lines');
+    expect(runRow('rebis', '8.5')!.textContent).toContain('7 steps');
     openGrimoire('philosophersStone'); // (phones show one page at a time)
     const revive = runRow('philosophersStone', '8.5')!;
     expect(revive.querySelector('.libstamp')).toBeNull();
@@ -835,7 +835,7 @@ describe('the two Ways: the dry way (via sicca) spreads, the wet way (via humida
     act(() => useStore.setState({ session: { ...S().session!, fired: null } }));
     expect(div!.querySelector('.winbar .wywetstamp svg.w8wet')).not.toBeNull();
     expect(div!.querySelector('.winbar .wywetchip')?.textContent).toContain('Wet way: challenge met');
-    expect(div!.querySelector('.winbar .wydrychip')?.textContent).toContain('one line on the dry way');
+    expect(div!.querySelector('.winbar .wydrychip')?.textContent).toContain('one step on the dry way');
     // the legend names the marks; no red speck anywhere
     expect(text()).toContain(WAYS_COPY.legendStep);
     expect(div!.querySelector('.w8chipstone, .w8chippure .w8purestamp')).toBeNull();

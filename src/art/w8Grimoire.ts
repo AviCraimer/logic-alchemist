@@ -46,7 +46,7 @@ export const W8_GRIMOIRE: readonly ShortcutInfo[] = [
     abbr: 'IP',
     earnedIn: '8.2',
     rule: 'seal ¬△ … ⊥  ⟹  △',
-    earned: 'Lines 3–7 are a pattern you can now use in one step: when the seal on a bell jar rots, the thing itself comes back.',
+    earned: 'Steps 3–7 are a pattern you can now use in one step: when the seal on a bell jar rots, the thing itself comes back.',
     motto: ['EX MORTE VITA', 'Out of death, life'],
   },
   {
@@ -68,7 +68,7 @@ export const W8_GRIMOIRE: readonly ShortcutInfo[] = [
     abbr: 'DeM',
     earnedIn: '8.6',
     rule: '¬(△ ∧ □)  ⟺  ¬△ ∨ ¬□   ·   ¬(△ ∨ □)  ⟺  ¬△ ∧ ¬□',
-    earned: 'Turn a bell jar inside out: over a flask it becomes a dumbbell of jars, over a dumbbell a flask of jars, and back again. You have now proved all four shapes (5.9, 5.10, 7.6 and here).',
+    earned: 'Turn a bell jar inside out: over a conjunction it becomes a dumbbell of jars, over a dumbbell a conjunction of jars, and back again. You have now proved all four shapes (5.9, 5.10, 7.6 and here).',
     motto: ['VERTE ET INVENIES', 'Turn it, and you will find'],
   },
 ];

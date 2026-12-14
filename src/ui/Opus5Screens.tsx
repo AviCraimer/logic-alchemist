@@ -73,7 +73,7 @@ export function SpeechCard({ speech, compact = false, onHide, onSeal }: { speech
         </span>
       </span>
       <span className="w5foot">
-        <span className="grow">{compact ? 'Not on your sheet. To test his words, seal them.' : 'His words are not on your sheet. To test them, seal them.'}</span>
+        <span className="grow">{compact ? 'Not in your proof. To test his words, seal them.' : 'His words are not in your proof. To test them, seal them.'}</span>
         {onSeal && (
           <button type="button" className="btn small w5sealbtn" onClick={onSeal}>
             Seal his words
@@ -331,7 +331,7 @@ export function AfterWinScreen({ k, onDone }: { k: string; onDone: () => void })
           shortcut card.
         </p>
         <HowStrip id={g.id} />
-        <p className="muted small">From the next level on (and on replays), {r.name} sits in your recipe box under Grimoire. Par never counts it: a level finished in fewer lines than par earns an under-par stamp.</p>
+        <p className="muted small">From the next level on (and on replays), {r.name} sits in your recipe box under Grimoire. Par never counts it: a level finished in fewer steps than par earns an under-par stamp.</p>
       </OneOff>
     );
   }
@@ -538,7 +538,7 @@ export function GrimoirePage({ onClose, focus }: { onClose: () => void; focus?: 
                         key={run.level}
                         type="button"
                         className="w5run w5runlink"
-                        aria-label={`Play ${L.id} ${L.title}${done ? `: under par, ${best} lines` : `: ${run.lines} lines with ${r.name}, par ${L.par}`}`}
+                        aria-label={`Play ${L.id} ${L.title}${done ? `: under par, ${best} steps` : `: ${run.lines} steps with ${r.name}, par ${L.par}`}`}
                         onClick={() => {
                           onClose();
                           goToLevel(run.level);
@@ -549,7 +549,7 @@ export function GrimoirePage({ onClose, focus }: { onClose: () => void; focus?: 
                           {run.replay ? ' (replay)' : ''}
                         </span>
                         <span className="w5lines">
-                          {done ? best : run.lines} lines · par {L.par}
+                          {done ? best : run.lines} steps · par {L.par}
                         </span>
                         {done ? (
                           <span className="art" role="img" aria-label="under par" dangerouslySetInnerHTML={{ __html: underParStampSvg(52, { lines: best, par: L.par }) }} />

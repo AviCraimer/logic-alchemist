@@ -43,7 +43,7 @@ export const auraTitle = auraLabel;
 /** the Notebook's words about the aura (names only: no numbers, no numerals) */
 export const AURA_COPY = {
   codexLead: `Every stone you have met, with what you know of it. A stone grows towards its ${AURA_NAME} each time it is part of a new winning proof.`,
-  none: `No ${AURA_NAME.toLowerCase()} yet: win a proof with this stone on the sheet.`,
+  none: `No ${AURA_NAME.toLowerCase()} yet: win a proof with this stone in the proof.`,
   noneShort: `no ${AURA_NAME.toLowerCase()} yet`,
   /** the next step, in words */
   line: (_proofs: number, next: number | null) => (next ? `Win it into a new proof to raise its ${AURA_NAME.toLowerCase()}.` : 'It can grow no further.'),

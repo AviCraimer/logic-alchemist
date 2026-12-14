@@ -64,7 +64,7 @@ describe('colour language', () => {
     expect(row(2).classList.contains('w4start')).toBe(true);
     expect(row(0).classList.contains('newest')).toBe(false);
     // a retort's starting line names where it comes from
-    expect(row(1).textContent).toContain('starts with bulb I of line 1');
+    expect(row(1).textContent).toContain('starts with bulb I of step 1');
   });
 
   it('a Hermetic Seal AS row gets the red outline class too', () => {
@@ -164,12 +164,12 @@ describe('the order-free tutorial', () => {
     win46();
     mount();
     settle();
-    expect(div.querySelector('.w4t h2')?.textContent).toBe('Order-free flasks');
+    expect(div.querySelector('.w4t h2')?.textContent).toBe('Order-free conjunctions');
     expect(div.querySelector('.winbar')).toBeNull();
     act(() => [...div.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent === 'Got it')!.click());
     expect(S().progress.seen?.orderFree).toBe(true);
     expect(div.querySelector('.w4t')).toBeNull();
-    expect(div.querySelector('.w4unlock')?.textContent).toContain('Recall many facts in one flask');
+    expect(div.querySelector('.w4unlock')?.textContent).toContain('Recall many facts in one conjunction');
     expect(div.querySelector('.winbar')).not.toBeNull();
     expect(div.textContent).not.toMatch(/bundle/i);
     // replaying 4.6
@@ -193,7 +193,7 @@ describe('the order-free tutorial', () => {
     expect(boxes.length).toBeGreaterThan(2);
     act(() => boxes[0]!.click());
     act(() => boxes[1]!.click());
-    expect(div.textContent).toContain('Add as one flask (∧)');
+    expect(div.textContent).toContain('Add as one conjunction (∧)');
     expect(div.textContent).not.toMatch(/bundle/i);
   });
 });

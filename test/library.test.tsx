@@ -498,8 +498,8 @@ describe('the Library on screen', () => {
     const pid = v.leaves[leaf]!.items[0]!.id;
     click($(`.libpassage[data-page="${pid}"] .libaddbtn`));
     expect(lines()[0]!.source.kind).toBe('book');
-    expect($(`.libpassage[data-page="${pid}"] .libonsheet`)?.textContent).toBe('On your sheet · line 1');
-    click(buttonText('Back to the sheet · 1 added'));
+    expect($(`.libpassage[data-page="${pid}"] .libonsheet`)?.textContent).toBe('In your proof · step 1');
+    click(buttonText('Back to the proof · 1 added'));
     expect(S().libraryView).toBeNull();
     expect(div!.querySelector('.libtoast')?.textContent).toContain('1 page from Liber de Igne Secreto');
     // the line names its page, and the page reference reopens the book there

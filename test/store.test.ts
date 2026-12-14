@@ -206,7 +206,7 @@ function playModelLine(L: (typeof LEVELS)[number], target: Line, i: number) {
     S().selectCard('twinRetorts');
     S().clickRow(orE.source.lines[0]!);
     if (S().session!.reuseOffer) S().answerReuse(false);
-    expect(lines()[i]!.source.kind, `${L.id}: retort I starts at line ${i + 1}`).toBe('assume');
+    expect(lines()[i]!.source.kind, `${L.id}: retort I starts at step ${i + 1}`).toBe('assume');
     expect(equals(lines()[i]!.formula, target.formula)).toBe(true);
     return;
   }
@@ -218,7 +218,7 @@ function playModelLine(L: (typeof LEVELS)[number], target: Line, i: number) {
     expect(S().session!.picker?.use).toBe('bond');
     expect(S().session!.picker!.options.some((f) => equals(f, iffI.formula)), `${L.id} bond picker offers ${show(iffI.formula)}`).toBe(true);
     S().confirmPick(iffI.formula);
-    expect(equals(lines()[i]!.formula, target.formula), `${L.id}: seal forth starts at line ${i + 1}`).toBe(true);
+    expect(equals(lines()[i]!.formula, target.formula), `${L.id}: seal forth starts at step ${i + 1}`).toBe(true);
     return;
   }
   if (src.kind === 'rule' && src.rule === 'iffI') {
@@ -347,7 +347,7 @@ function playModelLine(L: (typeof LEVELS)[number], target: Line, i: number) {
           if (ls.length === n + 1) S().undo();
         }
       }
-      throw new Error(`could not play line ${i + 1} of ${L.id}`);
+      throw new Error(`could not play step ${i + 1} of ${L.id}`);
     }
   }
 }

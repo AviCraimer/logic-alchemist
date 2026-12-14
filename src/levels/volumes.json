@@ -485,7 +485,7 @@
     {
      "id": "8.f",
      "formula": "~(lod.earth & lod.sun)",
-     "text": "A jar over a flask holding earthy lodestone and lodestone under the Sun.",
+     "text": "A jar over a conjunction holding earthy lodestone and lodestone under the Sun.",
      "reading": "¬(Lodestone is earth-aligned ∧ Lodestone is ruled by the Sun)",
      "role": "level",
      "usedBy": [
@@ -515,7 +515,7 @@
     {
      "id": "8.i",
      "formula": "~(@salt1 & ~@salt1)",
-     "text": "A jar over a flask holding 🜔 and its own jar.",
+     "text": "A jar over a conjunction holding 🜔 and its own jar.",
      "reading": "¬(🜔 ∧ ¬🜔)",
      "role": "thematic",
      "usedBy": []

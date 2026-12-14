@@ -132,7 +132,7 @@ export const TUTORIAL: Record<string, LevelTutorial> = {
         intro: {
             kicker: 'The Archivist',
             title: 'Welcome to the workshop',
-            text: 'Every page has one **goal**. The goal is a statement you are trying to prove through a series of alchemical **steps**. Each step is written down on the page above the goal in your **proof**.  There are different ways to add steps to the proof to achieve your goal. I’ll show you the first one now.',
+            text: 'Every page has one **goal**. The goal is a statement you are trying to prove through a series of alchemical **steps**. Each step is written down on the page above the goal in your **proof**. There are different ways to add steps to the proof to achieve your goal. I’ll show you the first one now.',
         },
         total: 5,
         steps: [
@@ -154,7 +154,7 @@ export const TUTORIAL: Record<string, LevelTutorial> = {
                 done: (c) => c.s.panel === 'test' || lines(c) > 0,
             },
             {
-                id: '1.1/material', // This might not be needed since we got ride of test as a separate button.
+                id: '1.1/material', // This might not be needed since we got rid of test as a separate button.
                 n: 2,
                 anchor: 'test:material',
                 text: 'First choose the stone: the **citrine**.',
@@ -182,7 +182,7 @@ export const TUTORIAL: Record<string, LevelTutorial> = {
                 n: 5,
                 anchor: 'win:stars',
                 ack: 'Got it',
-                text: 'Step 1 matches the goal: **proved**. You don\'t see any steps above the "∴ proved" line because your first step was also the goal. Now let\'s go on to proof with more steps.',
+                text: 'Step 1 matches the goal: **proved**. You don’t see any steps above the "∴ proved" line because your first step was also the goal. Now let’s go on to a proof with more steps.',
                 show: (c) => c.s.won && c.idle,
                 done: (c) => c.acked('1.1/proved'),
             },
@@ -207,7 +207,7 @@ export const TUTORIAL: Record<string, LevelTutorial> = {
                 n: 1,
                 anchor: 'goal',
                 ack: 'Got it',
-                text: 'This goal is an alchemical **flask** holding two facts. Alchemical glassware is used in the game to stand for logical operations that make new statements form existing ones. The symbol for the logical operation always appears inside a red wax seal on the glass. Here the symbol is ∧ which stands for **and**.',
+                text: 'This goal is an alchemical **flask** holding two facts. Alchemical glassware is used in the game to stand for logical operations that make new statements from existing ones. The symbol for the logical operation always appears inside a red wax seal on the glass. Here the symbol is ∧ which stands for **and**.',
                 done: (c) => c.acked('1.2/goal') || lines(c) > 0 || c.s.panel === 'test',
             },
             {
@@ -217,7 +217,7 @@ export const TUTORIAL: Record<string, LevelTutorial> = {
                 text: (c) =>
                     c.has('sap.blue') || c.has('rub.red')
                         ? 'One stone tested. Now the other.'
-                        : 'You will need to discover the facts first. In the upper-right of the workbench you can see, how many tests you have left for this level. You have **two** tests so open each stone, test it, then add the result to the proof.',
+                        : 'You will need to discover the facts first. In the upper-right of the workbench you can see how many tests you have left for this level. You have **two** tests, so open each stone, test it, then add the result to the proof.',
                 show: (c) => c.s.panel === null && c.s.card === null,
                 done: (c) => (c.has('sap.blue') && c.has('rub.red')) || c.s.won,
             },
@@ -296,7 +296,7 @@ export const TUTORIAL: Record<string, LevelTutorial> = {
                 n: 3,
                 anchor: 'card:slot:0',
                 pointer: '↑ your proof',
-                text: 'This time, the recipe\'s ingredient is a signle step which are is a conjunction. Tap the step in your proof that you were given.',
+                text: 'This time, the recipe’s ingredient is a single step which is a conjunction. Tap the step in your proof that you were given.',
                 show: (c) => cardOpen(c, 'separation') && !bound(c, 0),
                 done: (c) => bound(c, 0) || fired(c, 'andE'),
             },
@@ -304,7 +304,7 @@ export const TUTORIAL: Record<string, LevelTutorial> = {
                 id: '1.3/choose',
                 n: 4,
                 anchor: 'card:make',
-                text: 'Either one of the contents of the flask can be extracted. Choose the one the goal needs (You can scroll the proof to see the goal without closing the recipe card).',
+                text: 'Either one of the contents of the flask can be extracted. Choose the one the goal needs (you can scroll the proof to see the goal without closing the recipe card).',
                 show: (c) => cardOpen(c, 'separation') && bound(c, 0),
                 done: (c) => fired(c, 'andE'),
             },
@@ -320,7 +320,7 @@ export const TUTORIAL: Record<string, LevelTutorial> = {
                 id: '1.3/mismatch',
                 rescue: true,
                 anchor: 'card:slot:0',
-                text: 'That line won’t seat: it isn’t a flask of two. Wrong taps cost nothing. Try another line.',
+                text: 'That step won’t seat: it isn’t a conjunction. Wrong taps cost nothing. Try another step.',
                 show: (c) => c.s.feedback?.kind === 'mismatch' && c.s.card === 'separation',
                 done: (c) => !(c.s.feedback?.kind === 'mismatch' && c.s.card === 'separation'),
             },
@@ -342,7 +342,7 @@ export const TUTORIAL: Record<string, LevelTutorial> = {
                 id: '1.3/test',
                 rescue: true,
                 anchor: 'test:close',
-                text: 'Careful: a test spends your supply, and no instrument here shows lustre. Look at your sheet first.',
+                text: 'Careful: a test spends your supply, and no instrument here shows lustre. Look at your proof first.',
                 show: (c) => c.s.panel === 'test' && !c.testResultShowing && c.st.supplyUsed === 0,
                 done: (c) => c.s.panel !== 'test' || c.testResultShowing || c.st.supplyUsed > 0,
             },
@@ -443,50 +443,50 @@ function testTip(L: LevelDef): MoveTip {
  * curriculum's "new" column at most, never its hint.
  */
 export const MOVE_TIPS: Record<string, Partial<Record<SpotId, MoveTip>>> = {
-    '1.5': { recall: { spot: 'New: **Recall**. Tap a stone on your bench: under its tests are the facts you already know about it. Writing one down costs no test.' } },
+    '1.5': { recall: { spot: 'New: **Recall**. Tap a stone on your bench to find the facts you already learned about it.' } },
     '2.1': {
         'card:projection': {
             spot: 'New card: **Projection** runs an alembic. Open it.',
-            inCard: '**New card.** An **alembic**: when its left flask holds, it distils into its right flask. Bring the alembic, then a line for its **left** flask.',
+            inCard: '**New card.** An **alembic**: when its left flask holds, it distils into its right flask. Bring the alembic, then a step for its **left** flask.',
             inCardAnchor: 'card',
         },
     },
-    '3.1': { book: { spot: 'New: an **old book** lies open on your bench. Each statement you add becomes a line on your sheet. Open it.' } },
+    '3.1': { book: { spot: 'New: an **ancient book** of knowledge lies open on your bench. Each statement in this book is true, and they can be used in your proofs although some of the symbols are difficult to decipher. Open it.' } },
     '3.2': {
         'card:alembic': {
-            spot: 'New: a **sealed flask**. Inside it, its fact counts as true. Work inside, then close it with the **Alembic** card.',
+            spot: 'New: a **Hermetic seal**. There is an assumption sealed inside it. This counts as true within the seal, but the seal can only be broken with special tools. Work your proof inside, then break it with the **Alembic** card.',
             spotAnchor: 'seal:wax',
-            inCard: 'Tap the flask on the card to close the seal you’re working in.',
+            inCard: 'Tap the flask on the card to break the seal you’re working in.',
             inCardAnchor: 'card:slot:0',
         },
     },
     '3.3': {
         seal: {
-            spot: 'Now you open the seal yourself. Tap the **Hermetic Seal**, then choose what to assume.',
+            spot: 'Now you create a seal yourself. Tap the **Hermetic Seal**, then choose what to assume.',
             inCard: 'Pick what goes inside the seal. You can always close it and try another.',
             inCardAnchor: 'picker',
             inCardShow: (c) => c.s.panel === 'seal' && !!c.s.picker,
         },
     },
-    '3.7': { 'card:pelican': { spot: 'New card: **Pelican** repeats a line you can reach, so you can use it inside a seal. Open it.' } },
+    '3.7': { 'card:pelican': { spot: 'New card: **Pelican** repeats a step you can reach, so you can use it inside a seal. Open it.' } },
     '4.1': {
         'card:dissolution': {
             spot: 'New card: **Dissolution** makes a dumbbell. Open it.',
-            inCard: '**New card.** A **dumbbell** holds when either bulb does. Bring one true line; the other bulb is your **free choice**, even something false.',
+            inCard: '**New card.** A **dumbbell** holds when either bulb does. Bring one true step; the other bulb is your **free choice**, even something false.',
             inCardAnchor: 'card',
         },
     },
     '4.3': {
         'card:twinRetorts': {
             spot: 'New: **Twin Retorts**. You don’t know which bulb of a dumbbell holds, so try both: one retort each. Open the card.',
-            inCard: 'Work in **Retort I** and **Retort II**. When both end in the same line, close both.',
+            inCard: 'Work in **Retort I** and **Retort II**. When both end in the same step, close both.',
             inCardAnchor: 'twin:head',
             inCardShow: (c) => (c.st.pairs?.length ?? 0) > 0,
         },
     },
     '4.7': {
-        multiRecall: { spot: 'New: a stone’s known facts can now be ticked together and poured into one flask. Tap a stone on your bench.' },
-        laws: { spot: 'New: **Laws of the glass**. From here, the order of facts inside a flask doesn’t matter. Tap to read.' },
+        multiRecall: { spot: 'New: a stone’s known facts can now be ticked together and poured into one conjunction. Tap a stone on your bench.' },
+        laws: { spot: 'New: **Laws of the glass**. From here, the order of facts inside a conjunction doesn’t matter. Tap to read.' },
     },
     '5.1': {
         value: {
@@ -498,22 +498,22 @@ export const MOVE_TIPS: Record<string, Partial<Record<SpotId, MoveTip>>> = {
     },
     '5.2': {
         'card:annihilation': {
-            spot: 'New card: **Putrefaction**. A line and its bell jar rot into the **Caput Mortuum** (⊥). Open it.',
-            inCard: '**New card.** Bring a line and its **bell jar**, in either order. Together they leave only ⊥.',
+            spot: 'New card: **Putrefaction**. A step and its bell jar rot into the **Caput Mortuum** (⊥). Open it.',
+            inCard: '**New card.** Bring a step and its **bell jar**, in either order. Together they leave only ⊥.',
             inCardAnchor: 'card',
         },
     },
     '5.3': {
         'card:ashes': {
             spot: 'New card: **Multiplication**. From the Caput Mortuum, draw anything at all. Open it.',
-            inCard: '**New card.** Bring a ⊥ line, then choose what comes out of it: anything at all.',
+            inCard: '**New card.** Bring a ⊥ step, then choose what comes out of it: anything at all.',
             inCardAnchor: 'card',
         },
     },
     '6.1': {
         'card:bondCrossL': {
             spot: 'New card: **Cibation** runs a twin alembic (↔) either way. Open it.',
-            inCard: '**New card.** Bring the bond, then a line for one side. **Forth** feeds the left flask, **back** the right: the switch follows your line.',
+            inCard: '**New card.** Bring the bond, then a step for one side. **Forth** feeds the left flask, **back** the right: the switch follows your step.',
             inCardAnchor: 'card',
         },
     },
@@ -526,12 +526,12 @@ export const MOVE_TIPS: Record<string, Partial<Record<SpotId, MoveTip>>> = {
     },
     '7.1': {
         speech: {
-            spot: 'New: **masks**. Each speaks truly exactly when its words are true: its **testimony** is on your sheet. Honesty is deduced, never tested.',
+            spot: 'New: **masks**. Each speaks truly exactly when its words are true: its **testimony** is in your proof. Honesty is deduced, never tested.',
         },
     },
     '7.4': {
         oath: {
-            spot: 'New: **Take the oath** writes a mask’s testimony on your sheet, in dry ink. Take only the ones you need.',
+            spot: 'New: **Take the oath** writes a mask’s testimony in your proof, in dry ink. Take only the ones you need.',
         },
     },
     // Opus 9 (∀): the Alkahest and Distillation (9.1), Decantation (9.2)
@@ -548,21 +548,21 @@ export const MOVE_TIPS: Record<string, Partial<Record<SpotId, MoveTip>>> = {
         book: { spot: 'A new book: **laws that hold for every stone**. Open it, and add the page you need.' },
         'card:decantation': {
             spot: 'New card: **Decantation** pours a law onto one stone. Open it.',
-            inCard: '**New card.** Bring a line in the **white jar**, then choose the stone to pour it onto. Every bottle the lid binds becomes that stone.',
+            inCard: '**New card.** Bring a step in the **white jar**, then choose the stone to pour it onto. Every bottle the lid binds becomes that stone.',
             inCardAnchor: 'card',
         },
     },
     '8.1': {
         'card:rectification': {
             spot: 'New card: **Rectification** takes a double jar apart and gives back the thing itself. Open it.',
-            inCard: '**New card.** Bring a line under **two** bell jars. Rectification lifts both off: a step of the **dry way**, and its line carries the dry mark.',
+            inCard: '**New card.** Bring a step under **two** bell jars. Rectification lifts both off: a step of the **dry way**, so it carries the dry mark.',
             inCardAnchor: 'card',
         },
     },
     '5.4': {
         'card:calcination': {
             spot: 'New card: **Calcination** closes a seal that ends in ⊥ and jars what you sealed. Open it.',
-            inCard: 'Tap the flask to close the seal you’re working in. Its last line must be ⊥.',
+            inCard: 'Tap the flask to close the seal you’re working in. Its last step must be ⊥.',
             inCardAnchor: 'card:slot:0',
         },
     },
@@ -606,7 +606,7 @@ export interface HowTo {
  */
 export const HOWTO: Partial<Record<RecipeId, HowTo>> = {
     conjunction: {
-        caption: 'Any two lines you have go into one flask, in the order you tap them.',
+        caption: 'Any two steps you have go into one conjunction, in the order you tap them.',
         from: '1.3',
         have: ['pyr.lustrous', 'pyr.yellow'],
         make: 'pyr.lustrous & pyr.yellow',
@@ -614,14 +614,14 @@ export const HOWTO: Partial<Record<RecipeId, HowTo>> = {
         note: 'The shapes are blanks: they bind fresh on every use.',
     },
     separation: {
-        caption: 'From a flask of two, keep either one.',
+        caption: 'From a conjunction, keep either one.',
         from: '1.2',
         have: ['sap.blue & rub.red'],
         make: 'rub.red',
         bindings: '[tri] was *sapphire is blue*, [sq] was *ruby is red*; this time [sq] was kept.',
     },
     projection: {
-        caption: 'An alembic and a line that fills its left flask: out comes its right flask.',
+        caption: 'An alembic and a step that fills its left flask: out comes its right flask.',
         from: '1.2',
         have: ['sap.blue > rub.red', 'sap.blue'],
         make: 'rub.red',
@@ -636,20 +636,20 @@ export const HOWTO: Partial<Record<RecipeId, HowTo>> = {
         bindings: 'Inside the seal, *sapphire is blue* came from outside it.',
     },
     pelican: {
-        caption: 'Copy a line you can reach to the bottom of your sheet, even inside a seal.',
+        caption: 'Copy a step you can reach to the bottom of your proof, even inside a seal.',
         from: '1.1',
         have: ['cit.yellow'],
         make: 'cit.yellow',
     },
     dissolution: {
-        caption: 'One true line in one bulb; anything at all in the other.',
+        caption: 'One true step in one bulb; anything at all in the other.',
         from: '1.1',
         have: ['cit.yellow'],
         make: 'cit.yellow + cit.blue',
         bindings: '*Citrine is blue* is false, and the dumbbell still holds.',
     },
     annihilation: {
-        caption: 'A line and its bell jar cannot both hold: together they rot into the Caput Mortuum (⊥).',
+        caption: 'A step and its bell jar cannot both hold: together they rot into the Caput Mortuum (⊥).',
         from: '5.1',
         have: ['ame.blue', '~ame.blue'],
         make: '#',
@@ -693,7 +693,7 @@ export const HOWTO: Partial<Record<RecipeId, HowTo>> = {
         have: ['~~cit.sun'],
         make: 'cit.sun',
         bindings: 'In 5.6 you built *citrine is ruled by the Sun* under two jars, and could not take them apart. Now [tri] is *citrine is ruled by the Sun*.',
-        note: 'The one classical card, the first step of the dry way: its line carries the dry mark, and so does anything that rests on it.',
+        note: 'The one classical card, the first step of the dry way: the step it writes carries the dry mark, and so does anything that rests on it.',
     },
     // Opus 9 (∀): the white tincture
     decantation: {
@@ -720,20 +720,20 @@ export const HOWTO: Partial<Record<RecipeId, HowTo>> = {
         seal: { assume: '~@sulphur1', reach: '#' },
         make: '@sulphur1',
         bindings: 'In 8.2 you proved it the long way: Calcination made the double jar, Rectification took it apart.',
-        note: 'Grimoire shortcut of the dry way: par never counts it. Its line carries the dry mark.',
+        note: 'Grimoire shortcut of the dry way: par never counts it. Its step carries the dry mark.',
     },
     rebis: {
-        caption: 'Split on a thing and its bell jar: if both seals reach the same line, it is yours.',
+        caption: 'Split on a thing and its bell jar: if both seals reach the same step, it is yours.',
         from: '8.3',
         have: [],
         seal: { assume: '@mercury1', reach: '@mercury1 + ~@mercury1' },
         seal2: { assume: '~@mercury1', reach: '@mercury1 + ~@mercury1' },
         make: '@mercury1 + ~@mercury1',
         bindings: 'Like Twin Retorts on the dumbbell you proved in 8.3, which you never have to write down.',
-        note: 'Grimoire shortcut of the dry way: par never counts it. Its line carries the dry mark.',
+        note: 'Grimoire shortcut of the dry way: par never counts it. Its step carries the dry mark.',
     },
     inversion: {
-        caption: 'Turn a bell jar inside out: over a flask it becomes a dumbbell of jars (and over a dumbbell, a flask of jars).',
+        caption: 'Turn a bell jar inside out: over a conjunction it becomes a dumbbell of jars (and over a dumbbell, a conjunction of jars).',
         from: '8.6',
         have: ['~(@star4 & lod.moon)'],
         make: '~@star4 + ~lod.moon',
@@ -757,7 +757,7 @@ export const HOWTO: Partial<Record<RecipeId, HowTo>> = {
         bindings: 'Seal forth assumed *Salamander stone is red*; seal back assumed *fire-aligned*.',
     },
     twinRetorts: {
-        caption: 'Try each bulb of a dumbbell in its own retort; when both end in the same line, it is yours.',
+        caption: 'Try each bulb of a dumbbell in its own retort; when both end in the same step, it is yours.',
         from: '1.2',
         have: ['sap.blue + rub.red'],
         make: 'rub.red + sap.blue',
@@ -835,8 +835,8 @@ export function swappedFlask(L: LevelDef, f: Formula): Formula | null {
 /** the tip's words, with the two facts' real readings */
 export function swapTipText(L: LevelDef, want: Formula, read: (f: Formula) => string): string {
     if (want.kind !== 'and') return '';
-    const what = equals(want, L.goal) ? 'The goal wants' : 'The flask you need has';
-    return `Close! ${what} *${read(want.left)}* on the left and *${read(want.right)}* on the right. Remember, order matters. Tap **Undo**, then fill blanks in the other order.`;
+    const what = equals(want, L.goal) ? 'The goal wants' : 'The conjunction you need has';
+    return `Close! ${what} *${read(want.left)}* on the left and *${read(want.right)}* on the right. Remember, order matters. Tap **Undo**, then fill the blanks in the other order.`;
 }
 
 /** whether the tutorial is live for this session (worked out when the level is opened or replayed) */

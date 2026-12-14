@@ -177,12 +177,12 @@ export function StoneDialog({ initial, focus = 'test' }: { initial?: MaterialKey
             )}
             <span className="big">{readFormula(result.fact)}</span>
             <span className="muted">
-              {result.again ? 'Tested in this attempt, not yet on your sheet. ' : ''}It joins {MATERIAL_NAME[materialOf(result.fact) ?? mat!]}’s page in your codex when you
+              {result.again ? 'Tested in this attempt, not yet in your proof. ' : ''}It joins {MATERIAL_NAME[materialOf(result.fact) ?? mat!]}’s page in your codex when you
               complete this level.
             </span>
             <div className="btnrow">
               <button type="button" className="btn primary" data-coach="test:add" onClick={() => addResult(result.fact!, result.fam, result.value)}>
-                Add as line {current(session).lines.length + 1}
+                Add as Step {current(session).lines.length + 1}
               </button>
               <button type="button" className="btn" onClick={() => setResult(null)}>
                 {result.again ? 'Back' : 'Back to the stone'}
@@ -232,7 +232,7 @@ export function StoneDialog({ initial, focus = 'test' }: { initial?: MaterialKey
           )}
           {unwritten.length > 0 && (
             <>
-              <h3>Tested, not yet on your sheet</h3>
+              <h3>Tested, not yet in your proof</h3>
               <ul className="factlist">
                 {unwritten.map((t) => {
                   const p = factParts(t.fact.kind === 'not' ? t.fact.arg : t.fact)!;
@@ -244,7 +244,7 @@ export function StoneDialog({ initial, focus = 'test' }: { initial?: MaterialKey
                         <span className="muted small">{FAMILY_NAME[p.family]} · this attempt</span>
                       </span>
                       <button type="button" className="btn small" onClick={() => addResult(t.fact, t.family)}>
-                        + Add as line
+                        + Add as step
                       </button>
                     </li>
                   );
@@ -259,7 +259,7 @@ export function StoneDialog({ initial, focus = 'test' }: { initial?: MaterialKey
             </h3>
             {L.tests.length === 0 ? null : (
               <>
-                <p className="muted small">A test uses one of your <b>tests left</b>, even if you don’t add its result as a line.{!onBench && mat ? ` ${MATERIAL_NAME[mat]} is not on the bench: it can’t be tested here.` : ''}</p>
+                <p className="muted small">A test uses one of your <b>tests left</b>, even if you don’t add its result as a step.{!onBench && mat ? ` ${MATERIAL_NAME[mat]} is not on the bench: it can’t be tested here.` : ''}</p>
                 {L.valueTests && <p className="muted small valuelede">Read the stone, or hold it up to one exact value: a tinted glass answers yes, or no under the bell jar.</p>}
                 <div className="choices col">
                   {L.tests.map((f, i) => (
@@ -318,7 +318,7 @@ export function StoneDialog({ initial, focus = 'test' }: { initial?: MaterialKey
           {canRecall && mat && (
             <section className="stonesection stonefacts" aria-label="Known facts" ref={factsRef}>
               <h3>
-                Known facts <span className="muted small">· Recall: {multi ? 'tick one, or several to pour into one flask' : 'costs no test'}</span>
+                Known facts <span className="muted small">· Recall: {multi ? 'tick one, or several to pour into one conjunction' : 'costs no test'}</span>
               </h3>
               <div className={multi ? 'w4bundle' : undefined}>
                 <ul className="factlist">
@@ -349,7 +349,7 @@ export function StoneDialog({ initial, focus = 'test' }: { initial?: MaterialKey
                           <span className="muted small">{FAMILY_NAME[p.family]}</span>
                         </span>
                         <button type="button" className="btn small" onClick={() => recall(f, p.family)}>
-                          + Add as line
+                          + Add as step
                         </button>
                       </li>
                     );
@@ -383,7 +383,7 @@ export function StoneDialog({ initial, focus = 'test' }: { initial?: MaterialKey
                   {flask && (
                     <div className="w4preview on">
                       <span className="w4lbl">
-                        Line {lineNo}
+                        Step {lineNo}
                         <br />
                         will be
                       </span>
@@ -403,12 +403,12 @@ export function StoneDialog({ initial, focus = 'test' }: { initial?: MaterialKey
                     </button>
                     {ticked.length === 1 ? (
                       <button type="button" className="btn primary" onClick={() => recall(ticked[0]!, fam(ticked[0]!))}>
-                        Add as line
+                        Add as step
                       </button>
                     ) : (
                       <button type="button" className="btn primary" onClick={() => recallMany(ticked, ticked.map(fam))}>
                         <span dangerouslySetInnerHTML={{ __html: bundleIconSvg(20, '#1a140a') }} />
-                        Add as one flask (∧)
+                        Add as one conjunction (∧)
                       </button>
                     )}
                   </div>
@@ -568,26 +568,26 @@ export function PropositionPicker() {
           {rebis ? (
             <>
               <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: w8ToolIconSvg('rebis', 22, '#C9D3E6') }} />
-              <span>{cursor(st).scope.length > 0 ? 'Opens two retorts inside the open seal' : 'Opens two retorts at the bottom of your sheet'}</span>
+              <span>{cursor(st).scope.length > 0 ? 'Opens two retorts inside the open seal' : 'Opens two retorts at the bottom of your proof'}</span>
             </>
           ) : bond ? (
             <>
               <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: w6ToolIconSvg('sublime', 22, '#C9D3E6') }} />
-              <span>{cursor(st).scope.length > 0 ? 'Opens a mirror pair inside the open seal' : 'Opens a mirror pair at the bottom of your sheet'}</span>
+              <span>{cursor(st).scope.length > 0 ? 'Opens a mirror pair inside the open seal' : 'Opens a mirror pair at the bottom of your proof'}</span>
             </>
           ) : seal ? (
             <>
               <SealTileArt size={22} />
-              <span>{cursor(st).scope.length > 0 ? 'Opens a new seal inside the open seal' : 'Opens a new seal at the bottom of your sheet'}</span>
+              <span>{cursor(st).scope.length > 0 ? 'Opens a new seal inside the open seal' : 'Opens a new seal at the bottom of your proof'}</span>
             </>
           ) : multiply ? (
             <>
-              <span>Multiplying line {picker.have! + 1}:</span>
+              <span>Multiplying step {picker.have! + 1}:</span>
               <FormulaArt f={have!} maxH={30} maxW={60} labelled={false} />
             </>
           ) : (
             <>
-              <span>Dissolving line {picker.have! + 1}:</span>
+              <span>Dissolving step {picker.have! + 1}:</span>
               <FormulaArt f={have!} maxH={30} maxW={120} labelled={false} />
               <span>
                 stays in the <b style={{ color: 'var(--txt)' }}>{picker.side === 'left' ? 'right' : 'left'}</b> bulb
@@ -622,7 +622,7 @@ export function PropositionPicker() {
         </div>
         <div className={`w4preview ${made ? 'on' : ''}`} aria-live="polite">
           <span className="w4lbl">
-            {bond || rebis ? `Lines ${lineNo}–${lineNo + 1}` : `Line ${lineNo}`}
+            {bond || rebis ? `Steps ${lineNo}–${lineNo + 1}` : `Step ${lineNo}`}
             <br />
             {bond || rebis ? 'open on' : 'will be'}
           </span>
@@ -680,7 +680,7 @@ export function HintPanel() {
           <b>Tactic.</b> {t >= 2 ? `${L.hint}${firstCard ? ' The recipe box (or the Hermetic Seal on your bench) points at a move you will need.' : ''}` : '…'}
         </li>
         <li className={t >= 3 ? '' : 'locked'}>
-          <b>Next move.</b> {t >= 3 ? 'The next line of a model proof is drawn in outline at the bottom of your sheet.' : '…'}
+          <b>Next move.</b> {t >= 3 ? 'The next step of a model proof is drawn in outline at the bottom of your proof.' : '…'}
         </li>
       </ol>
       <div className="btnrow">
@@ -748,7 +748,7 @@ export function WinOverlay() {
           );
         })}
         <span className="muted">
-          {lines} {lines === 1 ? 'line' : 'lines'} · par {L.par}
+          {lines} {lines === 1 ? 'step' : 'steps'} · par {L.par}
           {' · '}
           {starsWhy(lines, L.par, hinted)}
           {lines > L.par ? ' · can you do it in fewer?' : hinted ? ' · replay without a hint for three stars' : lines < L.par ? '!' : ''}
@@ -759,7 +759,7 @@ export function WinOverlay() {
             {marks.onWay.size > 0 && (
               <span className="wydrychip">
                 <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: dryWayMarkSvg(13, 'step') }} />
-                {marks.onWay.size === 1 ? 'one line' : `${marks.onWay.size} lines`} on the dry way
+                {marks.onWay.size === 1 ? 'one step' : `${marks.onWay.size} steps`} on the dry way
               </span>
             )}
             {wetWayNow ? (
@@ -932,16 +932,16 @@ export function ForgeryScreen() {
           <h2>
             <ForgerMask /> {q ? q.title : 'The Forger’s “decipherment”'}
           </h2>
-          <span className="small gold">Tap the line that cheats</span>
+          <span className="small gold">Tap the step that cheats</span>
         </div>
         <p className="muted small">
-          {q ? q.sub : 'The Forger claims to have read the sign. Lines 2–3 sit inside a Hermetic Seal: there the Forger only supposes the sealed fact. One line breaks the rules of the seal.'}
+          {q ? q.sub : 'The Forger claims to have read the sign. Steps 2–3 sit inside a Hermetic Seal: there the Forger only supposes the sealed fact. One step breaks the rules of the seal.'}
         </p>
         <div className="sheet">
           {(() => {
             const row = (l: (typeof lines)[number], i: number) => (
               <div key={`${i}-${tapped === i ? tapped : ''}`} className={['row', tapped === i ? (bad.includes(i) ? 'caught' : 'fog') : ''].join(' ')}>
-                <button type="button" className="rowbtn" onClick={() => tap(i)} disabled={spotted} aria-label={`Line ${i + 1}: ${readFormula(l.formula, deciphered)}, ${justificationText(lines, i)}, ${sourceName(l)}`}>
+                <button type="button" className="rowbtn" onClick={() => tap(i)} disabled={spotted} aria-label={`Step ${i + 1}: ${readFormula(l.formula, deciphered)}, ${justificationText(lines, i)}, ${sourceName(l)}`}>
                   <span className="num">{i + 1}</span>
                   <span className="formula">
                     <FormulaArt f={l.formula} labelled={false} />
@@ -962,7 +962,7 @@ export function ForgeryScreen() {
                 while (j < lines.length && lines[j]!.depth > 0) j++;
                 const hyp = lines[i]!.formula;
                 out.push(
-                  <section key={`seal-${i}`} className="seal d1 closedseal" aria-label={`Closed seal, lines ${i + 1} to ${j}, assuming ${readFormula(hyp, deciphered)}`}>
+                  <section key={`seal-${i}`} className="seal d1 closedseal" aria-label={`Closed seal, steps ${i + 1} to ${j}, assuming ${readFormula(hyp, deciphered)}`}>
                     <span className="stopper" aria-hidden="true" />
                     <div className="sealrows">{lines.slice(i, j).map((l, k) => row(l, i + k))}</div>
                   </section>,
@@ -984,9 +984,9 @@ export function ForgeryScreen() {
                 ? q.wrong(tapped)
                 : ' '
             : spotted
-            ? `Caught! Line ${leak + 1} uses ${sourceName(lines[leak]!)} to copy line ${leakFrom + 1} out of a seal that is already closed. Line ${leakFrom + 1} only holds while the seal's assumption is supposed, so a fact made inside a sealed flask stays inside it.`
+            ? `Caught! Step ${leak + 1} uses ${sourceName(lines[leak]!)} to copy step ${leakFrom + 1} out of a seal that is already closed. Step ${leakFrom + 1} only holds while the seal's assumption is supposed, so a fact made inside a sealed flask stays inside it.`
             : tapped !== null
-              ? `Line ${tapped + 1} follows the rules. Look for a line that uses something it cannot reach.`
+              ? `Step ${tapped + 1} follows the rules. Look for a step that uses something it cannot reach.`
               : ' '}
         </p>
         <div className="btnrow">

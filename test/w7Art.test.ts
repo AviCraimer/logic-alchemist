@@ -122,7 +122,7 @@ describe('w7Ink', () => {
     expect(wetJustification('the Lion')).toEqual({ rule: 'wet ink', name: 'the Lion' });
     expect(wetJustification('the Lion', [1]).name).toBe('cites 1');
     expect(WET_COPY.goalWet).toMatch(/dry ink/);
-    expect(WET_COPY.blotted(2)).toMatch(/2 wet lines/);
+    expect(WET_COPY.blotted(2)).toMatch(/2 wet steps/);
     for (const s of [wetBlotSvg('source'), wetBlotSvg('smear', 30), wetInkIconSvg(), blotterSvg(), blotStainSvg()]) wellFormed(s);
   });
 });

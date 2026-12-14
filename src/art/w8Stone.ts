@@ -106,13 +106,13 @@ export const isPure = (lines: readonly StoneLine[], goalLine?: number): boolean 
 export const STONE_COPY = {
   chipDrop: 'the Stone',
   chipTouched: (from: number) => `touched · rests on ${from}`,
-  legend: 'A red speck: a line touched by the Stone.',
-  firstTime: 'This line took a jar apart with the Stone. Anything that rests on it carries the Stone’s mark too. The proof is still good: the mark only says the Constructors would not sign it.',
-  sealNote: (last: number) => `A seal carries the mark through its last line (${last}).`,
+  legend: 'A red speck: a step touched by the Stone.',
+  firstTime: 'This step took a jar apart with the Stone. Anything that rests on it carries the Stone’s mark too. The proof is still good: the mark only says the Constructors would not sign it.',
+  sealNote: (last: number) => `A seal carries the mark through its last step (${last}).`,
   pureChip: 'Pure',
   pureWin: 'Pure: the Stone never touched this proof. The Constructors would sign it.',
-  pureLine: (n: number) => `Line ${n} is pure: the Stone never touched it.`,
-  challenge82: 'Pure: finish with only one line touched by the Stone.',
+  pureLine: (n: number) => `Step ${n} is pure: the Stone never touched it.`,
+  challenge82: 'Pure: finish with only one step touched by the Stone.',
   challenge88: 'Pure: keep “Lodestone is not ruled by the Moon” free of the Stone.',
   speckLabel: { drop: 'the Stone: a classical step', touched: 'touched by the Stone' },
 } as const;

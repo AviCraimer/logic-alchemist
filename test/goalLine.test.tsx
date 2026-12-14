@@ -127,7 +127,7 @@ describe('writing the goal at the top level', () => {
     expect(g.querySelector('.just .rname')!.textContent).toBe('Separation');
     expect(g.querySelector('.goalcheck')!.getAttribute('aria-hidden')).toBe('true');
     expect(g.querySelector('.goalsparks')).not.toBeNull();
-    expect(g.getAttribute('aria-label')).toMatch(/^Line 2: .+\. ∧E 1, Separation\. Goal reached\.$/);
+    expect(g.getAttribute('aria-label')).toMatch(/^Step 2: .+\. ∧E 1, Separation\. Goal reached\.$/);
     expect(container.querySelector('[data-testid="goal-divider"]')!.textContent).toContain('proved');
     expect(container.querySelector('.arrived')).toBeNull();
     // the win bar waits for the celebration
@@ -196,7 +196,7 @@ describe('writing the goal at the top level', () => {
     const { container } = render(<Play />);
     const live = container.querySelector('[data-testid="line-announcer"]')!;
     solve13();
-    expect(live.textContent).toMatch(/^Line 2 written: .+\. ∧E 1, Separation\. Goal reached! 2 lines, par 2\.$/);
+    expect(live.textContent).toMatch(/^Step 2 written: .+\. ∧E 1, Separation\. Goal reached! 2 steps, par 2\.$/);
     const said = live.textContent;
     toCelebration();
     tick(T.celebrate);

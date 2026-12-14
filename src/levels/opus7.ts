@@ -39,7 +39,7 @@ export const scaffolded = (L: Pick<LevelDef, 'speech'>): boolean => L.speech.som
 
 /** what each session introduces (chips on the intro card) */
 export const SESSION_NEW: Record<string, string[]> = {
-  '7.1': ['masks', 'the testimony line', 'honesty is deduced, never tested'],
+  '7.1': ['masks', 'the testimony step', 'honesty is deduced, never tested'],
   '7.2': ['unmasking a speaker'],
   '7.3': ['wet ink', 'a vouching chain'],
   '7.4': ['taking the oath', 'the Assembly’s ruling', 'a sign to read'],
@@ -61,7 +61,7 @@ export const DISCUSSION_7 = {
     ],
     paras: [
       'Words are only words until you know who speaks them. A Forger says just as confidently that gold yields to the nail.',
-      'So the Lion’s words went on your sheet in wet ink, and anything that touched them was wet too. They dried only when the Stag’s testimony, which your codex could check, vouched for the Lion.',
+      'So the Lion’s words went in your proof in wet ink, and anything that touched them was wet too. They dried only when the Stag’s testimony, which your codex could check, vouched for the Lion.',
       'Testimony becomes evidence through the speaker’s honesty, and honesty has to be proved, never assumed.',
     ],
   },

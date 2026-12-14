@@ -68,14 +68,14 @@ describe('the data', () => {
     for (const a of anchors) expect(a, a).not.toMatch(/row/i);
   });
 
-  it('copy budget: every slip is 140 characters or fewer (the intro card may be longer)', () => {
+  it('copy budget: every slip is 140 characters or fewer (1.1–1.3, 3.1 and 3.2 explain more: 310; the intro card may be longer)', () => {
     for (const { id: k, text } of allCopy()) {
       if (k.endsWith('/intro') || k.startsWith('howto:')) continue;
-      expect(plainText(text).length, `${k}: ${plainText(text)}`).toBeLessThanOrEqual(140);
+      expect(plainText(text).length, `${k}: ${plainText(text)}`).toBeLessThanOrEqual(/^(1\.[1-3]|3\.[12])\//.test(k) ? 310 : 140);
     }
   });
 
-  it('spelling: colour not color, Opus not World, line not row', () => {
+  it('spelling: colour not color, Opus not World, step not row', () => {
     for (const { id: k, text } of allCopy()) {
       expect(text, k).not.toMatch(/\bcolor/i);
       expect(text, k).not.toMatch(/\bWorld\b/);
@@ -161,7 +161,7 @@ describe('1.1–1.3 progress step by step, by the game state', () => {
     expect(id()).toBe('1.2/goal');
     S().coachAck('1.2/goal');
     expect(id()).toBe('1.2/test-both');
-    expect(view()).toMatchObject({ text: expect.stringContaining('Test each stone') });
+    expect(view()).toMatchObject({ text: expect.stringContaining('open each stone, test it') });
     test('sap');
     expect(view()).toMatchObject({ id: '1.2/test-both', text: 'One stone tested. Now the other.' });
     test('rub');
@@ -169,7 +169,7 @@ describe('1.1–1.3 progress step by step, by the game state', () => {
     S().selectCard('conjunction');
     expect(id()).toBe('1.2/bind-left');
     S().clickRow(0);
-    expect(view()).toMatchObject({ id: '1.2/bind-right', text: expect.stringContaining('holds line 1') });
+    expect(view()).toMatchObject({ id: '1.2/bind-right', text: expect.stringContaining('holds step 1') });
     S().clickRow(1);
     expect(S().session!.won).toBe(true);
     expect(id()).toBeNull();
@@ -201,7 +201,7 @@ describe('1.1–1.3 progress step by step, by the game state', () => {
     expect(view()).toMatchObject({ id: '1.2/test-both', text: 'One stone tested. Now the other.' });
     S().restart();
     expect(id()).toBe('1.2/test-both');
-    expect(view()).toMatchObject({ text: expect.stringContaining('Test each stone') });
+    expect(view()).toMatchObject({ text: expect.stringContaining('open each stone, test it') });
   });
 
   it('jumping ahead skips steps: a test before "Got it" goes straight past the goal note', () => {
@@ -235,7 +235,7 @@ describe('rescues pre-empt the current step and go when resolved', () => {
     expect(view()).toMatchObject({ kind: 'rescue', id: 'swap:1.2', anchor: 'line:2' });
     expect(view()).not.toHaveProperty('count');
     expect((view() as { text: string }).text).toBe(
-      'Close! The goal wants *Sapphire is blue* on the left and *Ruby is red* on the right. In a Conjunction, order matters. Tap **Undo**, then fill the left blank first.',
+      'Close! The goal wants *Sapphire is blue* on the left and *Ruby is red* on the right. Remember, order matters. Tap **Undo**, then fill the blanks in the other order.',
     );
     S().undo();
     expect(id()).toBe('1.2/open-card');
@@ -547,7 +547,7 @@ describe('on screen', () => {
     expect(live.getAttribute('aria-live')).toBe('polite');
     expect(live.textContent).toBe('');
     act(() => void vi.advanceTimersByTime(400));
-    expect(live.textContent).toBe('The Archivist: This is your goal: Citrine is yellow. Write a line that matches it and the page is proved. Step 1 of 5.');
+    expect(live.textContent).toBe('The Archivist: In this level your goal is a basic fact about a stone on your workbench: citrine is yellow. Step 1 of 5.');
     expect(c.querySelector('[data-coach="goal"]')!.getAttribute('aria-describedby')).toContain('coach-text');
     expect(document.activeElement).toBe(document.body);
     vi.useRealTimers();
@@ -563,12 +563,13 @@ describe('on screen', () => {
     });
     const dock = c.querySelector('.cardsheet .card .coach.docked')!;
     expect(dock).not.toBeNull();
-    expect(dock.querySelector('.coach-up')!.textContent).toBe('↑ your sheet');
+    expect(dock.querySelector('.coach-up')!.textContent).toBe('↑ your proof');
     expect(dock.querySelector('.coach-up')!.getAttribute('aria-hidden')).toBe('true');
     expect([...dock.querySelectorAll('.shape')].map((e) => [e.getAttribute('role'), e.getAttribute('aria-label')])).toEqual([
       ['img', 'triangle'],
       ['img', 'square'],
       ['img', 'triangle'],
+      ['img', 'square'],
     ]);
     expect(c.querySelector('.cardsheet .cardhint')).toBeNull();
     // the house rule on screen: nothing on the sheet is ringed or described before it is tapped
@@ -584,13 +585,13 @@ describe('on screen', () => {
       S().selectCard('separation');
       S().clickRow(1);
     });
-    expect(c.querySelector('.card .cardhint.mismatch')!.textContent).toBe('Won’t seat: that line isn’t a flask of two.');
+    expect(c.querySelector('.card .cardhint.mismatch')!.textContent).toBe('Won’t seat: that step isn’t a conjunction.');
   });
 
   it('the empty sheet line (the lead’s fixed text) is quiet while a note shows', () => {
     S().skipTutorial();
     const c = mount('1.1');
-    expect(c.querySelector('.sheet .empty')!.textContent).toBe('The sheet is empty. Start with an action to get a premise.');
+    expect(c.querySelector('.sheet .empty')!.textContent).toBe('The proof is empty. Start with an action to get a premise.');
     cleanup();
     S().replayTutorial('1.1');
     const c2 = mount('1.1');

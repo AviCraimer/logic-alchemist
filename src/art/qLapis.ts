@@ -156,7 +156,7 @@ export const LAPIS_COPY = {
   levelTitle: 'Lapis Philosophorum',
   levelKick: 'The end of the Great Work',
   goalNote: 'Prove the goal, and use each of the five works once: the white stone, a Hidden Stone, two names, the dry way and your Tome.',
-  facetLit: '{facet} · lit by line {n}',
+  facetLit: '{facet} · lit by step {n}',
   facetDark: '{facet} · not yet: {source}',
   winTitle: 'The Philosopher’s Stone',
   winMotto: 'Out of the black, the white; out of the white, the red. The Work is done.',

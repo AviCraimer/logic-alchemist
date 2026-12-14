@@ -108,7 +108,7 @@ function replayThroughCards(model: Line[]) {
     }
     // a sibling seal pair (∨E, ↔I) may need the innermost seal ended first: the engine handles open or closed seals
     const made = tryCards(lines, depth, target);
-    expect(made, `could not make line ${lines.length + 1}: ${show(target.formula)} by ${src.rule}`).not.toBeNull();
+    expect(made, `could not make step ${lines.length + 1}: ${show(target.formula)} by ${src.rule}`).not.toBeNull();
     lines = [...lines, made!];
     depth = made!.depth;
   }

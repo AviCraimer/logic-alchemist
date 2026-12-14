@@ -49,9 +49,9 @@ export function mirrorRowInfo(st: GameState): Map<number, { cls: string[]; say?:
   for (const p of st.pairs ?? []) {
     if (!isMirror(p)) continue;
     ([0, 1] as const).forEach((k) => {
-      out.set(p.starts[k], { cls: ['w4start'], say: `starting line of seal ${SIDE[k]}`, side: SIDE[k] });
+      out.set(p.starts[k], { cls: ['w4start'], say: `starting step of seal ${SIDE[k]}`, side: SIDE[k] });
       const hit = mirrorHit(st, p, k);
-      if (hit !== null) out.set(hit, { cls: ['w6hit'], say: `line that reaches the mark of seal ${SIDE[k]}` });
+      if (hit !== null) out.set(hit, { cls: ['w6hit'], say: `step that reaches the mark of seal ${SIDE[k]}` });
     });
   }
   return out;
@@ -182,7 +182,7 @@ export function MirrorPairOpen({ pair, index, depth, renderRange }: { pair: Twin
     const hit = hits[side];
     const startR = read(lines[a]!.formula);
     const markR = read(mark);
-    const label = `Seal ${name}, starts with ${startR}, must reach ${markR}; ${hit !== null ? `reached in line ${hit + 1}` : 'not reached yet'}${active ? '. Active: new lines go here' : ''}`;
+    const label = `Seal ${name}, starts with ${startR}, must reach ${markR}; ${hit !== null ? `reached in step ${hit + 1}` : 'not reached yet'}${active ? '. Active: new steps go here' : ''}`;
     const activate = (e: MouseEvent | KeyboardEvent) => {
       if ('key' in e && e.key !== 'Enter' && e.key !== ' ') return;
       // a click on a row while a card is binding belongs to the row (the store switches seals if it must)
@@ -234,7 +234,7 @@ export function MirrorPairOpen({ pair, index, depth, renderRange }: { pair: Twin
       <b>Full moon</b>
       <span>both marks reached</span>
       <button type="button" className="btn small primary" onClick={() => closeMirror(index)} disabled={session.won}>
-        Close the mirror → line {closeLine}
+        Close the mirror → step {closeLine}
       </button>
     </>
   ) : (
@@ -280,8 +280,8 @@ export function MirrorPairOpen({ pair, index, depth, renderRange }: { pair: Twin
           )}
         </span>
         {done && (
-          <button type="button" className="btn primary" onClick={() => closeMirror(index)} disabled={session.won} aria-label={`Close the mirror → line ${closeLine}`}>
-            <ToolIcon k="sublime" size={20} color="#1a140a" /> Close the mirror → line {closeLine}
+          <button type="button" className="btn primary" onClick={() => closeMirror(index)} disabled={session.won} aria-label={`Close the mirror → step ${closeLine}`}>
+            <ToolIcon k="sublime" size={20} color="#1a140a" /> Close the mirror → step {closeLine}
           </button>
         )}
       </div>
@@ -315,7 +315,7 @@ export function MirrorPairClosed({ pair, depth, renderRange }: { pair: ClosedMir
         tabIndex={0}
         role="button"
         aria-expanded={expanded}
-        aria-label={`Seal ${name}, closed, lines ${a + 1} to ${b + 1}: from ${read(lines[a]!.formula)} to ${read(lines[b]!.formula)}. Press to ${expanded ? 'fold' : 'unfold'}.`}
+        aria-label={`Seal ${name}, closed, steps ${a + 1} to ${b + 1}: from ${read(lines[a]!.formula)} to ${read(lines[b]!.formula)}. Press to ${expanded ? 'fold' : 'unfold'}.`}
         onClick={toggle}
         onKeyDown={toggle}
       >
@@ -326,7 +326,7 @@ export function MirrorPairClosed({ pair, depth, renderRange }: { pair: ClosedMir
             <span className="w4lbl2">
               <b>Seal {name}</b>
               <span className="w4lines">
-                lines {a + 1}–{b + 1} {expanded ? '▴' : '▾'}
+                steps {a + 1}–{b + 1} {expanded ? '▴' : '▾'}
               </span>
             </span>
           </span>

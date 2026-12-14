@@ -168,7 +168,7 @@ export const inCard = (a: CoachAnchor) => a === 'card' || a.startsWith('card:');
 /** the written pointer of a bottom-docked slip on phones */
 const DOCK_POINTER: Partial<Record<CoachAnchor, string>> = {
   goal: '↑ the goal',
-  sheet: '↑ your sheet',
+  sheet: '↑ your proof',
   'seal:wax': '↑ the wax seal',
   'twin:head': '↑ the retorts',
 };
