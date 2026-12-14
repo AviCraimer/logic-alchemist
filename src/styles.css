@@ -402,11 +402,8 @@ button:disabled { cursor: default; }
   .btn.move { padding: 0 7px; gap: 4px; }
   .main { padding: 12px 8px; }
   .row .formula { padding-left: 8px; }
-  .rowbtn { gap: 4px 8px; padding: 6px 8px; flex-wrap: wrap; }
-  /* the justification goes on its own line under the formula, never beside it */
-  .row .formula { flex: 1 1 calc(100% - 40px); }
-  .row.goalrow .formula { flex-basis: calc(100% - 64px); }
-  .row .just { flex: 1 0 100%; flex-direction: row; justify-content: flex-end; gap: 8px; padding-left: 32px; }
+  .rowbtn { gap: 4px 8px; padding: 6px 8px; }
+  /* (where the justification goes: the row grid, data-grid; see "proof rows as a grid") */
   .seal { margin-left: 10px; padding-left: 8px; padding-right: 8px; }
   .winbar { width: calc(100% - 16px); padding: 10px 12px; gap: 8px; }
   .winstars svg { width: 22px; height: 22px; }
@@ -1129,15 +1126,11 @@ button:disabled { cursor: default; }
 .showmehow { align-self: flex-start; gap: 6px; }
 /* phones: the goal's words under its art (they matter most), and every line's words in Opus 1 */
 @media (max-width: 1099px) {
-  .row.goalrow .say, .sheet.words .row .say { display: block; flex: 1 0 100%; order: 3; font-size: 13px; padding-left: 32px; color: var(--muted); }
-  .row.goalrow .say { padding-left: 64px; }
-  .row.goalrow .just, .sheet.words .row .just { order: 4; }
+  .row.goalrow .say, .sheet.words .row .say { display: block; font-size: 13px; color: var(--muted); }
   /* a testimony too wide for its row (7.4's Lion, 7.11's Peacock): the picture is scaled to the row, its words under it */
-  .row.fitrow .rowbtn { flex-wrap: wrap; }
-  .row.fitrow .formula { flex: 1 1 calc(100% - 40px); min-width: 0; overflow: visible; }
+  .row.fitrow .formula { overflow: visible; }
   .row.fitrow .formula svg { max-width: 100%; height: auto; }
-  .row.fitrow .say { display: block; flex: 1 0 100%; order: 3; font-size: 13px; padding-left: 32px; color: var(--muted); }
-  .row.fitrow .just { order: 4; margin-left: auto; }
+  .row.fitrow .say { display: block; font-size: 13px; color: var(--muted); }
 }
 /* the level list: a pitch, How to play, and a Start here / Continue tag */
 .selecthead .howtoplay { margin-top: 8px; border: 1.5px solid rgba(242, 196, 109, .6); color: var(--gold); background: none; border-radius: 999px; padding: 6px 14px; font: 600 14px/1.2 var(--sg); cursor: pointer; }
@@ -1445,12 +1438,7 @@ button:disabled { cursor: default; }
 .card .w6switch { margin: 2px 0 6px; }
 .card .w6switch .art { display: inline-flex; }
 .card.compact .w6switch button { min-height: 36px; }
-/* a goal wider than the room beside its reading (6.9): its picture takes the row, the reading goes under it (B13 later) */
-.row.goalrow.widegoal .rowbtn { flex-wrap: wrap; }
-.row.goalrow.widegoal .formula { flex: 1 1 calc(100% - 80px); }
-.row.goalrow.widegoal .say { flex: 1 0 100%; padding-left: 88px; }
-.row.goalrow.widegoal .just { margin-left: auto; }
-@media (max-width: 1099px) { .row.goalrow.widegoal .say { padding-left: 8px; } }
+/* a goal wider than the room beside its reading (6.9): its picture is capped to the row (maxW); the row grid puts the reading under it */
 /* the boss's node in the level list carries the Great Work emblem in its corner */
 .levelbtn .w6bossnode { position: absolute; top: 8px; right: 10px; }
 /* 6.8's foreshadowing card: one short row, the button under it */
@@ -1466,11 +1454,9 @@ button:disabled { cursor: default; }
 .w6aim { flex-wrap: wrap; }
 @media (max-width: 640px) { .w4unlock .w4tile .w6inst > svg { width: 58px; height: auto; } }
 /* no clipping in a mirror seal: a line wider than its column is scaled to it (only then; facts otherwise keep their size) */
-.w6side .row .formula { flex: 1 1 calc(100% - 40px); min-width: 0; overflow: visible; }
+.w6side .row .formula { overflow: visible; }
 .w6side .row .formula svg { max-width: 100%; height: auto; }
-.w6side .rowbtn { flex-wrap: wrap; }
-.w6side .row .say { flex: 1 0 100%; padding-left: 32px; }
-.w6side .row .just { flex: 1 0 100%; flex-direction: row; justify-content: flex-end; gap: 8px; }
+.w6side .row .just { flex-direction: row; gap: 8px; }
 
 /* ==================== Opus 7 design (assets/w7.css, appended verbatim) ==================== */
 /* ==========================================================================================
@@ -2411,10 +2397,8 @@ section.w4retort .row .formula svg { max-width: 100%; height: auto; }
 /* an Opus 9 line (a law in its jar is wide) at every width: its art is never squeezed by the reading beside it (the
    reading wraps under it instead); it shrinks to the row only when the row is narrower than the art, never below 55%
    of its size (--qmin), and only then does the row scroll sideways (hotfix 13 Dec: the goal box was squeezed to 18 px) */
-.row.qfit .rowbtn { flex-wrap: wrap; }
-.row.qfit .formula { flex: 0 1 auto; min-width: min(var(--qmin, 0px), 100%); max-width: 100%; overflow-x: auto; }
+.row.qfit .formula { overflow-x: auto; }
 .row.qfit .formula svg { max-width: 100%; min-width: var(--qmin, 0); height: auto; }
-.row.qfit .say { flex: 1 1 160px; min-width: 120px; }
 /* the Opus 9 cut scene (before 9.1; WAYS-DESIGN §7; developer port of design/ways/scripts/cutscene.mts) */
 .cutscene { position: fixed; inset: 0; z-index: 70; background: #100e16; color: #f3e9d4; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 16px; box-sizing: border-box; }
 .cutscene .cs { width: min(100%, 900px); height: auto; display: block; }
@@ -2591,3 +2575,32 @@ section.w4retort .row .formula svg { max-width: 100%; height: auto; }
 @media (max-width: 640px) { .q9page { grid-template-columns: 28px 1fr; } .q9pagesay { grid-column: 1 / -1; } }
 /* five white stones on the sheet (one per bottle shape): the Alkahest tile greys out; a tap says why */
 .benchcard.wyaktile.capped { opacity: .5; filter: grayscale(.6); }
+
+/* ================= proof rows as a grid (hotfix 13 Dec, lead; src/ui/rowGrid.ts) =================
+   gutter | pictorial proposition | reading | justification: four sibling cells, the reading never inside the
+   picture's cell. The picture's column never goes below its natural width beside a reading ('side'); when the
+   row is too narrow for that, rowGrid.ts sets data-grid on the .row: 'stack' puts the reading under the picture,
+   'tall' puts the justification under it too. Only in those does a picture meet its row's edge: an Opus 9 jar
+   shrinks to no less than 55% (--qmin on its svg), a testimony or a mirror-seal line scales, anything else scrolls. */
+.rowbtn, .row.ghost {
+  display: grid; align-items: center; column-gap: 14px; row-gap: 4px;
+  grid-template-columns: auto minmax(min-content, max-content) minmax(0, 1fr) auto;
+  grid-template-areas: 'num art say just';
+}
+.row > .rowbtn > .num, .row.ghost > .num { grid-area: num; align-self: center; }
+.row > .rowbtn > .formula, .row.ghost > .formula { grid-area: art; justify-self: start; min-width: 0; max-width: 100%; }
+.row > .rowbtn > .say, .row.ghost > .say { grid-area: say; min-width: 0; padding-left: 0; overflow-wrap: anywhere; }
+.row > .rowbtn > .just, .row.ghost > .pill { grid-area: just; justify-self: end; padding-left: 0; margin-left: 0; }
+.row[data-grid='stack'] > .rowbtn, .row.ghost[data-grid='stack'] {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: 'num art just' 'num say say';
+}
+.row[data-grid='tall'] > .rowbtn, .row.ghost[data-grid='tall'] {
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas: 'num art' 'num say' 'num just';
+}
+.row[data-grid='stack'] > .rowbtn > .say, .row[data-grid='tall'] > .rowbtn > .say, .row.ghost[data-grid] > .say { align-self: start; }
+.row[data-grid='tall'] > .rowbtn > .just { flex-direction: row; align-items: baseline; gap: 8px; }
+.row[data-grid='stack'] > .rowbtn > .formula svg, .row[data-grid='tall'] > .rowbtn > .formula svg,
+.row.ghost[data-grid='stack'] > .formula svg, .row.ghost[data-grid='tall'] > .formula svg { max-width: 100%; min-width: var(--qmin, 0); height: auto; }
+

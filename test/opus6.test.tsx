@@ -554,7 +554,8 @@ describe('6.8 The Liar’s Crystal and 6.9 The Great Work', () => {
     expect(Number(svg.getAttribute('width'))).toBeLessThanOrEqual(390);
     act(() => root!.unmount());
     root = undefined;
-    S().openLevel('6.8');
+    // (hotfix 13 Dec: a goal is capped whenever it is wider than its row; one that fits keeps its size)
+    S().openLevel('6.4');
     root = createRoot(div!);
     act(() => root!.render(<Play />));
     expect(div!.querySelector('.goalrow')!.className).not.toMatch(/\bwidegoal\b/);

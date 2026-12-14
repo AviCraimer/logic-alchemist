@@ -19,6 +19,7 @@ import { FAMILY_NAME, type Family, MASK_READ, honestyOf, mentionsHonesty, readFo
 import { levelById } from '../levels';
 import { GIVEN_SOURCE } from '../levels/opus5';
 import { BookJust } from './Library';
+import { useRowGrid } from './rowGrid';
 import { activeSpots, spotAnnouncement } from '../levels/whatsNew';
 import { current, sessionCards, useStore } from '../state/store';
 import { FormulaArt, Lock, ToolIcon, useDeciphered, useRead } from './Art';
@@ -403,6 +404,7 @@ function Row({
   const reading = read(line.formula);
   const fit = useFitRow(line.formula, fitW);
   // Opus 9 on phones: a wide line shrinks to its row, but its facts never below 55% (then the row pans instead)
+  const gridRef = useRowGrid<HTMLDivElement>(`${key(line.formula)}|${line.source.kind}|${index}`);
   const qMin = useMemo(() => (levelById(session.levelId)!.world >= 9 ? Math.round(svgFor(nodeOf(line.formula), SHEET).w * 0.55) : 0), [key(line.formula), session.levelId]);
   const turba = levelById(session.levelId)!.world === 7;
   const mutusRow = line.source.kind === 'book' && isMutus(levelById(session.levelId)!);
@@ -443,6 +445,7 @@ function Row({
   const act = () => clickRow(index);
   return (
     <div
+      ref={gridRef}
       role="listitem"
       data-line={index}
       className={cls}
@@ -613,6 +616,7 @@ function SealBox({ start, end, depth, open, innermost, locked, children }: { sta
 }
 
 function GhostRow({ line, n, twin = false, mirror = false }: { line: Line; n: number; twin?: boolean; mirror?: boolean }) {
+  const gridRef = useRowGrid<HTMLDivElement>(`${key(line.formula)}|${n}`);
   const deciphered = useDeciphered();
   const src = line.source;
   const what = mirror
@@ -641,7 +645,7 @@ function GhostRow({ line, n, twin = false, mirror = false }: { line: Line; n: nu
                   ? 'Copy the words (wet ink)'
                   : 'given';
   return (
-    <div className="row ghost" role="note" aria-label={`Hint: next line ${n} would be ${readFormula(line.formula, deciphered)}, by ${what}`} style={{ marginLeft: line.depth * 36 }}>
+    <div ref={gridRef} className="row ghost" role="note" aria-label={`Hint: next line ${n} would be ${readFormula(line.formula, deciphered)}, by ${what}`} style={{ marginLeft: line.depth * 36 }}>
       <span className="num">{n}</span>
       <span className="formula faint">
         <FormulaArt f={line.formula} labelled={false} />
@@ -725,7 +729,8 @@ function useWideGoal(goal: Line['formula'], rowMaxW: number | undefined): boolea
   const deciphered = useDeciphered();
   return useMemo(() => {
     if (!rowMaxW) return false;
-    return svgFor(nodeOf(goal, true), { ...SHEET, deciphered }).w > 2 * rowMaxW;
+    // (hotfix 13 Dec: a goal wider than its row is capped to it, rather than scrolling inside the goal box)
+    return svgFor(nodeOf(goal, true), { ...SHEET, deciphered }).w > (goalArtMax(rowMaxW) ?? Infinity);
   }, [key(goal), rowMaxW, deciphered]);
 }
 
@@ -734,6 +739,7 @@ function GoalRow({ at, show, still, rowMaxW }: { at: number | null; show: GoalSh
   const deciphered = useDeciphered();
   const L = levelById(session.levelId)!;
   const wide = useWideGoal(L.goal, rowMaxW);
+  const gridRef = useRowGrid<HTMLDivElement>(`${key(L.goal)}|${at}|${show}|${wide}`);
   const maxW = wide ? goalArtMax(rowMaxW) : undefined;
   const view = useSheet(session);
   const lines = view.lines;
@@ -756,7 +762,7 @@ function GoalRow({ at, show, still, rowMaxW }: { at: number | null; show: GoalSh
       .filter(Boolean)
       .join(' ');
     return (
-      <div className={cls} role="listitem" data-line={at} data-coach="goal" aria-label={`Line ${at + 1}${dryWay ? `, ${WAYS_COPY.markLabel[dryWay]}` : ''}: ${reading}. ${just}, ${sourceName(line)}. Goal reached.`}>
+      <div ref={gridRef} className={cls} role="listitem" data-line={at} data-coach="goal" aria-label={`Line ${at + 1}${dryWay ? `, ${WAYS_COPY.markLabel[dryWay]}` : ''}: ${reading}. ${just}, ${sourceName(line)}. Goal reached.`}>
         <GoalCheck />
         <div className="rowbtn">
           <span className="num goalgutter">
@@ -787,7 +793,7 @@ function GoalRow({ at, show, still, rowMaxW }: { at: number | null; show: GoalSh
   const n = at !== null ? at : dry;
   return (
     <>
-    <div className={`row goalrow unsolved${wide ? ' widegoal' : ''}${wetAt !== null ? ' w7wetgoal' : ''}${q9 ? ' qfit' : ''}`} role="listitem" data-coach="goal" aria-label={`Goal, not reached yet: ${reading}. ${n} ${n === 1 ? 'line' : 'lines'} so far${wet ? `, and ${wet} wet` : ''}, par ${L.par}.`}>
+    <div ref={gridRef} className={`row goalrow unsolved${wide ? ' widegoal' : ''}${wetAt !== null ? ' w7wetgoal' : ''}${q9 ? ' qfit' : ''}`} role="listitem" data-coach="goal" aria-label={`Goal, not reached yet: ${reading}. ${n} ${n === 1 ? 'line' : 'lines'} so far${wet ? `, and ${wet} wet` : ''}, par ${L.par}.`}>
       <div className="rowbtn">
         <span className="num goalgutter">
           <span className="goallbl">Goal</span>

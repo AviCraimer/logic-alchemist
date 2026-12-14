@@ -337,8 +337,9 @@ describe('hotfix 13 Dec: a law in the goal box is never squeezed by its reading'
     const fs = (await import(/* @vite-ignore */ fsName)) as { readFileSync: (p: string, e: string) => string };
     const css = fs.readFileSync('src/styles.css', 'utf8');
     // the art cell keeps at least its floor at every width, the reading wraps under it rather than squeezing it
-    expect(css).toMatch(/\.row\.qfit \.rowbtn \{ flex-wrap: wrap; \}/);
-    expect(css).toMatch(/\.row\.qfit \.formula \{[^}]*min-width: min\(var\(--qmin, 0px\), 100%\)/);
+    // (row grid, hotfix 13 Dec: the reading goes under the picture by data-grid; the picture's svg keeps its 55% floor)
+    expect(css).toMatch(/\.row\.qfit \.formula svg \{[^}]*min-width: var\(--qmin, 0\)/);
+    expect(css).toMatch(/grid-template-columns: auto minmax\(min-content, max-content\) minmax\(0, 1fr\) auto/);
     expect(css).not.toMatch(/@media \(max-width: 640px\) \{\s*\/\* a wide law/);
   });
 });

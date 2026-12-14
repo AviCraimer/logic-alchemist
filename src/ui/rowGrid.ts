@@ -1,0 +1,93 @@
+/**
+ * Proof rows as a grid (hotfix 13 Dec, lead): THREE columns and a margin, never nested:
+ *   gutter (.num) | pictorial proposition (.formula) | reading (.say) | justification (.just)
+ * The picture is never squeezed by its reading. Which of three arrangements a row takes is measured
+ * here, on the row itself (its width, its gutter, its picture's natural width, its justification):
+ *  - 'side'  : all four side by side, when the reading still gets SAY_MIN beside the picture;
+ *  - 'stack' : the reading goes under the picture (gutter | picture | justification on top);
+ *  - 'tall'  : the justification goes under the reading too (phones, wide jars).
+ * The choice is written as data-grid on the .row (CSS does the rest; see "proof rows as a grid" in
+ * styles.css). With no measurement (tests, no ResizeObserver) a row is 'side'.
+ */
+import { type ReactNode, createElement, useLayoutEffect, useRef } from 'react';
+
+export type RowGrid = 'side' | 'stack' | 'tall';
+/** the least room a reading needs beside its picture before it goes under it */
+export const SAY_MIN = 180;
+
+export function rowLayout(m: { width: number; num: number; art: number; just: number; gap: number; say: boolean }): RowGrid {
+  const fixed = m.num + m.art + m.just;
+  if (fixed + (m.say ? SAY_MIN + 3 * m.gap : 2 * m.gap) <= m.width) return 'side';
+  if (fixed + 2 * m.gap <= m.width) return 'stack';
+  return 'tall';
+}
+
+const px = (v: string | null | undefined) => {
+  const n = parseFloat(v ?? '');
+  return Number.isFinite(n) ? n : 0;
+};
+
+/** the picture's natural width (its svg's own width, not the width it may be shrunk to) plus the column's rule and padding */
+function artWidth(formula: HTMLElement): number {
+  const svg = formula.querySelector('svg');
+  const cs = getComputedStyle(formula);
+  const own = svg ? px(svg.getAttribute('width')) || svg.getBoundingClientRect().width : formula.scrollWidth;
+  return own + px(cs.paddingLeft) + px(cs.paddingRight) + px(cs.borderLeftWidth) + px(cs.borderRightWidth);
+}
+
+export function measureRow(row: HTMLElement): RowGrid | null {
+  const grid = row.querySelector<HTMLElement>(':scope > .rowbtn') ?? row;
+  const formula = grid.querySelector<HTMLElement>(':scope > .formula');
+  if (!formula) return null;
+  const cs = getComputedStyle(grid);
+  const width = grid.clientWidth - px(cs.paddingLeft) - px(cs.paddingRight);
+  if (width <= 0) return null;
+  const num = grid.querySelector<HTMLElement>(':scope > .num');
+  const just = grid.querySelector<HTMLElement>(':scope > .just, :scope > .pill');
+  const say = grid.querySelector<HTMLElement>(':scope > .say');
+  return rowLayout({
+    width,
+    num: num ? num.getBoundingClientRect().width : 0,
+    art: artWidth(formula),
+    just: just ? just.getBoundingClientRect().width : 0,
+    gap: px(cs.columnGap),
+    say: !!say && getComputedStyle(say).display !== 'none' && !!say.textContent?.trim(),
+  });
+}
+
+/** a ref for a row's root (.row): keeps its data-grid right as the row, its picture or the window change size */
+export function useRowGrid<T extends HTMLElement>(dep: unknown) {
+  const ref = useRef<T>(null);
+  useLayoutEffect(() => {
+    const row = ref.current;
+    if (!row) return;
+    const apply = () => {
+      // every picture may shrink to its cell when the row is stacked, never below 55% of its natural size
+      // (an Opus 9 row brings its own --qmin; the others get theirs here)
+      const f = row.querySelector<HTMLElement>('.formula');
+      const svg = f?.querySelector('svg');
+      const nat = svg ? px(svg.getAttribute('width')) : 0;
+      if (f && nat && !f.style.getPropertyValue('--qmin')) f.style.setProperty('--qmin', `${Math.round(nat * 0.55)}px`);
+      const g = measureRow(row);
+      if (g && row.dataset.grid !== g) row.dataset.grid = g;
+    };
+    apply();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(apply);
+    ro.observe(row);
+    const art = row.querySelector('.formula svg');
+    if (art) ro.observe(art);
+    window.addEventListener('resize', apply);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', apply);
+    };
+  }, [dep]);
+  return ref;
+}
+
+/** a plain .row div that keeps its own data-grid (rows drawn outside the proof sheet: the Forger's sheet) */
+export function GridRowDiv({ className, dep, children }: { className: string; dep: unknown; children: ReactNode }) {
+  const ref = useRowGrid<HTMLDivElement>(dep);
+  return createElement('div', { ref, className }, children);
+}

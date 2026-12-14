@@ -30,6 +30,7 @@ import { newInstruments } from './World4Screens';
 import { recallShown } from '../levels/whatsNew';
 import { prefersReducedMotion } from './fireSequence';
 import { CloseTip, onEscClose } from './Coach';
+import { GridRowDiv } from './rowGrid';
 import { WET_WAY_CHALLENGE, SECRET_LEVEL, proofWetWay, dryWayMarks } from '../levels/opus8';
 import { secretShown } from './Opus8Screens';
 import { WAYS_COPY, dryWayIcon, dryWayMarkSvg, wetWayIcon, wetWayMarkSvg } from './opus8Art';
@@ -940,7 +941,7 @@ export function ForgeryScreen() {
         <div className="sheet">
           {(() => {
             const row = (l: (typeof lines)[number], i: number) => (
-              <div key={`${i}-${tapped === i ? tapped : ''}`} className={['row', tapped === i ? (bad.includes(i) ? 'caught' : 'fog') : ''].join(' ')}>
+              <GridRowDiv key={`${i}-${tapped === i ? tapped : ''}`} dep={i} className={['row', tapped === i ? (bad.includes(i) ? 'caught' : 'fog') : ''].join(' ')}>
                 <button type="button" className="rowbtn" onClick={() => tap(i)} disabled={spotted} aria-label={`Line ${i + 1}: ${readFormula(l.formula, deciphered)}, ${justificationText(lines, i)}, ${sourceName(l)}`}>
                   <span className="num">{i + 1}</span>
                   <span className="formula">
@@ -952,7 +953,7 @@ export function ForgeryScreen() {
                     <span className="rname">{sourceName(l)}</span>
                   </span>
                 </button>
-              </div>
+              </GridRowDiv>
             );
             // group the lines inside the seal into a drawn (closed) Hermetic Seal, like the proof sheet
             const out: ReactNode[] = [];
