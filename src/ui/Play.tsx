@@ -5,7 +5,8 @@ import { RECIPES, type RecipeId, closesSeal, shownCard } from '../core/recipes';
 import { MATERIAL_NAME, type MaterialKey } from '../core/world';
 import { LEVELS, WORLD_TITLE, levelById, worldHeading } from '../levels';
 import { INTROS } from '../levels/intros';
-import { current, sessionCards, useStore } from '../state/store';
+import { current, foundVolumes, sessionCards, useStore, workbookNew } from '../state/store';
+import { WORKBOOK_TILE_LABEL } from '../levels/opus10';
 import { DOORS, SPEECH } from '../levels/opus5';
 import { AfterWinScreen, SpeechCard, ThreeDoors, UnderParStamp, grimoireVisible, owedScreen } from './Opus5Screens';
 import { BossEmblem, LevelIntro } from './Opus6Screens';
@@ -71,7 +72,12 @@ import { RecipeCard } from './RecipeCard';
 import { SealTileArt } from './SealTileArt';
 import { alkahestTileSvg } from '../art/w8Alkahest';
 import { ALKAHEST_TILE, hasIntro9 } from '../levels/opus9';
-import { Cutscene9, PourPicker } from './Opus9Screens';
+import { Cutscene9, LeavesReveal, PourPicker } from './Opus9Screens';
+import { LEAVES_LEVEL, leavesRestored } from '../levels/opus10';
+import { LIDS_SEEN, LidUnlockCard, isBindUnlock } from './Opus10Screens';
+import { CloseWorkbook, DraftTray, LeaveWorkbook, inscribedLabel } from './WorkbookScreens';
+import { WORKBOOK_COPY, newToolsBadgeSvg, workbookTileSvg } from '../art/qTinker';
+import { countedOf } from '../levels/tome';
 import { MasterStamp, TomeDialog, TomeTile } from './TomeScreens';
 
 function useWidth() {
@@ -204,7 +210,11 @@ export function Play() {
   const pointedGrim = !!pointerCard && session.grimoire.includes(pointerCard);
   const tabNow: 'box' | 'grimoire' = !tabbed ? 'box' : heldGrim || pointedGrim ? 'grimoire' : railTab;
   // the level's volume (9.1 has none: the Opus 9 volume first appears in 9.2)
-  const book = L.volume ? volumeBook(L.volume) : null;
+  // Opus 10.1 (the workbook): every found volume; the Books tile opens the newest, with the book switcher
+  const libraryProgress = useStore((st) => st.progress.library);
+  const found = L.allVolumes ? foundVolumes({ library: libraryProgress }) : [];
+  const vol = L.volume ?? (L.allVolumes ? (found[found.length - 1] ?? null) : null);
+  const book = vol ? volumeBook(vol) : null;
   const library = useStore((st) => st.libraryView !== null);
 
   // spotlight: what this level newly introduces pulses gold until it is used or opened (src/levels/whatsNew.ts)
@@ -335,7 +345,7 @@ export function Play() {
   return (
     <div className={`play ${session.won ? 'won' : ''}`} style={{ ['--sheet-h' as string]: `${sheetH}px`, ['--bar-h' as string]: `${barH}px` }}>
       <header className="topbar">
-        <button type="button" className="brand levelsback" onClick={s.toLevelSelect} aria-label="Back to the level list">
+        <button type="button" className="brand levelsback" onClick={L.workbook && current(session).lines.length > 0 ? () => s.setPanel('leave') : s.toLevelSelect} aria-label="Back to the level list">
           <span className="lvarrow" aria-hidden="true">
             ◀
           </span>
@@ -346,7 +356,8 @@ export function Play() {
         <span className="spacer" />
         <span className="linecount" title={wet ? 'Par counts dry steps only: wet ink is blotted at the end.' : undefined}>
           {dry} {dry === 1 ? 'step' : 'steps'}
-          {wet > 0 && <span className="w7wetcount"> · +{wet} wet</span>} · par {L.par}
+          {wet > 0 && <span className="w7wetcount"> · +{wet} wet</span>}
+          {L.workbook ? ' · no goal' : ` · par ${L.par}`}
         </span>
         {/* the top bar never changes the proof (lead, Dec 11): ◀ Levels · Undo, Redo, Restart | Hint, Library. Test, Recall, the book and the speakers are on the bench. */}
         <span className="libgroup">
@@ -546,6 +557,7 @@ export function Play() {
                   spot={spotCls(bookSpot, 'bench:book')}
                   tag={newTag(bookSpot, 'bench:book')}
                   marked={session.bookHint}
+                  label={L.allVolumes ? WORKBOOK_TILE_LABEL : undefined}
                   onOpen={() => s.setPanel('book')}
                 />
               )}
@@ -628,6 +640,7 @@ export function Play() {
               })}
             </div>
           </section>
+          {L.workbook && <DraftTray />}
         </aside>
       </div>
 
@@ -662,6 +675,8 @@ export function Play() {
       {(session.panel === 'seal' || session.panel === 'choose') && session.picker && <PropositionPicker key={session.picker.anchor} />}
       {session.panel === 'hint' && <HintPanel />}
       {session.panel === 'pour' && <PourPicker />}
+      {session.panel === 'workbook' && <CloseWorkbook />}
+      {session.panel === 'leave' && <LeaveWorkbook />}
       {session.panel === 'tome' && <TomeDialog onClose={() => s.setPanel(null)} />}
     </div>
   );
@@ -673,12 +688,15 @@ export function Play() {
  */
 function WinDock({ L }: { L: LevelDef }) {
   const seen = useStore((s) => s.progress.seen?.orderFree ?? false);
+  const lidsSeen = useStore((s) => !!s.progress.seen?.[LIDS_SEEN]);
   const markSeen = useStore((s) => s.markSeen);
   const markSeenKey = useStore((s) => s.markSeenKey);
   // Opus 5's one-off screens after a first win: the discussion card, a Grimoire shortcut earned, a Sealed Door
   const owed = useStore((s) => owedScreen(L, s.progress));
   const [bannerDone, setBannerDone] = useState(false);
   if (L.unlockAfter.includes('orderfree') && !seen) return <OrderFreeTutorial mode="reward" onDone={() => markSeen('orderFree')} />;
+  // Opus 10: after 10.2's exchange law, jars of one tincture share a lid (LIDS-DESIGN)
+  if (L.unlockAfter.some(isBindUnlock) && !lidsSeen) return <LidUnlockCard onDone={() => markSeenKey(LIDS_SEEN)} />;
   if (owed) return <AfterWinScreen key={owed} k={owed} onDone={() => markSeenKey(owed)} />;
   const copy = bannerDone ? null : unlockCopy(L);
   return (
@@ -750,6 +768,7 @@ export function LevelSelect() {
   const open = useStore((s) => s.openLevel);
   const reset = useStore((s) => s.resetProgress);
   const markSeen = useStore((s) => s.markSeen);
+  const markSeenKey = useStore((s) => s.markSeenKey);
   const replay = useStore((s) => s.replayTutorial);
   const library = useStore((s) => s.libraryView !== null);
   const announce = progress.library?.announce?.[0] ?? null;
@@ -762,6 +781,10 @@ export function LevelSelect() {
   const nextId = LEVELS.find((l) => !progress.levels[l.id] && (l.id !== SECRET_LEVEL || secretShown(progress)))?.id;
   // the order-free tutorial was interrupted (the app closed while it was open): show it now
   const owed = !!progress.levels['4.6'] && !progress.seen?.orderFree;
+  // Opus 10: the lids card, if the app closed while it was up after 10.2's win
+  const owedLids = !owed && LEVELS.some((l) => l.unlockAfter.some(isBindUnlock) && !!progress.levels[l.id]) && !progress.seen?.[LIDS_SEEN];
+  // Opus 9's closing reward, if the app closed before it played (or 9.10 was won before the leaves were restored)
+  const owedLeaves = !owed && !owedLids && leavesRestored(progress.levels) && !progress.seen?.[`leaves:${LEAVES_LEVEL}`];
   // coming back from a level: centre that level in the list, so the ones just before and after it are in view
   const fromLevel = useStore((s) => s.session?.levelId ?? null);
   // past Opus 1 and the Courier scroll's reveal not yet seen (e.g. back to the list from 1.7's win): show it here
@@ -824,7 +847,10 @@ export function LevelSelect() {
                   )}
                   <span className="ltitle">{L.title}</span>
                   <span className="lgoal">
-                    {DOORS[L.id] && !p ? (
+                    {L.workbook ? (
+                      // Opus 10.1: no goal: the workbook mark
+                      <span className="q10listmark" aria-hidden="true" dangerouslySetInnerHTML={{ __html: workbookTileSvg(48) }} />
+                    ) : DOORS[L.id] && !p ? (
                       // the goal is chosen behind one of three doors: not shown before the first win
                       <span className="doorsglyph" aria-label="Choose your goal: three doors">
                         <span aria-hidden="true">▯▯▯</span>
@@ -834,6 +860,17 @@ export function LevelSelect() {
                       <FormulaArt f={L.goal} unit={22} maxW={200} maxH={80} labelled={false} />
                     )}
                   </span>
+                  {L.workbook ? (
+                    <span className="lstars q10liststat">
+                      <span className="small">{inscribedLabel(countedOf(progress.tome).length)}</span>
+                      {workbookNew(L, progress) && (
+                        <span className="q10newtools" role="img" aria-label={WORKBOOK_COPY.newTools}>
+                          <span aria-hidden="true" dangerouslySetInnerHTML={{ __html: newToolsBadgeSvg(18) }} />
+                          <span className="small">{WORKBOOK_COPY.newTools}</span>
+                        </span>
+                      )}
+                    </span>
+                  ) : (
                   <span className="lstars" aria-label={`${p?.stars ?? 0} of 3 stars`}>
                     {[1, 2, 3].map((i) => (
                       <Star key={i} on={(p?.stars ?? 0) >= i} size={16} />
@@ -843,6 +880,7 @@ export function LevelSelect() {
                     {(progress.masterStamp ?? []).includes(L.id) && <MasterStamp size={26} />}
                     {(progress.wetWay ?? []).includes(L.id) && <span className="art w8wetlist" role="img" aria-label={WAYS_COPY.wetChip} dangerouslySetInnerHTML={{ __html: wetWayMarkSvg(26) }} />}
                   </span>
+                  )}
                 </button>
               );
             })}
@@ -851,8 +889,10 @@ export function LevelSelect() {
         </section>
       ))}
       {owed && <OrderFreeTutorial mode="reward" onDone={() => markSeen('orderFree')} />}
+      {owedLids && <LidUnlockCard onDone={() => markSeenKey(LIDS_SEEN)} />}
+      {owedLeaves && <LeavesReveal onDone={() => markSeenKey(`leaves:${LEAVES_LEVEL}`)} />}
       {library && <LibraryScreen />}
-      {announce && !library && !owed && <Discovery book={announce} />}
+      {announce && !library && !owed && !owedLeaves && <Discovery book={announce} />}
       <footer className="selectfoot">
         <span className="muted small">All levels are open for play-testing. Progress is saved in this browser.</span>
         <button

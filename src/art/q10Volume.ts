@@ -1,4 +1,5 @@
 /**
+ * ARCHIVED (lead, 14 Dec): no separate Opus 10 volume; its laws are a restored chapter of Leges Lapidum (q9Leaves.ts). Not wired.
  * DESIGN: the Opus 10 law volume (BOOKS.v10), companion to Leges Lapidum (v9) (design/opus10/VOLUME10-DESIGN.md).
  *
  * Opus 10 is ∀ practice: laws over several stones at once (order-free binding, the shared lid), the relational laws

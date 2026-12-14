@@ -8,7 +8,7 @@
  *
  *   ∧ round flask · ∨ dumbbell · → alembic · ↔ twin alembic · ¬ smoked bell jar
  */
-import { type Formula, WHITE_PRED, conjunctsOf, isVar, isWhiteStone } from '../core/formula';
+import { type Formula, LID_MAX, WHITE_PRED, conjunctsOf, isVar, isWhiteStone } from '../core/formula';
 import { type Slot, bottleFact, bottleRelation, pearlStoneMarkup } from './qTincture';
 import { halo, hit, quantJar, varShape, whiteShape } from './qJar';
 import { layoutAndN } from './w4Nary';
@@ -24,7 +24,7 @@ export type Node =
   /** binds (Opus 9): a bottle's binder id for each variable in reach, for the hover halo */
   | { t: 'formula'; f: Formula; binds?: Readonly<Record<string, string>> }
   /** Opus 9: a quantifier jar around its scope; bid: its binder id (developer, promoted from design/quantifiers qvessels.ts) */
-  | { t: 'quant'; q: 'all'; v: string; a: Node; bid: string }
+  | { t: 'quant'; q: 'all'; v: string; a: Node; bid: string; /** Opus 10 (orderless binding): a shared lid's bottles and their binder ids, outermost first */ vs?: string[]; bids?: string[] }
   | { t: 'shape'; m: Meta }
   | { t: 'choose' }
   | { t: 'mark'; child: Node; m: Meta; ring: string }
@@ -49,7 +49,7 @@ export const CARD: Style = { glass: THEME.INK_GLASS, unit: 30, deciphered: new S
  * formula → node (connectives become vessels). `flat` (order-free levels, from 4.7): every ∧ tree of
  * three or more facts, in any grouping, is one n-ary flask; two facts stay the binary flask.
  */
-export function nodeOf(f: Formula, flat = false, scope: Readonly<Record<string, string>> = {}, path = ''): Node {
+export function nodeOf(f: Formula, flat: boolean | 'bind' = false, scope: Readonly<Record<string, string>> = {}, path = ''): Node {
   switch (f.kind) {
     case 'not':
       return { t: 'not', a: nodeOf(f.arg, flat, scope, path + 'n') };
@@ -66,6 +66,23 @@ export function nodeOf(f: Formula, flat = false, scope: Readonly<Record<string, 
       // Opus 9: the jar's binder id comes from its place in the formula, so two jars binding the same bottle shape
       // light separately (QUANTIFIERS-DESIGN §3b: by binder identity, never by shape)
       const bid = `q${path}`;
+      if (flat === 'bind' && f.body.kind === 'all') {
+        // Opus 10 (after 10.2): jars directly inside one another share ONE lid, up to three bottles (LIDS-DESIGN);
+        // each bottle keeps its own binder id, so it lights alone
+        const vs: string[] = [];
+        const bids: string[] = [];
+        let g: Formula = f;
+        let p = path;
+        const sc: Record<string, string> = { ...scope };
+        while (g.kind === 'all' && vs.length < LID_MAX) {
+          vs.push(g.v);
+          bids.push(`q${p}`);
+          sc[g.v] = `q${p}`;
+          p += 'b';
+          g = g.body;
+        }
+        return { t: 'quant', q: 'all', v: vs[0]!, bid, vs, bids, a: nodeOf(g, flat, sc, p) };
+      }
       return { t: 'quant', q: 'all', v: f.v, bid, a: nodeOf(f.body, flat, { ...scope, [f.v]: bid }, path + 'b') };
     }
     default:
@@ -274,7 +291,7 @@ export function layout(n: Node, st: Style): Box {
       return leaf(n, st);
 
     case 'quant':
-      return quantJar(layout(n.a, st), n.q, [n.v], st, [n.bid]);
+      return quantJar(layout(n.a, st), n.q, n.vs ?? [n.v], st, n.bids ?? [n.bid]);
 
     case 'mark': {
       const c = layout(n.child, st);

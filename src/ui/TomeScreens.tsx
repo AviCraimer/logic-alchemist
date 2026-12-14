@@ -10,6 +10,7 @@
  *    goal is offered as page I.
  *  - MasterStamp: under par with a page of your own.
  */
+import { leavesRestored } from '../levels/opus10';
 import { useEffect, useRef, useState } from 'react';
 import { eqFor, equals } from '../core/formula';
 import { readFormula } from '../core/world';
@@ -150,9 +151,10 @@ export function TomeInscribe() {
   const inscribe = useStore((s) => s.inscribeLine);
   const [replacing, setReplacing] = useState<number | null>(null);
   const L = levelById(session.levelId)!;
+  const restored = useStore((s) => leavesRestored(s.progress.levels));
   if (!tome || !session.won) return null;
   const lines = current(session).lines;
-  const rows = inscribable(lines, tome, L.goal);
+  const rows = inscribable(lines, tome, L.goal, restored);
   // what this sheet already put in the tome
   const done = lines.map((_, i) => i).filter((i) => lines[i]!.depth === 0 && activePages(tome).some((p) => p.level === L.id && equals(pageFormula(p), lines[i]!.formula)));
   if (!rows.length && !done.length) return null;
@@ -222,7 +224,7 @@ export function TomeGift({ onDone }: { onDone: () => void }) {
   }, []);
   const L = levelById(session.levelId)!;
   const lines = current(session).lines;
-  const goalRow = lines.findIndex((l, i) => l.depth === 0 && equals(l.formula, L.goal) && inscribeWhy(lines, i, tome) === null);
+  const goalRow = lines.findIndex((l, i) => l.depth === 0 && equals(l.formula, L.goal) && inscribeWhy(lines, i, tome, undefined, leavesRestored(useStore.getState().progress.levels)) === null);
   return (
     <div className="scrim">
       <div className="modal oneoff q9gift" role="dialog" aria-modal="true" aria-labelledby="q9gift-title" ref={ref}>

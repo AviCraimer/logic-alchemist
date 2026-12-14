@@ -14,7 +14,7 @@ import { MATERIAL_NAME, type MaterialKey, SIGNS, atomFromKey, factParts } from '
 import { parse } from '../core/parse';
 import { type BookId, BOOKS, OLD_VOLUMES } from '../art/libShelf';
 import { AURA_COPY, AURA_LEVELS, auraLevel } from './aura';
-import { ALL_VOLUMES } from './volumes';
+import { volumeOf } from './volumes';
 import { PLAYABLE_WORLDS, levelById } from './index';
 import { ACHIEVEMENTS } from './achievements';
 import { discoveredRecipes } from './recipeBook';
@@ -300,7 +300,8 @@ export function findBook(lib: LibraryProgress | undefined, book: BookId, announc
 }
 
 /** the old volume of an Opus, or null */
-export const volumeBook = (opus: number): BookId | null => (ALL_VOLUMES.some((v) => v.opus === opus) ? (`v${opus}` as BookId) : null);
+export const volumeBook = (opus: number): BookId | null => volumeOf(opus)?.id ?? null;
+/** the old volume of an Opus whose laws live in an older book (Opus 10 → Leges Lapidum) is that book */
 
 /**
  * The books a save has earned: the Notebook; the volume of every Opus with a level won, or of the Opus being

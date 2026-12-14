@@ -13,6 +13,15 @@ import volumesJson from './volumes.json';
 import { type BookId, BOOKS } from '../art/libShelf';
 import { MUTUS_PLATE_OF } from '../art/w8Stone';
 import { PLATES } from '../art/w7Plates';
+import { opus10LeafStubs } from './opus10stub';
+
+/** STUB (until the curriculum exports Opus 10): the restored chapter's pages, when the export has none */
+function withLeafStubs(raw: RawVolumes): RawVolumes {
+  const has = raw.volumes.some((v) => v.opus >= 10 || v.pages.some((p) => p.fromOpus));
+  return has ? raw : { ...raw, volumes: [...raw.volumes, opus10LeafStubs()] };
+}
+/** true while the restored chapter of Leges Lapidum is the developer's stub */
+export const LEAVES_STUBBED = !(volumesJson as unknown as RawVolumes).volumes.some((v) => v.opus >= 10 || v.pages.some((p) => p.fromOpus));
 
 // ---------------------------------------------------------------- raw shape (curriculum syntax)
 export interface RawPage {
@@ -28,6 +37,8 @@ export interface RawPage {
   reading?: string;
   role?: 'level' | 'thematic';
   usedBy?: string[];
+  /** a page of a later work bound into this volume (lead, 14 Dec: Opus 10's laws are a torn-out chapter of Leges Lapidum, restored after 9.10) */
+  fromOpus?: number;
 }
 /** a leaf of the book (LIBRARY-DESIGN §4.2 "Content"): its number, an optional chapter and prose, its statements */
 export interface RawLeaf {
@@ -64,6 +75,8 @@ export interface VolumePage {
   level?: string;
   role?: 'level' | 'thematic';
   usedBy?: string[];
+  /** a page of a later work (the restored chapter of Leges Lapidum: 10): never a premise before that Opus */
+  fromOpus?: number;
 }
 export interface Leaf {
   n: number;
@@ -71,6 +84,8 @@ export interface Leaf {
   prose?: string;
   items: VolumePage[];
   plate?: string;
+  /** the leaf belongs to a later work (its pages' fromOpus): torn out until restored */
+  fromOpus?: number;
 }
 export interface Volume {
   opus: number;
@@ -122,9 +137,32 @@ export function placeholderVolumes(): RawVolumes {
 }
 
 // ---------------------------------------------------------------- THE SWAP POINT
-const RAW: RawVolumes = fromCurriculum(volumesJson as unknown as RawVolumes);
+const RAW: RawVolumes = fromCurriculum(foldLaterWorks(withLeafStubs(volumesJson as unknown as RawVolumes)));
 /** true while the volumes are the placeholder built from curriculum.json */
 export const VOLUMES_PROVISIONAL = false;
+
+/**
+ * The lead's decision (14 Dec): there is no Opus 10 volume. Opus 10's laws are a chapter torn out of Leges Lapidum
+ * (v9), restored when 9.10 is won. The curriculum marks such pages `fromOpus: 10` inside the Opus 9 volume; an export
+ * that still lists them as a volume of their own (an Opus with no book on the shelf) is folded here into the last
+ * volume before it, each page marked fromOpus, the chapter's leaves after that volume's last leaf.
+ */
+export function foldLaterWorks(raw: RawVolumes): RawVolumes {
+  const out: RawVolume[] = [];
+  for (const v of [...raw.volumes].sort((a, b) => a.opus - b.opus)) {
+    const host = out[out.length - 1];
+    if (BOOKS[`v${v.opus}` as BookId] || !host) {
+      out.push(v);
+      continue;
+    }
+    const pages = v.pages.map((p) => ({ ...p, fromOpus: p.fromOpus ?? v.opus }));
+    const hostLeaves = host.leaves ?? host.pages.map((p, i) => ({ n: i + 1, ...(p.text ? { prose: p.text } : {}), items: [p.id] }));
+    const n0 = hostLeaves.length;
+    const leaves = v.leaves ? v.leaves.map((l, i) => ({ ...l, n: n0 + i + 1 })) : pages.map((p, i) => ({ n: n0 + i + 1, ...(p.text ? { prose: p.text } : {}), items: [p.id] }));
+    out[out.length - 1] = { ...host, pages: [...host.pages, ...pages], leaves: [...hostLeaves, ...leaves] };
+  }
+  return { ...raw, volumes: out };
+}
 
 /**
  * The curriculum's volumes have pages but no leaves: each page is a leaf of its own (its text as the leaf's prose,
@@ -150,7 +188,7 @@ export function fromCurriculum(raw: RawVolumes): RawVolumes {
 export function load(raw: RawVolumes): { volumes: Volume[]; hints: Record<string, string[]> } {
   const volumes: Volume[] = raw.volumes.map((v) => {
     // the page's prose is the leaf's (fromCurriculum); its statement is read by the game, as the sheet reads it
-    const pages: VolumePage[] = v.pages.map((p) => ({ id: p.id, formula: parseC(p.formula), text: v.leaves ? '' : (p.text ?? ''), ...(p.level ? { level: p.level } : {}), ...(p.role ? { role: p.role } : {}), ...(p.usedBy ? { usedBy: p.usedBy } : {}) }));
+    const pages: VolumePage[] = v.pages.map((p) => ({ id: p.id, formula: parseC(p.formula), text: v.leaves ? '' : (p.text ?? ''), ...(p.level ? { level: p.level } : {}), ...(p.role ? { role: p.role } : {}), ...(p.usedBy ? { usedBy: p.usedBy } : {}), ...(p.fromOpus ? { fromOpus: p.fromOpus } : {}) }));
     const byId = (id: string) => {
       const pg = pages.find((p) => p.id === id);
       if (!pg) throw new Error(`volumes: leaf item ${id} is not a page of Opus ${v.opus}`);
@@ -162,7 +200,12 @@ export function load(raw: RawVolumes): { volumes: Volume[]; hints: Record<string
       ...(l.prose ? { prose: l.prose } : {}),
       ...(l.plate ? { plate: l.plate } : {}),
       items: l.items.map(byId),
-    }));
+    })).map((l) => {
+      const later = l.items.map((p) => p.fromOpus ?? 0);
+      return Math.max(0, ...later) > 0 ? { ...l, fromOpus: Math.max(...later) } : l;
+    });
+    // a later work's chapter is bound after the volume's own last leaf (its torn stubs show there until it is restored)
+    leaves.sort((a, b) => (a.fromOpus ?? 0) - (b.fromOpus ?? 0));
     return { opus: v.opus, id: `v${v.opus}` as BookId, title: v.title, pages, leaves };
   });
   const ids = new Set(volumes.flatMap((v) => v.pages.map((p) => p.id)));
@@ -178,14 +221,20 @@ export const ALL_VOLUMES: readonly Volume[] = LOADED.volumes;
 export const VOLUMES: readonly Volume[] = ALL_VOLUMES.filter((v) => PLAYABLE_WORLDS.has(v.opus));
 
 /** the volume of an Opus, or null (Opus 1–2 have none) */
-export const volumeOf = (opus: number): Volume | null => ALL_VOLUMES.find((v) => v.opus === opus) ?? null;
+export const volumeOf = (opus: number): Volume | null =>
+  ALL_VOLUMES.find((v) => v.opus === opus) ??
+  // an Opus with no volume of its own whose laws are a chapter bound into an older one (Opus 10 → Leges Lapidum)
+  ALL_VOLUMES.find((v) => v.pages.some((p) => p.fromOpus === opus)) ??
+  null;
+/** may a level of Opus `world` add this page? (a page of a later work never is a premise before that work) */
+export const pageOpenIn = (p: Pick<VolumePage, 'fromOpus'>, world: number): boolean => !p.fromOpus || p.fromOpus <= world;
 /** the volume a level reads from: its Opus's */
 export const volumeFor = (L: { world: number; volume?: number | null }): Volume | null => ('volume' in L ? (L.volume ? volumeOf(L.volume) : null) : volumeOf(L.world));
 /** the pages a level may add as premises: its whole volume (provisional: only its Opus's volume) */
 export const premisePages = (L: { world: number; volume?: number | null; book: readonly Formula[]; allVolumes?: boolean }, found?: readonly number[]): Formula[] => {
   // Opus 10.1 (the workbook): every volume found so far (the model campaign: every volume up to this Opus)
   const vs = L.allVolumes ? ALL_VOLUMES.filter((x) => (found ? found.includes(x.opus) : x.opus <= L.world)) : [volumeFor(L)].filter((x): x is Volume => !!x);
-  const out = vs.flatMap((v) => v.pages.map((p) => p.formula));
+  const out = vs.flatMap((v) => v.pages.filter((p) => pageOpenIn(p, L.world)).map((p) => p.formula));
   // a level's own pages are always offered (a volume that left one out would otherwise strand the model proof)
   for (const b of L.book) if (!out.some((f) => equals(f, b))) out.push(b);
   return out;

@@ -296,6 +296,8 @@ export interface SearchOptions {
 }
 
 export function searchShortest(L: LevelDef, unlocks: Unlocks, budgetMs: number, now: () => number = () => Date.now(), opts: SearchOptions = {}): SearchOutcome {
+  // a workbook (10.1) has no goal and no par: nothing to search
+  if (L.workbook) return { kind: 'optimal', exhausted: 0, nodes: 0, ms: 0 };
   const P = !opts.noPrune;
   const limit = opts.maxLines ?? L.par - 1;
   const t0 = now();

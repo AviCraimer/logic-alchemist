@@ -9,7 +9,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type Formula, equals, key } from '../src/core/formula';
 import { factParts } from '../src/core/world';
-import { ALL_LEVELS, RAW_LEVELS, levelById, parseC } from '../src/levels';
+import { ALL_LEVELS, RAW_LEVELS, levelById, parseC , OPUS10_STUBBED } from '../src/levels';
 import { ACHIEVEMENTS } from '../src/levels/achievements';
 import { WINS_PER_LEVEL, addAuraProof, addWin, materialsMentioned, newCount, newItems, proofKey, shelf, auraLevel, winRecord } from '../src/levels/library';
 import { NOTEBOOK_CARDS, discoveredRecipes, fromCurriculum, recipeEntry } from '../src/levels/recipeBook';
@@ -109,7 +109,8 @@ describe('volumes (the curriculum’s volumes.json: one per Opus, one leaf per p
     expect(volumeOf(8)!.title).toBe('Liber Mutus');
     expect(volumeOf(3)!.title).toBe('Liber de Igne Secreto');
     expect(volumeOf(1)).toBeNull();
-    const pages = VOLUMES.flatMap((v) => v.pages);
+    // (Leges Lapidum's restored chapter, Opus 10's laws, is counted apart)
+    const pages = VOLUMES.flatMap((v) => v.pages).filter((p) => !p.fromOpus);
     expect(pages).toHaveLength(63);
     expect(pages.filter((p) => p.role === 'thematic')).toHaveLength(18);
   });
@@ -131,7 +132,8 @@ describe('volumes (the curriculum’s volumes.json: one per Opus, one leaf per p
   it('the book hints agree with the exported curriculum (hintPages) and with the levels’ own pages', () => {
     for (const raw of RAW_LEVELS) {
       // (9.1 has no book: lead, 13 Dec)
-      if (raw.world < 3 || raw.id === '9.1') continue;
+      // (and while Opus 10 is the developer's stubs, it has no exported hints yet)
+      if (raw.world < 3 || raw.id === '9.1' || (OPUS10_STUBBED && raw.world === 10)) continue;
       const exported = (raw as unknown as { hintPages?: string[] }).hintPages;
       expect(exported, raw.id).toBeDefined();
       expect(hintPages(raw.id), raw.id).toEqual(exported);
@@ -247,7 +249,7 @@ describe('progress: the aura (Perfection), win records, feats, books, new pages'
     expect(winRecord(mt, { onOffer: [], hint: 1, bookHint: false }).cards).toEqual(['descension']);
   });
   it('feats: id → the day; the win card lists what the win added to the Notebook', () => {
-    expect(ACHIEVEMENTS.length).toBe(26); // the curriculum's 21 and the tome's 5 (Opus 9)
+    expect(ACHIEVEMENTS.length).toBe(31); // the curriculum's 21 and the tome's 10 (Opus 9, and the Opus 10.1 ladder)
     win31Feat();
     expect(S().progress.featMarks).toEqual(expect.arrayContaining(['tabula:2.5', 'tabula:6.2', 'tabula:3.1', 'page:3.a']));
     expect(S().progress.achievements!['tabula-rasa']).toMatch(/^\d{4}-\d\d-\d\d$/);

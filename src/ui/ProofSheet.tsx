@@ -20,6 +20,7 @@ import { levelById } from '../levels';
 import { GIVEN_SOURCE } from '../levels/opus5';
 import { BookJust } from './Library';
 import { useRowGrid } from './rowGrid';
+import { Quill, WorkbookBar } from './WorkbookScreens';
 import { activeSpots, spotAnnouncement } from '../levels/whatsNew';
 import { current, sessionCards, useStore } from '../state/store';
 import { FormulaArt, Lock, ToolIcon, useDeciphered, useRead } from './Art';
@@ -290,8 +291,15 @@ export function ProofSheet({
       {ghost?.kind === 'diverged' && !session.won && (
         <p className="ghostnote">Your proof has left the model route at step {stepNo(lines, ghost.at)}. Undo back to step {stepNo(lines, ghost.at) - 1} to see the next model step.</p>
       )}
-      <GoalDivider solved={goalAt !== null && goal !== 'pending'} />
-      <GoalRow at={goalAt} show={goal} still={still} rowMaxW={rowMaxW} />
+      {L.workbook ? (
+        // Opus 10.1: no goal: the workbook bar stands in its place
+        <WorkbookBar />
+      ) : (
+        <>
+          <GoalDivider solved={goalAt !== null && goal !== 'pending'} />
+          <GoalRow at={goalAt} show={goal} still={still} rowMaxW={rowMaxW} />
+        </>
+      )}
     </div>
     </SheetCtx.Provider>
   );
@@ -526,10 +534,12 @@ function Row({
         </span>
       </button>
       {orActive && <SourceChip />}
+      {/* Opus 10.1: the quill gutter (book and tome steps keep it empty) */}
+      {levelById(session.levelId)!.workbook && <Quill row={index} />}
       {/* Opus 9: real buttons over each bottle / white stone (keyboard ←/→, focus lights like hover, ≥ 32 px targets) */}
       {(isQuantified(line.formula) || [...termsOf(line.formula)].some(isWhiteStone)) && <QBinds formula={line.formula} />}
       {/* a page from the level's book: "Tria Prima · p. 7" reopens the book at that page (LIBRARY-DESIGN §4.4) */}
-      {line.source.kind === 'book' && !mutusRow && <BookJust levelId={session.levelId} f={line.formula} />}
+      {line.source.kind === 'book' && !mutusRow && <BookJust levelId={session.levelId} f={line.formula} book={line.source.book} />}
       {closed && fb && (
         <span className="waxlock" aria-hidden="true">
           <Lock size={14} color="#F6E7C8" />

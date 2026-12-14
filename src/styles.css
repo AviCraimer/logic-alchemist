@@ -2569,6 +2569,29 @@ section.w4retort .row .formula svg { max-width: 100%; height: auto; }
 .lib-v9 .libpassage::after { content: ''; position: absolute; inset: 3px; border: 1px solid rgba(214,220,230,.9); border-radius: 2px; pointer-events: none; }
 .lib-v9 .libpassage .libsay { font-family: var(--fell); font-style: italic; font-size: 16px; }
 .lib-v9 .libpassage .libaddbtn { background: var(--cover); color: #f2f0ea; }
+/* Leges Lapidum: the torn stubs, the restored leaves and the locked "Add" (q9Leaves.ts). Paste after the .lib-v9 rules. */
+/* the stubs page: the art (tornStubsSvg) pinned to the gutter edge, a quiet note and the foot line */
+.lib-v9 .libpage.lvstubs { position: relative; padding-left: 74px; justify-content: center; }
+.lib-v9 .libpage.lvstubs .lvstubart { position: absolute; top: 18px; bottom: 18px; left: 0; width: 56px; }
+.lib-v9 .libpage.lvstubs .lvstubart svg { height: 100%; width: 56px; }
+.lib-v9 .libpage.recto.lvstubs .lvstubart { left: 0; } /* stubs sit at the gutter: left edge of a recto, right edge of a verso */
+.lib-v9 .libpage.verso.lvstubs { padding-left: 30px; padding-right: 74px; }
+.lib-v9 .libpage.verso.lvstubs .lvstubart { left: auto; right: 0; transform: scaleX(-1); }
+.lib-v9 .lvstubnote { font: italic 15px var(--fell); color: var(--inks); text-align: center; margin: 0; }
+.lib-v9 .lvstubfoot { position: absolute; bottom: 18px; left: 74px; right: 24px; text-align: center; font: italic 13px var(--fell); color: var(--inks); opacity: .8; }
+/* restored leaves: a warmer, younger paper and a mended hinge along the gutter (fresh paper, stitched) */
+.lib-v9 .libpage.lvrestored { background-color: #F5F1E3; }
+.lib-v9 .libpage.recto.lvrestored { box-shadow: inset 12px 0 0 #FBF8EE, inset 13px 0 0 rgba(201,195,178,.8); }
+.lib-v9 .libpage.verso.lvrestored { box-shadow: inset -12px 0 0 #FBF8EE, inset -13px 0 0 rgba(201,195,178,.8); }
+.lib-v9 .libpage.lvrestored::before { content: ''; position: absolute; top: 0; bottom: 0; width: 12px; left: 0; pointer-events: none;
+  background: repeating-linear-gradient(180deg, transparent 0 16px, #B9A57C 16px 17.5px, transparent 17.5px 34px); background-size: 6px 34px; background-repeat: repeat-y; background-position: 3px 0; opacity: .75; }
+.lib-v9 .libpage.verso.lvrestored::before { left: auto; right: 0; }
+.lib-v9 .libpage.lvrestored .librun span:last-child::after { content: ' · restored leaves'; font-style: italic; text-transform: none; letter-spacing: 0; opacity: .75; }
+/* during Opus 9 replays: the restored laws can be read but not added */
+.lib-v9 .libaddbtn[aria-disabled="true"] { background: transparent; color: var(--inks); border: 1px dashed rgba(94,101,120,.55); cursor: not-allowed; box-shadow: none; }
+.lib-v9 .libact:has(.lvlater) { flex-wrap: wrap; justify-content: center; }
+.lib-v9 .libaddbtn[aria-disabled="true"] { white-space: nowrap; }
+.lib-v9 .lvlater { display: block; width: 100%; text-align: center; margin-top: 4px; font: italic 13px var(--fell); color: var(--inks); }
 
 /* (developer) the pour / distillation overlays sit over the sheet; reduced motion: no overlay, the 0.25 s fade */
 .sheet { position: relative; }
@@ -2640,3 +2663,80 @@ section.w4retort .row .formula svg { max-width: 100%; height: auto; }
 /* the Alkahest row has no step number (lead, 14 Dec): its gutter carries a small Alkahest mark instead */
 .row .num.qnonum { display: flex; align-items: center; justify-content: flex-start; color: #cfeff7; }
 .row .num.qnonum .art { display: inline-flex; opacity: .9; }
+
+/* ================= Opus 10 (M2): lids, the lids card, the workbook (10.1) ================= */
+/* Decantation from a shared lid: which bottle pours */
+.q10bottles { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0 4px; }
+.q10bottleq { font: 600 13px/1.2 var(--sg); color: var(--txt); margin-right: 4px; }
+.q10bottle { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 12px; border: 1px solid var(--line); background: var(--panel2); cursor: pointer; }
+.q10bottle.on { border-color: #cfeff7; box-shadow: 0 0 0 2px rgba(207, 239, 247, .35); background: rgba(207, 239, 247, .08); }
+.q10bottle:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.q10bottlenote { flex-basis: 100%; }
+/* the lids card (after 10.2) */
+.modal.q10lids { width: min(560px, calc(100vw - 24px)); display: flex; flex-direction: column; gap: 10px; }
+.q10lids h2 { font-family: var(--fell); font-weight: 400; font-size: 26px; margin: 0; }
+.q10lids-stage { display: flex; align-items: center; justify-content: center; gap: 14px; min-height: 150px; padding: 10px; border-radius: 12px; background: #15121c; border: 1px solid var(--line); flex-wrap: wrap; }
+.q10lids-stage > span { display: inline-flex; transition: opacity .25s ease, transform .45s cubic-bezier(.3, .9, .3, 1); }
+.q10lids-arrow { color: var(--gold); font-size: 22px; }
+.q10lids-stage.run .q10lids-nested { animation: q10glow .2s ease-out 1; }
+.q10lids-stage.run[data-frame='2'] .q10lids-nested, .q10lids-stage.run[data-frame='3'] .q10lids-nested { transform: translateX(12px) scale(.97); opacity: .7; }
+.q10lids-stage.merged .q10lids-nested { opacity: .35; transform: scale(.92); }
+.q10lids-stage.run:not(.merged) .q10lids-one { opacity: .3; }
+.q10lids-stage.merged .q10lids-one { opacity: 1; filter: drop-shadow(0 0 8px rgba(242, 196, 109, .45)); }
+.q10lids-stage.still > span { transition: opacity .25s linear; transform: none !important; }
+@keyframes q10glow { 0% { filter: none; } 50% { filter: drop-shadow(0 0 10px rgba(207, 239, 247, .8)); } 100% { filter: none; } }
+@media (prefers-reduced-motion: reduce) { .q10lids-stage > span { transition: opacity .25s linear; transform: none !important; animation: none !important; } }
+/* the workbook bar (in place of the goal bar) */
+.q10wbbar { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 14px; border: 1px dashed rgba(242, 196, 109, .55); background: linear-gradient(180deg, rgba(242, 196, 109, .06), rgba(242, 196, 109, .02)); margin-top: 6px; }
+.q10wbmark { flex: none; }
+.q10wbtext { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.q10wbkick { font: 700 12px/1 var(--sg); letter-spacing: .1em; text-transform: uppercase; color: var(--gold); }
+.q10wbnote { font-size: 13.5px; color: var(--muted); }
+.q10wbclose { flex: none; gap: 8px; }
+.q10pill { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--gold); color: #1a140a; font: 700 12px/1 var(--sg); }
+@media (max-width: 640px) { .q10wbnote { display: none; } .q10wbbar { padding: 8px 10px; gap: 8px; } }
+/* the quill gutter: 36 px at the right of each step */
+.row:has(> .q10quill, > .q10quillgap) > .rowbtn { padding-right: 46px; }
+.q10quill, .q10quillgap { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 36px; height: 36px; display: grid; place-items: center; z-index: 2; }
+.q10quill { border: none; border-radius: 10px; background: none; cursor: pointer; }
+.q10quill:hover { background: rgba(242, 196, 109, .1); }
+.q10quill.struck { cursor: help; opacity: .75; }
+.q10quill:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+.row:has(> .q10quill.drafted) { box-shadow: inset 3px 0 0 #6fbf8a; }
+/* the loose leaves */
+.q10tray { margin-top: 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel); }
+.q10trayhead { width: 100%; display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: none; border: none; color: var(--txt); font: 600 14px/1 var(--sg); cursor: pointer; min-height: 44px; }
+.q10traytoggle { margin-left: auto; color: var(--muted); }
+.q10trayempty { padding: 0 12px 12px; }
+.q10leaves { list-style: none; margin: 0; padding: 0 10px 10px; display: flex; flex-direction: column; gap: 8px; }
+.q10leaf { display: flex; align-items: center; gap: 8px; padding: 8px; border-radius: 10px; background: var(--parch); color: var(--ink); }
+.q10leaf .formula, .q10leaf .art { flex: 1; min-width: 0; }
+.q10leafno { font: 600 11px/1 var(--mono); color: var(--inkm); flex: none; }
+/* Close the workbook */
+.q10closelist { list-style: none; margin: 8px 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.q10closeitem { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 10px; border: 1px solid var(--line); cursor: pointer; }
+.q10closeitem input { width: 20px; height: 20px; flex: none; }
+.q10pageno { font: 700 13px/1 var(--fell); color: var(--gold); width: 26px; flex: none; }
+.q10full h3 { font: 600 15px/1.2 var(--sg); margin: 10px 0 4px; color: #f0c0b0; }
+.q10over { color: #f0c0b0; }
+.q10facts { color: var(--muted); }
+/* the book switcher's shelf strip (10.1) */
+.q10strip { flex: none; display: flex; align-items: flex-end; gap: 6px; padding: 6px 16px 4px; overflow-x: auto; background: #17120f; border-bottom: 1px solid #3a2e24; }
+.q10spine { border: none; background: none; padding: 0 2px; cursor: pointer; border-radius: 6px; transition: transform .15s ease; min-height: 44px; display: grid; place-items: end center; }
+.q10spine.on { transform: translateY(-4px); filter: drop-shadow(0 0 6px rgba(242, 196, 109, .7)); }
+.q10spine:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.q10stripgap { width: 14px; flex: none; }
+/* the page-id chip of a row from a volume (10.1) */
+.q10chip { display: inline-flex; align-items: center; height: 16px; padding: 0 5px; border-radius: 4px; font: 700 10px/1 var(--mono); letter-spacing: .03em; }
+/* the level list: 10.1's line */
+.q10listmark { display: inline-flex; }
+.q10liststat { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.q10newtools { display: inline-flex; align-items: center; gap: 4px; color: var(--gold); }
+
+/* Opus 9's closing reward: the missing leaves of Leges Lapidum restored (q9Leaves.revealSvg) */
+.modal.lvrevealcard { width: min(680px, calc(100vw - 24px)); display: flex; flex-direction: column; gap: 10px; }
+.lvrevealart { display: block; border-radius: 12px; overflow: hidden; }
+.lvrevealline { margin: 0; min-height: 1.5em; text-align: center; font: italic clamp(17px, 2.4vw, 22px)/1.3 'IM Fell English', Georgia, serif; color: #f3e9d4; opacity: 0; transition: opacity .5s ease; }
+.lvrevealline.on { opacity: 1; }
+.lvreveal.reduced .lvrevealline { transition: none; }
+.q10libtools { display: inline-flex; margin-left: 4px; }

@@ -357,7 +357,7 @@ export const RECIPES: Record<RecipeId, Recipe> = {
     tool: 'decant',
     have: [line({ kind: 'jar', m: 'tri' })],
     make: [{ kind: 'pour', m: 'tri' }],
-    explain: 'Pour the white tincture onto one stone: every bottle the lid binds becomes that stone, and the jar lifts away.',
+    explain: 'Pour the white tincture onto one stone: the bottle becomes that stone wherever it stands, and its jar lifts away (on a shared lid, the other bottles stay).',
     note: 'Choose the stone: any stone of your bench, or the white stone of a seal you are working in.',
   },
   distillation: {

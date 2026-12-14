@@ -451,7 +451,7 @@ export function TaggedOrArt({ f, active }: { f: Formula; active: 1 | 2 }) {
     if (node.t !== 'or') return svgFor(node, st).markup;
     return taggedOrSvg(svgFor(node, st), dumbbellBulbs(node, st), { active });
   }, [key(f), deciphered, flat, active]);
-  return <Svg markup={markup} reading={readFormula(f, deciphered, true, { flat })} />;
+  return <Svg markup={markup} reading={readFormula(f, deciphered, true, { flat: !!flat })} />;
 }
 
 /** the note under the ∨ line's reading, and the chip on its edge on narrow screens */

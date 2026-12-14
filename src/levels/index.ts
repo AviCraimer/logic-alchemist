@@ -8,6 +8,7 @@
  * work out what the player is expected to know at the start of each level.
  */
 import raw from './curriculum.json';
+import { opus10Stubs } from './opus10stub';
 import { NO_GOAL, type Formula, type Sameness, isVar, key, whiteLine } from '../core/formula';
 import type { Line, RuleId, Source } from '../core/proof';
 import type { RecipeId } from '../core/recipes';
@@ -58,7 +59,11 @@ export interface RawLevel {
   /** Opus 10: a level with no goal (a workbook): no par, no stars, no model proof. Also implied by an empty goal. */
   workbook?: boolean;
 }
-export const RAW_LEVELS = raw as unknown as RawLevel[];
+const CURRICULUM = raw as unknown as RawLevel[];
+/** the curriculum's levels; while its export has no Opus 10, the developer's stubs for 10.1–10.3 follow (opus10stub.ts) */
+export const RAW_LEVELS: RawLevel[] = CURRICULUM.some((l) => l.world === 10) ? CURRICULUM : [...CURRICULUM, ...opus10Stubs(CURRICULUM)];
+/** true while the Opus 10 levels are the developer's stubs */
+export const OPUS10_STUBBED = !CURRICULUM.some((l) => l.world === 10);
 
 // ---------------------------------------------------------------- curriculum syntax
 /** Parses the curriculum's formula syntax: ~ & + > <> # ( ) and atoms like cit.yellow or @sun1. */
@@ -328,6 +333,16 @@ const CARD_INTRO: [RecipeId, string][] = [
 
 const order = (id: string) => RAW_LEVELS.findIndex((l) => l.id === id);
 
+/**
+ * Opus 10.1 (the workbook): every card the player has at this moment: the cards introduced up to this level, and any
+ * introduced later in a level the player has reached (won, or the next one after a won level).
+ */
+export function cardsEarned(L: Pick<LevelDef, 'id'>, won: Readonly<Record<string, unknown>>): RecipeId[] {
+  const here = order(L.id);
+  const reached = Math.max(here, ...Object.keys(won).map((id) => order(id) + 1));
+  return CARD_INTRO.filter(([, at]) => order(at) >= 0 && order(at) <= reached).map(([c]) => c);
+}
+
 /** levels that open with their first seal already open and locked (3.2: →I; 5.2: ¬E inside a seal). (9.1's Alkahest seal is opened by the player, guided: lead 13 Dec) */
 const SCAFFOLD = new Set(['3.2', '5.2']);
 
@@ -362,7 +377,7 @@ function buildLevels(): LevelDef[] {
   const unlock = (u: string) => {
     if (u === 'orderfree') orderFree = true;
     // Opus 10 (after 10.2's exchange law): orderless binding, one jar may carry several bottles (§11)
-    else if (u === 'orderlessbind' || u === 'orderless_bind' || u === 'bind') orderFree = 'bind';
+    else if (isBindToken(u)) orderFree = 'bind';
     else if (u === 'bundle') multiRecall = true;
     else if (u === 'value') valueTests = true;
     else if (u !== 'value' && !tests.includes(u as Family)) tests.push(u as Family);
@@ -403,14 +418,15 @@ function buildLevels(): LevelDef[] {
       speech,
       book: L.book.map(parseC),
       goal: isWorkbook(L) ? NO_GOAL : parseC(L.goal),
-      par: L.par,
+      // a workbook (10.1) exports par null
+      par: L.par ?? 0,
       tests: L.tests as Family[],
       supply: L.supply,
       // Opus 9: player text says "white stone" (the curriculum's notes write White Stone)
       hint: L.world >= 9 ? L.hint.replace(/White Stone/g, 'white stone') : L.hint,
-      challenge: L.star === '—' ? '' : L.star,
+      challenge: !L.star || L.star === '—' ? '' : L.star,
       intro: L.novelty,
-      newText: L.new === '—' ? '' : L.new,
+      newText: !L.new || L.new === '—' ? '' : L.new,
       // the Turba is not a stone on the bench
       materials: L.materials.filter((m) => m !== 'turba'),
       solution,
@@ -428,9 +444,9 @@ function buildLevels(): LevelDef[] {
       valueTests,
       tomeOpen: L.tomeOpen !== false,
       unlocksTome: !!L.unlocksTome,
-      volume: L.volume ?? null,
+      volume: typeof L.volume === 'number' ? L.volume : null,
       workbook: isWorkbook(L),
-      allVolumes: L.volumes === 'allFound',
+      allVolumes: L.volumes === 'allFound' || (L.volume as unknown) === 'allFound',
     });
     L.unlockAfter.forEach(unlock);
     // what this level teaches the codex: Keep-testing results, then top-level facts untainted by claims
@@ -463,6 +479,8 @@ function buildLevels(): LevelDef[] {
 }
 
 /** a level with no goal (Opus 10.1): flagged, or with an empty goal */
+/** the unlock token of orderless binding (the export writes `orderlessBind`; the aliases are harmless) */
+export const isBindToken = (u: string): boolean => ['orderlessbind', 'orderless_bind', 'bind'].includes(u.toLowerCase());
 export const isWorkbook = (L: RawLevel): boolean => !!L.workbook || !L.goal || !String(L.goal).trim();
 
 /** the Turba session of a level (from its honesty atoms), or null */

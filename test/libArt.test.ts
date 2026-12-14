@@ -38,7 +38,7 @@ const hex = /^#[0-9A-F]{6}$/i;
 
 describe('libShelf', () => {
   it('has every book with a full look', () => {
-    expect(BOOK_IDS.length).toBe(10); // the Opus 9 and Opus 10 law volumes joined
+    expect(BOOK_IDS.length).toBe(9); // Opus 9's law volume (v9) joined; Opus 10 restores a chapter of it
     for (const id of BOOK_IDS) {
       const b = BOOKS[id];
       expect(b.id).toBe(id);
@@ -51,12 +51,14 @@ describe('libShelf', () => {
     expect(new Set(BOOK_IDS.map((i) => BOOKS[i].face)).size).toBe(BOOK_IDS.length);
   });
   it('maps levels to volumes', () => {
-    expect(OLD_VOLUMES).toEqual(['v3', 'v4', 'v5', 'v6', 'v7', 'v8', 'v9', 'v10']);
+    expect(OLD_VOLUMES).toEqual(['v3', 'v4', 'v5', 'v6', 'v7', 'v8', 'v9']);
     expect(volumeOfLevel('3.1')).toBe('v3');
     expect(volumeOfLevel('4.10')).toBe('v4');
     expect(volumeOfLevel('B.1')).toBe('v8');
     expect(volumeOfLevel('2.4')).toBeNull();
     expect(Object.keys(VOLUME_OF_OPUS).length).toBe(8);
+    // no Opus 10 volume: its laws are the restored chapter of Leges Lapidum
+    expect(volumeOfLevel('10.3')).toBe('v9');
   });
   it('icon and slips are well formed', () => {
     pathOk(LIB_ICON_PATH);

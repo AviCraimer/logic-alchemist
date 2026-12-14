@@ -21,7 +21,8 @@ import { CARD, layout, nodeOf } from '../art/vessels';
 import { CoachText } from './Coach';
 import { AfterWin6, afterWinKeys6 } from './Opus6Screens';
 import { AfterWin8, DryShortcutEarned, afterWinKeys8, isDryShortcut } from './Opus8Screens';
-import { ElixirWash } from './Opus9Screens';
+import { ElixirWash, LeavesReveal } from './Opus9Screens';
+import { LEAVES_LEVEL, leavesLive } from '../levels/opus10';
 import { TomeGift } from './TomeScreens';
 import { ELIXIR_LEVEL } from '../levels/opus9';
 import { RUNS_8 } from '../levels/opus8';
@@ -270,6 +271,8 @@ export function afterWinKeys(L: LevelDef): string[] {
   if (L.id === ELIXIR_LEVEL) out.push(`elixir:${L.id}`);
   // Opus 9: the tome is handed over (9.6)
   if (L.unlocksTome) out.push(`tome:${L.id}`);
+  // Opus 9's closing reward (9.10): the missing leaves of Leges Lapidum are restored
+  if (L.id === LEAVES_LEVEL && leavesLive()) out.push(`leaves:${L.id}`);
   return out;
 }
 
@@ -314,6 +317,7 @@ export function AfterWinScreen({ k, onDone }: { k: string; onDone: () => void })
   if (kind === 'dooropen' || kind === 'finale') return <AfterWin8 k={k} onDone={onDone} />;
   if (kind === 'elixir') return <ElixirWash onDone={onDone} />;
   if (kind === 'tome') return <TomeGift onDone={onDone} />;
+  if (kind === 'leaves') return <LeavesReveal onDone={onDone} />;
   if (kind === 'grimoire' && isDryShortcut(id)) return <DryShortcutEarned id={id} onDone={onDone} howStrip={<HowStrip id={id as RecipeId} />} />;
   if (kind === 'grimoire') {
     const g = GRIMOIRE.find((x) => x.id === id)!;

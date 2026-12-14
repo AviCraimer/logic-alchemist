@@ -19,7 +19,7 @@ import { RULE_LABEL } from '../core/proof';
 import { useStepNo } from './sheetView';
 import { GRIMOIRE, RECIPES, type RecipeId } from '../core/recipes';
 import { FAMILY_NAME, FAMILY_VALUES, type Family, MATERIAL_NAME, type MaterialKey, SIGNS, atomFromKey, factParts, readFormula } from '../core/world';
-import { ALL_LEVELS, levelById } from '../levels';
+import { ALL_LEVELS, PLAYABLE_WORLDS, levelById } from '../levels';
 import { ACHIEVEMENTS, ACHIEVEMENTS_PROVISIONAL, type AchievementDef, featShown } from '../levels/achievements';
 import { type BookId, type LibItem, type NotebookTabId, brightestStone, codexByMaterial, isFound, shelfVolumes, newCount, newIn, newItems, provedWith, shelf, auraProofCount, volumeBook } from '../levels/library';
 import { type ExtraKey, NOTEBOOK_EXTRAS, RECIPE_BOOK_PROVISIONAL, BASIC_CARDS, GRIMOIRE_CARDS, discoveredExtras, discoveredRecipes, recipeEntry } from '../levels/recipeBook';
@@ -38,12 +38,15 @@ import { tagSvg } from '../art/materials';
 import { grimoireEmblemSvg, underParStampSvg } from '../art/w5Grimoire';
 import { shortcutEmblemSvg, shortcutOf } from '../art/w8Grimoire';
 import { DOOR_OPEN_COPY, doorBadge } from './opus8Art';
-import { current, hintUsed, sessionCards, underParVia, useStore } from '../state/store';
+import { current, foundVolumes, hintUsed, sessionCards, underParVia, useStore, workbookNew } from '../state/store';
+import { VOLUME_CHIP, WORKBOOK_COPY, newToolsBadgeSvg } from '../art/qTinker';
+import { LEAVES_COPY, tornStubsSvg } from '../art/q9Leaves';
+import { leavesLive, leavesRestored } from '../levels/opus10';
 import { FormulaArt, Star, ToolIcon, useDeciphered } from './Art';
 import { CanonContent } from './Opus9Screens';
 import { TomeDialog } from './TomeScreens';
 import { tomeSpineSvg } from '../art/q9Opus';
-import { TOME_CAP, activePages } from '../levels/tome';
+import { TOME_CAP, activePages, roman } from '../levels/tome';
 import { CANON_COPY, TOME_NAME } from '../levels/opus9';
 import { RUNS, SealedDoorArt, freshKey, listedRuns, reached, RULE_NAME } from './Opus5Screens';
 import { secretShown } from './Opus8Screens';
@@ -157,8 +160,11 @@ export function LibrarySelectButton() {
   const progress = useStore((s) => s.progress);
   const open = useStore((s) => s.openLibrary);
   const n = newCount(progress);
+  // Opus 10.1: a later card or volume reached the workbook (TINKER-DESIGN: the badge also flags the Library)
+  const wb = ALL_LEVELS.find((l) => l.workbook && PLAYABLE_WORLDS.has(l.world));
+  const tools = !!wb && workbookNew(wb, progress);
   return (
-    <button type="button" className="btn libbig libbtn librarylink" onClick={() => open({ book: null })} aria-label={LIB_COPY.buttonAria(n, null)}>
+    <button type="button" className="btn libbig libbtn librarylink" onClick={() => open({ book: null })} aria-label={`${LIB_COPY.buttonAria(n, null)}${tools ? `; ${WORKBOOK_COPY.newTools}` : ''}`}>
       <Html html={libraryIconSvg(24)} />
       <span>{LIB_COPY.button}</span>
       {n > 0 && (
@@ -166,6 +172,7 @@ export function LibrarySelectButton() {
           {n}
         </span>
       )}
+      {tools && <Html cls="art q10libtools" html={newToolsBadgeSvg(18)} />}
     </button>
   );
 }
@@ -452,10 +459,13 @@ function BookFrame({
   pager,
   tabs,
   label,
+  leafCls,
 }: {
   id: BookId;
   bar: ReactNode;
   leaves: ReactNode[];
+  /** an extra class per leaf's page (Leges Lapidum: 'lvrestored', the torn stubs 'lvstubs') */
+  leafCls?: readonly (string | undefined)[];
   at: number;
   setAt: (n: number) => void;
   phone: boolean;
@@ -498,7 +508,7 @@ function BookFrame({
           {!phone && tabs}
           {spread && shown}
           {!spread && shown.map((leaf, i) => (
-            <section key={first + i} className={`libpage ${phone ? 'single' : i === 0 ? 'verso' : 'recto'}`} aria-label={`page ${first + i + 1}`}>
+            <section key={first + i} className={`libpage ${phone ? 'single' : i === 0 ? 'verso' : 'recto'}${leafCls?.[first + i] ? ` ${leafCls[first + i]}` : ''}`} aria-label={`page ${first + i + 1}`}>
               {leaf}
             </section>
           ))}
@@ -556,6 +566,37 @@ function PageEdge({ total, at, marked, go, step }: { total: number; at: number; 
   );
 }
 
+// ---------------------------------------------------------------- Opus 10.1: the book switcher
+/**
+ * The workbook's shelf strip (TINKER-DESIGN): one spine per found volume (Opus 3 on), a gap, then the Tome last. The
+ * open volume lifts with a gold glow; tapping another spine switches the book ("Add the page" works as usual); the
+ * Tome's spine opens the tome's pages.
+ */
+function ShelfStrip({ open: openId }: { open: BookId }) {
+  const progress = useStore((s) => s.progress);
+  const openLibrary = useStore((s) => s.openLibrary);
+  const closeLibrary = useStore((s) => s.closeLibrary);
+  const setPanel = useStore((s) => s.setPanel);
+  const vols = foundVolumes(progress).map((n) => volumeBook(n)).filter((b): b is BookId => !!b && !!BOOKS[b]);
+  return (
+    <nav className="q10strip" aria-label={WORKBOOK_COPY.shelfStrip}>
+      {vols.map((b) => (
+        <button key={b} type="button" className={`q10spine lib-${b}${b === openId ? ' on' : ''}`} aria-current={b === openId ? 'true' : undefined} aria-label={BOOKS[b].title} title={BOOKS[b].title} onClick={() => openLibrary({ book: b })}>
+          <Html html={spineSvg(b, 46)} />
+        </button>
+      ))}
+      {progress.tome && (
+        <>
+          <span className="q10stripgap" aria-hidden="true" />
+          <button type="button" className="q10spine q10tome" aria-label={`${TOME_NAME}: your pages`} title={TOME_NAME} onClick={() => (closeLibrary(), setPanel('tome'))}>
+            <Html html={tomeSpineSvg(46)} />
+          </button>
+        </>
+      )}
+    </nav>
+  );
+}
+
 // ---------------------------------------------------------------- an old book open
 function VolumeBook({ volume, page }: { volume: Volume; page?: number }) {
   const id = volume.id;
@@ -572,10 +613,17 @@ function VolumeBook({ volume, page }: { volume: Volume; page?: number }) {
   const setPlain = useStore((s) => s.setMutusPlain);
   const phone = usePhone();
   const L = session && screen === 'play' ? levelById(session.levelId) : undefined;
-  // a level that uses this book: pages can be added, and the book hint is offered
-  const inLevel = !!(L && L.world === volume.opus && session);
+  // a level that uses this book: pages can be added, and the book hint is offered. Opus 10.1 (the workbook): every
+  // found volume is in play, and there is no book hint (no goal)
+  const workbook = !!(L?.allVolumes && session && foundVolumes(progress).includes(volume.opus));
+  const levelBook = L?.volume ? volumeBook(L.volume) : null;
+  const inLevel = !!(L && session && (levelBook === id || workbook));
   const canAdd = inLevel && !session!.won;
-  const clamp = (n: number) => Math.max(0, Math.min(volume.leaves.length - 1, n));
+  // Leges Lapidum's torn chapter (Opus 10's laws): hidden, with stubs after the last leaf, until 9.10 is won
+  const restored = leavesRestored(progress.levels);
+  const shownLeaves = restored ? volume.leaves : volume.leaves.filter((l) => !l.fromOpus);
+  const stubs = leavesLive() && !restored && shownLeaves.length < volume.leaves.length;
+  const clamp = (n: number) => Math.max(0, Math.min(shownLeaves.length + (stubs ? 1 : 0) - 1, n));
   const [at, setAtRaw] = useState(() => clamp(page ?? progress.library?.last?.[id] ?? 0));
   const setAt = (n: number) => {
     setAtRaw(n);
@@ -590,7 +638,7 @@ function VolumeBook({ volume, page }: { volume: Volume; page?: number }) {
   const [asking, setAsking] = useState(false);
   // a level that needs no page: the book hint says so, at no cost (lead, Dec 11)
   const [noPage, setNoPage] = useState(false);
-  const needsNone = inLevel && hintPages(session!.levelId).length === 0;
+  const needsNone = inLevel && !workbook && hintPages(session!.levelId).length === 0;
   const [flash, setFlash] = useState<number | null>(null);
   // pages added in this visit (for "Back to the sheet · N added" and the toast)
   const startLines = useRef(session ? current(session).lines.filter((l) => l.source.kind === 'book').length : 0);
@@ -602,7 +650,7 @@ function VolumeBook({ volume, page }: { volume: Volume; page?: number }) {
   const leave = () => close(inLevel ? { book: id, n: nAdded, page: firstAdded.current ?? at } : undefined);
   const ref = useDialog(() => (asking ? setAsking(false) : leave()), [asking]);
   const add = (f: Formula, leaf: number) => {
-    addPage(f);
+    addPage(f, id);
     if (firstAdded.current === null) firstAdded.current = leaf;
     setFlash(leaf);
   };
@@ -620,7 +668,7 @@ function VolumeBook({ volume, page }: { volume: Volume; page?: number }) {
           {phone ? 'Words' : 'Words under the plates'}
         </button>
       )}
-      {inLevel && !session!.won && (
+      {inLevel && !workbook && !session!.won && (
         <button
           type="button"
           className={`btn libhintbtn${session!.bookHint ? ' taken' : ''}`}
@@ -658,7 +706,7 @@ function VolumeBook({ volume, page }: { volume: Volume; page?: number }) {
       )}
     </div>
   );
-  const leaves = volume.leaves.map((leaf, i) => (
+  const leaves = shownLeaves.map((leaf, i) => (
     <LeafView
       key={i}
       book={id}
@@ -672,11 +720,14 @@ function VolumeBook({ volume, page }: { volume: Volume; page?: number }) {
       onAdd={(f) => add(f, i)}
       flash={flash === i}
       firstInLevel={inLevel && i === 0}
+      laterWork={inLevel && !!leaf.fromOpus && !!L && L.world < leaf.fromOpus}
     />
   ));
+  if (stubs) leaves.push(<TornStubs key="stubs" />);
+  const leafCls = [...shownLeaves.map((l) => (l.fromOpus ? 'lvrestored' : undefined)), ...(stubs ? ['lvstubs'] : [])];
   return (
     <div ref={ref}>
-      <BookFrame id={id} bar={bar} leaves={leaves} at={at} setAt={setAt} phone={phone} marked={marked} label={`${b.title}${VOLUMES_PROVISIONAL ? ' (provisional contents)' : ''}`} />
+      <BookFrame id={id} bar={workbook ? <>{bar}<ShelfStrip open={id} /></> : bar} leaves={leaves} leafCls={leafCls} at={at} setAt={setAt} phone={phone} marked={marked} label={`${b.title}${VOLUMES_PROVISIONAL ? ' (provisional contents)' : ''}`} />
       {asking && (
         <HintConfirm
           onNo={() => setAsking(false)}
@@ -689,6 +740,17 @@ function VolumeBook({ volume, page }: { volume: Volume; page?: number }) {
         />
       )}
     </div>
+  );
+}
+
+/** Leges Lapidum before 9.10's win: the stubs of the torn-out chapter, after the last leaf (q9Leaves) */
+function TornStubs() {
+  return (
+    <>
+      <Html cls="lvstubart" html={tornStubsSvg(480)} />
+      <p className="lvstubnote">{LEAVES_COPY.stubsNote}</p>
+      <span className="lvstubfoot">{LEAVES_COPY.stubsFoot}</span>
+    </>
   );
 }
 
@@ -705,6 +767,7 @@ function LeafView({
   onAdd,
   flash,
   firstInLevel,
+  laterWork = false,
 }: {
   book: BookId;
   leaf: Leaf;
@@ -717,6 +780,8 @@ function LeafView({
   onAdd: (f: Formula) => void;
   flash: boolean;
   firstInLevel: boolean;
+  /** a restored leaf read in a level of an earlier Opus (an Opus 9 replay): it can be read, never added */
+  laterWork?: boolean;
 }) {
   const sn = useStepNo();
   const b = BOOKS[book];
@@ -749,6 +814,15 @@ function LeafView({
                 <Html html={maniculeSvg(26, b.inkSoft)} />
                 {LIB_COPY.added(sn(line))}
               </span>
+            ) : laterWork ? (
+              <>
+                <button type="button" className="libaddbtn" aria-disabled="true" aria-describedby={`lvlater-${pg.id}`} onClick={(e) => e.preventDefault()}>
+                  {LIB_COPY.add}
+                </button>
+                <span className="lvlater" id={`lvlater-${pg.id}`}>
+                  {LEAVES_COPY.laterWork}
+                </span>
+              </>
             ) : canAdd ? (
               <button type="button" className="libaddbtn" onClick={() => onAdd(pg.formula)}>
                 {LIB_COPY.add}
@@ -873,17 +947,28 @@ function HintConfirm({ onYes, onNo }: { onYes: () => void; onNo: () => void }) {
 
 // ---------------------------------------------------------------- book lines on the sheet, and the toast
 /** a book line's page reference ("Tria Prima · p. 7"): reopens the book at that page */
-export function BookJust({ levelId, f }: { levelId: string; f: Formula }) {
+export function BookJust({ levelId, f, book }: { levelId: string; f: Formula; book?: string }) {
   const open = useStore((s) => s.openLibrary);
   const L = levelById(levelId);
-  const b = L?.volume ? volumeBook(L.volume) : null;
+  // Opus 10.1 (the workbook): the row keeps the volume it came from, and carries that volume's page-id chip (III·k)
+  const fromBook = L?.allVolumes && book && /^v\d+$/.test(book) ? (book as BookId) : null;
+  const b = fromBook ?? (L?.volume ? volumeBook(L.volume) : null);
   const v = b ? volumeOfBook(b) : null;
   if (!b || !v) return null;
   const i = leafIndexOf(v, f);
   const n = v.leaves[i]?.n ?? i + 1;
+  const chip = fromBook ? VOLUME_CHIP[fromBook] : null;
+  const pid = v.pages.find((p) => equals(p.formula, f))?.id;
   return (
-    <button type="button" className="libjust" aria-label={`${BOOKS[b].title}, page ${n}: open the book at this page`} onClick={() => open({ book: b, page: i })}>
-      <Html html={coverSvg(b, 11)} />
+    <button type="button" className="libjust" aria-label={`${BOOKS[b].title}, page ${n}${pid ? ` (${pid})` : ''}: open the book at this page`} onClick={() => open({ book: b, page: i })}>
+      {chip && pid ? (
+        <span className="q10chip" style={{ background: chip.cover, color: chip.tool }} aria-hidden="true">
+          {/* the page id's own Opus (Leges Lapidum's restored chapter: X·c, not IX·c) */}
+          {Number(pid.split('.')[0]) ? roman(Number(pid.split('.')[0])) : chip.label}·{pid.split('.').pop()}
+        </span>
+      ) : (
+        <Html html={coverSvg(b, 11)} />
+      )}
       {LIB_COPY.just(spineName(b), n)}
     </button>
   );
@@ -1746,7 +1831,7 @@ function DoorsLeaf({ n, fresh }: { n: number; fresh: ReadonlySet<string> }) {
  * on the bench. Tapping it opens the reading view with "+ Add as a premise". A teal ribbon once the book hint is
  * taken; a gold dot while the book has never been opened.
  */
-export function BookTile({ book, spot = '', tag, marked, onOpen }: { book: BookId; spot?: string; tag?: ReactNode; marked: boolean; onOpen: () => void }) {
+export function BookTile({ book, spot = '', tag, marked, onOpen, label }: { book: BookId; spot?: string; tag?: ReactNode; marked: boolean; onOpen: () => void; label?: string }) {
   const unopened = useStore((s) => !(s.progress.library?.books[book] ?? []).includes('@open'));
   const b = BOOKS[book];
   return (
@@ -1755,13 +1840,13 @@ export function BookTile({ book, spot = '', tag, marked, onOpen }: { book: BookI
       data-coach="bench:book"
       className={`benchcard booktile lib-${book}${spot}`}
       onClick={onOpen}
-      aria-label={`${b.title}: read it and add its statements${marked ? ', pages marked by the book hint' : ''}${unopened || tag ? ', new' : ''}`}
+      aria-label={`${label ? `${label}: every book you have found, ${b.title} first` : b.title}: read it and add its statements${marked ? ', pages marked by the book hint' : ''}${unopened || tag ? ', new' : ''}`}
     >
       {tag}
       {!tag && unopened && <span className="newdot benchdot" aria-hidden="true" />}
       {marked && <Html cls="booktileribbon" html={hintRibbonSvg(22)} />}
       <Html html={coverSvg(book, 38)} />
-      <span>{spineName(book)}</span>
+      <span>{label ?? spineName(book)}</span>
     </button>
   );
 }

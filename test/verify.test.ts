@@ -10,7 +10,8 @@ import { volumeFor } from '../src/levels/volumes';
 import { checkLevel, unlocksByLevel } from '../src/verify/validity';
 
 const U = unlocksByLevel();
-const SMALL = ALL_LEVELS.filter((l) => l.par <= 8);
+// (a workbook, 10.1, has no goal and no par: never searched)
+const SMALL = ALL_LEVELS.filter((l) => l.par <= 8 && !l.workbook);
 // Opus 9: the quantifier levels' closure is larger (a law's instances on every stone): a longer budget and timeout
 const BUDGET = (L: { world: number }) => (L.world >= 9 ? 60000 : 20000);
 const SLOW = 90000;

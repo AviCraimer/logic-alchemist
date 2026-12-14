@@ -244,19 +244,32 @@ const TOME_JUDGE: Record<string, (t: TomeState | undefined) => boolean> = {
   'full-tome': (t) => activePages(t).length === TOME_CAP && activePages(t).every((p) => masterCites(p).length > 0),
   'one-lemma-many-doors': (t) => activePages(t).some((p) => new Set(masterCites(p).map((c) => worldOf(c.level))).size >= 3),
   // a page scrapped, then a win under par in its Opus citing a page inscribed after the scrap
+  // Opus 10.1, the inscription ladder (§9.10): distinct statements counted, never undone by scrapping
+  'first-leaves': (t) => (t?.counted?.length ?? 0) >= 3,
+  'a-folio': (t) => (t?.counted?.length ?? 0) >= 7,
+  'liber-proprius': (t) => (t?.counted?.length ?? 0) >= 12,
+  'empty-vessel': (t) => !!t?.triedTautology,
+  'quod-erat-demonstrandum': (t) => (t?.longest ?? 0) >= 20,
   palimpsest: (t) =>
     (t?.pages ?? []).some((old) => old.scrappedAt !== undefined && activePages(t).some((p) => p.at > old.scrappedAt! && masterCites(p).some((c) => worldOf(c.level) === worldOf(old.level)))),
 };
+/** the inscription ladder's feats and its hidden twins: they count statements ever inscribed, so scrapping never hides them */
+const LADDER_FEATS = ['first-leaves', 'a-folio', 'liber-proprius', 'empty-vessel', 'quod-erat-demonstrandum'];
 const TOME_FEATS: AchievementDef[] = [
   { id: 'liber-magistri', title: 'Liber Magistri', text: 'Inscribe your first page in your own tome.', group: 'The Tome', kind: 'discovery', icon: 'library' },
   { id: 'master-old-work', title: 'Master of the Old Work', text: 'Earn the Master’s stamp on three levels of Opus 1–8.', group: 'The Tome', kind: 'mastery', icon: 'underPar' },
   { id: 'full-tome', title: 'The Full Tome', text: 'Fill all twelve pages, each cited in a win under par.', group: 'The Tome', kind: 'mastery', icon: 'threeStars' },
   { id: 'one-lemma-many-doors', title: 'One Lemma, Many Doors', text: 'Cite one page in wins under par in three different Opera.', group: 'The Tome', kind: 'craft', icon: 'twoWays' },
+  { id: 'first-leaves', title: 'First Leaves', text: 'Inscribe three distinct statements in your tome (Tome Tinkering).', group: 'The Tome', kind: 'discovery', icon: 'library' },
+  { id: 'a-folio', title: 'A Folio', text: 'Inscribe seven distinct statements in your tome.', group: 'The Tome', kind: 'craft', icon: 'library' },
+  { id: 'liber-proprius', title: 'Liber Proprius', text: 'Inscribe twelve distinct statements in your tome.', group: 'The Tome', kind: 'mastery', icon: 'library' },
+  { id: 'empty-vessel', title: 'Empty Vessel', text: 'Try to inscribe a statement true of every world, and read the Archivist’s refusal.', group: 'The Tome', kind: 'hidden', icon: 'codex', hidden: true },
+  { id: 'quod-erat-demonstrandum', title: 'Quod Erat Demonstrandum', text: 'Inscribe a statement whose own proof took twenty steps or more.', group: 'The Tome', kind: 'hidden', icon: 'threeStars', hidden: true },
   { id: 'palimpsest', title: 'Palimpsest', text: 'Scrap a page, then win under par in its Opus with the page that replaced it.', group: 'The Tome', kind: 'hidden', icon: 'replay', hidden: true },
 ].map((f) => ({
   ...f,
   judge: (c: AchievementContext) => TOME_JUDGE[f.id]!(c.tome),
-  ...(f.id === 'liber-magistri' ? {} : { shown: (t: TomeState | undefined) => TOME_JUDGE[f.id]!(t) }),
+  ...(['liber-magistri', ...LADDER_FEATS].includes(f.id) ? {} : { shown: (t: TomeState | undefined) => TOME_JUDGE[f.id]!(t) }),
 })) as AchievementDef[];
 ACHIEVEMENTS_ALL.push(...TOME_FEATS);
 /** the tome's feats a change to the tome newly earns (an inscription happens after the win) */

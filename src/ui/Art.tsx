@@ -25,16 +25,16 @@ export function useDeciphered(): ReadonlySet<string> {
   return useMemo(() => new Set(d ? d.split(',') : []), [d]);
 }
 
-/** order-free ∧ in the level being played (from 4.7): n-ary flasks and list readings */
-export function useOrderFree(): boolean {
-  return useStore((s) => (s.session ? !!levelById(s.session.levelId)?.orderFree : false));
+/** order-free ∧ in the level being played (from 4.7): n-ary flasks and list readings; 'bind' (Opus 10, after 10.2): also shared lids */
+export function useOrderFree(): boolean | 'bind' {
+  return useStore((s) => (s.session ? (levelById(s.session.levelId)?.orderFree ?? false) : false));
 }
 
 /** reads a formula in words the way the current level draws it */
 export function useRead(): (f: Formula) => string {
   const deciphered = useDeciphered();
   const flat = useOrderFree();
-  return useCallback((f: Formula) => readFormula(f, deciphered, true, { flat }), [deciphered, flat]);
+  return useCallback((f: Formula) => readFormula(f, deciphered, true, { flat: !!flat }), [deciphered, flat]);
 }
 
 /** a node drawn at natural size, optionally scaled down to fit maxW / maxH */
@@ -53,14 +53,14 @@ export function NodeArt({ node, style, label, maxW, maxH, cacheKey, reading }: {
 }
 
 /** a formula on the dark proof sheet; facts never shrink below the sheet unit unless maxW forces it */
-export function FormulaArt({ f, unit, maxW, maxH, labelled = true, flat, card }: { f: Formula; unit?: number; maxW?: number; maxH?: number; labelled?: boolean; flat?: boolean; card?: boolean }) {
+export function FormulaArt({ f, unit, maxW, maxH, labelled = true, flat, card }: { f: Formula; unit?: number; maxW?: number; maxH?: number; labelled?: boolean; flat?: boolean | 'bind'; card?: boolean }) {
   const deciphered = useDeciphered();
   const levelFlat = useOrderFree();
   const isFlat = flat ?? levelFlat;
   // card: ink glass on parchment (the old books' light pages); otherwise the dark sheet's glass
   const base = card ? CARD : SHEET;
   const style: Style = { ...base, unit: unit ?? base.unit, deciphered };
-  const reading = readFormula(f, deciphered, true, { flat: isFlat });
+  const reading = readFormula(f, deciphered, true, { flat: !!isFlat });
   return (
     <NodeArt
       node={nodeOf(f, isFlat)}
@@ -69,13 +69,13 @@ export function FormulaArt({ f, unit, maxW, maxH, labelled = true, flat, card }:
       label={labelled ? reading : undefined}
       maxW={maxW}
       maxH={maxH}
-      cacheKey={`${key(f)}|${style.unit}|${[...deciphered].join(',')}|${isFlat ? 'n' : 'b'}|${card ? 'c' : 's'}`}
+      cacheKey={`${key(f)}|${style.unit}|${[...deciphered].join(',')}|${isFlat === 'bind' ? 'L' : isFlat ? 'n' : 'b'}|${card ? 'c' : 's'}`}
     />
   );
 }
 
 /** a pattern on a parchment card; bound shapes show their fact with a teal ring */
-export function patternNode(p: Pattern, env: Env, ring: string = THEME.TEAL, choose: Meta[] = [], flat = false): Node {
+export function patternNode(p: Pattern, env: Env, ring: string = THEME.TEAL, choose: Meta[] = [], flat: boolean | 'bind' = false): Node {
   switch (p.kind) {
     case 'meta': {
       if (choose.includes(p.m) && !env[p.m]) return { t: 'choose' };
@@ -118,11 +118,11 @@ export function PatternArt({ p, env, maxW, maxH, label, choose }: { p: Pattern; 
     <NodeArt
       node={patternNode(p, env, THEME.TEAL, choose, flat)}
       style={style}
-      reading={whole ? readFormula(whole, deciphered, true, { flat }) : undefined}
+      reading={whole ? readFormula(whole, deciphered, true, { flat: !!flat }) : undefined}
       label={label}
       maxW={maxW}
       maxH={maxH}
-      cacheKey={`${JSON.stringify(p)}|${envKey}|${(choose ?? []).join(',')}|${flat ? 'n' : 'b'}`}
+      cacheKey={`${JSON.stringify(p)}|${envKey}|${(choose ?? []).join(',')}|${flat === 'bind' ? 'L' : flat ? 'n' : 'b'}`}
     />
   );
 }

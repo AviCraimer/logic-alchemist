@@ -69,9 +69,10 @@ import {
 import { parse } from '../core/parse';
 import { type Proof, dryWayLines, wetLines } from '../core/proof';
 import { WET_COPY } from '../art/w7Ink';
-import { FORGERIES, type LevelDef, levelById } from '../levels';
+import { FORGERIES, type LevelDef, cardsEarned, levelById } from '../levels';
 import { CANON_COPY, TOME_NEWS, canonOf, hasIntro9 } from '../levels/opus9';
-import { type TomeState, citeWin, emptyTome, hasLawPage, inscribe, pageBlock, pagesCited, recover, scrap, tomeOpenIn } from '../levels/tome';
+import { type TomeState, citeWin, countedOf, countsAs, emptyTome, hasLawPage, inscribe, inscribeLeaf, pageBlock, pagesCited, quillOf, recover, scrap, tomeOpenIn } from '../levels/tome';
+import { WORKBOOK_NOTES } from '../levels/opus10';
 import { DOORS, SPEECH } from '../levels/opus5';
 import { LEVEL_INTRO } from '../levels/opus6';
 import { hasIntro7 } from '../levels/opus7';
@@ -162,6 +163,11 @@ export interface Progress {
   tome?: TomeState;
   /** (v11) levels won under par with a tome page cited: the Master's stamp */
   masterStamp?: string[];
+  /**
+   * (v11) Opus 10.1, the workbook: how many times it was closed, and the tools it had when last opened (its card and
+   * volume signature: a later card or volume shows "New tools in your workbook")
+   */
+  workbook?: { closes: number; tools: string };
 }
 export interface CanonEntry {
   law: string;
@@ -217,7 +223,7 @@ export interface Fired {
   goal?: boolean;
 }
 
-export type Panel = null | 'test' | 'recall' | 'book' | 'seal' | 'hint' | 'choose' | 'pour' | 'tome';
+export type Panel = null | 'test' | 'recall' | 'book' | 'seal' | 'hint' | 'choose' | 'pour' | 'tome' | 'workbook' | 'leave';
 
 /** the proposition picker's five options, computed once when it opens (WORLD4-DESIGN §2.5) */
 export interface Picker {
@@ -252,6 +258,8 @@ export interface Session {
   free: Env;
   /** Opus 9, Decantation: the stone chosen to pour the white tincture onto (null: not chosen yet) */
   term: string | null;
+  /** Opus 10, Decantation from a shared lid (after 10.2): the bottle that pours (absent: the outermost) */
+  bottle?: string | null;
   mismatchesByCard: Partial<Record<RecipeId, number>>;
   archivistSeen: string[];
   feedback: Feedback | null;
@@ -269,6 +277,10 @@ export interface Session {
   tomeOpen: boolean;
   /** a law page was in the tome when the level opened (then Decantation is offered where the level lacks it) */
   tomeLaw: boolean;
+  /** Opus 10.1, the workbook: the loose leaves set aside (statements, by key) */
+  drafts?: string[];
+  /** Opus 10.1: the cards the player has beyond the level's own (earned later in the campaign) */
+  workbookCards?: RecipeId[];
   /** when a seal-closing card was used with no seal open: the bench's Hermetic Seal tile shakes */
   sealNudge: number | null;
   /** the card that just fired, for the put-down animation; null after any other change of line */
@@ -416,8 +428,8 @@ interface Store {
   clickRow: (row: number) => void;
   chooseMake: (i: number) => void;
   chooseFree: (m: Meta, f: Formula) => void;
-  /** Opus 9, Decantation: pour onto this stone (a stone key, or a White Stone in reach) */
-  chooseTerm: (t: string) => void;
+  /** Opus 9, Decantation: pour onto this stone (a stone key, or a White Stone in reach); Opus 10: from this bottle of a shared lid */
+  chooseTerm: (t: string, bottle?: string) => void;
   cancelPick: () => void;
 
   runTest: () => boolean;
@@ -426,7 +438,13 @@ interface Store {
   /** a test result found in this attempt (provisional until the level is won) */
   recordFact: (fact: Formula, family?: string) => void;
   recall: (fact: Formula, family: string) => void;
-  addBookPage: (f: Formula) => void;
+  addBookPage: (f: Formula, book?: BookId) => void;
+  /** Opus 10.1, the workbook: set a step aside as a loose leaf (its quill), or put it back */
+  toggleDraft: (row: number) => void;
+  /** a short note (a struck quill's reason, tapped) */
+  noteWhy: (text: string) => void;
+  /** Opus 10.1: Close the workbook: inscribe the chosen leaves (scrapping the chosen pages first when the tome is full), the facts deduced go to the codex */
+  closeWorkbook: (o: { inscribe: string[]; scrap: string[] }) => void;
   openSealWith: (f: Formula) => void;
   /** Opus 9: the Alkahest opens a seal around a new White Stone */
   openAlkahestSeal: () => void;
@@ -527,7 +545,22 @@ export const sessionCards = (L: LevelDef, s: Session): RecipeId[] => [
   ...s.grimoire,
   // Opus 9: with a law in the open tome, a level without Decantation offers it (replays of Opus 1–8 may pour a page)
   ...(s.tomeOpen && s.tomeLaw && !L.cards.includes('decantation') ? (['decantation'] as RecipeId[]) : []),
+  ...(s.workbookCards ?? []).filter((c) => !L.cards.includes(c)),
 ];
+
+/** the Opera whose volumes the player has found (the Library's books v3 … v10) */
+export const foundVolumes = (progress: Pick<Progress, 'library'>): number[] =>
+  Object.keys(progress.library?.books ?? {})
+    .map((b) => /^v(\d+)$/.exec(b)?.[1])
+    .filter((n): n is string => !!n)
+    .map(Number)
+    .sort((a, b) => a - b);
+
+/** the workbook's tools (its cards and found volumes): when they change, "New tools in your workbook" */
+export const workbookTools = (L: LevelDef, progress: Pick<Progress, 'levels' | 'library' | 'grimoireOff' | 'tome'>): string =>
+  [...cardsEarned(L, progress.levels), ...grimoireFor(L, progress)].sort().join(',') + '|' + foundVolumes(progress).join(',');
+/** the workbook (10.1) has new tools since the player last opened it */
+export const workbookNew = (L: LevelDef, progress: Progress): boolean => !!progress.workbook && progress.workbook.tools !== workbookTools(L, progress);
 
 function newSession(L: LevelDef, tutorial?: TutorialProgress, progress?: Pick<Progress, 'levels' | 'grimoireOff' | 'tome'>): Session {
   return {
@@ -541,7 +574,7 @@ function newSession(L: LevelDef, tutorial?: TutorialProgress, progress?: Pick<Pr
     picked: null,
     makeIndex: null,
     free: {},
-    term: null,
+    term: null, bottle: null,
     mismatchesByCard: {},
     archivistSeen: [],
     feedback: null,
@@ -554,6 +587,7 @@ function newSession(L: LevelDef, tutorial?: TutorialProgress, progress?: Pick<Pr
     grimoire: progress ? grimoireFor(L, progress) : [],
     tomeOpen: tomeOpenIn(L, !!progress?.tome, !!progress?.levels[L.id]),
     tomeLaw: hasLawPage(progress?.tome),
+    ...(L.workbook ? { drafts: [], workbookCards: cardsEarned(L, progress?.levels ?? {}) } : {}),
     sealNudge: null,
     fired: null,
     attempt: nextAttempt(L.id),
@@ -836,7 +870,7 @@ export const useStore = create<Store>()(
             picked: null,
             makeIndex: null,
             free: {},
-            term: null,
+            term: null, bottle: null,
             feedback,
             won,
             ...(won && !s.won ? { libNews } : {}),
@@ -878,7 +912,7 @@ export const useStore = create<Store>()(
           set({ session: { ...s, panel: 'pour' } });
           return;
         }
-        const r = applyRecipe(current(s), s.binding, { makeIndex: mk, free: s.free, ...(s.term ? { term: s.term } : {}) });
+        const r = applyRecipe(current(s), s.binding, { makeIndex: mk, free: s.free, ...(s.term ? { term: s.term } : {}), ...(s.term && s.bottle ? { bottle: s.bottle } : {}) });
         if (!r.ok) {
           set({ session: { ...s, feedback: { kind: 'note', text: r.reason, at: now() } } });
           return;
@@ -912,7 +946,9 @@ export const useStore = create<Store>()(
           const p = get().progress;
           // entering an Opus puts its old book on the Library's shelf
           const library = discoverBooks(p.library, p.levels, { ...(L.volume ? { opened: L.volume } : {}), grimoire: grimoireFound(p) });
-          set({ session: newSession(L, p.tutorial, p), screen: 'play', ...(library !== p.library ? { progress: { ...p, library } } : {}) });
+          // Opus 10.1: opening the workbook sees its new tools (the badge goes)
+          const workbook = L.workbook ? { closes: p.workbook?.closes ?? 0, tools: workbookTools(L, { ...p, library }) } : p.workbook;
+          set({ session: newSession(L, p.tutorial, p), screen: 'play', ...(library !== p.library || workbook !== p.workbook ? { progress: { ...p, library, ...(workbook ? { workbook } : {}) } } : {}) });
           rememberOpenLevel(id);
         },
         toLevelSelect: () => {
@@ -929,7 +965,7 @@ export const useStore = create<Store>()(
         undo: () => {
           const s = get().session;
           if (!s || s.index === 0) return;
-          set({ session: { ...s, index: s.index - 1, binding: s.card ? emptyBinding(s.card) : null, picked: null, makeIndex: null, free: {}, term: null, won: false, feedback: null, fired: null, switched: null, reuseOffer: null } });
+          set({ session: { ...s, index: s.index - 1, binding: s.card ? emptyBinding(s.card) : null, picked: null, makeIndex: null, free: {}, term: null, bottle: null, won: false, feedback: null, fired: null, switched: null, reuseOffer: null } });
         },
         redo: () => {
           const s = get().session;
@@ -943,7 +979,9 @@ export const useStore = create<Store>()(
           if (!s) return;
           // the level's book is read in the Library (src/ui/Library.tsx): it opens at the page last read
           if (panel === 'book') {
-            const v = levelById(s.levelId)!.volume;
+            const Lb = levelById(s.levelId)!;
+            const found = Lb.allVolumes ? foundVolumes(get().progress) : [];
+            const v = Lb.volume ?? (Lb.allVolumes ? (found[found.length - 1] ?? null) : null);
             const b = v ? volumeBook(v) : null;
             if (b) set({ libraryView: { book: b }, session: { ...s, panel: null } });
             return;
@@ -963,7 +1001,7 @@ export const useStore = create<Store>()(
                 ? { binding: emptyBinding('ashes'), picked: 0, free: {} }
                 : // Decantation's stone picker closed without a choice: the law is let go, so tapping a line starts again
                   panel === null && s.panel === 'pour' && s.card
-                  ? { binding: emptyBinding(s.card), picked: 0, term: null }
+                  ? { binding: emptyBinding(s.card), picked: 0, term: null, bottle: null }
                   : {};
           set({ session: { ...s, panel, ...backToSides, ...(panel === null ? { picker: null } : {}), ...(panel !== s.panel ? { coachFlags: {} } : {}) } });
         },
@@ -1036,7 +1074,7 @@ export const useStore = create<Store>()(
           // Sublimation picks no row either: its bond is chosen in the picker (from the card's MAKE)
           const picked = id && !closesSeal(id) && id !== 'bondForge' && id !== 'rebis' ? 0 : null;
           if (id) get().markSpot(`card:${id}`);
-          set({ session: { ...s, card: id, binding: id ? emptyBinding(id) : null, picked, makeIndex: null, free: {}, term: null, feedback: null, reuseOffer: null } });
+          set({ session: { ...s, card: id, binding: id ? emptyBinding(id) : null, picked, makeIndex: null, free: {}, term: null, bottle: null, feedback: null, reuseOffer: null } });
         },
         pickIngredient: (i) => {
           const s = get().session;
@@ -1045,7 +1083,7 @@ export const useStore = create<Store>()(
           if (s.card === 'twinRetorts' && i !== 0) return;
           // clicking a bound ingredient releases it
           const binding = s.binding.bound[i] ? unbind(s.binding, i) : s.binding;
-          set({ session: { ...s, binding, picked: i, makeIndex: null, free: {}, term: null, feedback: null } });
+          set({ session: { ...s, binding, picked: i, makeIndex: null, free: {}, term: null, bottle: null, feedback: null } });
         },
         cancelPick: () => {
           const s = get().session;
@@ -1163,10 +1201,10 @@ export const useStore = create<Store>()(
           set({ session: { ...s, makeIndex: i } });
           tryFire();
         },
-        chooseTerm: (t) => {
+        chooseTerm: (t, bottle) => {
           const s = get().session;
           if (!s) return;
-          set({ session: { ...s, term: t, panel: null } });
+          set({ session: { ...s, term: t, bottle: bottle ?? null, panel: null } });
           tryFire();
         },
         chooseFree: (m, f) => {
@@ -1192,7 +1230,7 @@ export const useStore = create<Store>()(
           if (!now_ || now_ === dir) return;
           const card: RecipeId = dir === 'forth' ? 'bondCrossL' : 'bondCrossR';
           const bond = s.binding?.bound[0] ?? null;
-          set({ session: { ...s, card, binding: { recipe: card, bound: [bond, null] }, picked: bond ? 1 : 0, makeIndex: null, free: {}, term: null, feedback: null } });
+          set({ session: { ...s, card, binding: { recipe: card, bound: [bond, null] }, picked: bond ? 1 : 0, makeIndex: null, free: {}, term: null, bottle: null, feedback: null } });
         },
         runTest: () => {
           const s = get().session;
@@ -1227,16 +1265,18 @@ export const useStore = create<Store>()(
           get().markSpot('recall');
           push(addRecall(current(s), fact, family), { panel: null });
         },
-        addBookPage: (f) => {
+        addBookPage: (f, book) => {
           const s = get().session;
           if (!s) return;
           const L = levelById(s.levelId)!;
-          // pages come from this Opus's volume only (provisional: the lead may open other volumes later)
-          if (!premisePages(L).some((b) => equals(b, f))) {
-            set({ session: { ...s, feedback: { kind: 'note', text: 'That page is not in this Opus’s book.', at: now() } } });
+          // pages come from this Opus's volume only; in the workbook (10.1) from every volume found so far
+          const found = L.allVolumes ? foundVolumes(get().progress) : undefined;
+          if (!premisePages(L, found).some((b) => equals(b, f))) {
+            set({ session: { ...s, feedback: { kind: 'note', text: L.allVolumes ? 'That page is not in a book you have found.' : 'That page is not in this Opus’s book.', at: now() } } });
             return;
           }
-          const r = addBook(current(s), f, 'old book');
+          // (the workbook keeps which volume a page came from: its row carries the volume's page-id chip)
+          const r = addBook(current(s), f, L.allVolumes && book ? book : 'old book');
           if (!r.ok) {
             set({ session: { ...s, feedback: { kind: 'note', text: r.reason, at: now() } } });
             return;
@@ -1283,6 +1323,79 @@ export const useStore = create<Store>()(
             return;
           }
           push(r.state, { panel: null });
+        },
+        noteWhy: (text) => {
+          const s = get().session;
+          if (s) set({ session: { ...s, feedback: { kind: 'note', text, at: now() } } });
+        },
+        toggleDraft: (row) => {
+          const s = get().session;
+          const L = s ? levelById(s.levelId) : undefined;
+          if (!s || !L?.workbook) return;
+          const p = get().progress;
+          const st = current(s);
+          const l = st.lines[row];
+          if (!l) return;
+          const k = key(l.formula);
+          const drafts = s.drafts ?? [];
+          if (drafts.includes(k)) {
+            set({ session: { ...s, drafts: drafts.filter((d) => d !== k) } });
+            return;
+          }
+          const q = quillOf(st.lines, row, p.tome, drafts);
+          if (q?.state !== 'ready') return;
+          let feedback: Session['feedback'] = null;
+          const seen = { ...(p.seen ?? {}) };
+          const counted = countedOf(p.tome).map((c) => parse(c));
+          const why = countsAs(l.formula, counted);
+          if (why === 'tautology') {
+            // Empty Vessel: refused, with the Archivist's word
+            const tome = { ...(p.tome ?? emptyTome()), triedTautology: true };
+            set({ session: { ...s, feedback: { kind: 'archivist', text: WORKBOOK_NOTES.tautology, at: now() } }, progress: { ...p, tome, achievements: judgeTome(p.achievements ?? {}, tome, today()) } });
+            return;
+          }
+          // the three margin notes (§9.10), each once
+          if (!seen['wb:first']) {
+            feedback = { kind: 'archivist', text: WORKBOOK_NOTES.first, at: now() };
+            seen['wb:first'] = true;
+          } else if (why === 'padding' && !seen['wb:padding']) {
+            feedback = { kind: 'archivist', text: WORKBOOK_NOTES.padding, at: now() };
+            seen['wb:padding'] = true;
+          } else if (lineCount(st) >= 10 && !seen['wb:worth']) {
+            feedback = { kind: 'archivist', text: WORKBOOK_NOTES.worth(lineCount(st)), at: now() };
+            seen['wb:worth'] = true;
+          }
+          set({ session: { ...s, drafts: [...drafts, k], ...(feedback ? { feedback } : {}) }, progress: { ...p, seen } });
+        },
+        closeWorkbook: ({ inscribe: keys, scrap: scraps }) => {
+          const s = get().session;
+          const L = s ? levelById(s.levelId) : undefined;
+          if (!s || !L?.workbook) return;
+          const p = get().progress;
+          const st = current(s);
+          const day = today();
+          const progress: Progress = { ...p };
+          // the facts deduced this session go to the codex, the laws distilled to the Canon (as on any win)
+          const codex = new Set(progress.codex);
+          for (const f of factsLearned(st)) codex.add(key(f));
+          progress.codex = [...codex];
+          const canonNew = canonOf(st.lines).filter((f) => !(progress.canon ?? []).some((c) => c.law === key(f)));
+          if (canonNew.length) progress.canon = [...(progress.canon ?? []), ...canonNew.map((f) => ({ law: key(f), level: L.id, day }))];
+          // the chosen leaves into the tome (scrapping first, when it is full)
+          let tome = progress.tome ?? emptyTome();
+          for (const id of scraps) tome = scrap(tome, id);
+          const dry = dryWayLines(st.lines);
+          for (const k of keys) {
+            const i = st.lines.findIndex((l) => l.depth === 0 && key(l.formula) === k);
+            if (i < 0) continue;
+            tome = inscribeLeaf(tome, st.lines[i]!.formula, { level: L.id, day, lines: lineCount(st), dry: dry.has(i) });
+          }
+          progress.tome = tome;
+          progress.achievements = judgeTome(progress.achievements ?? {}, tome, day);
+          progress.workbook = { closes: (p.workbook?.closes ?? 0) + 1, tools: workbookTools(L, progress) };
+          progress.levels = { ...progress.levels, [L.id]: { stars: 0, bestLines: progress.levels[L.id]?.bestLines ?? 0 } };
+          rememberOpenLevel(null);
+          set({ progress, session: null, screen: 'select' });
         },
         inscribeLine: (row, replace) => {
           const s = get().session;
@@ -1349,7 +1462,7 @@ export const useStore = create<Store>()(
           if (cursor(st).scope.length === 0) {
             // no seal is open: put the card down and point at the bench's Hermetic Seal
             // (Distillation points at the Alkahest, every other seal card at the Hermetic Seal)
-            set({ session: { ...s, card: null, binding: null, picked: null, makeIndex: null, free: {}, term: null, feedback: null, sealNudge: now(), alkNudge: id === 'distillation' } });
+            set({ session: { ...s, card: null, binding: null, picked: null, makeIndex: null, free: {}, term: null, bottle: null, feedback: null, sealNudge: now(), alkNudge: id === 'distillation' } });
             return;
           }
           get().closeSealWith(id);

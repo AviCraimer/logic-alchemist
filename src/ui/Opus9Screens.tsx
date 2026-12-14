@@ -10,9 +10,12 @@ import { canonStampSvg, elixirWashSvg } from '../art/q9Opus';
 import { WORLD } from '../core/world';
 import { useEffect, useRef, useState } from 'react';
 import { CUTSCENE_MS, cutsceneSvg } from '../art/q9Cutscene';
+import { LEAVES_COPY, REVEAL_MS, revealSvg } from '../art/q9Leaves';
 import { prefersReducedMotion } from './fireSequence';
-import { pearlStoneSvg } from '../art/qTincture';
-import { whiteShape } from '../art/qJar';
+import { varShape, whiteShape } from '../art/qJar';
+import { bottleSvg, pearlStoneSvg } from '../art/qTincture';
+import { LID_MAX, lidOf } from '../core/formula';
+import { LID_POUR_COPY, SHAPE_NAME } from '../levels/opus10';
 import { current, useStore } from '../state/store';
 import { FormulaArt, Species } from './Art';
 import { Modal } from './Panels';
@@ -34,6 +37,11 @@ export function PourPicker() {
   const L = levelById(session.levelId)!;
   const st = current(session);
   const whites = whitesInReach(st);
+  // Opus 10 (after 10.2): a law under a shared lid: the player picks the bottle that pours (one per step)
+  const bound = session.binding?.bound[0];
+  const law = bound && bound.kind === 'line' ? st.lines[bound.index]?.formula : undefined;
+  const bottles = L.orderFree === 'bind' && law ? (lidOf(law)?.vars.slice(0, LID_MAX) ?? []) : [];
+  const [bottle, setBottle] = useState<string | null>(bottles[0] ?? null);
   const options: { term: string; name: string; art: React.ReactNode }[] = [
     ...whites.map((w) => ({
       term: w,
@@ -44,17 +52,37 @@ export function PourPicker() {
   ];
   const preview = (term: string) => {
     if (!session.binding) return null;
-    const r = applyRecipe(st, session.binding, { makeIndex: 0, free: {}, term });
+    const r = applyRecipe(st, session.binding, { makeIndex: 0, free: {}, term, ...(bottles.length > 1 && bottle ? { bottle } : {}) });
     return r.ok ? r.state.lines[r.state.lastAdded ?? r.state.lines.length - 1]?.formula ?? null : null;
   };
   return (
     <Modal title={DECANT_COPY.title} onClose={() => setPanel(null)}>
       <p className="muted small">{DECANT_COPY.body}</p>
+      {bottles.length > 1 && (
+        <div className="q10bottles" role="radiogroup" aria-label={LID_POUR_COPY.which}>
+          <span className="q10bottleq">{LID_POUR_COPY.which}</span>
+          {bottles.map((v) => (
+            <button
+              key={v}
+              type="button"
+              role="radio"
+              aria-checked={bottle === v}
+              className={`q10bottle${bottle === v ? ' on' : ''}`}
+              data-bottle={v}
+              onClick={() => setBottle(v)}
+              aria-label={LID_POUR_COPY.bottle(SHAPE_NAME[varShape(v)] ?? v)}
+            >
+              <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: bottleSvg(varShape(v), 'all', 34) }} />
+            </button>
+          ))}
+          <span className="muted small q10bottlenote">{LID_POUR_COPY.whichNote}</span>
+        </div>
+      )}
       <div className="q9pour" role="list">
         {options.map((o) => {
           const f = preview(o.term);
           return (
-            <button key={o.term} type="button" role="listitem" className="q9pouropt" data-term={o.term} onClick={() => choose(o.term)} aria-label={`Pour onto ${o.name}`}>
+            <button key={o.term} type="button" role="listitem" className="q9pouropt" data-term={o.term} onClick={() => choose(o.term, bottles.length > 1 && bottle ? bottle : undefined)} aria-label={`Pour onto ${o.name}`}>
               {o.art}
               <span className="q9pourname">{o.name}</span>
               {f && (
@@ -188,6 +216,55 @@ export function CanonContent() {
           );
         })}
       </ol>
+    </div>
+  );
+}
+
+/**
+ * Opus 9's closing reward, after 9.10's first win (lead, 14 Dec): the missing leaves of Leges Lapidum drift back into
+ * the binding (q9Leaves.revealSvg, 3.6 s; reduced motion: the end frame at once). Shown once (after-win key
+ * `leaves:9.10`, remembered in progress.seen); its line appears as text under the art from about 2.8 s.
+ */
+export function LeavesReveal({ onDone }: { onDone: () => void }) {
+  const [reduced] = useState(prefersReducedMotion);
+  const [ended, setEnded] = useState(reduced);
+  const [line, setLine] = useState(reduced);
+  const svg = useRef(revealSvg());
+  const doneRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (ended) return;
+    const a = window.setTimeout(() => setLine(true), 2800);
+    const b = window.setTimeout(() => setEnded(true), REVEAL_MS);
+    return () => (window.clearTimeout(a), window.clearTimeout(b));
+  }, [ended]);
+  useEffect(() => {
+    doneRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onDone();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onDone]);
+  return (
+    <div className={`scrim lvreveal${reduced ? ' reduced' : ''}${ended && !reduced ? ' ended' : ''}`}>
+      <div className="modal lvrevealcard" role="dialog" aria-modal="true" aria-labelledby="lvreveal-title">
+        <span className="w4kick">Opus 9 · the closing reward</span>
+        <h2 id="lvreveal-title" className="sr-only">
+          {LEAVES_COPY.restored}
+        </h2>
+        <span className="art lvrevealart" dangerouslySetInnerHTML={{ __html: svg.current }} />
+        <p className={`lvrevealline${line ? ' on' : ''}`} aria-live="polite">
+          {line ? LEAVES_COPY.restored : ''}
+        </p>
+        <div className="btnrow">
+          {!ended && (
+            <button type="button" className="btn" onClick={() => (setEnded(true), setLine(true))}>
+              Skip ›
+            </button>
+          )}
+          <button type="button" ref={doneRef} className="btn primary" onClick={onDone}>
+            Read on
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

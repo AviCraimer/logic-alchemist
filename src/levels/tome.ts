@@ -14,7 +14,7 @@
  *    Feats resting on pages are judged from ACTIVE pages: a scrapped page keeps its citations, its feats disappear
  *    from the interface while it is scrapped and come back when it is recovered (lead's decision, §9.3).
  */
-import { type Formula, conjunctsOf, equals, isQuantified, isVar, isWhiteStone, key, termsOf } from '../core/formula';
+import { type Formula, conjunctsOf, equals, instanceTerm, isConjunctPart, isQuantified, isVar, isWhiteStone, key, lidOf, rotateLid, subst, termsOf } from '../core/formula';
 import { type Proof, dryLineCount, dryWayLines, wetLines } from '../core/proof';
 import { parse } from '../core/parse';
 import { factParts } from '../core/world';
@@ -53,6 +53,12 @@ export interface TomeState {
   inscribed: string[];
   /** the tome's clock: one tick per inscription or scrap */
   clock: number;
+  /** Opus 10.1, the inscription ladder: the statements that counted (keys; §9.10), never undone by scrapping */
+  counted?: string[];
+  /** the longest proof of a statement inscribed (for the hidden feat Quod Erat Demonstrandum: 20 steps or more) */
+  longest?: number;
+  /** the player tried to inscribe a statement true of every world (hidden feat Empty Vessel) */
+  triedTautology?: boolean;
 }
 export const emptyTome = (): TomeState => ({ pages: [], inscribed: [], clock: 0 });
 
@@ -131,24 +137,25 @@ export const INSCRIBE_WHY: Record<Exclude<InscribeWhy, null>, string> = {
 };
 
 /** why line i of a won sheet cannot be inscribed, or null when it can */
-export function inscribeWhy(lines: Proof, i: number, tome: TomeState | undefined, trusted: Set<number> = trustedLines(lines)): InscribeWhy {
+export function inscribeWhy(lines: Proof, i: number, tome: TomeState | undefined, trusted: Set<number> = trustedLines(lines), restored = true): InscribeWhy {
   const l = lines[i]!;
   if (wetLines(lines).has(i)) return 'wet';
   if (l.depth !== 0) return 'seal';
   if ([...termsOf(l.formula)].some((t) => isWhiteStone(t) || isVar(t))) return 'open';
   if (!trusted.has(i)) return 'untrusted';
   if (isCodexKind(l.formula)) return 'fact';
-  if (l.source.kind === 'book' || ALL_VOLUMES.some((v) => v.pages.some((p) => equals(p.formula, l.formula)))) return 'onPage';
+  // (a page of Leges Lapidum's torn chapter counts only once the chapter is restored: before 9.10 the player has not seen it)
+  if (l.source.kind === 'book' || ALL_VOLUMES.some((v) => v.pages.some((p) => (restored || !p.fromOpus) && equals(p.formula, l.formula)))) return 'onPage';
   if (l.source.kind === 'tome' || activePages(tome).some((p) => equals(pageFormula(p), l.formula))) return 'inTome';
   return null;
 }
 
 /** the lines of a won sheet that may be inscribed (distinct formulas), the goal first */
-export function inscribable(lines: Proof, tome: TomeState | undefined, goal?: Formula): number[] {
+export function inscribable(lines: Proof, tome: TomeState | undefined, goal?: Formula, restored = true): number[] {
   const trusted = trustedLines(lines);
   const out: number[] = [];
   lines.forEach((l, i) => {
-    if (inscribeWhy(lines, i, tome, trusted) === null && !out.some((k) => equals(lines[k]!.formula, l.formula))) out.push(i);
+    if (inscribeWhy(lines, i, tome, trusted, restored) === null && !out.some((k) => equals(lines[k]!.formula, l.formula))) out.push(i);
   });
   if (goal) out.sort((a, b) => Number(equals(lines[b]!.formula, goal)) - Number(equals(lines[a]!.formula, goal)));
   return out;
@@ -213,3 +220,186 @@ export function citeWin(t: TomeState, lines: Proof, level: string, day: string, 
 }
 /** does a quantified page sit in the tome (then Decantation is offered on a replay that lacks it) */
 export const hasLawPage = (t: TomeState | undefined): boolean => activePages(t).some((p) => isQuantified(pageFormula(p)));
+
+// ---------------------------------------------------------------- Opus 10.1: the workbook and the inscription ladder (§9.10)
+/**
+ * The counting key (§9.10 "What counts as a distinct inscription"): the game's sameness with orderless binding
+ * (order-free ∧, bottles of a lid as a set, α by depth), and for counting only ∨ and ↔ are symmetric and repeated
+ * conjuncts or disjuncts drop (A ∧ A = A, A ∨ A = A).
+ */
+export function inscriptionKey(f: Formula): string {
+  const parts = (g: Formula, k: 'and' | 'or'): Formula[] => (g.kind === k ? [...parts(g.left, k), ...parts(g.right, k)] : [g]);
+  const ik = (g: Formula, d: number): string => {
+    switch (g.kind) {
+      case 'atom':
+        return `${g.pred}(${g.args.join(',')})`;
+      case 'sign':
+        return `@${g.key}`;
+      case 'bot':
+        return '#';
+      case 'not':
+        return `~${ik(g.arg, d)}`;
+      case 'and':
+      case 'or':
+        return `${g.kind === 'and' ? '&' : '|'}[${[...new Set(parts(g, g.kind).map((h) => ik(h, d)))].sort().join(';')}]`;
+      case 'iff':
+        return `<>[${[ik(g.left, d), ik(g.right, d)].sort().join(';')}]`;
+      case 'imp':
+        return `>(${ik(g.left, d)},${ik(g.right, d)})`;
+      case 'all': {
+        const lid = lidOf(g)!;
+        let best: string | null = null;
+        const perms = (xs: string[]): string[][] => (xs.length <= 1 ? [xs] : xs.flatMap((x, i) => perms([...xs.slice(0, i), ...xs.slice(i + 1)]).map((p) => [x, ...p])));
+        for (const order of perms(lid.vars)) {
+          let body = lid.body;
+          order.forEach((v, i) => (body = subst(body, v, `_b${d + i}`)));
+          const k = ik(body, d + order.length);
+          if (best === null || k < best) best = k;
+        }
+        return `A${lid.vars.length}(${best})`;
+      }
+    }
+  };
+  return ik(f, 0);
+}
+
+/**
+ * "True of every world, and so it says nothing about this one" (§9.10 rule 2): the propositional skeleton is a
+ * tautology. Quantified subformulas and atoms are letters (by their counting key); at most 14 letters are tried.
+ */
+export function isTautology(f: Formula): boolean {
+  const letters: string[] = [];
+  const letter = (g: Formula) => {
+    const k = inscriptionKey(g);
+    if (!letters.includes(k)) letters.push(k);
+    return letters.indexOf(k);
+  };
+  type Sk = { t: 'l'; i: number } | { t: 'bot' } | { t: 'not'; a: Sk } | { t: 'and' | 'or' | 'imp' | 'iff'; a: Sk; b: Sk };
+  const sk = (g: Formula): Sk => {
+    switch (g.kind) {
+      case 'bot':
+        return { t: 'bot' };
+      case 'not':
+        return { t: 'not', a: sk(g.arg) };
+      case 'and':
+      case 'or':
+      case 'imp':
+      case 'iff':
+        return { t: g.kind, a: sk(g.left), b: sk(g.right) };
+      default:
+        return { t: 'l', i: letter(g) };
+    }
+  };
+  const s = sk(f);
+  if (letters.length > 14) return false;
+  const ev = (n: Sk, v: number): boolean => {
+    switch (n.t) {
+      case 'l':
+        return !!(v & (1 << n.i));
+      case 'bot':
+        return false;
+      case 'not':
+        return !ev(n.a, v);
+      case 'and':
+        return ev(n.a, v) && ev(n.b, v);
+      case 'or':
+        return ev(n.a, v) || ev(n.b, v);
+      case 'imp':
+        return !ev(n.a, v) || ev(n.b, v);
+      case 'iff':
+        return ev(n.a, v) === ev(n.b, v);
+    }
+  };
+  for (let v = 0; v < 1 << letters.length; v++) if (!ev(s, v)) return false;
+  return true;
+}
+
+/**
+ * Padding (§9.10 rule 3): f follows in ONE step from a single statement `from` (a page of any volume, or a statement
+ * already counted): one Separation (a part of its conjunction), Dissolution (a disjunction with it on one side), or
+ * Decantation (an instance of its law, any one bottle onto any stone).
+ */
+export function oneStepFrom(f: Formula, from: Formula): boolean {
+  const k = inscriptionKey(f);
+  if (from.kind === 'and') {
+    const cs = conjunctsOf(from);
+    if (cs.some((c) => inscriptionKey(c) === k)) return true;
+    if (isConjunctPart(f, from, inscriptionKey)) return true;
+  }
+  if (f.kind === 'or' && [f.left, f.right].some((s) => inscriptionKey(s) === inscriptionKey(from))) return true;
+  if (from.kind === 'all') {
+    for (const v of lidOf(from)!.vars) {
+      const r = rotateLid(from, v);
+      if (r.kind === 'all' && instanceTerm(r.body, r.v, f, (a, b) => inscriptionKey(a) === inscriptionKey(b)) !== undefined) return true;
+    }
+  }
+  return false;
+}
+
+export type CountWhy = 'counts' | 'tautology' | 'padding' | 'again';
+/** does inscribing f raise the ladder's count? (pages: every volume page; counted: statements already counted, as formulas) */
+export function countsAs(f: Formula, counted: readonly Formula[], pages: readonly Formula[] = ALL_VOLUMES.flatMap((v) => v.pages.map((p) => p.formula))): CountWhy {
+  const k = inscriptionKey(f);
+  if (counted.some((c) => inscriptionKey(c) === k)) return 'again';
+  if (isTautology(f)) return 'tautology';
+  if ([...pages, ...counted].some((g) => oneStepFrom(f, g))) return 'padding';
+  return 'counts';
+}
+
+/** the ladder's rungs (feats First Leaves, A Folio, Liber Proprius) */
+export const LADDER = [3, 7, 12] as const;
+/** the distinct statements counted so far (scrapping never undoes a count) */
+export const countedOf = (t: TomeState | undefined): string[] => t?.counted ?? [];
+
+/**
+ * Inscribe a workbook leaf (10.1): like inscribe(), plus the ladder (counted, by counting key: the law itself is
+ * kept, parseable), the hidden feats' tokens (tried a tautology; a statement whose own proof took 20+ steps).
+ */
+export function inscribeLeaf(t: TomeState, f: Formula, o: { level: string; day: string; lines: number; dry: boolean; replace?: string }): TomeState {
+  let next = t;
+  if (activePages(next).length >= TOME_CAP) {
+    if (!o.replace) return t;
+    next = scrap(next, o.replace);
+  }
+  const clock = next.clock + 1;
+  const page: TomePage = { id: `${clock}:${key(f)}`, law: key(f), level: o.level, day: o.day, lines: o.lines, dry: o.dry, state: 'active', at: clock, cited: [] };
+  const counted = (next.counted ?? []).map((k) => parse(k));
+  const why = countsAs(f, counted);
+  return {
+    ...next,
+    pages: [...next.pages, page],
+    inscribed: next.inscribed.includes(key(f)) ? next.inscribed : [...next.inscribed, key(f)],
+    clock,
+    ...(why === 'counts' ? { counted: [...(next.counted ?? []), key(f)] } : {}),
+    ...(o.lines >= 20 ? { longest: Math.max(next.longest ?? 0, o.lines) } : {}),
+  };
+}
+
+/** the quill on a step of the workbook (10.1): ready, drafted (a loose leaf) or struck (why: INSCRIBE_REASONS, or a
+ * line of INSCRIBE_WHY); null: no quill (a book or tome line keeps an empty gutter) */
+export type QuillView = { state: 'ready' | 'drafted' } | { state: 'struck'; why: 'openSeal' | 'whiteStone' | 'singleFact' | 'alreadyPage' | 'duplicate' | 'onPage' | 'untrusted' };
+export function quillOf(lines: Proof, i: number, tome: TomeState | undefined, drafts: readonly string[]): QuillView | null {
+  const l = lines[i];
+  if (!l) return null;
+  if (l.source.kind === 'book' || l.source.kind === 'tome') return null;
+  const k = key(l.formula);
+  const first = lines.findIndex((m) => m.depth === 0 && key(m.formula) === k);
+  if (l.depth === 0 && drafts.includes(k)) return first === i ? { state: 'drafted' } : { state: 'struck', why: 'duplicate' };
+  const why = inscribeWhy(lines, i, tome);
+  switch (why) {
+    case null:
+      return { state: 'ready' };
+    case 'seal':
+      return { state: 'struck', why: 'openSeal' };
+    case 'open':
+      return { state: 'struck', why: 'whiteStone' };
+    case 'fact':
+      return { state: 'struck', why: 'singleFact' };
+    case 'inTome':
+      return { state: 'struck', why: 'alreadyPage' };
+    case 'onPage':
+      return { state: 'struck', why: 'onPage' };
+    default:
+      return { state: 'struck', why: 'untrusted' };
+  }
+}
