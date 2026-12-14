@@ -708,3 +708,51 @@ describe('the aura’s name (lead: “Perfection”; “Tincture” is reserved;
     clean();
   });
 });
+
+describe('an open book: back to the shelf is the Library button, on the right beside the × (lead, 14 Dec)', () => {
+  it('outside a level: the bar ends Library, then ×; the Library button goes back to the shelf; no "‹ Shelf" text button', () => {
+    won('5.2');
+    mount('select');
+    act(() => S().openLibrary({ book: 'notebook', section: 'recipes' }));
+    const bar = $('.libbar')!;
+    expect(bar.querySelector('.libback')).toBeNull();
+    const btns = [...bar.querySelectorAll('button')];
+    const lib = bar.querySelector<HTMLButtonElement>('.libtoshelf')!;
+    expect(lib.classList.contains('libbtn')).toBe(true); // the top bar's Library button
+    expect(lib.getAttribute('aria-label')).toMatch(/^Library/);
+    expect(lib.hasAttribute('data-coach')).toBe(false); // the top bar's coach anchor stays the top bar's
+    expect(btns.slice(-2)).toEqual([lib, bar.querySelector('[aria-label="Close the book"]')]);
+    click(lib);
+    expect(S().libraryView).toEqual(expect.objectContaining({ book: null }));
+  });
+  it('in a level: Library, then "Back to the proof"', () => {
+    S().openLevel('3.1');
+    mount();
+    act(() => S().openLibrary({ book: 'v3' }));
+    const btns = [...$('.libbar')!.querySelectorAll('button')];
+    expect(btns.at(-2)!.classList.contains('libtoshelf')).toBe(true);
+    expect(btns.at(-1)!.textContent).toMatch(/Back to the proof|Proof/);
+  });
+  it('the CSS keeps 12 px or more between them (gap 10 + margin 6; phones 6 + 8)', async () => {
+    const fsName = 'node:fs';
+    const fs = (await import(/* @vite-ignore */ fsName)) as { readFileSync(p: string, e: string): string };
+    const css = fs.readFileSync('src/styles.css', 'utf8');
+    expect(css).toMatch(/\.libbar \{[^}]*gap: 10px/);
+    expect(css).toMatch(/\.libbar \.libtoshelf \{[^}]*margin-right: 6px/);
+    expect(css).toMatch(/\.libbar \{ padding: 6px 8px; gap: 6px; \}/);
+    expect(css).toMatch(/  \.libbar \.libtoshelf \{ margin-right: 8px; \}/);
+  });
+});
+
+describe('the level list header (lead, 14 Dec): Library, Courier and How to play on one line, one height', () => {
+  it('no margin-top on How to play inside the nav; one height; centred', async () => {
+    const fsName = 'node:fs';
+    const fs = (await import(/* @vite-ignore */ fsName)) as { readFileSync(p: string, e: string): string };
+    const css = fs.readFileSync('src/styles.css', 'utf8');
+    expect(css).toMatch(/\.libselectnav \{ align-items: center; \}/);
+    expect(css).toMatch(/\.libselectnav \.btn, \.libselectnav \.btn\.howtoplay \{ box-sizing: border-box; height: 44px; margin: 0; padding: 0 16px; line-height: 1; \}/);
+    expect(css).toMatch(/@media \(max-width: 640px\) \{ \.libselectnav \.btn, \.libselectnav \.btn\.howtoplay \{ height: 40px; \} \}/);
+    expect(css).not.toMatch(/\n\.libselectnav \.btn\.howtoplay \{ height: 44px; \}/);
+  });
+});
+

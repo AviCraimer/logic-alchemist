@@ -775,3 +775,65 @@ describe('the × (Close tip): closes that slip only', () => {
     expect(css).toMatch(/\.coach \.coach-close, \.coach-intro \.coach-close \{ width: 40px; height: 40px/);
   });
 });
+
+// ---------------------------------------------------------------- the dark slip (lead, 14 Dec)
+describe('the dark slip on light surfaces', () => {
+  it('a slip anchored in a recipe card (or a book page, the tome…) is the dark variant; one on the dark proof is not', async () => {
+    const { onLightSurface, LIGHT_SURFACES } = await import('../src/ui/Coach');
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.innerHTML = '<button data-coach="card:close"></button>';
+    const book = document.createElement('div');
+    book.className = 'libbook';
+    book.innerHTML = '<span id="p"></span>';
+    const opt = document.createElement('div');
+    opt.setAttribute('data-surface', 'light');
+    opt.innerHTML = '<i></i>';
+    const dark = document.createElement('div');
+    dark.className = 'sheet';
+    dark.innerHTML = '<b></b>';
+    document.body.append(card, book, opt, dark);
+    expect(onLightSurface(card.firstElementChild)).toBe(true);
+    expect(onLightSurface(book.firstElementChild)).toBe(true);
+    expect(onLightSurface(opt.firstElementChild)).toBe(true);
+    expect(onLightSurface(dark.firstElementChild)).toBe(false);
+    expect(LIGHT_SURFACES).toContain('.card');
+    for (const e of [card, book, opt, dark]) e.remove();
+  });
+
+  it('phones: the slip docked in the 1.2 Conjunction card is dark ink with light text', () => {
+    Object.defineProperty(window, 'innerWidth', { value: 390, configurable: true });
+    S().coachAck('1.1/intro');
+    S().openLevel('1.2');
+    S().coachAck('1.2/goal');
+    const c = render(<Play />).container;
+    act(() => S().selectCard('conjunction'));
+    const slip = c.querySelector<HTMLElement>('.card aside.coach')!;
+    expect(slip).toBeTruthy();
+    expect(slip.className).toMatch(/\bink\b/);
+    expect(slip.className).toMatch(/\bdocked\b/);
+  });
+
+  it('contrast of the dark slip: every text colour on its ground is 4.5:1 or more', async () => {
+    const fsName = 'node:fs';
+    const fs = (await import(/* @vite-ignore */ fsName)) as { readFileSync(p: string, e: string): string };
+    const css = fs.readFileSync('src/styles.css', 'utf8');
+    const block = css.match(/\.coach\.ink \{([^}]*)\}/)![1]!;
+    const v = (n: string) => block.match(new RegExp(`--${n}: (#[0-9a-f]{6})`))![1]!;
+    const lum = (h: string) => {
+      const c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((x) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * c[0]! + 0.7152 * c[1]! + 0.0722 * c[2]!;
+    };
+    const ratio = (a: string, b: string) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
+    const bg = v('coach-bg');
+    for (const fg of [v('coach-ink'), v('inkm'), '#f2c46d']) expect(ratio(fg, bg), fg).toBeGreaterThanOrEqual(4.5);
+    expect(css).toMatch(/\.coach\.ink \.coach-close \{ color: var\(--inkm\); \}/);
+  });
+
+  it('a slip whose anchor is behind an open dialog (the Library\'s book over the bench) waits: the covered rule', async () => {
+    const src = (await import(/* @vite-ignore */ 'node:fs' as string)) as { readFileSync(p: string, e: string): string };
+    const code = src.readFileSync('src/ui/Coach.tsx', 'utf8');
+    expect(code).toMatch(/const covered = !!el && \[\.\.\.document\.querySelectorAll\('\[aria-modal="true"\]'\)\]\.some\(\(d\) => !d\.contains\(el\)/);
+  });
+});
+

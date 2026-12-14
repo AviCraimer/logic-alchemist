@@ -140,6 +140,14 @@ export function placeSlip(
  * needs next), and, for an anchor inside a mask's speech card, that mask's portrait and words (the
  * content the note talks about). The anchor's own box and anything holding it are never listed.
  */
+/**
+ * Light (parchment) surfaces: a slip anchored inside one takes the DARK variant (.coach.ink: dark ink ground,
+ * light text, gold accents), so it never reads as part of the page under it (lead, 14 Dec). Decided by the
+ * anchor's container, never by pixels. A surface may also opt in with data-surface="light".
+ */
+export const LIGHT_SURFACES = '[data-surface="light"], .card, .libbook, .libcardread, .w5page, .w5discuss, .w7plate, .w7bookplate';
+export const onLightSurface = (el: Element | null | undefined) => !!el?.closest(LIGHT_SURFACES);
+
 export const KEEP_CLEAR = '.bench .benchcard, .w7speakers button';
 export const KEEP_CONTEXT: [string, string][] = [['.w5speech', '.w5who, .w5bubble, .w7fold']];
 
@@ -179,7 +187,7 @@ const RING = (a: CoachAnchor) => !['goal', 'sheet', 'card', 'card:make', 'bench'
 export const anchorSelector = (a: CoachAnchor) => (a.startsWith('line:') ? `.sheet [data-line="${a.slice(5)}"]` : `[data-coach="${a}"]`);
 
 // ---------------------------------------------------------------- the slip
-function Slip({ view, docked, pointer, style, side, arrow, slipRef }: {
+function Slip({ view, docked, pointer, style, side, arrow, slipRef, ink }: {
   view: Extract<CoachView, { kind: 'step' | 'rescue' | 'tip' }>;
   docked?: boolean;
   pointer?: string;
@@ -187,6 +195,8 @@ function Slip({ view, docked, pointer, style, side, arrow, slipRef }: {
   side?: Side;
   arrow?: boolean;
   slipRef?: React.Ref<HTMLElement>;
+  /** the dark variant: the slip sits on a light surface (see LIGHT_SURFACES) */
+  ink?: boolean;
 }) {
   const ack = useStore((s) => s.coachAck);
   const skip = useStore((s) => s.skipTutorial);
@@ -201,7 +211,7 @@ function Slip({ view, docked, pointer, style, side, arrow, slipRef }: {
     <aside
       ref={slipRef}
       onKeyDown={onEscClose(close)}
-      className={`coach${view.kind === 'rescue' ? ' rescue' : ''}${docked ? ' docked' : ''}`}
+      className={`coach${view.kind === 'rescue' ? ' rescue' : ''}${docked ? ' docked' : ''}${ink ? ' ink' : ''}`}
       role="note"
       aria-label="The Archivist"
       data-side={side}
@@ -274,7 +284,8 @@ function refocus(anchor?: CoachAnchor) {
 /** phones: the slip inside the open recipe card, in place of the card's hint strip */
 export function CoachDock({ view }: { view: CoachView }) {
   if (view.kind === 'intro') return null;
-  return <Slip view={view} docked pointer={view.pointer} />;
+  // docked inside the recipe card: always on its parchment
+  return <Slip view={view} docked pointer={view.pointer} ink />;
 }
 
 /** the 1.1 intro card: a parchment card above the bottom bar on a light dim (no focus is taken) */
@@ -332,6 +343,8 @@ interface Pos {
   arrow: boolean;
   pointer?: string;
   ok: boolean;
+  /** the anchor sits on a light surface: the dark slip */
+  light?: boolean;
 }
 
 /**
@@ -398,9 +411,11 @@ export function CoachLayer({ view, narrow }: { view: CoachView | null; narrow: b
       const el = document.querySelector<HTMLElement>(anchorSelector(floating.anchor));
       const slip = slipRef.current;
       // in a dialog: the slip is portaled into it; a slip whose anchor is behind an open dialog waits
+      // (any open aria-modal dialog that does not hold the anchor: the Library's book too, 14 Dec)
       const modal = el?.closest<HTMLElement>('.modal') ?? null;
       const scrimOpen = document.querySelector('.scrim');
-      if (!el || (scrimOpen && !modal) || el.getClientRects().length === 0) {
+      const covered = !!el && [...document.querySelectorAll('[aria-modal="true"]')].some((d) => !d.contains(el) && d.getClientRects().length > 0);
+      if (!el || (scrimOpen && !modal) || covered || el.getClientRects().length === 0) {
         if (last !== 'hidden') {
           last = 'hidden';
           setPos({ host: modal, style: { visibility: 'hidden' }, arrow: true, ok: false });
@@ -456,10 +471,11 @@ export function CoachLayer({ view, narrow }: { view: CoachView | null; narrow: b
           ...(p.reach > 0.5 ? { ['--reach' as string]: `${Math.round(p.reach)}px` } : {}),
         };
       }
-      const key = JSON.stringify([style, p.side, arrow, modal ? 1 : 0]);
+      const light = onLightSurface(el);
+      const key = JSON.stringify([style, p.side, arrow, modal ? 1 : 0, light]);
       if (key === last) return;
       last = key;
-      setPos({ host: modal, style, side: p.side, arrow, pointer, ok: true });
+      setPos({ host: modal, style, side: p.side, arrow, pointer, ok: true, light });
     };
     const loop = () => {
       place();
@@ -511,6 +527,7 @@ export function CoachLayer({ view, narrow }: { view: CoachView | null; narrow: b
         side={pos.side}
         arrow={pos.arrow}
         pointer={pos.pointer}
+        ink={pos.light}
         style={pos.ok ? pos.style : { ...pos.style, left: 0, top: 0, visibility: 'hidden' }}
       />
     );

@@ -123,13 +123,22 @@ function useFresh(n: number): boolean {
   return fresh;
 }
 
-export function LibraryButton({ phone, spot, onOpen, children }: { phone: boolean; spot?: string; onOpen: () => void; children?: ReactNode }) {
+/**
+ * In an open book: back to the shelf is the top bar's own Library button (lead, 14 Dec), on the RIGHT next to the
+ * book's × (or "Back to the proof"), 12 px or more apart so the two are not mis-tapped; tab order: Library, then ×.
+ */
+function ToShelf({ phone }: { phone: boolean }) {
+  const open = useStore((s) => s.openLibrary);
+  return <LibraryButton phone={phone} onOpen={() => open({ book: null })} cls="libtoshelf" coach={false} />;
+}
+
+export function LibraryButton({ phone, spot, onOpen, children, cls, coach = true }: { phone: boolean; spot?: string; onOpen: () => void; children?: ReactNode; cls?: string; coach?: boolean }) {
   const progress = useStore((s) => s.progress);
   const desk = useDeskBook();
   const n = newCount(progress);
   const fresh = useFresh(n);
   return (
-    <button type="button" data-coach="top:book" className={`btn move libbtn${fresh ? ' libfresh' : ''}${spot ?? ''}`} onClick={onOpen} aria-label={LIB_COPY.buttonAria(n, desk ? BOOKS[desk].title : null)}>
+    <button type="button" data-coach={coach ? 'top:book' : undefined} className={`btn move libbtn${fresh ? ' libfresh' : ''}${spot ?? ''}${cls ? ` ${cls}` : ''}`} onClick={onOpen} aria-label={LIB_COPY.buttonAria(n, desk ? BOOKS[desk].title : null)}>
       {desk && <Html cls="libdesk" html={deskRibbonSvg(phone ? 13 : 16, BOOKS[desk].accent)} />}
       <Html html={libraryIconSvg(22)} />
       {!phone && <span>{LIB_COPY.button}</span>}
@@ -553,7 +562,6 @@ function VolumeBook({ volume, page }: { volume: Volume; page?: number }) {
   const progress = useStore((s) => s.progress);
   const session = useStore((s) => s.session);
   const screen = useStore((s) => s.screen);
-  const open = useStore((s) => s.openLibrary);
   const close = useStore((s) => s.closeLibrary);
   const markRead = useStore((s) => s.markBookRead);
   const setLast = useStore((s) => s.setLastPage);
@@ -600,9 +608,6 @@ function VolumeBook({ volume, page }: { volume: Volume; page?: number }) {
   const mutus = id === 'v8';
   const bar = (
     <div className="libbar">
-      <button type="button" className="libback" aria-label="Back to the shelf" onClick={() => open({ book: null })}>
-        ‹ {phone ? '' : LIB_COPY.toShelf}
-      </button>
       <span className="libbooktitle">
         <b>{b.title}</b>
         <span>{b.gloss}</span>
@@ -640,6 +645,7 @@ function VolumeBook({ volume, page }: { volume: Volume; page?: number }) {
           {LIB_NO_PAGE}
         </span>
       )}
+      <ToShelf phone={phone} />
       {inLevel ? (
         <button type="button" className="btn primary" onClick={leave}>
           {phone ? `Proof${nAdded ? ` · ${nAdded}` : ''}` : LIB_COPY.backToSheet(nAdded)}
@@ -910,7 +916,6 @@ export function BookToastView({ phone }: { phone: boolean }) {
 // ---------------------------------------------------------------- the Alchemist's Notebook
 function NotebookBook({ section }: { section?: string }) {
   const progress = useStore((s) => s.progress);
-  const open = useStore((s) => s.openLibrary);
   const close = useStore((s) => s.closeLibrary);
   const seeTab = useStore((s) => s.seeTab);
   const phone = usePhone();
@@ -943,13 +948,11 @@ function NotebookBook({ section }: { section?: string }) {
   );
   const bar = (
     <div className="libbar">
-      <button type="button" className="libback" aria-label="Back to the shelf" onClick={() => open({ book: null })}>
-        ‹ {phone ? '' : LIB_COPY.toShelf}
-      </button>
       <span className="libbooktitle">
         <b>{phone ? 'Notebook' : BOOKS.notebook.title}</b>
         <span>{BOOKS.notebook.gloss}</span>
       </span>
+      <ToShelf phone={phone} />
       <button type="button" className="btn small" aria-label="Close the book" onClick={() => close()}>
         ✕
       </button>
@@ -1540,7 +1543,6 @@ const GRIMOIRE_PAGES: (RecipeId | 'doors')[] = [...GRIMOIRE.map((g) => g.id), 'd
 
 function GrimoireBook({ section, page }: { section?: string; page?: number }) {
   const progress = useStore((s) => s.progress);
-  const open = useStore((s) => s.openLibrary);
   const close = useStore((s) => s.closeLibrary);
   const markRead = useStore((s) => s.markBookRead);
   const setOff = useStore((s) => s.setGrimoireOff);
@@ -1562,9 +1564,6 @@ function GrimoireBook({ section, page }: { section?: string; page?: number }) {
   }, []);
   const bar = (
     <div className="libbar">
-      <button type="button" className="libback" aria-label="Back to the shelf" onClick={() => open({ book: null })}>
-        ‹ {phone ? '' : LIB_COPY.toShelf}
-      </button>
       <span className="libbooktitle">
         <b>The Grimoire</b>
         <span>shortcuts, doors and challenges</span>
@@ -1573,6 +1572,7 @@ function GrimoireBook({ section, page }: { section?: string; page?: number }) {
         <span className={`sw ${on ? 'on' : 'off'}`} aria-hidden="true" />
         {phone ? 'In play' : 'Shortcuts in play'}
       </button>
+      <ToShelf phone={phone} />
       <button type="button" className="btn small" aria-label="Close the book" onClick={() => close()}>
         ✕
       </button>

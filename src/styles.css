@@ -1020,6 +1020,22 @@ button:disabled { cursor: default; }
 .coach[data-side='left'] .coach-stem::after   { left: 100%; top: -6px; border-left-color: var(--coach-edge); }
 .coach[data-side='right'] .coach-stem::after  { right: 100%; top: -6px; border-right-color: var(--coach-edge); }
 
+/* the DARK slip (lead, 14 Dec): on a light surface (a recipe card, a book page, the tome…: LIGHT_SURFACES in
+   Coach.tsx) the parchment slip would vanish into the page, so it turns to dark ink with light text and gold
+   accents. Contrast on #1d1712: text #f3e8cf 14.6:1, muted #e2cc98 11.3:1, gold #f2c46d 10.9:1 (all >= 4.5:1). */
+.coach.ink {
+  --coach-bg: #1d1712; --coach-edge: #c9a24a; --coach-ink: #f3e8cf; --inkm: #e2cc98;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, .55), 0 0 0 1px rgba(242, 196, 109, .18) inset;
+}
+.coach.ink .coach-foot { border-top-color: rgba(226, 204, 152, .35); }
+.coach.ink .coach-ok { background: var(--gold, #f2c46d); color: #1d1712; }
+.coach.ink .coach-up { color: var(--gold, #f2c46d); }
+.coach.ink .coach-text b { color: #fff6e0; }
+.coach.ink .coach-close { color: var(--inkm); }
+.coach.ink .coach-close:hover { background: rgba(242, 196, 109, .14); }
+.coach.ink.docked { box-shadow: 0 2px 0 rgba(0, 0, 0, .25); }
+.coach.ink .coach-seal { box-shadow: 0 0 0 1.5px #f2c46d, 0 1px 2px rgba(0, 0, 0, .35); }
+
 /* rescue notes: same slip, a coral rule, no step count */
 .coach.rescue { border-left: 5px solid var(--coral, #e07a5f); }
 
@@ -1888,7 +1904,11 @@ section.w4retort .row .formula svg { max-width: 100%; height: auto; }
 .libbook { --paper: #f2e6cb; --ink: #3a2414; --inks: #7a5a3c; --acc: #b4561e; --cover: #e6d7b4; --coverd: #b9a57c;
   position: fixed; inset: 0; z-index: 46; background: rgba(10, 8, 12, .9); display: flex; flex-direction: column; }
 .libbar { flex: none; display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-bottom: 1px solid #3a2e24; background: #1b1512; }
-.libbar .libback { background: none; border: none; color: #d8c08a; font-family: var(--sg); font-weight: 600; font-size: 14px; display: inline-flex; gap: 4px; align-items: center; padding: 0 6px 0 0; height: 40px; }
+/* back to the shelf: the top bar's Library button, on the right beside the × (lead, 14 Dec); a darker leather
+   ground to suit the book's bar, and 12 px or more clear of the × (gap 10 + margin 6; phones 6 + 8) */
+.libbar .libtoshelf { margin-left: auto; margin-right: 6px; background: #2a2119; border-color: #5a4630; color: #f3e9d4; }
+.libbar .libtoshelf:hover { background: #352a1f; border-color: #8a6a3a; }
+.libbar .libtoshelf + .btn.small { height: 40px; min-width: 40px; justify-content: center; }
 .libbar .libbooktitle { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 10px; white-space: nowrap; overflow: hidden; }
 .libbar .libbooktitle b { font-family: var(--fell); font-weight: 400; font-size: 21px; color: #f3e9d4; text-overflow: ellipsis; overflow: hidden; }
 .libbar .libbooktitle span { color: #b8a58a; font-size: 13px; font-style: italic; font-family: var(--fell); }
@@ -2110,6 +2130,8 @@ section.w4retort .row .formula svg { max-width: 100%; height: auto; }
   .libbar .libbooktitle b { font-size: 17px; }
   .libbar .libbooktitle span, .libbar .libforlevel { display: none; }
   .libbar .btn { height: 36px; padding: 0 9px; font-size: 13px; }
+  .libbar .libtoshelf { margin-right: 8px; }
+  .libbar .libtoshelf + .btn.small { height: 36px; min-width: 36px; }
   .libstage2 { padding: 8px 8px 0; align-items: stretch; }
   .libbinding { height: auto; padding: 6px 7px; border-radius: 8px; }
   .libpage { padding: 18px 16px 34px; }
@@ -2200,7 +2222,12 @@ section.w4retort .row .formula svg { max-width: 100%; height: auto; }
   .topbar .libsep { height: 22px; }
   .libselectnav .btn { height: 40px; }
 }
-.libselectnav .btn.howtoplay { height: 44px; }
+/* the level list's Library, Courier and How to play: one height, centred on one line, the same padding
+   (lead, 14 Dec: How to play kept the old header's margin-top and sat lower than the Library) */
+.libselectnav { align-items: center; }
+.libselectnav .btn, .libselectnav .btn.howtoplay { box-sizing: border-box; height: 44px; margin: 0; padding: 0 16px; line-height: 1; }
+.libselectnav .btn.libbig { padding: 0 16px 0 12px; }
+@media (max-width: 640px) { .libselectnav .btn, .libselectnav .btn.howtoplay { height: 40px; } }
 .libbtn { display: inline-flex; align-items: center; }
 /* phones: the open book fills the screen between its bar and its pager; a long page scrolls inside itself */
 @media (max-width: 640px) {
