@@ -165,9 +165,11 @@ export function lawVolumeSpineMarkup(W = 52, H = 202): string {
   const k = H / 202;
   let s = `<rect x="0" y="0" width="${f1(W)}" height="${f1(H)}" rx="2" fill="${LAW_VOLUME.cover}"/>`;
   s += `<rect x="0" y="0" width="${f1(W * 0.15)}" height="${f1(H)}" fill="${LAW_VOLUME.coverD}" opacity=".7"/><rect x="${f1(W * 0.865)}" y="0" width="${f1(W * 0.135)}" height="${f1(H)}" fill="${LAW_VOLUME.coverHi}" opacity=".45"/>`;
-  for (const y of [10, 36, 160, 186]) s += `<rect x="0" y="${f1(y * k)}" width="${f1(W)}" height="${f1(5 * k)}" fill="${LAW_VOLUME.tool}" opacity=".85"/>`;
-  s += `<rect x="${f1(W * 0.17)}" y="${f1(50 * k)}" width="${f1(W * 0.66)}" height="${f1(100 * k)}" fill="none" stroke="${LAW_VOLUME.tool}" stroke-width="1"/>`;
-  s += lawDevice(W / 2, 23 * k, Math.min(11 * k, W * 0.21)) + lawDevice(W / 2, 173 * k, Math.min(10 * k, W * 0.19));
+  // bands and devices pushed toward head and tail so the title panel (0.2–0.8 of the height) holds "Leges / Lapidum"
+  for (const y of [6, 30, 167, 191]) s += `<rect x="0" y="${f1(y * k)}" width="${f1(W)}" height="${f1(4.5 * k)}" fill="${LAW_VOLUME.tool}" opacity=".85"/>`;
+  s += `<rect x="${f1(W * 0.14)}" y="${f1(40 * k)}" width="${f1(W * 0.72)}" height="${f1(122 * k)}" fill="none" stroke="${LAW_VOLUME.tool}" stroke-width="1"/>`;
+  s += `<rect x="${f1(W * 0.14 + 2.5)}" y="${f1(40 * k + 2.5)}" width="${f1(W * 0.72 - 5)}" height="${f1(122 * k - 5)}" fill="none" stroke="${LAW_VOLUME.tool}" stroke-width=".5" opacity=".6"/>`;
+  s += lawDevice(W / 2, 18.3 * k, Math.min(9.5 * k, W * 0.19)) + lawDevice(W / 2, 179.3 * k, Math.min(9 * k, W * 0.18));
   return s;
 }
 export function lawVolumeSpineSvg(height = 196, o: { label?: string } = {}): string {

@@ -163,7 +163,7 @@ export function spineLabelBox(id: BookId): { top: number; bottom: number } | nul
     case 'v6': return { top: 0.26, bottom: 0.26 };
     case 'v7': return { top: 0.2, bottom: 0.2 };
     case 'v8': return null;
-    case 'v9': return { top: 0.24, bottom: 0.24 };
+    case 'v9': return { top: 0.2, bottom: 0.2 };
   }
 }
 
