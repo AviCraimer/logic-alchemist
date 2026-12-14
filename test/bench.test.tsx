@@ -130,8 +130,8 @@ describe('a stone: its tests and its known facts in one dialog', () => {
     expect(dlg.querySelector('.stonetests')).not.toBeNull();
     expect(dlg.querySelectorAll('.stonetests .instbtn').length).toBe(L.tests.length);
     expect(dlg.querySelector('.stonefacts')).not.toBeNull();
-    click([...dlg.querySelectorAll('.stonefacts button')].find((b) => /Add as line|w4fact/.test(b.textContent + b.className)));
-    if (L.multiRecall) click([...document.querySelectorAll('button')].find((b) => b.textContent === 'Add as line'));
+    click([...dlg.querySelectorAll('.stonefacts button')].find((b) => /Add as step|w4fact/.test(b.textContent + b.className)));
+    if (L.multiRecall) click([...document.querySelectorAll('button')].find((b) => b.textContent === 'Add as step'));
     expect(current(S().session!).lines.some((l) => l.source.kind === 'recall')).toBe(true);
   });
   it('a test from the stone: the result, then back to the stone with its tests still there', () => {
@@ -152,7 +152,7 @@ describe('a stone: its tests and its known facts in one dialog', () => {
     expect(ticks.length).toBeGreaterThanOrEqual(2);
     click(ticks[0]);
     click(ticks[1]);
-    click([...document.querySelectorAll('button')].find((b) => b.textContent?.includes('Add as one flask')));
+    click([...document.querySelectorAll('button')].find((b) => b.textContent?.includes('Add as one conjunction')));
     const last = current(S().session!).lines.at(-1)!;
     expect(last.source.kind).toBe('recalls');
     expect(conjunctsOf(last.formula)).toHaveLength(2);

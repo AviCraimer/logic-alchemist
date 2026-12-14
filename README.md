@@ -12,15 +12,15 @@ for the staged plan.
 
 ## Play
 
-- Pick a level. The goal is at the top; your proof sheet is below it.
+- Pick a level. The goal is at the top; your proof is below it.
 - **Bench moves** (left rail): *Run test* puts a material under an instrument and gives
   a true fact; *Recall* adds a fact you already know; *Old book* adds an optional premise.
 - **Recipe cards**: pick a card, click an ingredient shape on it, then click the row you
   think fits. A wrong row just won't seat. When every ingredient is bound, the rule fires.
-- **Hermetic Seal** (bench move, from 3.2): the jar tile on the bench opens a new seal, an
-  indented block with an assumption. The **Alembic** card (→I) closes the innermost open
-  seal into an alembic; **Calcination** (¬I) closes a seal that reaches the Caput Mortuum (⊥).
-- Stars: ★ solved, ★★ at or under par (par counts every line), ★★★ at par with no hints.
+- **Hermetic Seal** (bench move, from 3.2): the jar tile on the bench creates a new seal, an
+  indented block with an assumption. The **Alembic** card (→I) breaks the innermost
+  seal and makes an alembic; **Calcination** (¬I) breaks a seal that reaches the Caput Mortuum (⊥).
+- Stars: ★ solved, ★★ at or under par (par counts every step), ★★★ at par with no hints.
 
 Keyboard: every card, ingredient and row is a button (Tab / Enter). Escape puts down a
 picked ingredient; Ctrl/Cmd+Z undoes, Shift+Ctrl/Cmd+Z redoes.

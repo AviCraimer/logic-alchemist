@@ -122,7 +122,7 @@ export function isCodexKind(f: Formula): boolean {
 export type InscribeWhy = 'wet' | 'seal' | 'open' | 'untrusted' | 'fact' | 'onPage' | 'inTome' | null;
 export const INSCRIBE_WHY: Record<Exclude<InscribeWhy, null>, string> = {
   wet: 'Wet ink never goes in the tome.',
-  seal: 'Only a line of the outer sheet can be inscribed.',
+  seal: 'Only a step of the outer proof can be inscribed.',
   open: 'A page cannot mention the white stone.',
   untrusted: 'It rests on the level’s givens or on someone’s words: the tome takes only what rests on books, tests, Recall and your own pages.',
   fact: 'A single fact goes to your codex, not to a page.',

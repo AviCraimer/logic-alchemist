@@ -38,12 +38,12 @@ export const POUCH_COL = {
 export const FIXATION_COPY = {
   name: 'Fixation',
   tag: '∃E',
-  how: 'Some stone has it, but which? Fixation writes it for a Hidden Stone: a velvet pouch numbered for its ∃ line. The same ∃ line always gives the same pouch.',
+  how: 'Some stone has it, but which? Fixation writes it for a Hidden Stone: a velvet pouch numbered for its ∃ step. The same ∃ step always gives the same pouch.',
   rules: 'A pouch never appears in the goal or the Tome and cannot be distilled into a law. A pouch found inside a seal cannot leave it.',
   refuseGoal: 'A Hidden Stone cannot be part of the goal: you only know some stone is in the pouch.',
   refuseTome: 'The Tome keeps laws about every stone, never a Hidden Stone.',
   refuseSeal: 'This pouch was found inside the seal; it stays there.',
-  same: 'Line {line} already gave Hidden Stone {n}: Fixation gives the same pouch again.',
+  same: 'Step {line} already gave Hidden Stone {n}: Fixation gives the same pouch again.',
 } as const;
 
 /** the outline of the pouch (both forms share it closely enough for rings and ink lines) */
@@ -111,13 +111,13 @@ export function hiddenStoneName(n: number): string {
 
 // ---------------------------------------------------------------- Fixation storyboard (about 1.1 s)
 export const FIXATION_FRAMES = [
-  { t: 0, cap: 'tap Fixation on the ∃ line: its red bottle lifts from the lid' },
+  { t: 0, cap: 'tap Fixation on the ∃ step: its red bottle lifts from the lid' },
   { t: 0.15, cap: 'the stopper pops' },
   { t: 0.3, cap: 'the bottle tips: the red tincture pours out' },
   { t: 0.5, cap: 'a rose pool where the stone will be' },
   { t: 0.65, cap: 'velvet rises out of the pool' },
   { t: 0.8, cap: 'the gold rope cinches it shut' },
-  { t: 1.0, cap: 'the line’s numeral is stitched in gold: Hidden Stone Ⅰ' },
+  { t: 1.0, cap: 'the step’s numeral is stitched in gold: Hidden Stone Ⅰ' },
 ] as const;
 
 const noNumeral = (n: number, x: number, y: number, size: number) =>

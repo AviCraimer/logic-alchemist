@@ -336,9 +336,9 @@ export const NOTEBOOK_COPY = {
   codexLead: 'Every stone you have met, with what you know of it. A stone grows towards its Perfection each time it is part of a new winning proof.',
   // no numbers in player-facing Perfection text (the lead): the arguments stay for the callers' sake
   tinctureLine: (_proofs: number, next: number | null) => (next ? 'Win it into a new proof to raise its Perfection.' : 'It can grow no further.'),
-  tinctureNone: 'No Perfection yet: win a proof with this stone on the sheet.',
+  tinctureNone: 'No Perfection yet: win a proof with this stone in the proof.',
   unknownStone: 'Not yet met',
-  signsLead: (n: number) => `${n} of 16 signs read. A sign is read when you get it alone on a line, outside every seal, in a winning proof.`,
+  signsLead: (n: number) => `${n} of 16 signs read. A sign is read when you get it alone in a step, outside every seal, in a winning proof.`,
   signUnread: 'Not yet read',
   signRead: (level: string) => `Read in ${level}`,
   recipesLead: 'Every recipe card you have found, and the rule of logic behind it.',

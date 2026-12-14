@@ -650,7 +650,7 @@ export const DRY_WAY_NOTE: string = WAYS_COPY.firstTime;
 /** Opus 8: the seal picker's label for the bell jar of the goal (offered first on the outer sheet) */
 export const GOAL_JAR_LABEL = 'The bell jar of your goal';
 /** the note when Inversion turns to another of its four shapes to fit the line tapped */
-export const INVERSION_TURN = 'Inversion turned to fit the line.';
+export const INVERSION_TURN = 'Inversion turned to fit the step.';
 let fireSeq = 0;
 
 /*
@@ -1138,7 +1138,7 @@ export const useStore = create<Store>()(
               };
             } else if (r.why.kind === 'outOfReach' && !seen.includes('scope')) {
               seen.push('scope');
-              feedback = { kind: 'archivist', text: 'That line was made inside a seal that is now closed. A fact made inside a sealed flask stays inside it.', at: now() };
+              feedback = { kind: 'archivist', text: 'That step was made inside a seal that is now broken. When you break a seal, everything inside is lost except what the card makes from it.', at: now() };
             }
             set({ session: { ...s, feedback, mismatchesByCard: { ...s.mismatchesByCard, [card]: count }, archivistSeen: seen } });
             return;
@@ -1147,8 +1147,8 @@ export const useStore = create<Store>()(
           const nextFree = r.binding.bound.findIndex((t) => t === null);
           const note = switched
             ? isMirror(st.pairs![switched.pair]!)
-              ? `Moved to Seal ${switched.side === 0 ? 'forth' : 'back'}: the result uses its lines.`
-              : `Moved to Retort ${switched.side === 0 ? 'I' : 'II'}: the result uses its lines.`
+              ? `Moved to Seal ${switched.side === 0 ? 'forth' : 'back'}: the result uses its steps.`
+              : `Moved to Retort ${switched.side === 0 ? 'I' : 'II'}: the result uses its steps.`
             : flipped
               ? CIBATION_FLIP[flipped]
               : inverted
@@ -1321,7 +1321,7 @@ export const useStore = create<Store>()(
           const pairOf = inner !== undefined ? st.pairs?.find((p) => p.starts.includes(inner)) : undefined;
           if (pairOf) {
             const text = isMirror(pairOf)
-              ? 'A mirror seal closes only with its twin: when both seals reach their marks, close the mirror.'
+              ? 'A mirror seal breaks only with its twin: when both seals reach their marks, close the mirror.'
               : 'A retort closes only with its twin: make both retorts end in the same thing, then close both.';
             set({ session: { ...s, feedback: { kind: 'note', text, at: now() } } });
             return;

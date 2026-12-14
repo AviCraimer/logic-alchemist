@@ -239,7 +239,7 @@ describe('after a card fires (narrow, 390 px)', () => {
     expect(container.querySelectorAll('[aria-live]:not(.cardhint)').length).toBeGreaterThan(0);
     const n = lines().length;
     act(() => S().chooseMake(1));
-    expect(live.textContent).toMatch(new RegExp(`^Line ${n + 1} written: .+ Separation\\. ${n + 1} lines, par \\d+\\.$`));
+    expect(live.textContent).toMatch(new RegExp(`^Step ${n + 1} written: .+ Separation\\. ${n + 1} steps, par \\d+\\.$`));
     const said = live.textContent;
     tick(T.result);
     tick(T.close);

@@ -26,10 +26,10 @@ export const INTROS_8: Record<string, string> = {
   '8.3': 'Session VIII left a question: no one can deny “☿Ⅱ or not ☿Ⅱ”. Can anyone prove it?',
   '8.4': 'Lodestone, the stone that pulls iron. Behind the second Sealed Door, a recipe wants to become a dumbbell.',
   '8.5': 'Silver and its Moon, and no burnisher in the library. Two pages cover both ways its lustre could fall.',
-  '8.6': 'The page jars a flask of two facts. Opus 5’s gates stopped short of this one; the dry way goes through.',
+  '8.6': 'The page jars a conjunction of two facts. Opus 5’s gates stopped short of this one; the dry way goes through.',
   '8.7': 'A page with a single sign, written twice: if not ✶Ⅳ, then ✶Ⅳ. The serpent eats its tail.',
   // the Library (Dec 11): the crossed-out recipe is a given now (its plate is no longer a page of the volume)
-  '8.8': 'A crossed-out recipe about lodestone is on your sheet. A broken recipe still says something. What?',
+  '8.8': 'A crossed-out recipe about lodestone is in your proof. A broken recipe still says something. What?',
   '8.9': 'The last plate: a recipe that feeds on its own conclusion (Peirce’s law), and the last sign in the Notebook.',
   'B.1': 'A blank page, and two recipes about gold and silver. “Of any two recipes, one of them works.”',
 };
@@ -43,7 +43,7 @@ const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 export const plateNumeral = (levelId: string) => ROMAN[[...OPUS8_MAIN, 'B.1'].indexOf(levelId as (typeof OPUS8_MAIN)[number])] ?? '';
 export const MUTUS_COPY = {
   dialog: 'The Liber Mutus is open',
-  lead: 'The silent book has no words: only glass and signs. Each plate you add becomes a line on your sheet.',
+  lead: 'The silent book has no words: only glass and signs. Each plate you add becomes a step in your proof.',
   blank: (n: string) => `Plate ${n} is blank: nothing is given. The goal comes from nothing at all.`,
   toggleOn: 'Read it aloud',
   toggleOff: 'Hide the words',
@@ -64,8 +64,8 @@ export const DISCUSSION_8 = {
     recipe: parseC('@mercury1 + ~@mercury1'),
     /** the two ways side by side (the wet way first: it stops at line 8) */
     ways: [
-      { way: 'wet' as const, title: 'The wet way', latin: WAYS_COPY.wetLatin, text: 'Its masters accept a dumbbell only when you can point to the full bulb. They stop at line 8, the double jar.' },
-      { way: 'dry' as const, title: 'The dry way', latin: WAYS_COPY.dryLatin, text: 'Its masters say a thing whose denial is impossible simply holds, and take line 9.' },
+      { way: 'wet' as const, title: 'The wet way', latin: WAYS_COPY.wetLatin, text: 'Its masters accept a dumbbell only when you can point to the full bulb. They stop at step 8, the double jar.' },
+      { way: 'dry' as const, title: 'The dry way', latin: WAYS_COPY.dryLatin, text: 'Its masters say a thing whose denial is impossible simply holds, and take step 9.' },
     ],
     coda: WAYS_COPY.card83.paras[3]!,
     ok: 'Both ways',

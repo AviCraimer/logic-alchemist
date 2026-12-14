@@ -55,13 +55,13 @@ export function OrderFreeTutorial({ mode, onDone }: { mode: 'reward' | 'review';
       <div className="modal w4t" role="dialog" aria-modal="true" aria-labelledby="w4t-title" aria-describedby="w4t-lede">
         <header className="w4t-head">
           <span className="w4kick">{mode === 'reward' ? 'Unlocked · reward for 4.6' : 'Law of the glass · since 4.6'}</span>
-          <h2 id="w4t-title">Order-free flasks</h2>
+          <h2 id="w4t-title">Order-free conjunctions</h2>
           <p id="w4t-lede" className="w4t-lede">
-            Not a new recipe: a law of the glass. From now on, ∧&nbsp;flasks with the same facts match, in any order and any grouping.
+            Not a new recipe: a law of the glass. From now on, ∧&nbsp;conjunctions with the same facts match, in any order and any grouping.
           </p>
         </header>
         {reduced ? (
-          <div className="w4t-stage rest" role="img" aria-label="Before and after: a flask of red, fire-aligned and middling-grade equals one of middling-grade, fire-aligned and red; a flask inside a flask equals one flask of all three facts." dangerouslySetInnerHTML={{ __html: TUT_STILL }} />
+          <div className="w4t-stage rest" role="img" aria-label="Before and after: a conjunction of red, fire-aligned and middling-grade equals one of middling-grade, fire-aligned and red; a conjunction inside a conjunction equals one conjunction of all three facts." dangerouslySetInnerHTML={{ __html: TUT_STILL }} />
         ) : (
           <button ref={stage} className="w4t-stage" type="button" aria-label="Replay the demonstration" aria-describedby="w4t-desc" onClick={() => setRun((r) => r + 1)}>
             <span style={{ display: 'contents' }} dangerouslySetInnerHTML={{ __html: TUT_SCENES + TUT_STILL }} />
@@ -75,7 +75,7 @@ export function OrderFreeTutorial({ mode, onDone }: { mode: 'reward' | 'review';
           </button>
         )}
         <p id="w4t-desc" className="sr-only">
-          Animation, about 6 seconds, repeating. First: a flask holding three facts about the Salamander stone (red, fire-aligned, middling-grade), and a flask holding the same three facts in reverse order. The second flask’s facts slide into line, the two flasks click together and a gold equals sign lights. Then: a flask holding a flask of the first two facts, plus the third. The inner flask dissolves and everything settles into one round flask of three facts, which matches the nested one.
+          Animation, about 6 seconds, repeating. First: a conjunction holding three facts about the Salamander stone (red, fire-aligned, middling-grade), and a conjunction holding the same three facts in reverse order. The second conjunction’s facts slide into line, the two conjunctions click together and a gold equals sign lights. Then: a conjunction holding a conjunction of the first two facts, plus the third. The inner conjunction dissolves and everything settles into one conjunction of three facts, which matches the nested one.
         </p>
         <ul className="w4t-notes">
           <li>
@@ -92,7 +92,7 @@ export function OrderFreeTutorial({ mode, onDone }: { mode: 'reward' | 'review';
             <span className="w4t-ic" aria-hidden="true">
               ↔
             </span>
-            <span>Your lines keep the order you wrote. Dumbbells&nbsp;(∨) still keep their sides.</span>
+            <span>Your steps keep the order you wrote. Dumbbells&nbsp;(∨) still keep their sides.</span>
           </li>
         </ul>
         <footer className="w4t-foot">
@@ -152,12 +152,12 @@ export function unlockCopy(L: LevelDef): UnlockCopy | null {
     if (u === 'bundle')
       return {
         kicker: `Unlocked · reward for ${L.id}`,
-        title: 'Recall many facts in one flask',
-        body: 'In Recall, tick several known facts about one stone and they go in as one line. A flask can now hold three or more facts, and Separation takes any one out.',
+        title: 'Recall many facts in one conjunction',
+        body: 'In Recall, tick several known facts about one stone and they go in as one step. A conjunction can now hold three or more facts, and Separation takes any one out.',
         tile: svg(bundleIconSvg(54, '#F2C46D'), 'art w4inst'),
         chips: (
           <span className="w4chip">
-            <FormulaArt f={parseC('sal.red & sal.fire & sal.middling')} maxH={44} maxW={120} labelled={false} flat />3 facts, 1 line
+            <FormulaArt f={parseC('sal.red & sal.fire & sal.middling')} maxH={44} maxW={120} labelled={false} flat />3 facts, 1 step
           </span>
         ),
       };

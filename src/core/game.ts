@@ -242,13 +242,13 @@ export function addRecalls(s: GameState, facts: readonly Formula[], families: re
 /** A book premise: always on the outermost sheet (above any open seal). */
 export function addBook(s: GameState, f: Formula, book: string): MoveResult {
   if (s.lines.some((l) => l.source.kind === 'book' && equals(l.formula, f)))
-    return { ok: false, reason: 'That page is already on the sheet.' };
+    return { ok: false, reason: 'That page is already in the proof.' };
   return { ok: true, state: placeFact(s, f, { kind: 'book', book }) };
 }
 
 /** Opus 9 (M4): a page of the player's tome, on the outermost sheet like a book page (once per page) */
 export function addTome(s: GameState, f: Formula, page: string, dry = false): MoveResult {
-  if (s.lines.some((l) => l.source.kind === 'tome' && l.source.page === page)) return { ok: false, reason: 'That page is already on the sheet.' };
+  if (s.lines.some((l) => l.source.kind === 'tome' && l.source.page === page)) return { ok: false, reason: 'That page is already in the proof.' };
   return { ok: true, state: placeFact(s, f, { kind: 'tome', page, ...(dry ? { dry: true } : {}) }) };
 }
 
@@ -257,7 +257,7 @@ export function addTome(s: GameState, f: Formula, page: string, dry = false): Mo
  * page. Once per mask.
  */
 export function addOath(s: GameState, f: Formula, mask: string): MoveResult {
-  if (s.lines.some((l) => l.source.kind === 'oath' && l.source.mask === mask)) return { ok: false, reason: 'That oath is already on your sheet.' };
+  if (s.lines.some((l) => l.source.kind === 'oath' && l.source.mask === mask)) return { ok: false, reason: 'That oath is already in your proof.' };
   return { ok: true, state: placeFact(s, f, { kind: 'oath', mask }) };
 }
 
@@ -303,7 +303,7 @@ export const whiteOf = (lines: Proof, i: number): string | null => {
  */
 export function openTwin(s: GameState, orLine: number): MoveResult {
   const d = s.lines[orLine];
-  if (!d || d.formula.kind !== 'or') return { ok: false, reason: 'Twin Retorts need a dumbbell (∨) line.' };
+  if (!d || d.formula.kind !== 'or') return { ok: false, reason: 'Twin Retorts need a dumbbell (∨) step.' };
   const cur = cursor(s);
   const st = structure(s.lines);
   const enc = st.enclosing[orLine]!;
@@ -358,7 +358,7 @@ export function reusableRetort(s: GameState, orLine: number): { side: 0 | 1; sea
 /** Open Twin Retorts on `orLine` reusing a closed seal as one retort (7.5): only the other retort is written, at the cursor. */
 export function openTwinReusing(s: GameState, orLine: number, reuse: { side: 0 | 1; seal: [number, number] }): MoveResult {
   const d = s.lines[orLine];
-  if (!d || d.formula.kind !== 'or') return { ok: false, reason: 'Twin Retorts need a dumbbell (∨) line.' };
+  if (!d || d.formula.kind !== 'or') return { ok: false, reason: 'Twin Retorts need a dumbbell (∨) step.' };
   const cur = cursor(s);
   const other = (1 - reuse.side) as 0 | 1;
   const depth = cur.scope.length + 1;
@@ -474,7 +474,7 @@ export function closeMirror(s: GameState, i: number): MoveResult {
 
 /** End the innermost seal without a rule (needed before a second Twin Retort seal). */
 export function closeSealPlain(s: GameState): MoveResult {
-  if (s.depth === 0) return { ok: false, reason: 'No seal is open.' };
+  if (s.depth === 0) return { ok: false, reason: 'You’re not working inside a seal.' };
   return { ok: true, state: { ...s, depth: s.depth - 1 } };
 }
 
@@ -621,18 +621,18 @@ export function nextModelLine(s: GameState, model: Proof): { kind: 'next'; line:
 export function strategyHint(goal: Formula): string {
   switch (goal.kind) {
     case 'and':
-      return 'Your goal is a round flask: make each of its two contents, then use Conjunction.';
+      return 'Your goal is a conjunction: make each of its two parts, then use Conjunction.';
     case 'imp':
-      return 'Your goal is an alembic: open a Hermetic Seal from your bench holding its left flask, reach its right flask inside, then close the seal with the Alembic card.';
+      return 'Your goal is an alembic: create a Hermetic Seal from your bench holding its left flask, reach its right flask inside, then break the seal with the Alembic card.';
     case 'or':
       return 'Your goal is a dumbbell: one side is enough.';
     case 'not':
-      return 'Your goal is a bell jar: seal what is inside it, reach the Caput Mortuum (⊥), then close the seal with Calcination.';
+      return 'Your goal is a bell jar: seal what is inside it, reach the Caput Mortuum (⊥), then break the seal with the Calcination card.';
     case 'iff':
       return 'Your goal is a twin alembic: two seals, one each way.';
     case 'all':
-      return 'Your goal is a law in the white jar: open the Alkahest on your bench, prove it of the white stone inside the seal, then close the seal with Distillation.';
+      return 'Your goal is a law in the white jar: create an Alkahest seal from your bench, prove it of the white stone inside, then break the seal with the Distillation card.';
     default:
-      return 'Your goal is a single fact. Which line or recipe could produce it?';
+      return 'Your goal is a single fact. Which step or recipe could produce it?';
   }
 }

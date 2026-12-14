@@ -172,7 +172,7 @@ describe('1.1 rescue: a spent test whose result was not written down', () => {
     act(() => S().setPanel(null)); // closed on the result
     const v = coachFor(L, S().session!, S().progress, true);
     expect(v?.id).toBe('1.1/recall');
-    expect(container.textContent).toContain('isn’t on your sheet yet');
+    expect(container.textContent).toContain('isn’t in your proof yet');
     const cit = container.querySelector<HTMLButtonElement>('[data-coach="bench:cit"]')!;
     act(() => fireEvent.click(cit));
     expect(S().session!.panel).toBe('test');
@@ -196,7 +196,7 @@ describe('1.1 rescue: a spent test whose result was not written down', () => {
     const back = [...document.querySelectorAll('button')].find((b) => b.textContent === 'Back')!;
     act(() => fireEvent.click(back));
     // back on the stone: its tests are listed, and the result waits under "Tested, not yet on your sheet"
-    expect(document.body.textContent).toContain('Tested, not yet on your sheet');
+    expect(document.body.textContent).toContain('Tested, not yet in your proof');
     expect(document.querySelector('.stonetests')).not.toBeNull();
     expect(document.querySelector('.stonefacts')?.textContent ?? '').not.toContain('Citrine is yellow');
   });

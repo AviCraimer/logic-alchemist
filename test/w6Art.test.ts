@@ -63,7 +63,7 @@ describe('w6Mirror: state and copy', () => {
     }
     expect(mirrorStatusText('both', 'earth', 'cold')).toMatch(/close the mirror/);
     expect(mirrorStatusText('forth', 'earth', 'cold')).toBe('Forth has reached cold · Back still has to reach earth.');
-    expect(targetButtonLabel('back', 6, 'earth')).toBe('Seal back reaches its mark in line 6: earth. Show line');
+    expect(targetButtonLabel('back', 6, 'earth')).toBe('Seal back reaches its mark in step 6: earth. Show step');
   });
 });
 

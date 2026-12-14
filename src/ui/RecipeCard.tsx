@@ -24,17 +24,17 @@ const SHAPE_CH: Record<Meta, string> = { tri: '△', sq: '□', pent: '⬠', rho
 export function mismatchText(why: Mismatch, ing?: Ingredient): string {
   switch (why.kind) {
     case 'outOfReach':
-      return 'Sealed: that line is inside a closed flask.';
+      return 'That step is inside a broken seal.';
     case 'notASeal':
-      return 'This blank needs a seal: tap a line inside an indented flask.';
+      return 'This blank needs a seal: tap a step inside an indented flask.';
     case 'sealTooShort':
-      return 'A seal can’t close on its own first line. Use Pelican to repeat it.';
+      return 'You can’t break a seal at its own first step. Use Pelican to repeat it.';
     case 'clash':
       return `Won’t seat: ${SHAPE_CH[why.meta]} already holds a different fact.`;
     default: {
       const p: Pattern | undefined = ing?.kind === 'line' ? ing.pattern : undefined;
-      const what = p?.kind === 'and' ? 'a flask of two' : p?.kind === 'imp' ? 'an alembic' : p?.kind === 'iff' ? 'a twin alembic' : p?.kind === 'or' ? 'a dumbbell' : p?.kind === 'not' ? 'a calcined line' : 'the right shape';
-      return `Won’t seat: that line isn’t ${what}.`;
+      const what = p?.kind === 'and' ? 'a conjunction' : p?.kind === 'imp' ? 'an alembic' : p?.kind === 'iff' ? 'a twin alembic' : p?.kind === 'or' ? 'a dumbbell' : p?.kind === 'not' ? 'a calcined step' : 'the right shape';
+      return `Won’t seat: that step isn’t ${what}.`;
     }
   }
 }
@@ -96,15 +96,15 @@ export function RecipeCard({ id, compact = false, onClose, done, closing = false
 
   const ingredientLabel = (ing: Ingredient, i: number) => {
     if (sealCard) {
-      if (noSeal) return id === 'distillation' ? 'The Alkahest seal: no seal is open. Open one with the Alkahest on your bench first.' : 'The sealed flask: no seal is open. Open one with the Hermetic Seal on your bench first.';
+      if (noSeal) return id === 'distillation' ? 'The Alkahest seal: you’re not working inside one. Create one with the Alkahest on your bench first.' : 'The sealed flask: you’re not working inside one. Create one with the Hermetic Seal on your bench first.';
       const s = innermostOpenSeal(st.lines, cur);
       const at = s ? `the seal ${s.start + 1}–${s.end + 1}` : 'the seal you are working in';
-      return `The sealed flask: ${at}. Press to close it with ${r.name}.`;
+      return `The sealed flask: ${at}. Press to break it with the ${r.name} card.`;
     }
     const t = active?.bound[i];
-    if (t) return `Ingredient ${i + 1}, bound to ${t.kind === 'line' ? `line ${t.index + 1}` : `the seal ${t.start + 1}–${t.end + 1}`}. Press to release.`;
+    if (t) return `Ingredient ${i + 1}, bound to ${t.kind === 'line' ? `step ${t.index + 1}` : `the seal ${t.start + 1}–${t.end + 1}`}. Press to release.`;
     const shapes = [...metasOf(ing.kind === 'line' ? ing.pattern : ing.assume)].map((m) => META_NAME[m]).join(' and ');
-    return `Ingredient ${i + 1}${ing.kind === 'seal' ? ': a sealed flask' : `: ${shapes}`}. Press, then tap the line you think fits.`;
+    return `Ingredient ${i + 1}${ing.kind === 'seal' ? ': a sealed flask' : `: ${shapes}`}. Press, then tap the step you think fits.`;
   };
 
   return (
@@ -164,7 +164,7 @@ export function RecipeCard({ id, compact = false, onClose, done, closing = false
                 {active?.bound[i] && (
                   <span className="chip">
                     {active.bound[i]!.kind === 'line'
-                      ? `line ${(active.bound[i] as { index: number }).index + 1}`
+                      ? `step ${(active.bound[i] as { index: number }).index + 1}`
                       : `${(active.bound[i] as { start: number }).start + 1}–${(active.bound[i] as { end: number }).end + 1}`}
                   </span>
                 )}
@@ -212,7 +212,7 @@ export function RecipeCard({ id, compact = false, onClose, done, closing = false
           ) : id === 'bondForge' && session.card === id && !done ? (
             // Sublimation: the bond is chosen in the picker; both seals then open at once
             <span className="item">
-              <button type="button" className="slot choose-me" onClick={openBondPicker} disabled={session.won} aria-label="Choose the bond to forge: both seals open at once">
+              <button type="button" className="slot choose-me" onClick={openBondPicker} disabled={session.won} aria-label="Choose the bond to forge: both seals are created at once">
                 <PatternArt p={r.make[0]!} env={env} maxW={150} maxH={100} />
               </button>
             </span>
@@ -265,22 +265,22 @@ export function RecipeCard({ id, compact = false, onClose, done, closing = false
         </div>
       </div>
       {!compact && <p className={`explain ${r.grimoire ? 'w5note' : ''}`}>{r.explain}</p>}
-      {made && <p className="cardhint madehint">Written on your sheet as line {done!.row + 1}.</p>}
+      {made && <p className="cardhint madehint">Written in your proof as step {done!.row + 1}.</p>}
       {!compact && r.note && <p className="redink">{r.note}</p>}
       {sealCard && session.card === id && !session.won && !coach && (
         <p className="cardhint" aria-live="polite">
           {id === 'distillation'
             ? noSeal
-              ? 'No seal is open. Open one with the Alkahest on your bench.'
-              : 'Tap the Alkahest seal to close the one you are working in.'
+              ? 'You’re not working inside a seal. Create one with the Alkahest on your bench.'
+              : 'Tap the Alkahest seal to break the one you are working in.'
             : noSeal
-              ? 'No seal is open. Open one with the Hermetic Seal on your bench.'
-              : 'Tap the flask to close the seal you are working in.'}
+              ? 'You’re not working inside a seal. Create one with the Hermetic Seal on your bench.'
+              : 'Tap the flask to break the seal you are working in.'}
         </p>
       )}
       {id === 'bondForge' && session.card === id && !session.won && !coach && (
         <p className="cardhint" aria-live="polite">
-          Tap the bond under MAKE to choose it. Both seals open at once: forth from its left side, back from its right. Each must reach the other’s start.
+          Tap the bond under MAKE to choose it. Both seals are created at once: forth from its left side, back from its right. Each must reach the other’s start.
         </p>
       )}
       {id === 'rebis' && session.card === id && !session.won && !coach && (
@@ -290,7 +290,7 @@ export function RecipeCard({ id, compact = false, onClose, done, closing = false
       )}
       {id === 'twinRetorts' && session.card === id && !session.won && !coach && (
         <p className="cardhint" aria-live="polite">
-          Tap the dumbbell&nbsp;(∨) line: each of its bulbs starts a retort. Work in both; when their gold seals match, close both.
+          Tap the dumbbell&nbsp;(∨) step: each of its bulbs starts a retort. Work in both; when their gold seals match, close both.
         </p>
       )}
       {!sealCard && id !== 'twinRetorts' && id !== 'bondForge' && id !== 'rebis' && session.card === id && !complete && fb && !coach && (
@@ -302,15 +302,15 @@ export function RecipeCard({ id, compact = false, onClose, done, closing = false
         <p className="cardhint" aria-live="polite">
           {dir && session.picked === 1 ? (
             <>
-              {dir === 'forth' ? 'Forth' : 'Back'}: now tap the line that fits <ShapeIcon m={dir === 'forth' ? 'tri' : 'sq'} size={14} ink={THEME.INKC} />,{' '}
+              {dir === 'forth' ? 'Forth' : 'Back'}: now tap the step that fits <ShapeIcon m={dir === 'forth' ? 'tri' : 'sq'} size={14} ink={THEME.INKC} />,{' '}
               the {dir === 'forth' ? 'left' : 'right'}-hand side.
             </>
           ) : dir ? (
-            <>Now tap the bond: a twin alembic (↔) line. Then the side you feed it.</>
+            <>Now tap the bond: a twin alembic (↔) step. Then the side you feed it.</>
           ) : (
             <>
-              Now tap the line you think fits <ShapeIcon m={firstMeta(r.have[session.picked]!)} size={14} ink={THEME.INKC} />
-              {r.have[session.picked]!.kind === 'seal' ? ' (any line inside the seal)' : ''}.
+              Now tap the step you think fits <ShapeIcon m={firstMeta(r.have[session.picked]!)} size={14} ink={THEME.INKC} />
+              {r.have[session.picked]!.kind === 'seal' ? ' (any step inside the seal)' : ''}.
             </>
           )}
         </p>

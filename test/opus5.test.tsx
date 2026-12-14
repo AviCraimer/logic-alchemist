@@ -119,7 +119,7 @@ describe('value tests (5.1)', () => {
     expect(text()).toContain('Amethyst is not blue');
     expect(div!.querySelector('.discovery.fresh')).not.toBeNull();
     expect(S().progress.spotsDone).toContain('value');
-    click([...div!.querySelectorAll('button')].find((b) => b.textContent?.startsWith('Add as line')));
+    click([...div!.querySelectorAll('button')].find((b) => b.textContent?.startsWith('Add as Step')));
     expect(S().session!.won).toBe(true);
     expect(equals(lines()[0]!.formula, P('~ame.blue'))).toBe(true);
     // the codex keeps the "no"

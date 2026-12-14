@@ -56,7 +56,7 @@ function PageCard({ p, n, action }: { p: TomePage; n: number; action?: React.Rea
       <span className="q9pagesay">
         {readFormula(f)}
         <span className="q9pagemeta">
-          proved in {p.level} · {p.lines} lines · {uses === 1 ? 'used in 1 win' : `used in ${uses} wins`}
+          proved in {p.level} · {p.lines} steps · {uses === 1 ? 'used in 1 win' : `used in ${uses} wins`}
         </span>
         {action}
       </span>
@@ -82,7 +82,7 @@ export function TomeDialog({ onClose, manage = false }: { onClose: () => void; m
         <Html cls="q9tomecover" html={tomeCoverSvg(72)} />
         <p className="muted small">
           {active.length} of {TOME_CAP} pages.{' '}
-          {inLevel ? 'Each page you add becomes a line on your sheet, above any open seal. Par never counts on your pages.' : TOME_COPY.unlockBody}
+          {inLevel ? 'Each page you add becomes a step in your proof, outside every seal. Par never counts on your pages.' : TOME_COPY.unlockBody}
         </p>
       </div>
       {active.length === 0 && <p className="muted">{TOME_COPY.free}: inscribe a law from the win card of a level you have won.</p>}
@@ -91,7 +91,7 @@ export function TomeDialog({ onClose, manage = false }: { onClose: () => void; m
           const block = L ? pageBlock(p, L, eqFor(L.orderFree)) : null;
           const action = inLevel ? (
             <button type="button" className="btn small primary q9addpage" disabled={!!block || onSheet.has(p.id)} onClick={() => add(p.id)} title={block ? PAGE_BLOCK[block] : undefined}>
-              {onSheet.has(p.id) ? 'On your sheet' : 'Add to the sheet'}
+              {onSheet.has(p.id) ? 'In your proof' : 'Add to the proof'}
             </button>
           ) : manage ? (
             <button type="button" className="btn small q9scrap" onClick={() => scrap(p.id)}>
@@ -168,11 +168,11 @@ export function TomeInscribe() {
       ))}
       {rows.map((i) => (
         <span key={i} className="q9inscribeline">
-          <button type="button" className="btn small q9quill" onClick={() => (full ? setReplacing(i) : inscribe(i))} aria-label={`Inscribe line ${i + 1}: ${readFormula(lines[i]!.formula)}`}>
+          <button type="button" className="btn small q9quill" onClick={() => (full ? setReplacing(i) : inscribe(i))} aria-label={`Inscribe step ${i + 1}: ${readFormula(lines[i]!.formula)}`}>
             <Html html={quillSvg('ready', 16)} /> Inscribe
           </button>
           <span className="small">
-            line {i + 1}: {readFormula(lines[i]!.formula)}
+            step {i + 1}: {readFormula(lines[i]!.formula)}
           </span>
         </span>
       ))}

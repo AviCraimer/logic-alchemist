@@ -154,7 +154,7 @@ describe('Take the oath', () => {
     expect(equals(lines()[1]!.formula, P('hon.s4.peacock <> rub.nail'))).toBe(true);
     S().takeOath('peacock');
     expect(lines()).toHaveLength(2);
-    expect(S().session!.feedback).toMatchObject({ kind: 'note', text: 'That oath is already on your sheet.' });
+    expect(S().session!.feedback).toMatchObject({ kind: 'note', text: 'That oath is already in your proof.' });
     expect(lineCount(st())).toBe(2);
     // inside an open seal, the oath lands above it (like a book page)
     S().openSealWith(P('hon.s4.peacock'));
@@ -396,7 +396,7 @@ describe('screens', () => {
     expect(div!.querySelector('.w7ruling')!.textContent).toContain('The Assembly rules');
     click(card().querySelector('.w7oath'));
     expect(lines()[1]!.source).toEqual({ kind: 'oath', mask: 'lion' });
-    expect(card().querySelector('.w7oath')!.textContent).toContain('Oath taken · line 2');
+    expect(card().querySelector('.w7oath')!.textContent).toContain('Oath taken · step 2');
     click(card().querySelector('.w7copy'));
     expect(lines()[2]!.source.kind).toBe('claim');
     expect(div!.querySelector('.row.w7wet')).toBeTruthy();
@@ -425,7 +425,7 @@ describe('screens', () => {
     mount();
     expect(div!.querySelectorAll('.w7speech.folded')).toHaveLength(2);
     expect(div!.querySelector('.w7oath, .w7copy, .w7chev')).toBeNull();
-    expect(div!.textContent).toContain('on your sheet');
+    expect(div!.textContent).toContain('in your proof');
   });
 
   it('7.3: the wet goal message; the 7.3 discussion card; 7.8 brings Sealed Door II', () => {

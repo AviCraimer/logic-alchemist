@@ -358,7 +358,7 @@ function discoverLead(book: BookId, levelId: string | null): ReactNode {
   if (book === 'v3')
     return (
       <>
-        Old books are read, not skimmed. Somewhere in this one is what <b style={{ color: '#f3e9d4' }}>{levelId ?? '3.1'}</b> needs: tap a statement to add it to your sheet as a premise.
+        Old books are read, not skimmed. Somewhere in this one is what <b style={{ color: '#f3e9d4' }}>{levelId ?? '3.1'}</b> needs: tap a statement to add it to your proof as a premise.
         Your Library keeps it from now on.
       </>
     );
@@ -642,7 +642,7 @@ function VolumeBook({ volume, page }: { volume: Volume; page?: number }) {
       )}
       {inLevel ? (
         <button type="button" className="btn primary" onClick={leave}>
-          {phone ? `Sheet${nAdded ? ` · ${nAdded}` : ''}` : LIB_COPY.backToSheet(nAdded)}
+          {phone ? `Proof${nAdded ? ` · ${nAdded}` : ''}` : LIB_COPY.backToSheet(nAdded)}
         </button>
       ) : (
         <button type="button" className="btn small" aria-label="Close the book" onClick={() => close()}>
@@ -802,10 +802,10 @@ function LeafView({
         </div>
       )}
       {book === 'v4' && !phone ? <div className="libcols">{passages}</div> : passages}
-      {firstInLevel && <p className="small" style={{ margin: 0, color: 'var(--inks)' }}>Each statement you add becomes a line on your sheet, above any open seal.</p>}
+      {firstInLevel && <p className="small" style={{ margin: 0, color: 'var(--inks)' }}>Each statement you add becomes a step in your proof, outside every seal.</p>}
       {unread.length > 0 && (
         <p className="small" style={{ margin: 0, color: 'var(--inks)' }}>
-          {unread.join(' ')}: undeciphered. Get one alone on a line, outside every seal, to read it.
+          {unread.join(' ')}: undeciphered. Get one alone in a step, outside every seal, to read it.
         </p>
       )}
       <div className="libtail">
@@ -901,7 +901,7 @@ export function BookToastView({ phone }: { phone: boolean }) {
         <b>
           {toast.n} {toast.n === 1 ? 'page' : 'pages'} from {name}
         </b>{' '}
-        {toast.n === 1 ? 'is' : 'are'} on your sheet. Tap “{LIB_COPY.just(name, n)}” on a line to read that page again.
+        {toast.n === 1 ? 'is' : 'are'} in your proof. Tap “{LIB_COPY.just(name, n)}” on a step to read that page again.
       </span>
     </div>
   );
@@ -1647,12 +1647,12 @@ function ShortcutLeaf({ id, n, focused, onPlay }: { id: RecipeId; n: number; foc
         </button>
       );
     return (
-      <button key={rn.level} type="button" className={`liblevel${done ? ' libdone' : ''}`} aria-label={`${L.id} ${L.title}, ${done ? `beaten: ${via} lines, par ${L.par}` : `par ${L.par}, play it`}`} onClick={() => onPlay(rn.level)}>
+      <button key={rn.level} type="button" className={`liblevel${done ? ' libdone' : ''}`} aria-label={`${L.id} ${L.title}, ${done ? `beaten: ${via} steps, par ${L.par}` : `par ${L.par}, play it`}`} onClick={() => onPlay(rn.level)}>
         <b>
           {L.id} {L.title}
           {rn.replay ? ' (replay)' : ''}
         </b>
-        <span className="libpar">{done ? `${via} lines · par ${L.par}` : `${rn.lines} lines with it · par ${L.par}`}</span>
+        <span className="libpar">{done ? `${via} steps · par ${L.par}` : `${rn.lines} steps with it · par ${L.par}`}</span>
         <span className="libgo">{done ? 'Beaten' : 'Play it'}</span>
         {done && <Html cls="libstamp" html={underParStampSvg(46, { lines: via!, par: L.par })} />}
       </button>

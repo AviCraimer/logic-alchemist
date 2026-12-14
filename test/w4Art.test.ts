@@ -161,7 +161,7 @@ describe('conclusion seal: the formula stays inside, with padding', () => {
   });
   it('a filled seal can be a button that names its retort, line and reading; an empty one never is', () => {
     const lab = sealButtonLabel(1, 6, 'Emerald is earth-aligned');
-    expect(lab).toBe('Retort I ends in line 6: Emerald is earth-aligned. Show line');
+    expect(lab).toBe('Retort I ends in step 6: Emerald is earth-aligned. Show step');
     const b = conclusionSealSvg({ n: 1, content: art('eme.earth'), button: lab, line: 5 });
     wellFormed(b);
     expect(b).toContain('role="button" tabindex="0"');
@@ -171,7 +171,7 @@ describe('conclusion seal: the formula stays inside, with padding', () => {
     const link = twinLinkSvg({ state: 'differ', top: art('eme.earth'), bottom: wide, label: 'x', buttons: [{ line: 5, reading: 'A' }, { line: 7, reading: 'B' }] });
     expect(link).toContain('role="group"');
     expect(link.match(/role="button"/g)!.length).toBe(2);
-    expect(link).toContain('Retort II ends in line 8: B. Show line');
+    expect(link).toContain('Retort II ends in step 8: B. Show step');
     const bal = twinBalanceSvg(616, { state: 'left', left: art('eme.earth'), right: null, buttons: [{ line: 5, reading: 'A' }, { line: 7, reading: 'B' }] });
     expect(bal.match(/role="button"/g)!.length).toBe(1);
     expect(bal).toContain('role="group"');

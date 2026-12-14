@@ -157,11 +157,11 @@ describe('the spotlight on screen', () => {
     const c = open('3.3');
     const tile = c.querySelector<HTMLElement>('.sealtile')!;
     expect(tile.className).toMatch(/\bspot spot-first\b/);
-    expect(tile.getAttribute('aria-label')).toBe('Hermetic Seal: open a new seal, new');
+    expect(tile.getAttribute('aria-label')).toBe('Hermetic Seal: create a new seal, new');
     expect(scrolled[scrolled.length - 1]).toBe(tile);
     act(() => S().openSealWith(parseC('ame.lustrous')));
     expect(tile.classList.contains('spot')).toBe(false);
-    expect(tile.getAttribute('aria-label')).toBe('Hermetic Seal: open a new seal');
+    expect(tile.getAttribute('aria-label')).toBe('Hermetic Seal: create a new seal');
   });
 
   it('3.2: the scaffolded level lights the Alembic card, not the Hermetic Seal', () => {

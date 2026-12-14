@@ -102,7 +102,7 @@ describe('the Alkahest, Distillation and Decantation in play', () => {
     expect(worldHeading(9)).toBe('Opus 9 · The Albedo');
     const tile = div!.querySelector<HTMLButtonElement>('[data-coach="bench:alkahest"]')!;
     expect(tile).toBeTruthy();
-    expect(tile.getAttribute('aria-label')).toMatch(/^Alkahest: open a seal around a white stone/);
+    expect(tile.getAttribute('aria-label')).toMatch(/^Alkahest: create a seal around a white stone/);
     act(() => tile.click());
     expect(lines()).toHaveLength(1);
     expect(lines()[0]!.source).toEqual({ kind: 'assume', white: 'ws1' });

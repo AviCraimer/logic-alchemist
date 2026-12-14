@@ -202,11 +202,11 @@ describe('Cibation: one card, forth and back', () => {
     expect(sw.getAttribute('aria-label')).toBe('Which side do you feed?');
     const [forth, back] = [...sw.querySelectorAll('button[role="radio"]')];
     expect(forth!.getAttribute('aria-checked')).toBe('true');
-    expect(text()).toContain('Forth: now tap the line that fits');
+    expect(text()).toContain('Forth: now tap the step that fits');
     click(back);
     expect(S().session!.card).toBe('bondCrossR');
     expect(div!.querySelector('.w6switch button[aria-checked="true"]')!.textContent).toContain('back');
-    expect(text()).toContain('Back: now tap the line that fits');
+    expect(text()).toContain('Back: now tap the step that fits');
     expect(text()).toContain('the right-hand side');
     // the card header and rail stay "Cibation", and the rail button stays lit
     expect(div!.querySelector('.card .name')!.textContent).toBe('Cibation');
@@ -290,13 +290,13 @@ describe('Sublimation: the mirror pair', () => {
     expect(st().pairs ?? []).toHaveLength(0);
   });
 
-  it('a mirror seal closes only with its twin: the Alembic is refused with a note', () => {
+  it('a mirror seal breaks only with its twin: the Alembic is refused with a note', () => {
     S().openLevel('6.3');
     openGoalMirror();
     pickCard('projection', 0, 2);
     S().setActiveRetort(0, 0);
     S().closeSealWith('alembic');
-    expect(S().session!.feedback).toMatchObject({ kind: 'note', text: expect.stringContaining('mirror seal closes only with its twin') });
+    expect(S().session!.feedback).toMatchObject({ kind: 'note', text: expect.stringContaining('mirror seal breaks only with its twin') });
     expect(lines()).toHaveLength(5);
   });
 
@@ -386,7 +386,7 @@ describe('Sublimation: the mirror pair', () => {
     expect(div!.querySelector('.w6side[data-mirror="back"]')!.className).toMatch(/\bactive\b/);
     act(() => pickCard('projection', 1, 4));
     expect(text()).toContain('full moon');
-    const btn = [...div!.querySelectorAll('button')].find((b) => b.textContent?.includes('Close the mirror → line 7') && b.closest('.w4close'));
+    const btn = [...div!.querySelectorAll('button')].find((b) => b.textContent?.includes('Close the mirror → step 7') && b.closest('.w4close'));
     click(btn);
     expect(S().session!.won).toBe(true);
     expect(div!.querySelector('.w6closed')).toBeTruthy();

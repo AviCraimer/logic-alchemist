@@ -344,8 +344,8 @@ export function Play() {
         </button>
         <Crumb L={L} />
         <span className="spacer" />
-        <span className="linecount" title={wet ? 'Par counts dry lines only: wet ink is blotted at the end.' : undefined}>
-          {dry} {dry === 1 ? 'line' : 'lines'}
+        <span className="linecount" title={wet ? 'Par counts dry steps only: wet ink is blotted at the end.' : undefined}>
+          {dry} {dry === 1 ? 'step' : 'steps'}
           {wet > 0 && <span className="w7wetcount"> · +{wet} wet</span>} · par {L.par}
         </span>
         {/* the top bar never changes the proof (lead, Dec 11): ◀ Levels · Undo, Redo, Restart | Hint, Library. Test, Recall, the book and the speakers are on the bench. */}
@@ -443,9 +443,9 @@ export function Play() {
                 s.markSpot('laws');
                 setLawOpen(true);
               }}
-              aria-label={`Laws of the glass: order-free flasks${lawSpot ? ', new' : ''}`}
+              aria-label={`Laws of the glass: order-free conjunctions${lawSpot ? ', new' : ''}`}
             >
-              <span className="grow small muted">Laws of the glass · order-free flasks</span>
+              <span className="grow small muted">Laws of the glass · order-free conjunctions</span>
               {newTag(lawSpot, 'rail:laws')}
             </button>
           )}
@@ -510,8 +510,8 @@ export function Play() {
                     </p>
                   ) : (
                     <p>
-                      <b>Pick a recipe card</b> from the recipe box. Its first blank is picked for you: tap the line you think fits it. Nothing is highlighted in
-                      advance: a wrong line just won’t seat.
+                      <b>Pick a recipe card</b> from the recipe box. Its first blank is picked for you: tap the step you think fits it. Nothing is highlighted in
+                      advance: a wrong step just won’t seat.
                     </p>
                   )}
                 </div>
@@ -519,7 +519,7 @@ export function Play() {
               {/* kept (hidden) while the fired card is put down, so the slot shrinks once, when the card has gone */}
               {(session.card || putDown) && (
                 <p className="muted small pad" style={putDown ? { visibility: 'hidden' } : undefined} aria-hidden={putDown ? true : undefined}>
-                  Press Escape to put down a picked ingredient. Ctrl+Z undoes the last line.
+                  Press Escape to put down a picked ingredient. Ctrl+Z undoes the last step.
                 </p>
               )}
             </div>
@@ -558,7 +558,7 @@ export function Play() {
                   className={`benchcard sealtile ${session.sealNudge && !session.alkNudge ? 'nudged' : ''} ${pointerSeal ? 'pointed' : ''}${spotCls(sealSpot, 'bench:seal')}`}
                   onClick={() => s.setPanel('seal')}
                   disabled={session.won}
-                  aria-label={`Hermetic Seal: open a new seal${sealSpot ? ', new' : ''}`}
+                  aria-label={`Hermetic Seal: create a new seal${sealSpot ? ', new' : ''}`}
                 >
                   {newTag(sealSpot, 'bench:seal')}
                   <SealTileArt size={52} disabled={session.won} />

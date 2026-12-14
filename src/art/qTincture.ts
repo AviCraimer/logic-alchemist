@@ -456,7 +456,7 @@ export function cottonPouchMarkup(shape: BottleShape | null, x: number, y: numbe
 export type HiddenMark = 'roman' | 'planet' | 'tag';
 /** at most ten hidden stones per proof: Ⅰ–Ⅹ */
 export const HIDDEN_CAP = 10;
-export const HIDDEN_COPY = { capTitle: 'The pouches are all used', capBody: 'This sheet already holds ten hidden stones, Ⅰ to Ⅹ. Undo one, or reach the goal with the stones you have.', recipe: 'the Hidden Stone' } as const;
+export const HIDDEN_COPY = { capTitle: 'The pouches are all used', capBody: 'This proof already holds ten hidden stones, Ⅰ to Ⅹ. Undo one, or reach the goal with the stones you have.', recipe: 'the Hidden Stone' } as const;
 export function romanNumeral(n: number): string {
   const t: [number, string][] = [[10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']];
   let s = '';

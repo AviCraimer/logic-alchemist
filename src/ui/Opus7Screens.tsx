@@ -135,10 +135,10 @@ export function TurbaCards({ L, compact = false, point = null }: { L: LevelDef; 
 }
 
 function statusOf(st: GameState, sp: SpeakerDef): string {
-  if (sp.given) return 'on your sheet';
+  if (sp.given) return 'in your proof';
   if (!sp.testimony) return 'nothing to weigh';
   const o = oathLine(st.lines, sp.mask);
-  return o >= 0 ? `oath · line ${o + 1}` : '';
+  return o >= 0 ? `oath · step ${o + 1}` : '';
 }
 
 function FoldedCard({ L, sp, onOpen }: { L: LevelDef; sp: SpeakerDef; onOpen: () => void }) {
@@ -195,7 +195,7 @@ function SpeechCard7({ L, sp, compact = false, onFold, pointed = false }: { L: L
       </div>
       <div className="w7acts">
         {sp.given ? (
-          <span className="w7sees">Its testimony is on your sheet{g >= 0 ? `: line ${g + 1}` : ''}.</span>
+          <span className="w7sees">Its testimony is in your proof{g >= 0 ? `: step ${g + 1}` : ''}.</span>
         ) : !sp.testimony ? (
           <>
             <button type="button" className="w7oath" disabled aria-disabled="true">
@@ -207,9 +207,9 @@ function SpeechCard7({ L, sp, compact = false, onFold, pointed = false }: { L: L
         ) : (
           <>
             {o >= 0 ? (
-              <button type="button" className="w7oath" aria-disabled="true" onClick={() => scrollToLine(o)} aria-label={`Oath taken: line ${o + 1}. Show it.`}>
+              <button type="button" className="w7oath" aria-disabled="true" onClick={() => scrollToLine(o)} aria-label={`Oath taken: step ${o + 1}. Show it.`}>
                 <Html html={oathIconSvg(20, '#8c7fa8')} />
-                Oath taken · line {o + 1}
+                Oath taken · step {o + 1}
               </button>
             ) : (
               <button
@@ -218,16 +218,16 @@ function SpeechCard7({ L, sp, compact = false, onFold, pointed = false }: { L: L
                 data-coach="oath"
                 disabled={session.won}
                 onClick={() => takeOath(sp.mask)}
-                aria-label={`Take the oath: add “${name.toLowerCase()} speaks truly exactly when ${words}” to your sheet`}
+                aria-label={`Take the oath: add “${name.toLowerCase()} speaks truly exactly when ${words}” to your proof`}
               >
                 <Html html={oathIconSvg(20)} />
                 Take the oath
               </button>
             )}
             {sp.claim && (
-              <button type="button" className={`w7copy${copySpot}`} data-coach="copy" disabled={session.won} onClick={() => copyWords(sp.mask)} aria-label={`Copy the words in wet ink${c >= 0 ? `, last copied on line ${c + 1}` : ''}`}>
+              <button type="button" className={`w7copy${copySpot}`} data-coach="copy" disabled={session.won} onClick={() => copyWords(sp.mask)} aria-label={`Copy the words in wet ink${c >= 0 ? `, last copied in step ${c + 1}` : ''}`}>
                 <Html html={wetInkIconSvg(20)} />
-                Copy the words {c >= 0 && <span className="muted small">(line {c + 1})</span>}
+                Copy the words {c >= 0 && <span className="muted small">(step {c + 1})</span>}
               </button>
             )}
             {!compact ? (
@@ -259,7 +259,7 @@ export function RulingCard({ text }: { text: string }) {
       <div>
         <span className="w7rk">The Assembly rules</span>
         <p>{text}</p>
-        <div className="w7rsub">A ruling is a given: it is on your sheet already.</div>
+        <div className="w7rsub">A ruling is a given: it is in your proof already.</div>
       </div>
     </section>
   );
@@ -379,7 +379,7 @@ function PlateIntro({ L }: { L: LevelDef }) {
         </p>
         <div className="w7pfoot">
           <span className="grow">
-            {L.book.length > 0 ? 'The plate is your book page for this level: it goes on your sheet as line 1 (Book).' : 'The plate’s facts are on your sheet already.'}
+            {L.book.length > 0 ? 'The plate is your book page for this level: it goes in your proof as step 1 (Book).' : 'The plate’s facts are in your proof already.'}
           </span>
           <button type="button" className="btn primary autofocus" onClick={go}>
             To the bench
@@ -495,7 +495,7 @@ export function ReuseRetort() {
       <div className="modal oneoff w7reuse" role="dialog" aria-modal="true" aria-labelledby="reuse-title" ref={ref}>
         <h2 id="reuse-title">This retort is already made</h2>
         <p>
-          Lines {ro.seal[0] + 1}–{end + 1} seal <b>{readFormula(sealF, deciphered)}</b>, bulb {ro.side === 0 ? 'I' : 'II'} of line {ro.or + 1}, and are closed. They can serve as
+          Steps {ro.seal[0] + 1}–{end + 1} seal <b>{readFormula(sealF, deciphered)}</b>, bulb {ro.side === 0 ? 'I' : 'II'} of step {ro.or + 1}, and are closed. They can serve as
           Retort {ro.side === 0 ? 'I' : 'II'} again: only Retort {ro.side === 0 ? 'II' : 'I'} is opened.
         </p>
         <div className="btnrow">
@@ -503,7 +503,7 @@ export function ReuseRetort() {
             Two new retorts
           </button>
           <button type="button" className="btn primary autofocus" onClick={() => answer(true)}>
-            Reuse lines {ro.seal[0] + 1}–{end + 1}
+            Reuse steps {ro.seal[0] + 1}–{end + 1}
           </button>
         </div>
       </div>
