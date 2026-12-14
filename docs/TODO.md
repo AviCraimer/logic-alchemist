@@ -255,3 +255,9 @@ The lead wants to play the current Opus 5 and Opus 7 speaker levels before decid
 - Today: the speaker's card (the Forger's masked speech, the Assembly's testimony) sits above the sheet; the bench tile only scrolls it into view (and re-shows it on phones). Its actions ("Seal his words", "Take the oath", "Copy the words") are on the card.
 - Proposal under consideration: tapping the tile opens the speech card as a dialog with the same actions, like the Book and the stones, so the card no longer sits above the sheet.
 - No change until the lead decides. The speaker tile appears only on those levels, so it doesn't crowd the Opus 9+ bench (Book · Tome · Hermetic Seal · Alkahest · stones).
+
+## Workbench redesign (designed, waiting) — 13 Dec
+The lead wants to come back to this. Design: /home/claude/outputs/claude/design/workbench/WORKBENCH-DESIGN.md (+ after/*.png).
+- Phone: a main menu at the bottom — Special apparatus · Recipe box · Materials · Books — each opening a submenu with a back button and tabs; closing moves (Alembic, Calcination, Revivification, Distillation, close retorts/mirror) live only on the apparatus close bar; the Grimoire merges into the recipe box as a violet section; the speaker tile goes in Books under "Voices".
+- Desktop: no menu; recipe box as one list on the left, Special apparatus / Materials / Books on the right.
+- Open questions for the lead: flat mode for ≤ 4 items; single-item groups; greyed vs hidden closers; reopen the last group vs return to the menu; "Books & voices"; Grimoire marking.
