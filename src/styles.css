@@ -115,6 +115,8 @@ button:disabled { cursor: default; }
    silver, the White Stones) read on cream cards and Library pages; on the dark proof it is all but invisible.
    Ink #2A2333 against the cream card (#EBE1C8) is about 11:1. */
 [data-leaf="stone"], [data-leaf="pearl"] { filter: drop-shadow(0 0 2.2px rgba(42, 35, 51, .95)) drop-shadow(0 0 1.2px #2A2333); }
+/* the pale cord tying a stone to its property tag (and two stones in a relation) gets the same keyline (lead, 14 Dec) */
+path[stroke="#D9CBA8"], circle[fill="#D9CBA8"] { filter: drop-shadow(0 0 1px #2A2333) drop-shadow(0 0 .6px #2A2333); }
 .row { position: relative; border-radius: 14px; border: 1px solid var(--line); background: var(--panel); }
 .rowbtn { width: 100%; min-height: 58px; display: flex; align-items: center; gap: 14px; padding: 6px 16px; background: none; border: none; text-align: left; border-radius: 14px; }
 .rowbtn:disabled { color: inherit; }
