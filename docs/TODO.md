@@ -275,7 +275,7 @@ The lead wants to come back to this. Design: /home/claude/outputs/claude/design/
 
   Twin Retorts stays in the cabinet with no back. Cards need a real card design.
 - **No merging of introduction and elimination cards**: doing it for some would raise why not for all.
-- **Open: Rebis's form as a recipe.** Today it creates two seals at once (cases on A and ¬A). On a recipe card it could instead make the single step A ∨ ¬A, with no seal, which the player then takes into the Twin Retorts.
+- **Decided: Rebis makes the single step A ∨ ¬A, with no seal.** The player then takes it into the Twin Retorts; there is no special apparatus for Rebis. Pars of Opus 8 levels that used the old two-seal Rebis may rise by one, so the curriculum must re-check them.
 - **No card bloat:** a future secret recipe is added only if it pairs well with an existing card.
 - **The Grimoire is eliminated** (too confusing alongside the tome).
 - Glassware / other split of the recipe box: on hold.
