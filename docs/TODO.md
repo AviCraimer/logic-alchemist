@@ -261,3 +261,13 @@ The lead wants to come back to this. Design: /home/claude/outputs/claude/design/
 - Phone: a main menu at the bottom — Special apparatus · Recipe box · Materials · Books — each opening a submenu with a back button and tabs; closing moves (Alembic, Calcination, Revivification, Distillation, close retorts/mirror) live only on the apparatus close bar; the Grimoire merges into the recipe box as a violet section; the speaker tile goes in Books under "Voices".
 - Desktop: no menu; recipe box as one list on the left, Special apparatus / Materials / Books on the right.
 - Open questions for the lead: flat mode for ≤ 4 items; single-item groups; greyed vs hidden closers; reopen the last group vs return to the menu; "Books & voices"; Grimoire marking.
+
+### Revised plan, in progress with the lead — 18 Dec (supersedes the 13 Dec design above; not yet sent to the designer)
+- Three areas, each a real place in the workshop: **Workbench** (stones, books, tome) · **Cabinet** (apparatus that opens a structure: Hermetic Seal, Alkahest, Twin Retorts, Sublimation, Rebis) · **Recipe box**. Phone: tabs at the bottom. Desktop: all three visible; arrangement depends on the rest of the layout (if they sit in a side column, stack them vertically).
+- Closers live on their seal or retort, not in the box: Alembic, Calcination, Revivification, Distillation.
+- Speakers keep their card above the proof; their bench tile is dropped.
+- **No Grimoire cards.** Each secret recipe is the back of the basic card it pairs with; once discovered, the card can be flipped either way at any time (3D flip animation). Proposed pairs: Projection ⇄ Descension, Separation ⇄ Precipitation, Rectification ⇄ Inversion, Calcination ⇄ Revivification (on the seal), Twin Retorts ⇄ Rebis (in the cabinet). Cards need a real card design.
+- **No card bloat:** a future secret recipe is added only if it pairs well with an existing card.
+- **The Grimoire is eliminated** (too confusing alongside the tome).
+- Glassware / other split of the recipe box: on hold.
+- **Later, after this round:** consider renaming the tome "Grimoire". Not before, to avoid confusion.
