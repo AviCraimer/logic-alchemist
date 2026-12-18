@@ -266,7 +266,16 @@ The lead wants to come back to this. Design: /home/claude/outputs/claude/design/
 - Three areas, each a real place in the workshop: **Workbench** (stones, books, tome) · **Cabinet** (apparatus that opens a structure: Hermetic Seal, Alkahest, Twin Retorts, Sublimation, Rebis) · **Recipe box**. Phone: tabs at the bottom. Desktop: all three visible; arrangement depends on the rest of the layout (if they sit in a side column, stack them vertically).
 - Closers live on their seal or retort, not in the box: Alembic, Calcination, Revivification, Distillation.
 - Speakers keep their card above the proof; their bench tile is dropped.
-- **No Grimoire cards.** Each secret recipe is the back of the basic card it pairs with; once discovered, the card can be flipped either way at any time (3D flip animation). Proposed pairs: Projection ⇄ Descension, Separation ⇄ Precipitation, Rectification ⇄ Inversion, Calcination ⇄ Revivification (on the seal), Twin Retorts ⇄ Rebis (in the cabinet). Cards need a real card design.
+- **No Grimoire cards.** Each secret recipe is the back of the basic card it pairs with; once discovered, the card can be flipped either way at any time (3D flip animation). Pairs (revised 18 Dec, 11:45):
+  - Projection ⇄ Descension (MT)
+  - Putrefaction ⇄ Precipitation (DS)
+  - Separation ⇄ Rebis (LEM; see the open question below)
+  - Rectification ⇄ Inversion (DeM)
+  - Calcination ⇄ Revivification (IP), on the seal
+
+  Twin Retorts stays in the cabinet with no back. Cards need a real card design.
+- **No merging of introduction and elimination cards**: doing it for some would raise why not for all.
+- **Open: Rebis's form as a recipe.** Today it creates two seals at once (cases on A and ¬A). On a recipe card it could instead make the single step A ∨ ¬A, with no seal, which the player then takes into the Twin Retorts.
 - **No card bloat:** a future secret recipe is added only if it pairs well with an existing card.
 - **The Grimoire is eliminated** (too confusing alongside the tome).
 - Glassware / other split of the recipe box: on hold.
