@@ -277,6 +277,6 @@ The lead wants to come back to this. Design: /home/claude/outputs/claude/design/
 - **Dry/wet way toggle:**
   - **Where:** a coin-like token with the wet or dry symbol etched in it, sitting on the line between the proof steps and the goal. It appears from Opus 8.
   - **Behaviour:** tapping flips the coin, with a flip animation. Wet mode disables every dry rule or direction: Rectification's elimination, Revivification on the seal, Rebis on the Twin Retorts, and De Morgan's dry direction.
-  - **Can't switch:** if the proof already holds dry steps, tapping toward wet makes the coin shake and highlights the offending steps.
-  - **Levels that require a way:** they lock the coin.
+  - **Can't switch:** if the proof already holds dry steps, tapping toward wet makes the coin shake. Only the steps made directly by a dry rule are highlighted; steps that rest on them keep their normal dry mark.
+  - **Levels that must be done the wet way:** the coin flips to its wet side as the level opens and freezes in ice. It can't be flipped there.
   - **Marks and par:** dry marks stay. Par is worked out per way where a level allows both.
