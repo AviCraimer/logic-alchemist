@@ -275,6 +275,7 @@ The lead wants to come back to this. Design: /home/claude/outputs/claude/design/
 
   Twin Retorts stays in the cabinet with no back. Cards need a real card design.
 - **No merging of introduction and elimination cards**: doing it for some would raise why not for all.
+- **Decided: Sublimation becomes a recipe card.** From A→B and B→A it makes A↔B. The paired "mirror" seals go; players build the two alembics with the Hermetic Seal. Opus 6 pars and any text about the mirror pair need re-checking. The cabinet is left with three items: Hermetic Seal, Twin Retorts and Alkahest.
 - **Decided: Rebis makes the single step A ∨ ¬A, with no seal.** The player then takes it into the Twin Retorts; there is no special apparatus for Rebis. Pars of Opus 8 levels that used the old two-seal Rebis may rise by one, so the curriculum must re-check them.
 - **No card bloat:** a future secret recipe is added only if it pairs well with an existing card.
 - **The Grimoire is eliminated** (too confusing alongside the tome).
