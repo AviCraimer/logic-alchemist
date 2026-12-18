@@ -271,3 +271,12 @@ The lead wants to come back to this. Design: /home/claude/outputs/claude/design/
 - **The Grimoire is eliminated** (too confusing alongside the tome).
 - Glassware / other split of the recipe box: on hold.
 - **Later, after this round:** consider renaming the tome "Grimoire". Not before, to avoid confusion.
+- **Two-way cards for equivalences** (like Cibation's existing forward/back switch):
+  - Inversion covers De Morgan in both directions. ¬A∨¬B ⊢ ¬(A∧B) is wet-safe; ¬(A∧B) ⊢ ¬A∨¬B is dry.
+  - Rectification gains the constructive direction A ⊢ ¬¬A alongside its elimination ¬¬A ⊢ A, which is dry.
+- **Dry/wet way toggle:**
+  - **Where:** a coin-like token with the wet or dry symbol etched in it, sitting on the line between the proof steps and the goal. It appears from Opus 8.
+  - **Behaviour:** tapping flips the coin, with a flip animation. Wet mode disables every dry rule or direction: Rectification's elimination, Revivification on the seal, Rebis on the Twin Retorts, and De Morgan's dry direction.
+  - **Can't switch:** if the proof already holds dry steps, tapping toward wet makes the coin shake and highlights the offending steps.
+  - **Levels that require a way:** they lock the coin.
+  - **Marks and par:** dry marks stay. Par is worked out per way where a level allows both.
