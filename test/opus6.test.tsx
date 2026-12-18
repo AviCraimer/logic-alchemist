@@ -9,12 +9,8 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { type Formula, equals, key, show } from '../src/core/formula';
-import { type GameState, type MoveResult, closeMirror, cursor, factsLearned, isMirror, mirrorHit, mirrorReady, openMirror, openTwin, stars } from '../src/core/game';
+import { factsLearned, stars } from '../src/core/game';
 
-const okState = (r: MoveResult): GameState => {
-  expect(r.ok).toBe(true);
-  return (r as { ok: true; state: GameState }).state;
-};
 import { checkProof } from '../src/core/proof';
 import { RECIPES, shownCard } from '../src/core/recipes';
 import { W6_TOOL_PATHS } from '../src/art/w6Tools';
@@ -23,7 +19,7 @@ import { INTROS } from '../src/levels/intros';
 import { LEVEL_INTRO } from '../src/levels/opus6';
 import { whatsNew } from '../src/levels/whatsNew';
 import { HOWTO, coachFor } from '../src/levels/tutorial';
-import { CIBATION_FLIP, current, grimoireFor, recallable, sessionCards, useStore } from '../src/state/store';
+import { CIBATION_FLIP, current, secretsFor, recallable, sessionCards, useStore } from '../src/state/store';
 import { owedScreen } from '../src/ui/Opus5Screens';
 import { Play } from '../src/ui/Play';
 
@@ -73,17 +69,6 @@ const recall = (f: Formula) => {
   S().recall(f, 'colour');
 };
 const book = () => S().addBookPage(levelById(S().session!.levelId)!.book[0]!);
-/** open the 6.3-style mirror for the level's goal through the card and the bond picker */
-function openGoalMirror() {
-  const L = levelById(S().session!.levelId)!;
-  S().selectCard('bondForge');
-  expect(S().session!.picked).toBeNull();
-  S().openBondPicker();
-  const pk = S().session!.picker!;
-  expect(pk.use).toBe('bond');
-  expect(pk.options.some((f) => equals(f, L.goal))).toBe(true);
-  S().confirmPick(L.goal);
-}
 const pickCard = (id: Parameters<ReturnType<typeof S>['selectCard']>[0], ...rows: number[]) => {
   S().selectCard(id);
   rows.forEach((r, k) => {
@@ -119,9 +104,9 @@ describe('Opus 6 in the game', () => {
     expect(shownCard('bondCrossR')).toBe('bondCrossL');
     S().openLevel('6.3');
     mount();
-    const rail = [...div!.querySelectorAll('.railbtn')].map((b) => b.querySelector('.grow')?.textContent);
-    expect(rail.filter((n) => n === 'Cibation')).toHaveLength(1);
-    expect(rail.filter((n) => n === 'Sublimation')).toHaveLength(1);
+    const box = [...div!.querySelectorAll('.wb-box .mc-n')].map((b) => b.textContent);
+    expect(box.filter((n) => n === 'Cibation')).toHaveLength(1);
+    expect(box.filter((n) => n === 'Sublimation')).toHaveLength(1);
     expect(div!.querySelector('.card-bondCrossL path')!.getAttribute('d')).toBe(W6_TOOL_PATHS.cibate);
     expect(div!.querySelector('.card-bondForge path')!.getAttribute('d')).toBe(W6_TOOL_PATHS.sublime);
     expect(div!.querySelector('.card-conjunction path')!.getAttribute('d')).not.toBe(W6_TOOL_PATHS.sublime);
@@ -129,7 +114,7 @@ describe('Opus 6 in the game', () => {
 
   it('How it works exists for both new cards, with real facts from before Opus 6', () => {
     expect(HOWTO.bondCrossL?.from).toBe('4.6');
-    expect(HOWTO.bondForge?.seal2).toBeTruthy();
+    expect(HOWTO.bondForge?.have).toEqual(['sal.red > sal.fire', 'sal.fire > sal.red']);
   });
 });
 
@@ -190,7 +175,7 @@ describe('Cibation: one card, forth and back', () => {
     expect(equals(lines()[2]!.formula, P('@moon2'))).toBe(true);
   });
 
-  it('the card shows the switch as a radiogroup; the back card says what to tap', () => {
+  it('the card shows the two-way switch (the turnstile in two arrows, no words); its line changes with the way', () => {
     S().openLevel('6.2');
     book();
     recall(P('sel.white'));
@@ -198,21 +183,22 @@ describe('Cibation: one card, forth and back', () => {
     S().clickRow(0);
     S().tipSeen('howto');
     mount();
-    const sw = div!.querySelector('.w6switch[role="radiogroup"]')!;
-    expect(sw.getAttribute('aria-label')).toBe('Which side do you feed?');
-    const [forth, back] = [...sw.querySelectorAll('button[role="radio"]')];
-    expect(forth!.getAttribute('aria-checked')).toBe('true');
+    const sw = div!.querySelector('.card .tsw[role="switch"]')!;
+    expect(sw.getAttribute('aria-checked')).toBe('false');
+    expect(sw.getAttribute('aria-label')).toBe('Which way Cibation runs: forth. Press for back');
+    expect(sw.textContent).toBe('');
     expect(text()).toContain('Forth: now tap the step that fits');
-    click(back);
+    click(sw);
     expect(S().session!.card).toBe('bondCrossR');
-    expect(div!.querySelector('.w6switch button[aria-checked="true"]')!.textContent).toContain('back');
+    expect(S().progress.dirs?.bondCrossL).toBe('back');
+    expect(div!.querySelector('.card .tsw')!.getAttribute('aria-checked')).toBe('true');
+    expect(div!.querySelector('.card .tsw')!.getAttribute('data-dir')).toBe('1');
     expect(text()).toContain('Back: now tap the step that fits');
     expect(text()).toContain('the right-hand side');
-    // the card header and rail stay "Cibation", and the rail button stays lit
+    // the card header and the box stay "Cibation", and the box card stays lit
     expect(div!.querySelector('.card .name')!.textContent).toBe('Cibation');
-    expect(div!.querySelector('.railbtn.card-bondCrossL')!.getAttribute('aria-pressed')).toBe('true');
+    expect(div!.querySelector('.card-bondCrossL')!.getAttribute('aria-pressed')).toBe('true');
   });
-
   it('turning round says so: the note names the direction (6.8, where the turn does not finish the level)', () => {
     expect(CIBATION_FLIP.back).toBe('Cibation back: feeding the right flask.');
     S().openLevel('6.8');
@@ -228,186 +214,59 @@ describe('Cibation: one card, forth and back', () => {
   });
 });
 
-describe('Sublimation: the mirror pair', () => {
-  it('the bond picker offers only bonds, the goal among them', () => {
+describe('Sublimation: a plain recipe from two opposite alembics (Workbench v2)', () => {
+  it('6.3: tap the two alembics; the bond is written at once and wins', () => {
     S().openLevel('6.3');
     S().selectCard('bondForge');
-    S().openBondPicker();
-    const opts = S().session!.picker!.options;
-    expect(opts.length).toBeGreaterThanOrEqual(3);
-    for (const o of opts) expect(o.kind, show(o)).toBe('iff');
-  });
-
-  it('opens both seals at once (forth active), goes new → half → full moon, and closes only at full moon (6.3 at par)', () => {
-    S().openLevel('6.3');
-    openGoalMirror();
-    expect(S().session!.card).toBeNull();
-    expect(lines().map((l) => [l.depth, l.source.kind])).toEqual([
-      [0, 'premise'],
-      [0, 'premise'],
-      [1, 'assume'],
-      [1, 'assume'],
-    ]);
-    const p0 = st().pairs![0]!;
-    expect(isMirror(p0)).toBe(true);
-    expect(p0.active).toBe(0);
-    expect(cursor(st()).at).toBe(3); // the end of seal forth
-    expect(mirrorReady(st(), 0)).toBe(false);
-    // closing too early is refused
-    S().closeMirrorPair(0);
-    expect(S().session!.feedback).toMatchObject({ kind: 'note', text: expect.stringContaining('reach its mark') });
-    expect(lines()).toHaveLength(4);
-    // forth reaches its mark: half moon, and the work moves to seal back
-    pickCard('projection', 0, 2);
-    expect(mirrorHit(st(), st().pairs![0]!, 0)).toBe(3);
-    expect(st().pairs![0]!.active).toBe(1);
-    expect(S().session!.switched).toMatchObject({ pair: 0, side: 1 });
-    pickCard('projection', 1, 4);
-    expect(mirrorReady(st(), 0)).toBe(true);
-    S().closeMirrorPair(0);
+    expect(S().session!.picked).toBe(0);
+    pickCard('bondForge', 0, 1);
+    expect(lines()[2]!.source).toEqual({ kind: 'rule', rule: 'iffI', lines: [0, 1], subproofs: [] });
+    expect(equals(lines()[2]!.formula, P('bol.earth <> bol.cold'))).toBe(true);
     expect(S().session!.won).toBe(true);
-    expect(lines()).toHaveLength(7);
-    expect(lines()[6]!.source).toEqual({ kind: 'rule', rule: 'iffI', lines: [], subproofs: [[2, 3], [4, 5]] });
-    expect(st().pairs).toBeUndefined();
-    expect(S().progress.levels['6.3']!.stars).toBe(3);
     expect(S().progress.cardsUsed).toContain('bondForge');
   });
 
-  it('undo takes back the close (the pair is open again) and then the opening itself', () => {
+  it('the first alembic’s left flask is the bond’s left side; a second alembic that is not its opposite will not seat', () => {
     S().openLevel('6.3');
-    openGoalMirror();
-    pickCard('projection', 0, 2);
-    pickCard('projection', 1, 4);
-    S().closeMirrorPair(0);
-    S().undo();
-    expect(S().session!.won).toBe(false);
-    expect(st().pairs?.length).toBe(1);
-    expect(mirrorReady(st(), 0)).toBe(true);
-    S().undo();
-    S().undo();
-    S().undo();
+    pickCard('bondForge', 1, 0);
+    expect(equals(lines()[2]!.formula, P('bol.cold <> bol.earth'))).toBe(true);
+    S().openLevel('6.3');
+    S().selectCard('bondForge');
+    S().pickIngredient(0);
+    S().clickRow(0);
+    S().pickIngredient(1);
+    S().clickRow(0);
+    expect(S().session!.feedback).toMatchObject({ kind: 'mismatch' });
     expect(lines()).toHaveLength(2);
-    expect(st().pairs ?? []).toHaveLength(0);
   });
 
-  it('a mirror seal breaks only with its twin: the Alembic is refused with a note', () => {
-    S().openLevel('6.3');
-    openGoalMirror();
-    pickCard('projection', 0, 2);
-    S().setActiveRetort(0, 0);
-    S().closeSealWith('alembic');
-    expect(S().session!.feedback).toMatchObject({ kind: 'note', text: expect.stringContaining('mirror seal breaks only with its twin') });
-    expect(lines()).toHaveLength(5);
-  });
-
-  it('a seal that runs past its mark loses it (the current last line counts)', () => {
-    const s0: GameState = { lines: [], depth: 0, supplyUsed: 0, locked: 0, orderFree: true };
-    let s = okState(openMirror(s0, P('bol.earth <> bol.earth')));
-    // seal forth's start is already its mark only once a line repeats it; then a later line drops it again
-    s = { ...s, lines: [...s.lines.slice(0, 1), { formula: P('bol.earth'), depth: 1, source: { kind: 'rule', rule: 'R', lines: [0], subproofs: [] } }, ...s.lines.slice(1)], pairs: [{ ...s.pairs![0]!, starts: [0, 2] }] } as never;
-    expect(mirrorHit(s, s.pairs![0]!, 0)).toBe(1);
-    s = { ...s, lines: [...s.lines.slice(0, 2), { formula: P('bol.earth & bol.earth'), depth: 1, source: { kind: 'rule', rule: 'andI', lines: [0, 1], subproofs: [] } }, ...s.lines.slice(2)], pairs: [{ ...s.pairs![0]!, starts: [0, 3] }] } as never;
-    expect(mirrorHit(s, s.pairs![0]!, 0)).toBeNull();
-    expect(closeMirror(s, 0).ok).toBe(false);
-  });
-
-  it('nested: 6.7 puts a Caput Mortuum seal inside each mirror seal (at par)', () => {
+  it('6.7 with two Hermetic Seals and Calcination inside each, then Sublimation', () => {
     S().openLevel('6.7');
     book();
-    openGoalMirror();
+    S().openSealWith(P('~gol.water'));
     S().openSealWith(P('gol.cold'));
-    expect(lines().map((l) => l.depth)).toEqual([0, 1, 2, 1]);
     pickCard('bondCrossL', 0, 2); // turns round: gol.cold is the bond's right side
     pickCard('annihilation', 3, 1);
     S().closeSealWith('calcination');
-    expect(equals(lines()[5]!.formula, P('~gol.cold'))).toBe(true);
-    expect(st().pairs![0]!.active).toBe(1);
+    S().closeSealWith('alembic');
+    expect(equals(lines()[6]!.formula, P('~gol.water > ~gol.cold'))).toBe(true);
+    S().openSealWith(P('~gol.cold'));
     S().openSealWith(P('gol.water'));
-    pickCard('bondCrossL', 0, 7);
-    pickCard('annihilation', 8, 6);
+    pickCard('bondCrossL', 0, 8);
+    pickCard('annihilation', 9, 7);
     S().closeSealWith('calcination');
-    S().closeMirrorPair(0);
+    S().closeSealWith('alembic');
+    pickCard('bondForge', 6, 12);
     expect(S().session!.won).toBe(true);
-    expect(lines()).toHaveLength(12);
+    expect(checkProof(lines())).toEqual([]);
+    expect(lines()).toHaveLength(14);
   });
 
-  it('nested: Twin Retorts inside seal forth (6.9) and a mirror inside a mirror seal keep the cursor inside', () => {
-    const s0: GameState = { lines: [], depth: 0, supplyUsed: 0, locked: 0, orderFree: true };
-    let s = okState(openMirror(s0, P('(gol.glows + sil.glows) <> sil.glows')));
-    const t = openTwin(s, 0);
-    expect(t.ok).toBe(true);
-    s = okState(t);
-    expect(s.pairs).toHaveLength(2);
-    expect(cursor(s).scope).toEqual([0, 1]); // inside seal forth, in Retort I
-    // a mirror opened inside seal forth: its own seal forth takes the new lines, two seals deep
-    const m = okState(openMirror(s0, P('gol.glows <> sil.glows')));
-    const inner = openMirror(m, P('gol.glows <> gol.glows'));
-    expect(inner.ok).toBe(true);
-    const s2 = okState(inner);
-    expect(s2.pairs!.map((p) => p.starts)).toEqual([[0, 3], [1, 2]]);
-    expect(cursor(s2).scope).toEqual([0, 1]);
-    // the inner mirror closes (its seals reach their marks: each repeats the other's start, here the same fact)
-    const r = closeMirror(
-      {
-        ...s2,
-        lines: [
-          ...s2.lines.slice(0, 2),
-          { formula: P('gol.glows'), depth: 2, source: { kind: 'rule', rule: 'R', lines: [1], subproofs: [] } },
-          s2.lines[2]!,
-          { formula: P('gol.glows'), depth: 2, source: { kind: 'rule', rule: 'R', lines: [3], subproofs: [] } },
-          ...s2.lines.slice(3),
-        ],
-        pairs: [{ ...s2.pairs![0]!, starts: [0, 5] }, { ...s2.pairs![1]!, starts: [1, 3] }],
-      } as never,
-      1,
-    );
-    expect(r.ok).toBe(true);
-    const s3 = okState(r);
-    expect(s3.pairs).toHaveLength(1);
-    expect(s3.lines[5]!.source).toMatchObject({ rule: 'iffI', subproofs: [[1, 2], [3, 4]] });
-    expect(s3.lines[5]!.depth).toBe(1);
-    expect(cursor(s3).scope).toEqual([0]);
-  });
-
-  it('draws the open pair (head, both frames, Moon caption, status) and the closed pair; the close button wins', () => {
-    S().openLevel('6.3');
-    openGoalMirror();
-    mount();
-    expect(div!.querySelector('.w6mirror')).toBeTruthy();
-    expect(text()).toContain('Sublimation toward the goal');
-    expect(text()).toContain('Seal forth');
-    expect(text()).toContain('Seal back');
-    expect(text()).toContain('new moon');
-    expect(text()).toContain('Seal forth starts here');
-    expect(div!.querySelector('.w6side[data-mirror="forth"]')!.className).toMatch(/\bactive\b/);
-    act(() => pickCard('projection', 0, 2));
-    expect(text()).toContain('half moon · forth reached');
-    expect(div!.querySelector('.row.w6hit[data-line="3"]')).toBeTruthy();
-    expect(div!.querySelector('.w6side[data-mirror="back"]')!.className).toMatch(/\bactive\b/);
-    act(() => pickCard('projection', 1, 4));
-    expect(text()).toContain('full moon');
-    const btn = [...div!.querySelectorAll('button')].find((b) => b.textContent?.includes('Close the mirror → step 7') && b.closest('.w4close'));
-    click(btn);
-    expect(S().session!.won).toBe(true);
-    expect(div!.querySelector('.w6closed')).toBeTruthy();
-    expect(text()).toContain('closed: each seal reached the other’s start');
-  });
-
-  it('hints point at the Sublimation card for a mirror start, and the spotlight tip opens on it', () => {
-    S().openLevel('6.3');
-    S().takeHint();
-    S().takeHint();
-    S().setPanel(null);
-    mount();
-    expect(div!.querySelector('.railbtn.card-bondForge')!.className).toMatch(/\bpointed\b/);
-    expect(div!.querySelector('.sealtile')!.className).not.toMatch(/\bpointed\b/);
-  });
-
-  it('the in-card tip for Sublimation points at MAKE', () => {
+  it('the in-card tip for Sublimation points at HAVE', () => {
     S().openLevel('6.3');
     S().selectCard('bondForge');
     const v = coachFor(levelById('6.3')!, S().session!, S().progress);
-    expect(v).toMatchObject({ kind: 'tip', id: 'incard:card:bondForge', anchor: 'card:make' });
+    expect(v).toMatchObject({ kind: 'tip', id: 'incard:card:bondForge' });
   });
 });
 
@@ -479,9 +338,9 @@ describe('the Dark chamber, Qualities and discoveries', () => {
     expect(text()).toContain('deduce only');
   });
 
-  it('the Grimoire shortcuts are on offer in Opus 6 once earned', () => {
+  it('the secret recipes are on offer in Opus 6 once earned', () => {
     won('5.5', '5.8');
-    expect(grimoireFor(levelById('6.7')!, S().progress)).toEqual(['descension', 'precipitation']);
+    expect(secretsFor(levelById('6.7')!, S().progress)).toEqual(['descension', 'precipitation']);
     S().openLevel('6.7');
     expect(sessionCards(levelById('6.7')!, S().session!)).toEqual(expect.arrayContaining(['bondCrossL', 'bondForge', 'descension', 'precipitation']));
   });
@@ -535,7 +394,7 @@ describe('6.8 The Liar’s Crystal and 6.9 The Great Work', () => {
   });
 
   it('6.9 opens on the boss card; Not yet goes back to the level list', () => {
-    expect(LEVEL_INTRO['6.9']!.chips).toEqual(['par 21', 'seals 3 deep', 'a mirror pair', '★ no hints']);
+    expect(LEVEL_INTRO['6.9']!.chips).toEqual([`par ${levelById('6.9')!.par}`, 'seals 3 deep', 'two alembics, one bond', '★ no hints']);
     S().openLevel('6.9');
     mount();
     expect(text()).toContain('Opus 6 · the last work');

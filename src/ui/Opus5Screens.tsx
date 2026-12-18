@@ -6,17 +6,18 @@
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { type Formula, atomsOf, equals, evaluate, key } from '../core/formula';
 import { forgerPortraitSvg } from '../art/w5Forger';
-import { grimoireClaspSvg, grimoireEmblemSvg, grimoireTabSvg, sealedDoorSvg, underParStampSvg } from '../art/w5Grimoire';
+import { grimoireEmblemSvg, sealedDoorSvg, underParStampSvg } from '../art/w5Grimoire';
 import { type DoorState, DOOR_PLAQUE, discussIconSvg, imaginedStoneSvg, threeDoorSvg, verdictMarkSvg } from '../art/w5Doors';
 import { alch, species } from '../art/materials';
 import { SIGNS, factParts } from '../core/world';
 import { GRIMOIRE, RECIPES, type RecipeId } from '../core/recipes';
+import { DiscoveryMoment } from './Workbench2';
 import { readFormula } from '../core/world';
-import { LEVELS, type LevelDef, levelById } from '../levels';
+import { LEVELS, type LevelDef } from '../levels';
 import { DISCUSSION, DOORS, SEALED_DOORS, type Speech, counterExample } from '../levels/opus5';
 import { HOWTO, howtoFormulas } from '../levels/tutorial';
-import { type Progress, underParVia, useStore } from '../state/store';
-import { FormulaArt, ToolIcon, useDeciphered } from './Art';
+import { type Progress, useStore } from '../state/store';
+import { FormulaArt, useDeciphered } from './Art';
 import { CARD, layout, nodeOf } from '../art/vessels';
 import { CoachText } from './Coach';
 import { AfterWin6, afterWinKeys6 } from './Opus6Screens';
@@ -26,7 +27,7 @@ import { LEAVES_LEVEL, leavesLive } from '../levels/opus10';
 import { TomeGift } from './TomeScreens';
 import { ELIXIR_LEVEL } from '../levels/opus9';
 import { RUNS_8 } from '../levels/opus8';
-import { DOOR_OPEN_COPY, doorBadge, dryWayIcon, twoWaysEmblem, wetWayIcon } from './opus8Art';
+import { dryWayIcon, twoWaysEmblem, wetWayIcon } from './opus8Art';
 
 // ---------------------------------------------------------------- the masked portrait
 /**
@@ -262,7 +263,8 @@ export function afterWinKeys(L: LevelDef): string[] {
   const k8 = afterWinKeys8(L);
   out.push(...k8.filter((k) => k.startsWith('dooropen:')));
   if (DISCUSSION[L.id]) out.push(`talk:${L.id}`);
-  for (const g of GRIMOIRE) if (g.earnedIn === L.id) out.push(`grimoire:${g.id}`);
+  // Workbench v2: a secret recipe earned here is discovered on the back of its card (Revivification glints in on the close bar instead)
+  for (const g of GRIMOIRE) if (g.earnedIn === L.id && g.front) out.push(`back:${g.id}`);
   for (const d of SEALED_DOORS) if (d.after === L.id) out.push(`door:${d.id}`);
   // Opus 6: the twist's and the boss's cards (src/levels/opus6.ts)
   out.push(...afterWinKeys6(L));
@@ -318,35 +320,36 @@ export function AfterWinScreen({ k, onDone }: { k: string; onDone: () => void })
   if (kind === 'elixir') return <ElixirWash onDone={onDone} />;
   if (kind === 'tome') return <TomeGift onDone={onDone} />;
   if (kind === 'leaves') return <LeavesReveal onDone={onDone} />;
+  if (kind === 'back') return <DiscoveryMoment id={id as RecipeId} onDone={onDone} />;
   if (kind === 'grimoire' && isDryShortcut(id)) return <DryShortcutEarned id={id} onDone={onDone} howStrip={<HowStrip id={id as RecipeId} />} />;
   if (kind === 'grimoire') {
     const g = GRIMOIRE.find((x) => x.id === id)!;
     const r = RECIPES[g.id];
     return (
       <OneOff
-        kicker={`Grimoire · earned in ${g.earnedIn}`}
+        kicker={`Secret recipe · earned in ${g.earnedIn}`}
         title={r.name}
         onDone={onDone}
         cls="grimoireearned"
         art={<span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: grimoireEmblemSvg(64) }} />}
       >
         <p>
-          You have just proved <b>{g.law.toLowerCase()}</b> the long way: <span className="mono">{g.rule}</span>. It goes into your Grimoire as a
-          shortcut card.
+          You have just proved <b>{g.law.toLowerCase()}</b> the long way: <span className="mono">{g.rule}</span>. It is written on the back of a
+          card in your recipe box.
         </p>
         <HowStrip id={g.id} />
-        <p className="muted small">From the next level on (and on replays), {r.name} sits in your recipe box under Grimoire. Par never counts it: a level finished in fewer steps than par earns an under-par stamp.</p>
+        <p className="muted small">From the next level on (and on replays), {r.name} is on the back of its card in your recipe box. Par never counts it: a level finished in fewer steps than par earns an under-par stamp.</p>
       </OneOff>
     );
   }
   const d = SEALED_DOORS.find((x) => x.id === id)!;
   return (
-    <OneOff kicker="Grimoire · a Sealed Door" title="A Sealed Door" onDone={onDone} done="Leave it sealed" cls="sealeddoor w5door">
+    <OneOff kicker="A Sealed Door" title="A Sealed Door" onDone={onDone} done="Leave it sealed" cls="sealeddoor w5door">
       <span className="art w5doorpic" aria-hidden="true" dangerouslySetInnerHTML={{ __html: sealedDoorSvg(150) }} />
       <span className="w5law">{d.law}</span>
       <p>{d.says}</p>
       <p className="gold">Beyond your art for now. The seal will break in Opus {d.opensIn.split('.')[0]}.</p>
-      <p className="muted small">You will find it in your Grimoire, under Sealed Doors.</p>
+      <p className="muted small">You will find it in your Notebook, at the end of its recipes.</p>
     </OneOff>
   );
 }
@@ -474,150 +477,6 @@ export const RUNS: Partial<Record<RecipeId, { level: string; lines: number; repl
   ...(RUNS_8 as Partial<Record<RecipeId, { level: string; lines: number; replay?: boolean }[]>>),
 };
 
-/**
- * The Grimoire (the Library's challenge and record book). `focus`: a shortcut whose page is brought into view (the
- * Notebook's Grimoire Recipes link there). Each challenge run is a link that opens its level (store goToLevel).
- */
-export function GrimoirePage({ onClose, focus }: { onClose: () => void; focus?: RecipeId }) {
-  const progress = useStore((s) => s.progress);
-  const goToLevel = useStore((s) => s.goToLevel);
-  useEffect(() => {
-    if (focus) document.getElementById(`grimoire-${focus}`)?.scrollIntoView?.({ block: 'start' });
-  }, [focus]);
-  const setOff = useStore((s) => s.setGrimoireOff);
-  const ref = useModalFocus(onClose);
-  const doors = SEALED_DOORS.filter((d) => progress.levels[d.after] || progress.seen?.[`door:${d.id}`]);
-  const on = !progress.grimoireOff;
-  // Opus 8: a door's entry flashes gold once (w8fresh), the first time the page is opened after the door opened
-  const markSeenKey = useStore((s) => s.markSeenKey);
-  const [fresh] = useState(() => new Set(doors.filter((d) => progress.levels[d.opensIn] && !progress.seen?.[freshKey(d.id)]).map((d) => d.id)));
-  useEffect(() => {
-    for (const id of fresh) markSeenKey(freshKey(id));
-  }, [fresh, markSeenKey]);
-  return (
-    <div className="scrim" onClick={onClose}>
-      <div className="w5page grimoirepage" role="dialog" aria-modal="true" aria-labelledby="grimoire-title" ref={ref} onClick={(e) => e.stopPropagation()}>
-        <header>
-          <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: grimoireEmblemSvg(48) }} />
-          <h2 id="grimoire-title">The Grimoire</h2>
-          <button type="button" className="w5toggle" role="switch" aria-checked={on} onClick={() => setOff(on)} title="Grimoire cards in your recipe box (turn off to play without shortcuts)">
-            <span className={`sw ${on ? 'on' : 'off'}`} aria-hidden="true" />
-            Shortcuts in play
-          </button>
-          <button type="button" className="btn small" onClick={onClose} aria-label="Close">
-            ✕
-          </button>
-        </header>
-        <div className="w5spread">
-          {GRIMOIRE.map((g) => {
-            const r = RECIPES[g.id];
-            const earned = !!progress.levels[g.earnedIn];
-            if (!earned)
-              return (
-                <div key={g.id} className="w5entry w5locked grimoireentry locked">
-                  <h3>
-                    <ToolIcon k={r.tool} size={28} color="#6e5640" /> ? ? ?
-                  </h3>
-                  <span className="w5earn">A page not yet written. Earned in {g.earnedIn}.</span>
-                </div>
-              );
-            return (
-              <div key={g.id} id={`grimoire-${g.id}`} className={`w5entry grimoireentry earned ${focus === g.id ? 'focused' : ''}`}>
-                <h3>
-                  <ToolIcon k={r.tool} size={28} color="#2a1f17" /> {r.name} <span className="tag">{RULE_NAME[g.id]}</span>
-                </h3>
-                <span className="w5rule">{g.rule}</span>
-                <span className="w5earn">
-                  {g.law}. Earned in {g.earnedIn} {levelById(g.earnedIn)?.title}.
-                </span>
-                <div className="w5runs">
-                  {(RUNS[g.id] ?? []).filter((run) => reached(run.level, progress)).map((run) => {
-                    const L = levelById(run.level)!;
-                    // the stamp goes only under the shortcut(s) the under-par run used (store underParBy)
-                    const via = underParVia(progress, g.id, run.level, L.par, listedRuns(run.level));
-                    const best = via ?? undefined;
-                    const done = via !== null;
-                    return (
-                      <button
-                        key={run.level}
-                        type="button"
-                        className="w5run w5runlink"
-                        aria-label={`Play ${L.id} ${L.title}${done ? `: under par, ${best} steps` : `: ${run.lines} steps with ${r.name}, par ${L.par}`}`}
-                        onClick={() => {
-                          onClose();
-                          goToLevel(run.level);
-                        }}
-                      >
-                        <span className="grow">
-                          {L.id} {L.title}
-                          {run.replay ? ' (replay)' : ''}
-                        </span>
-                        <span className="w5lines">
-                          {done ? best : run.lines} steps · par {L.par}
-                        </span>
-                        {done ? (
-                          <span className="art" role="img" aria-label="under par" dangerouslySetInnerHTML={{ __html: underParStampSvg(52, { lines: best, par: L.par }) }} />
-                        ) : (
-                          <span className="muted small">try it</span>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-        <div className="w5spread">
-          <div className="w5entry">
-            <h3>Sealed Doors</h3>
-            {doors.length === 0 && <span className="w5earn">None found yet.</span>}
-          </div>
-          {doors.map((d) => {
-            const n = (SEALED_DOORS.indexOf(d) + 1) as 1 | 2;
-            // Opus 8: a door opens when the level that opens it is won (Door I in 8.1, Door II in 8.4)
-            const opened = !!progress.levels[d.opensIn];
-            return (
-              <div key={d.id} className={`w5entry grimoireentry door ${opened ? 'w8open' : ''} ${opened && fresh.has(d.id) ? 'w8fresh' : ''}`}>
-                <h3>
-                  {opened ? <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: doorBadge(n, true, 34) }} /> : <SealedDoorArt size={34} />} The Sealed Door
-                  {SEALED_DOORS.length > 1 ? ` ${['I', 'II', 'III'][SEALED_DOORS.indexOf(d)]}` : ''}
-                  {opened && <span className="w8openchip">open</span>}
-                </h3>
-                <span className="w5rule">{d.law}</span>
-                {opened ? (
-                  <>
-                    <span className="w5earn w8was">Beyond your art for now: it opens in Opus {d.opensIn.split('.')[0]}.</span>
-                    <span className="w5earn">{DOOR_OPEN_COPY[n].entryOpen}</span>
-                  </>
-                ) : (
-                  <>
-                    <span className="w5earn">{d.says}</span>
-                    <span className="w5earn">Beyond your art for now: it opens in Opus {d.opensIn.split('.')[0]}.</span>
-                  </>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/** the Grimoire card treatment (the designer's fluid frame): clasps in the corners and a tab on top */
-export function GrimoireFrame() {
-  return (
-    <>
-      <span className="w5tab" aria-hidden="true" dangerouslySetInnerHTML={{ __html: grimoireTabSvg(36) }} />
-      {(['tl', 'tr', 'bl', 'br'] as const).map((c) => (
-        <span key={c} className={`w5clasp ${c}`} aria-hidden="true" dangerouslySetInnerHTML={{ __html: grimoireClaspSvg(22) }} />
-      ))}
-      <span className="ribbon w5ribbon">Grimoire shortcut</span>
-    </>
-  );
-}
-
 /** the under-par stamp (win bar, level list) */
 export function UnderParStamp({ size, lines, par }: { size: number; lines?: number; par?: number }) {
   return <span className="art underparstamp" role="img" aria-label="under par" dangerouslySetInnerHTML={{ __html: underParStampSvg(size, { ...(lines !== undefined ? { lines } : {}), ...(par !== undefined ? { par } : {}) }) }} />;
@@ -640,7 +499,3 @@ export function reached(id: string, p: Progress): boolean {
   return i <= 0 || !!p.levels[LEVELS[i - 1]!.id];
 }
 
-/** whether the Grimoire page has anything to show yet (an Opus 5 level won) */
-export function grimoireVisible(p: Progress): boolean {
-  return GRIMOIRE.some((g) => p.levels[g.earnedIn]) || SEALED_DOORS.some((d) => p.levels[d.after]);
-}

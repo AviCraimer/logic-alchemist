@@ -195,9 +195,9 @@ export interface LibraryInput {
 export const isFound = (p: Pick<LibraryInput, 'library'>, b: BookId): boolean => !!p.library?.books[b];
 /** the old volumes on the shelf: those of the playable Opera, and any already found (Opus 9's before it opens) */
 export const shelfVolumes = (p: Pick<LibraryInput, 'library'>): BookId[] => OLD_VOLUMES.filter((b) => PLAYABLE_WORLDS.has(BOOKS[b].opus) || isFound(p, b));
-/** books found, in shelf order: the Notebook, the Grimoire, the old volumes by Opus */
+/** books found, in shelf order: the Notebook, the old volumes by Opus (Workbench v2: the old Grimoire book is gone) */
 export function shelf(p: Pick<LibraryInput, 'library'>): BookId[] {
-  return (['notebook', 'grimoire', ...shelfVolumes(p)] as BookId[]).filter((b) => b === 'notebook' || isFound(p, b));
+  return (['notebook', ...shelfVolumes(p)] as BookId[]).filter((b) => b === 'notebook' || isFound(p, b));
 }
 
 /** the facts of the codex about each material (parsed; stale keys skipped) */
@@ -219,6 +219,15 @@ export function codexByMaterial(codex: readonly string[]): Partial<Record<Materi
 
 /** the Grimoire shortcuts earned (by winning the level that proves each) */
 export const grimoireEarned = (levels: Record<string, unknown>): RecipeId[] => GRIMOIRE.filter((g) => !!levels[g.earnedIn]).map((g) => g.id);
+/** Workbench v2: drop the old Grimoire book from a save's Library (its slips, last page, discovery moment) */
+export function withoutOldBook(lib: LibraryProgress | undefined): LibraryProgress | undefined {
+  if (!lib) return lib;
+  const books = { ...lib.books } as Record<string, string[] | undefined>;
+  delete books.grimoire;
+  const last = { ...(lib.last ?? {}) } as Record<string, number | undefined>;
+  delete last.grimoire;
+  return { ...lib, books: books as LibraryProgress['books'], ...(lib.last ? { last: last as LibraryProgress['last'] } : {}), ...(lib.announce ? { announce: lib.announce.filter((b) => (b as string) !== 'grimoire') } : {}) };
+}
 
 // ---------------------------------------------------------------- "New pages": what is new in the books
 export type NotebookTabId = 'codex' | 'signs' | 'recipes' | 'feats' | 'roll' | 'canon';
@@ -247,13 +256,14 @@ export function itemsOf(p: LibraryInput): LibItem[] {
   for (const k of p.deciphered) if (SIGNS[k]) out.push({ id: `s:${k}`, book: 'notebook', tab: 'signs', text: `A sign is read: ${SIGNS[k]!.glyph}`, where: 'Notebook › Signs' });
   const rec = discoveredRecipes(p);
   for (const id of rec.basic) out.push({ id: `r:${id}`, book: 'notebook', tab: 'recipes', text: `A recipe: ${RECIPES[id].name}`, where: 'Notebook › Recipes' });
+  // Workbench v2: the secret recipes are the Notebook's too (its recipe section, at the back)
+  for (const id of rec.grimoire) out.push({ id: `r:${id}`, book: 'notebook', tab: 'recipes', text: `A secret recipe: ${RECIPES[id].name}`, where: 'Notebook › Recipes' });
   for (const a of ACHIEVEMENTS) if (p.achievements?.[a.id]) out.push({ id: `a:${a.id}`, book: 'notebook', tab: 'feats', text: `A feat: ${a.title}`, where: 'Notebook › Feats' });
-  if (isFound(p, 'grimoire')) for (const id of grimoireEarned(p.levels)) out.push({ id: `g:${id}`, book: 'grimoire', text: `A shortcut: ${RECIPES[id].name}`, where: 'The Grimoire' });
   return out;
 }
 
 /** a found book never opened: its own slip */
-const newBookItem = (b: BookId): LibItem => ({ id: '@open', book: b, text: `A new book: ${BOOKS[b].title}`, where: b === 'grimoire' ? 'Your books' : 'The old books' });
+const newBookItem = (b: BookId): LibItem => ({ id: '@open', book: b, text: `A new book: ${BOOKS[b].title}`, where: 'The old books' });
 
 /** what is new: unseen items of found books, and found books never opened */
 export function newItems(p: LibraryInput): LibItem[] {
@@ -278,11 +288,7 @@ export function markSeen(p: LibraryInput, book: BookId, ids: readonly string[]):
 }
 /** open a book: it is seen as a book; an old volume's pages are all seen with it (a Notebook tab marks its own) */
 export function openBook(p: LibraryInput, book: BookId): LibraryProgress {
-  return markSeen(
-    p,
-    book,
-    book === 'grimoire' ? itemsOf(p).filter((i) => i.book === 'grimoire').map((i) => i.id) : [],
-  );
+  return markSeen(p, book, []);
 }
 /** a Notebook tab opened: its items are seen */
 export const openTab = (p: LibraryInput, tab: NotebookTabId): LibraryProgress =>
@@ -307,7 +313,7 @@ export const volumeBook = (opus: number): BookId | null => volumeOf(opus)?.id ??
  * The books a save has earned: the Notebook; the volume of every Opus with a level won, or of the Opus being
  * entered now (`opened`, which owes its discovery moment); the Grimoire once it has anything to show.
  */
-export function discoverBooks(lib: LibraryProgress | undefined, levels: Record<string, unknown>, opts: { opened?: number; grimoire?: boolean; announce?: boolean } = {}): LibraryProgress {
+export function discoverBooks(lib: LibraryProgress | undefined, levels: Record<string, unknown>, opts: { opened?: number; announce?: boolean } = {}): LibraryProgress {
   let l = lib ?? emptyLibrary();
   if (!l.books.notebook) l = { ...l, books: { ...l.books, notebook: ['@open'] } };
   for (const id of Object.keys(levels)) {
@@ -319,7 +325,6 @@ export function discoverBooks(lib: LibraryProgress | undefined, levels: Record<s
     const b = volumeBook(opts.opened);
     if (b) l = findBook(l, b, opts.announce ?? true);
   }
-  if (opts.grimoire) l = findBook(l, 'grimoire', opts.announce ?? true);
   return l;
 }
 

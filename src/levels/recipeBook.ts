@@ -46,6 +46,7 @@ const STANDARD: Record<RuleId, string> = {
   MT: 'Modus tollens',
   DS: 'Disjunctive syllogism',
   DNE: 'Double-negation elimination',
+  DNI: 'Double-negation introduction',
   LEM: 'Law of excluded middle',
   DEM: 'De Morgan’s laws',
   allE: 'Universal elimination (instantiation)',
@@ -112,7 +113,32 @@ export function fromCurriculum(json: Record<string, CurriculumRecipe>): Partial<
 
 // ---------------------------------------------------------------- THE SWAP POINT
 export const RECIPE_BOOK_PROVISIONAL = false;
-const RAW: Partial<Record<RecipeId, Partial<RecipeEntry>>> = fromCurriculum(recipesJson as unknown as Record<string, CurriculumRecipe>);
+/**
+ * TODO(workbench-v2): until the curriculum's recipes.json is rewritten for the new rules, these entries read the
+ * Workbench v2 cards: Sublimation from two alembics, Rebis as one step, Rectification two-way, the ⊥E code.
+ */
+const V2_ENTRIES: Partial<Record<RecipeId, Partial<RecipeEntry>>> = {
+  bondForge: {
+    schema: ['m  A → B', 'n  B → A', '   A ↔ B         ↔I m, n'],
+    explanation:
+      '"A if and only if B" means the two always go together: each one brings the other. So you prove both directions: an alembic from A to B, and one from B to A (each made with a Hermetic Seal and the Alembic). With both in your proof you may write A ↔ B. A biconditional says nothing about whether A is true, only that A and B stand or fall together.',
+    example: '6.3 · Bologna stone is earth-aligned → it is cold; it is cold → it is earth-aligned ⊢ earth-aligned ↔ cold.',
+  },
+  rebis: {
+    schema: ['   A ∨ ¬A        LEM'],
+    explanation:
+      'Every statement is true or not true: A ∨ ¬A, with no third possibility ("tertium non datur"). Rebis writes that dumbbell in one step, for any A you choose; take it into the Twin Retorts to work the two cases, A and not A. This is classical logic’s most famous law. Constructive logicians (Brouwer’s school, the wet way) reject it for statements nobody can settle: they want to know WHICH side holds. The game proves A ∨ ¬A once, in 8.3, and from then on it is the back of Separation.',
+    example: '8.5 · ⊢ Silver is lustrous ∨ Silver is not lustrous; Twin Retorts on it reach ☽Ⅳ both ways.',
+  },
+  rectification: {
+    standard: 'Double negation elimination and introduction',
+    schema: ['m  ¬¬A', '   A             ¬¬E m', '', 'm  A', '   ¬¬A           ¬¬I m'],
+  },
+  ashes: { schema: ['m  ⊥', '   B             ⊥E m'] },
+};
+const RAW: Partial<Record<RecipeId, Partial<RecipeEntry>>> = Object.fromEntries(
+  Object.entries(fromCurriculum(recipesJson as unknown as Record<string, CurriculumRecipe>)).map(([k, v]) => [k, { ...v, ...(V2_ENTRIES[k as RecipeId] ?? {}) }]),
+);
 
 /** the Notebook's entries that are not recipe cards: the Hermetic Seal (a bench move) and the Caput Mortuum (⊥) */
 export type ExtraKey = 'hermeticSeal' | 'caputMortuum';

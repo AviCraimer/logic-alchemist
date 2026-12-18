@@ -20,7 +20,7 @@
 import { type Formula, conjunctsOf, eqFor, equals, show } from '../core/formula';
 import { premisePages } from '../levels/volumes';
 import { checkProof, dryLineCount, proves } from '../core/proof';
-import { RECIPES, type RecipeId } from '../core/recipes';
+import { type RecipeId, cardRules as rulesOfCard } from '../core/recipes';
 import { type Family, VALUE_FAMILY, factParts, truthOf as worldTruthOf } from '../core/world';
 import { ALL_LEVELS, type LevelDef, RAW_LEVELS, type RawLevel, parseC } from '../levels';
 
@@ -40,7 +40,7 @@ export interface LevelValidity {
   issues: Issue[];
 }
 
-const SEAL_CARDS: RecipeId[] = ['alembic', 'twinRetorts', 'calcination', 'bondForge', 'philosophersStone'];
+const SEAL_CARDS: RecipeId[] = ['alembic', 'twinRetorts', 'calcination', 'philosophersStone'];
 
 /** truth in the world (now with laws over every stone): world.ts */
 export const truthOf = (f: Formula): boolean => worldTruthOf(f);
@@ -78,7 +78,7 @@ export function checkLevel(L: LevelDef, raw: RawLevel, unlocks: Unlocks): LevelV
   const issues: Issue[] = [];
   const add = (category: Category, message: string, line?: number) => issues.push({ category, message, line });
   const proof = L.solution;
-  const cardRules = new Set(L.cards.map((c) => RECIPES[c].rule));
+  const cardRules = new Set(L.cards.flatMap(rulesOfCard));
 
   // Opus 10.1 Tome Tinkering: no goal, no par, no model proof. Its sources must be true, and a workbook has no
   // instruments and no givens (PREDICATE-PROPOSAL §9.10: everything provable there is trusted, so inscribable)

@@ -69,9 +69,11 @@ export const BOOKS: Record<BookId, BookInfo> = {
     paper: '#F4ECDA', ink: '#2E2A3A', inkSoft: '#6E6680', accent: '#3E6E9E', face: 'hand',
   },
   grimoire: {
-    id: 'grimoire', title: 'The Grimoire', gloss: 'shortcuts and Sealed Doors', opus: 5, w: 58, h: 206,
-    spine: ['The Grimoire'],
-    blurb: 'The shortcuts you earned by proving them the long way, and the Sealed Doors.',
+    // Workbench v2: the old Grimoire book is gone from the shelf (its secret recipes and Sealed Doors are in the
+    // Notebook's recipe section). Only its ornament style is kept, for those Notebook pages
+    id: 'grimoire', title: 'Secret recipes', gloss: 'secret recipes and Sealed Doors', opus: 5, w: 58, h: 206,
+    spine: ['Secret recipes'],
+    blurb: 'The secret recipes you earned by proving them the long way (each on the back of a card), where they beat par, and the Sealed Doors.',
     cover: '#2B1838', coverD: '#170C20', coverHi: '#4A2E5E', tool: '#C9A04A',
     paper: '#EFE3C8', ink: '#2A1F17', inkSoft: '#6E5640', accent: '#C9A04A', face: 'grimoire',
   },

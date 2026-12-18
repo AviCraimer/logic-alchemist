@@ -56,8 +56,8 @@ export const W8_GRIMOIRE: readonly ShortcutInfo[] = [
     law: 'Excluded middle',
     abbr: 'LEM',
     earnedIn: '8.3',
-    rule: 'seal △ … □  and  seal ¬△ … □  ⟹  □',
-    earned: 'A thing or its bell jar: one of them always holds. So you may split any work on it, like Twin Retorts on a dumbbell you never had to find.',
+    rule: '⟹  △ ∨ ¬△',
+    earned: 'A thing or its bell jar: one of them always holds. So you may write that dumbbell in one step, and take it into the Twin Retorts to work each case.',
     motto: ['RES BINA', 'The double thing'],
   },
   {

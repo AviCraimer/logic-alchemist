@@ -18,7 +18,7 @@ import { ALL_LEVELS, LEVELS, UNSUPPORTED_LEVELS, WORLD_TITLE, levelById, parseC,
 import { DOORS, SPEECH, counterExample } from '../src/levels/opus5';
 import { INTROS } from '../src/levels/intros';
 import { whatsNew } from '../src/levels/whatsNew';
-import { current, earnedGrimoire, grimoireFor, migrateProgress, recallable, useStore } from '../src/state/store';
+import { current, earnedSecrets, secretsFor, migrateProgress, recallable, useStore } from '../src/state/store';
 import { Play } from '../src/ui/Play';
 import { owedScreen } from '../src/ui/Opus5Screens';
 
@@ -288,20 +288,20 @@ describe('5.7 Three Doors', () => {
 
 describe('the Grimoire', () => {
   it('Descension is earned by winning 5.5 and offered from then on in Opus 5, never before Opus 5', () => {
-    expect(earnedGrimoire(S().progress)).toEqual([]);
+    expect(earnedSecrets(S().progress)).toEqual([]);
     won('5.5');
-    expect(earnedGrimoire(S().progress)).toEqual(['descension']);
-    expect(grimoireFor(levelById('5.7')!, S().progress)).toEqual(['descension']);
-    expect(grimoireFor(levelById('5.5')!, S().progress)).toEqual(['descension']); // on replay
-    expect(grimoireFor(levelById('4.5')!, S().progress)).toEqual([]);
-    expect(owedScreen(levelById('5.5')!, S().progress)).toBe('grimoire:descension');
+    expect(earnedSecrets(S().progress)).toEqual(['descension']);
+    expect(secretsFor(levelById('5.7')!, S().progress)).toEqual(['descension']);
+    expect(secretsFor(levelById('5.5')!, S().progress)).toEqual(['descension']); // on replay
+    expect(secretsFor(levelById('4.5')!, S().progress)).toEqual([]);
+    expect(owedScreen(levelById('5.5')!, S().progress)).toBe('back:descension');
   });
 
   it('5.7 in four lines with Descension: won under par, three stars, the under-par stamp in the win bar', () => {
     won('5.5');
     S().openLevel('5.7');
     S().setDoors('done');
-    expect(S().session!.grimoire).toEqual(['descension']);
+    expect(S().session!.secrets).toEqual(['descension']);
     S().addBookPage(levelById('5.7')!.book[0]!);
     S().setPanel('seal');
     S().confirmPick(P('~@star2'));
@@ -320,16 +320,15 @@ describe('the Grimoire', () => {
     mount();
     act(() => useStore.setState({ session: { ...S().session!, fired: null } }));
     expect(div!.querySelector('.winbar .underparstamp')).not.toBeNull();
-    // the Grimoire card has its own border in the recipe box (on phones, under the Grimoire tab)
-    expect(div!.querySelector('.railbtn.card-descension')).toBeNull();
-    click(div!.querySelector('.librailtab.libgrimtab'));
-    expect(div!.querySelector('.railbtn.card-descension.grimoirecard')).not.toBeNull();
+    // Workbench v2: Descension is the back of Projection: its folded corner turns the card in the box
+    expect(div!.querySelector('.mc[data-id="projection"].turnable .mc-turn')).not.toBeNull();
+    expect(div!.querySelector('.mc[data-id="projection"]')!.classList.contains('back')).toBe(false);
   });
 
   it('Precipitation (earned in 5.8) settles 5.8 in three lines on replay, deciphering ✶Ⅰ', () => {
     won('5.8');
     S().openLevel('5.8');
-    expect(S().session!.grimoire).toEqual(['precipitation']);
+    expect(S().session!.secrets).toEqual(['precipitation']);
     S().addBookPage(levelById('5.8')!.book[0]!);
     expect(S().runTest()).toBe(true);
     S().addTestResult(P('~eme.blue'), 'colour');
@@ -379,23 +378,18 @@ describe('the Grimoire', () => {
     expect(checkProof(ds('eme.blue'))).not.toEqual([]);
   });
 
-  it('the Grimoire page lists earned shortcuts and the Sealed Door', () => {
+  it('the Notebook lists earned secret recipes at the back of its recipes, then the Sealed Doors', () => {
     won('5.5', '5.6');
     S().openLevel('5.7');
     S().setDoors('done');
     mount();
-    click(div!.querySelector('.librailtab.libgrimtab'));
-    const link = div!.querySelector<HTMLButtonElement>('.grimoirelink');
-    expect(link).not.toBeNull();
-    click(link);
-    // the Grimoire is a book in the Library now: its first spread, Descension and Precipitation's page not yet written
-    const page = () => div!.querySelector('.lib-grimoire')!;
-    expect(page().textContent).toContain('Descension');
-    click(page().querySelector('[aria-label="A page not yet written"]'));
-    expect(page().textContent).toContain('? ? ?'); // Precipitation not earned yet
-    click(page().querySelector('[aria-label="The Sealed Doors"]'));
-    expect(page().textContent).toContain('¬¬A ⊢ A');
+    act(() => S().openLibrary({ book: 'notebook', section: 'recipes:descension' }));
+    const lib = () => document.querySelector('.libscrim, .libbook')!.closest('body')!;
+    expect(lib().querySelector('.librec[data-recipe="descension"]')?.textContent).toContain('on the back of Projection');
+    act(() => S().openLibrary({ book: 'notebook', section: 'recipes:doors' }));
+    expect(lib().querySelector('.libdoors')?.textContent).toContain('¬¬A ⊢ A');
   });
+
 });
 
 describe('the Sealed Door after 5.6', () => {

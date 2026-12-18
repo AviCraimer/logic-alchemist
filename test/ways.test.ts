@@ -39,12 +39,13 @@ describe('the save, v7 → v8', () => {
   }
   it('every renamed id is renamed wherever the save keeps it; stars, facts and earned feats are kept', () => {
     const { progress } = migrateProgress(v7(), 7);
-    expect(SAVE_VERSION).toBe(11);
+    expect(SAVE_VERSION).toBe(12);
     expect(progress.levels).toEqual(v7().progress.levels);
     expect(progress.codex).toEqual(['colour(cit, yellow)']);
     expect(progress.cardsUsed).toEqual(['conjunction', 'rectification', 'rebis']);
     expect(progress.spotsDone).toEqual(['card:rectification', 'seal']);
-    expect(progress.seen).toEqual({ [DRY_WAY_SEEN]: true, 'dooropen:door1': true });
+    // (v12: 8.2 won before Workbench v2: Revivification's first glint is not played again)
+    expect(progress.seen).toEqual({ [DRY_WAY_SEEN]: true, 'dooropen:door1': true, 'closer:philosophersStone': true });
     expect(progress.tutorial!.tipsSeen).toEqual(['card:rectification']);
     expect(progress.tutorial!.acked).toEqual(['8.1/card:rectification']);
     expect(progress.library!.books.notebook).toEqual(['@open', 'r:rectification', 'a:two-ways']);

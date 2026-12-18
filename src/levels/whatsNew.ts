@@ -19,7 +19,7 @@
 import { RECIPES, type RecipeId } from '../core/recipes';
 import { INSTRUMENT, type Family } from '../core/world';
 import { ALL_LEVELS, type LevelDef } from './index';
-import { closesSeal } from '../core/recipes';
+import { cardRules, closesSeal } from '../core/recipes';
 
 /** Opus 7: 'speech' the masks' cards (7.1), 'oath' Take the oath and 'copy' Copy the words (7.4) */
 export type SpotId = `card:${RecipeId}` | 'test' | 'recall' | 'book' | 'seal' | 'multiRecall' | 'laws' | 'value' | 'speech' | 'oath' | 'copy' | 'alkahest';
@@ -106,15 +106,13 @@ function spotOfLine(L: LevelDef, i: number): SpotId | null {
     case 'assume': {
       // an assumption that starts a twin retort is made by the Twin Retorts card
       const twin = L.solution.some((l) => l.source.kind === 'rule' && l.source.rule === 'orE' && l.source.subproofs.some(([a]) => a === i));
-      // and one that starts a mirror seal by the Sublimation card
-      const mirror = L.solution.some((l) => l.source.kind === 'rule' && l.source.rule === 'iffI' && l.source.subproofs.some(([a]) => a === i));
       // Opus 9: an Alkahest seal (around a White Stone) is opened by the Alkahest tile
       if (src.white) return 'alkahest';
-      return twin ? 'card:twinRetorts' : mirror ? 'card:bondForge' : 'seal';
+      return twin ? 'card:twinRetorts' : 'seal';
     }
     case 'rule': {
       const rule = src.rule;
-      const c = L.cards.find((id) => RECIPES[id].rule === rule);
+      const c = L.cards.find((id) => cardRules(id).includes(rule));
       return c ? `card:${c}` : null;
     }
     default:

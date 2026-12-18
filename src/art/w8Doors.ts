@@ -37,7 +37,7 @@ const LIGHT = '#FFE9B0';
 
 export const DOOR_OPEN_COPY = {
   1: {
-    kicker: 'Grimoire · a Sealed Door opens',
+    kicker: 'A Sealed Door opens',
     title: 'The Sealed Door opens',
     law: '¬¬A ⊢ A',
     lead: 'Two jars, one inside the other, give back the thing itself. The Stone took them apart.',
@@ -48,7 +48,7 @@ export const DOOR_OPEN_COPY = {
     done: 'Take the card',
   },
   2: {
-    kicker: 'Grimoire · a Sealed Door opens',
+    kicker: 'A Sealed Door opens',
     title: 'The second door opens',
     law: 'A → B ⊢ ¬A ∨ B',
     lead: 'The recipe has become a dumbbell. The plate from 7.8 slides in beside this one, and they lock.',

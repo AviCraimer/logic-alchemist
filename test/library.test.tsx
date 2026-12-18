@@ -15,7 +15,7 @@ import { WINS_PER_LEVEL, addAuraProof, addWin, materialsMentioned, newCount, new
 import { NOTEBOOK_CARDS, discoveredRecipes, fromCurriculum, recipeEntry } from '../src/levels/recipeBook';
 import { VOLUMES, VOLUMES_PROVISIONAL, hintLeaves, hintPages, leafIndexOf, load, pageById, placeholderVolumes, premisePages, volumeFor, volumeOf } from '../src/levels/volumes';
 import { type Progress, current, hintUsed, migrateProgress, useStore } from '../src/state/store';
-import { LevelSelect, Play, RAIL_GRIMOIRE_TABS } from '../src/ui/Play';
+import { LevelSelect, Play } from '../src/ui/Play';
 
 const S = () => useStore.getState();
 const lines = () => current(S().session!).lines;
@@ -303,14 +303,14 @@ describe('progress: the aura (Perfection), win records, feats, books, new pages'
     S().markBookRead('v3');
     expect(newCount(S().progress)).toBe(0);
   });
-  it('the Grimoire joins the shelf once it has something to show (its moment owed); opening it sees its shortcuts', () => {
+  it('Workbench v2: no Grimoire book; a secret recipe earned is a new page of the Notebook’s recipes', () => {
     won('5.5');
     S().openLevel('5.6');
-    expect(shelf(S().progress)).toEqual(['notebook', 'grimoire', 'v5']);
-    expect(S().progress.library!.announce).toEqual(['grimoire']); // Opus 5's book was found with 5.5
-    expect(newItems(S().progress).filter((i) => i.book === 'grimoire').map((i) => i.id)).toEqual(['@open', 'g:descension']);
-    S().markBookRead('grimoire');
-    expect(newItems(S().progress).filter((i) => i.book === 'grimoire')).toEqual([]);
+    expect(shelf(S().progress)).toEqual(['notebook', 'v5']);
+    expect(S().progress.library!.announce ?? []).not.toContain('grimoire');
+    expect(newItems(S().progress).filter((i) => i.id === 'r:descension').map((i) => [i.book, i.tab, i.text])).toEqual([['notebook', 'recipes', 'A secret recipe: Descension']]);
+    S().seeTab('recipes');
+    expect(newItems(S().progress).filter((i) => i.id === 'r:descension')).toEqual([]);
   });
   it('new pages: a stone met, its Perfection, a recipe, a feat; a Notebook tab opened sees its own', () => {
     win31Feat();
@@ -357,11 +357,12 @@ describe('migration to v6', () => {
     expect(progress.deciphered).toEqual(old.progress.deciphered);
     expect(progress.underParBy).toEqual(old.progress.underParBy);
     expect(progress.tutorial!.levels).toEqual(['1.1', '1.2', '1.3']);
-    // books: the Notebook, the Grimoire (5.5 won), Opus 3–5's volumes; no discovery moments (met before the Library)
-    expect(shelf(progress)).toEqual(['notebook', 'grimoire', 'v3', 'v4', 'v5']);
+    // books: the Notebook, Opus 3–5's volumes (v12: no Grimoire book); no discovery moments (met before the Library)
+    expect(shelf(progress)).toEqual(['notebook', 'v3', 'v4', 'v5']);
+    expect(progress.library!.books.grimoire).toBeUndefined();
     expect(progress.library!.announce ?? []).toEqual([]);
     // what is new: the books never opened, not what the Notebook already held
-    expect(newItems(progress).map((i) => `${i.book}/${i.id}`).sort()).toEqual(['grimoire/@open', 'v3/@open', 'v4/@open', 'v5/@open']);
+    expect(newItems(progress).map((i) => `${i.book}/${i.id}`).sort()).toEqual(['v3/@open', 'v4/@open', 'v5/@open']);
     // the aura seeded from the model proofs of the levels won (one distinct proof each)
     expect(progress.auraProofs!.rub!.length).toBeGreaterThan(0);
     expect(progress.auraProofs!.lod).toBeUndefined();
@@ -379,7 +380,7 @@ describe('migration to v6', () => {
     const { progress } = migrateProgress({ progress: { ...v4Save().progress, aura: { rub: 7, sap: 2 }, library: { books: { notebook: ['m:rub'], 'vol:3': [], 'vol:6': [] } }, achievements: { 'first-proof': '2026-12-10' }, wins: { '3.1': [w] } } as never }, 5);
     expect(progress.auraProofs!.rub).toHaveLength(7);
     expect(auraLevel(progress.auraProofs!.rub!.length)).toBe(3);
-    expect(shelf(progress)).toEqual(['notebook', 'grimoire', 'v3', 'v4', 'v5', 'v6']);
+    expect(shelf(progress)).toEqual(['notebook', 'v3', 'v4', 'v5', 'v6']);
     expect(progress.wins!['3.1']).toEqual([w]);
     expect(progress.achievements!['first-proof']).toBeUndefined(); // the provisional feats gave way to the curriculum's
   });
@@ -563,8 +564,8 @@ describe('the Library on screen', () => {
     S().dismissAnnounce('v3');
     mount();
     act(() => S().openLibrary({ book: null }));
-    expect($('.libsub')?.textContent).toBe('2 of 9 on the shelf');
-    expect($$('.libspine.libghost')).toHaveLength(7); // the Grimoire and Opus 4–9
+    expect($('.libsub')?.textContent).toBe('2 of 8 on the shelf');
+    expect($$('.libspine.libghost')).toHaveLength(6); // Opus 4–9
     expect($$('.libspine.libghost').every((g) => g.getAttribute('aria-disabled') === 'true')).toBe(true);
     expect($('.libtrophy')?.textContent).toContain('Ruby, Tinged');
     expect($('.libdeskcard')?.textContent).toContain('The book for 3.1');
@@ -575,7 +576,7 @@ describe('the Library on screen', () => {
     click($$('.libslip').find((s) => s.textContent?.includes('A feat: Tabula Rasa')));
     expect(S().libraryView).toEqual({ book: 'notebook', section: 'feats' });
   });
-  it('the level list: Library and How to play; the Grimoire and the Roll are in the Library', () => {
+  it('the level list: Library and How to play; no Grimoire book on the shelf; the Roll is in the Library', () => {
     won('5.5', '7.1');
     S().openLevel('7.2');
     S().toLevelSelect();
@@ -585,13 +586,13 @@ describe('the Library on screen', () => {
     expect([...nav.querySelectorAll('button')].map((b) => b.textContent?.trim().replace(/\d+$/, ''))).toEqual(['Library', 'How to play']);
     expect(buttonText('Grimoire (shortcuts and Sealed Doors)')).toBeUndefined();
     click(nav.querySelector('.libbtn'));
-    click(labelled(/^The Grimoire/));
-    expect($('.libbook.lib-grimoire')).not.toBeNull();
+    expect($('.libspine.lib-grimoire')).toBeNull();
+    expect(document.body.textContent).not.toMatch(/Grimoire|Book of Secrets/);
     act(() => S().openLibrary({ book: 'notebook', section: 'roll' }));
     expect($('[role="tab"][aria-selected="true"]')?.textContent).toBe('Roll');
     expect($('.libroll')?.textContent).toContain('The Roll of the Assembly');
   });
-  it('the Notebook: Codex specimens with their aura and detail, Signs, Recipes (card / Grimoire links), Feats', () => {
+  it('the Notebook: Codex specimens with their aura and detail, Signs, Recipes (card links; the secret recipes at the back), Feats', () => {
     win31Feat();
     win31(otherOpus3().slice(0, 2));
     won('5.5');
@@ -610,26 +611,29 @@ describe('the Library on screen', () => {
     click($$('[role="tab"]').find((t) => t.textContent === 'Feats'));
     expect($('.libfeat[data-feat="tabula-rasa"]')?.classList.contains('libearned')).toBe(true);
     click($$('[role="tab"]').find((t) => t.textContent === 'Recipes'));
-    expect(document.body.textContent).toContain('Grimoire recipes · 1 of 5');
+    expect(document.body.textContent).toContain('Secret recipes · 1 of 5');
+    expect(document.body.textContent).not.toMatch(/Grimoire|Book of Secrets/);
     click(buttonText('Open the card'));
     expect($('.libcardread')).not.toBeNull();
     click($('.libcardread')!.closest('.modal')!.querySelector('[aria-label="Close"]'));
+    // the secret recipes are a subsection at the back of the index
+    const idx = $$('.librecindex > *');
+    expect(idx.findIndex((e) => e.classList.contains('libsecrethead'))).toBeGreaterThan(idx.findIndex((e) => e.textContent?.startsWith('Pelican')));
     click($$('.librecindex button').find((b) => b.textContent?.startsWith('Descension')));
-    click(buttonText('Its page in the Grimoire'));
-    expect(S().libraryView).toEqual({ book: 'grimoire', section: 'descension' });
-    expect($('#grimoire-descension.focused')).not.toBeNull();
+    expect(document.body.textContent).toContain('on the back of Projection');
+    expect($('#secret-descension .libbeats')?.textContent).toBe('Where it beats par');
   });
-  it('the Grimoire: “Where it beats par” tiles open their level (and close the Library); a page not yet earned is not written', () => {
+  it('a secret recipe’s “Where it beats par” tiles open their level (and close the Library); an unearned one is not listed', () => {
     won('5.5', '5.6');
     mount('select');
-    act(() => S().openLibrary({ book: 'grimoire', section: 'descension' }));
-    const tile = $('.liblevel:not(.liblocked)')!;
+    act(() => S().openLibrary({ book: 'notebook', section: 'recipes:descension' }));
+    const tile = $('#secret-descension .liblevel:not(.liblocked)')!;
     const id = tile.getAttribute('aria-label')!.split(' ')[0]!;
     click(tile);
     expect(S().libraryView).toBeNull();
     expect(S().session!.levelId).toBe(id);
-    act(() => S().openLibrary({ book: 'grimoire', section: 'precipitation' }));
-    expect($('#grimoire-precipitation.locked')?.textContent).toContain('A page not yet written');
+    act(() => S().openLibrary({ book: 'notebook', section: 'recipes' }));
+    expect($$('.librecindex button').some((b) => b.textContent?.startsWith('Precipitation'))).toBe(false);
   });
   it('in a level, a basic recipe’s link picks up the card from the box', () => {
     S().openLevel('3.1');
@@ -640,33 +644,22 @@ describe('the Library on screen', () => {
     expect(S().libraryView).toBeNull();
     expect(S().session!.card).not.toBeNull();
   });
-  it('the recipe rail: Recipe box | Grimoire tabs on phones and on wide screens (Grimoire only once earned), remembered per level', () => {
-    expect(RAIL_GRIMOIRE_TABS).toEqual({ narrow: true, wide: true });
-    S().openLevel('5.6');
-    S().dismissAnnounce('v5');
-    mount();
-    expect(div!.querySelector('.librailtabs')).toBeNull();
+  it('Workbench v2: the box has no Grimoire tab; a secret recipe is the back of its card, turned by its folded corner', () => {
     won('5.5');
     S().openLevel('5.6');
+    S().dismissAnnounce('v5');
     for (const w of [390, 1280]) {
       setWidth(w);
       mount();
-      expect(div!.querySelectorAll('.librailtab')).toHaveLength(2);
-      // the Recipe box tab holds the level's own cards (a card with no grimoire flag is a box card)
-      expect(div!.querySelector('.railbtn.card-projection')).not.toBeNull();
-      expect(div!.querySelector('.railbtn.card-descension')).toBeNull();
-      click(div!.querySelector('.librailtab.libgrimtab'));
-      expect(div!.querySelector('.railbtn.card-descension')).not.toBeNull();
-      expect(div!.querySelector('.railbtn.card-projection')).toBeNull();
-      // remembered for the level
-      mount();
-      expect(div!.querySelector('.librailtab.libgrimtab')!.getAttribute('aria-selected')).toBe('true');
-      click(div!.querySelector('.librailtab:not(.libgrimtab)'));
+      expect(div!.querySelector('.librailtabs')).toBeNull();
+      expect(div!.querySelector('.card-projection')).not.toBeNull();
+      expect(div!.querySelector('.card-descension')).toBeNull();
+      click(div!.querySelector('.mc[data-id="projection"] .mc-turn'));
+      expect(div!.querySelector('.card-descension')).not.toBeNull();
+      click(div!.querySelector('.mc[data-id="projection"] .mc-turn'));
+      expect(div!.querySelector('.card-descension')).toBeNull();
     }
   });
-});
-
-describe('the aura’s name (lead: “Perfection”; “Tincture” is reserved; names only, no numbers)', () => {
   it('one constant names it; the levels are Tinged, Infused, Invested, Transfigured, Perfected (at 1, 3, 6, 10, 15 distinct proofs, internally)', async () => {
     const { AURA_NAME, AURA_LEVELS } = await import('../src/levels/aura');
     expect(AURA_NAME).toBe('Perfection');

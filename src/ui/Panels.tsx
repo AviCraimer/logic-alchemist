@@ -5,7 +5,6 @@ import { pickTickSvg, pickerHeadSvg } from '../art/w4Picker';
 import { bundleIconSvg } from '../art/w4Instruments';
 import { caputMortuumSvg } from '../art/caputMortuum';
 import { type Tint, TINTS, discoveryRosetteSvg, fanfareSvg, tintedGlassSvg } from '../art/w5Value';
-import { w6ToolIconSvg } from '../art/w6Tools';
 import { w8ToolIconSvg } from '../art/w8Tools';
 import { darkChamberSvg, qualitiesTokenSvg, type Element as W6Element, type Quality } from '../art/w6Lunar';
 import { forgerMaskIconSvg } from '../art/w5Forger';
@@ -506,20 +505,21 @@ export function PropositionPicker() {
   const seal = picker.use === 'seal';
   const multiply = picker.use === 'multiply';
   // Sublimation: the bond to forge; confirming opens the mirror pair (two seals, lines N and N+1)
-  const bond = picker.use === 'bond';
   // Rebis (Opus 8): what to split on; confirming opens two retorts, on it and on its bell jar (lines N and N+1)
   const rebis = picker.use === 'rebis';
   const lineNo = stepNo(st.lines, cursor(st).at);
   const have = picker.have !== undefined ? st.lines[picker.have]!.formula : null;
   const pick = sel !== null ? picker.options[sel]! : null;
   const made: Formula | null = pick
-    ? seal || multiply || bond || rebis
+    ? rebis
+      ? { kind: 'or', left: pick, right: { kind: 'not', arg: pick } }
+      : seal || multiply
       ? pick
       : picker.side === 'left'
         ? { kind: 'or', left: pick, right: have! }
         : { kind: 'or', left: have!, right: pick }
     : null;
-  const title = rebis ? 'What do you split on?' : bond ? 'Which bond will you forge?' : seal ? 'What do you seal in the flask?' : multiply ? 'What do you draw from the Caput Mortuum?' : 'What goes in the other bulb?';
+  const title = rebis ? 'A thing, or its bell jar: which thing?' : seal ? 'What do you seal in the flask?' : multiply ? 'What do you draw from the Caput Mortuum?' : 'What goes in the other bulb?';
   const onKeyOpts = (e: ReactKeyboardEvent) => {
     const n = picker.options.length;
     const cur = sel ?? -1;
@@ -544,16 +544,14 @@ export function PropositionPicker() {
           <span
             className="art"
             dangerouslySetInnerHTML={{
-              __html: rebis ? w8ToolIconSvg('rebis', 56, '#C9D3E6') : bond ? w6ToolIconSvg('sublime', 56, '#C9D3E6') : multiply ? caputMortuumSvg(60) : pickerHeadSvg(seal ? 'seal' : 'dissolve', 60, { free: picker.side ?? 'right' }),
+              __html: rebis ? w8ToolIconSvg('rebis', 56, '#C9D3E6') : multiply ? caputMortuumSvg(60) : pickerHeadSvg(seal ? 'seal' : 'dissolve', 60, { free: picker.side ?? 'right' }),
             }}
           />
           <div className="grow">
             <h2 id="w4pick-title">{title}</h2>
             <p className="w4pick-sub">
               {rebis
-                ? 'A thing or its bell jar: one of them always holds. Two retorts open at once: Retort I seals your choice, Retort II its bell jar.'
-                : bond
-                ? 'Two seals are created at once, each the other’s mirror: forth assumes the left side and must reach the right, back the other way round.'
+                ? 'A thing or its bell jar: one of them always holds. The step written is your choice or its bell jar; take it into the Twin Retorts to work each case.'
                 : seal
                 ? 'Inside the seal you may use it as if it were true. Break the seal with a recipe card: everything inside is lost except what the card makes from it.'
                 : multiply
@@ -569,12 +567,7 @@ export function PropositionPicker() {
           {rebis ? (
             <>
               <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: w8ToolIconSvg('rebis', 22, '#C9D3E6') }} />
-              <span>{cursor(st).scope.length > 0 ? 'Opens two retorts inside the seal you’re working in' : 'Opens two retorts at the bottom of your proof'}</span>
-            </>
-          ) : bond ? (
-            <>
-              <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: w6ToolIconSvg('sublime', 22, '#C9D3E6') }} />
-              <span>{cursor(st).scope.length > 0 ? 'Opens a mirror pair inside the seal you’re working in' : 'Opens a mirror pair at the bottom of your proof'}</span>
+              <span>{cursor(st).scope.length > 0 ? 'Writes one step inside the seal you’re working in' : 'Writes one step at the bottom of your proof'}</span>
             </>
           ) : seal ? (
             <>
@@ -623,9 +616,9 @@ export function PropositionPicker() {
         </div>
         <div className={`w4preview ${made ? 'on' : ''}`} aria-live="polite">
           <span className="w4lbl">
-            {bond || rebis ? `Steps ${lineNo}–${lineNo + 1}` : `Step ${lineNo}`}
+            {`Step ${lineNo}`}
             <br />
-            {bond || rebis ? 'open on' : 'will be'}
+            will be
           </span>
           {made ? (
             <>
@@ -633,11 +626,11 @@ export function PropositionPicker() {
                 <FormulaArt f={made} maxH={64} maxW={220} labelled={false} />
               </span>
               <span className="w4say">
-                {read(made)} <span className="muted">· {rebis ? 'two retorts: on it, and on its bell jar' : bond ? 'two seals: forth from its left side, back from its right' : seal ? 'AS · Hermetic Seal, a new seal' : multiply ? `X ${picker.have! + 1} · Multiplication` : `∨I ${picker.have! + 1}`}</span>
+                {read(made)} <span className="muted">· {rebis ? 'LEM · Rebis, a step of the dry way' : seal ? 'AS · Hermetic Seal, a new seal' : multiply ? `⊥E ${picker.have! + 1} · Multiplication` : `∨I ${picker.have! + 1}`}</span>
               </span>
             </>
           ) : (
-            <span className="w4say">{rebis ? 'Pick what to split on.' : bond ? 'Pick the bond.' : seal ? 'Pick what to seal.' : multiply ? 'Pick what comes out.' : 'Pick what goes in.'} Nothing is written until you confirm.</span>
+            <span className="w4say">{rebis ? 'Pick the thing.' : seal ? 'Pick what to seal.' : multiply ? 'Pick what comes out.' : 'Pick what goes in.'} Nothing is written until you confirm.</span>
           )}
         </div>
         <div className="w4pick-actions">
@@ -646,7 +639,7 @@ export function PropositionPicker() {
             Cancel
           </button>
           <button type="button" className="btn primary" disabled={!pick} onClick={() => pick && confirm(pick)}>
-            {rebis ? 'Split on it' : bond ? 'Open the mirror' : seal ? 'Seal it' : multiply ? 'Draw it out' : 'Pour it in'}
+            {rebis ? 'Write it' : seal ? 'Seal it' : multiply ? 'Draw it out' : 'Pour it in'}
           </button>
         </div>
       </div>
@@ -678,7 +671,7 @@ export function HintPanel() {
           <b>Strategy.</b> {t >= 1 ? strategyHint(L.goal) : '…'}
         </li>
         <li className={t >= 2 ? '' : 'locked'}>
-          <b>Tactic.</b> {t >= 2 ? `${L.hint}${firstCard ? ' The recipe box (or the Hermetic Seal on your bench) points at a move you will need.' : ''}` : '…'}
+          <b>Tactic.</b> {t >= 2 ? `${L.hint}${firstCard ? ' The Recipe box (or the Workbench) points at a move you will need.' : ''}` : '…'}
         </li>
         <li className={t >= 3 ? '' : 'locked'}>
           <b>Next move.</b> {t >= 3 ? 'The next step of a model proof is drawn in outline at the bottom of your proof.' : '…'}

@@ -164,25 +164,26 @@ describe('phones: the work moves to the other seal of a pair', () => {
   const tick = (ms: number) => act(() => void vi.advanceTimersByTime(ms));
   const marker = () => scrolls.filter((e) => e.classList.contains('w4insert')).length;
 
-  it('6.3: seal forth reaches its mark, the work moves to seal back: its marker is brought into view once the card is down, never on the taps', () => {
-    S().openLevel('6.3');
-    const L = levelById('6.3')!;
-    S().selectCard('bondForge');
-    S().openBondPicker();
-    S().confirmPick(L.goal);
+  it('4.3: a card binds a step of Retort II, the work moves there: its marker is brought into view once the card is down, never on the taps', () => {
+    // Workbench v2 (no mirror pair): Twin Retorts in 4.3, a card that binds a step of Retort II moves the work there
+    S().openLevel('4.3');
+    const L = levelById('4.3')!;
+    for (const b of L.book) S().addBookPage(b);
+    S().selectCard('twinRetorts');
+    S().clickRow(0);
     render(<Play />);
     tick(50);
     scrolls = [];
     act(() => S().selectCard('projection'));
     act(() => {
       S().pickIngredient(0);
-      S().clickRow(0);
+      S().clickRow(2);
     });
     tick(50);
     expect(marker()).toBe(0); // opening a card and tapping a line never scroll to it
     act(() => {
       S().pickIngredient(1);
-      S().clickRow(2);
+      S().clickRow(4);
     });
     expect(S().session!.switched).toMatchObject({ pair: 0, side: 1 });
     tick(16);
@@ -199,18 +200,19 @@ describe('phones: the work moves to the other seal of a pair', () => {
 
   it('wide screens never scroll to it', () => {
     Object.defineProperty(window, 'innerWidth', { value: 1280, configurable: true });
-    S().openLevel('6.3');
-    const L = levelById('6.3')!;
-    S().selectCard('bondForge');
-    S().openBondPicker();
-    S().confirmPick(L.goal);
+    // Workbench v2 (no mirror pair): Twin Retorts in 4.3, a card that binds a step of Retort II moves the work there
+    S().openLevel('4.3');
+    const L = levelById('4.3')!;
+    for (const b of L.book) S().addBookPage(b);
+    S().selectCard('twinRetorts');
+    S().clickRow(0);
     render(<Play />);
     act(() => S().selectCard('projection'));
     act(() => {
       S().pickIngredient(0);
-      S().clickRow(0);
-      S().pickIngredient(1);
       S().clickRow(2);
+      S().pickIngredient(1);
+      S().clickRow(4);
     });
     tick(3000);
     expect(marker()).toBe(0);

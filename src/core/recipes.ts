@@ -67,8 +67,13 @@ export type RecipeId =
   | 'descension'
   | 'precipitation'
   | 'precipitationR'
-  /** Opus 8: Rectification (DNE), a basic card, the first step of the dry way; Rebis (LEM) and Inversion (De Morgan, four shapes) are Grimoire cards */
+  /**
+   * Opus 8: Rectification, a two-way card: ⊢ lifts two jars (¬¬E, the first step of the dry way), ⊣ puts two jars over a
+   * step (rectificationI, ¬¬I, wet-safe). Rebis (LEM) and Inversion (De Morgan, four shapes) are secret recipes, on the
+   * backs of Separation and Rectification.
+   */
   | 'rectification'
+  | 'rectificationI'
   | 'rebis'
   | 'inversion'
   | 'inversionOr'
@@ -90,9 +95,9 @@ export interface Recipe {
   readonly explain: string;
   readonly note?: string;
   /**
-   * A Grimoire shortcut (Opus 5 on): earned by proving the pattern once with the basic rules, then usable in
-   * any later level and on replays. Never in a level's own recipe box (L.cards), so par never counts it.
-   * Its rule is a derived one (MT, DS), so a line it writes cites the lines it used under that name.
+   * A secret recipe (Opus 5 on; once "the Grimoire"): earned by proving the pattern once with the basic rules, then on
+   * the back of its card (CARD_BACK) in any later level and on replays; Revivification is a way to break a seal instead.
+   * Never in a level's own recipe box (L.cards), so par never counts it. Its rule is a derived one (MT, DS, …).
    */
   readonly grimoire?: boolean;
   /** the card the rail shows for this one (precipitationR is Precipitation used the other way round) */
@@ -245,10 +250,11 @@ export const RECIPES: Record<RecipeId, Recipe> = {
     rule: 'iffI',
     name: 'Sublimation',
     tool: 'sublime',
-    have: [seal(T, Q), seal(Q, T)],
+    // Workbench v2: a plain recipe from two opposite alembics (the mirror pair is gone)
+    have: [line(pImp(T, Q)), line(pImp(Q, T))],
     make: [pIff(T, Q)],
-    explain: 'Two seals running in opposite directions make a twin alembic.',
-    note: 'Choose the bond: both seals are created at once, each the other’s mirror.',
+    explain: 'Two alembics running in opposite directions make a twin alembic.',
+    note: 'Tap the two alembics: the first one’s left flask becomes the left of the bond.',
   },
   bondCrossL: {
     id: 'bondCrossL',
@@ -278,7 +284,7 @@ export const RECIPES: Record<RecipeId, Recipe> = {
     have: [seal(pNot(T), pBot)],
     make: [T],
     explain: 'If sealing the bell jar of a thing leaves only the Caput Mortuum (⊥), the thing itself comes back.',
-    note: 'Grimoire: a shortcut you proved in 8.2.',
+    note: 'A secret recipe you proved in 8.2. It breaks a seal that holds a bell jar and ends in the Caput Mortuum.',
     grimoire: true,
   },
   rectification: {
@@ -289,18 +295,30 @@ export const RECIPES: Record<RecipeId, Recipe> = {
     have: [line(pNot(pNot(T)))],
     make: [T],
     // the designer's WAYS_COPY.ruleCaption + ruleCard, and the card hint (WAYS-DESIGN.md §3, §4)
-    explain: 'Two jars, one inside the other: lift them off together, and the thing itself is left. If it is impossible that the thing is impossible, the thing holds. Rectification is the first step of the dry way: the wet way never takes it.',
+    explain: 'Two jars, one inside the other: lift them off together, and the thing itself is left. If it is impossible that the thing is impossible, the thing holds. Lifting them is the first step of the dry way: the wet way never takes it.',
     note: 'A step of the dry way: the new step, and every step resting on it, carries the dry mark.',
+  },
+  rectificationI: {
+    id: 'rectificationI',
+    rule: 'DNI',
+    name: 'Rectification',
+    tool: 'purify',
+    have: [line(T)],
+    make: [pNot(pNot(T))],
+    explain: 'Put two jars over a step: if a thing holds, it is impossible that it is impossible. Both ways may take this.',
+    // one card in the box: Rectification run the other way (its switch on ⊣)
+    shownAs: 'rectification',
   },
   rebis: {
     id: 'rebis',
     rule: 'LEM',
     name: 'Rebis',
     tool: 'rebis',
-    have: [seal(T, Q), seal(pNot(T), Q)],
-    make: [Q],
-    explain: 'A thing or its bell jar: one of them always holds. If both seals reach the same thing, you have it.',
-    note: 'Grimoire: a shortcut you proved in 8.3. Choose what to split on: both seals are created at once.',
+    // Workbench v2: the single step A ∨ ¬A, from nothing (take it into the Twin Retorts to split on A)
+    have: [],
+    make: [pOr(T, pNot(T))],
+    explain: 'A thing or its bell jar: one of them always holds. Choose the thing, and the dumbbell is yours.',
+    note: 'A secret recipe you proved in 8.3. Take the dumbbell into the Twin Retorts to work each case.',
     grimoire: true,
   },
   inversion: {
@@ -311,7 +329,7 @@ export const RECIPES: Record<RecipeId, Recipe> = {
     have: [line(pNot(pAnd(T, Q)))],
     make: [pOr(pNot(T), pNot(Q))],
     explain: 'Turn a bell jar inside out: over a conjunction it becomes a dumbbell of jars, over a dumbbell a conjunction of jars, and back.',
-    note: 'Grimoire: a shortcut you proved in 8.6. The card turns to fit the step you tap.',
+    note: 'A secret recipe you proved in 8.6. The card fits itself to the step you tap.',
     grimoire: true,
   },
   inversionOr: {
@@ -322,7 +340,7 @@ export const RECIPES: Record<RecipeId, Recipe> = {
     have: [line(pNot(pOr(T, Q)))],
     make: [pAnd(pNot(T), pNot(Q))],
     explain: 'Turn a bell jar inside out: over a conjunction it becomes a dumbbell of jars, over a dumbbell a conjunction of jars, and back.',
-    note: 'Grimoire: a shortcut you proved in 8.6. The card turns to fit the step you tap.',
+    note: 'A secret recipe you proved in 8.6. The card fits itself to the step you tap.',
     grimoire: true,
     shownAs: 'inversion',
   },
@@ -334,7 +352,7 @@ export const RECIPES: Record<RecipeId, Recipe> = {
     have: [line(pOr(pNot(T), pNot(Q)))],
     make: [pNot(pAnd(T, Q))],
     explain: 'Turn a bell jar inside out: over a conjunction it becomes a dumbbell of jars, over a dumbbell a conjunction of jars, and back.',
-    note: 'Grimoire: a shortcut you proved in 8.6. The card turns to fit the step you tap.',
+    note: 'A secret recipe you proved in 8.6. The card fits itself to the step you tap.',
     grimoire: true,
     shownAs: 'inversion',
   },
@@ -346,7 +364,7 @@ export const RECIPES: Record<RecipeId, Recipe> = {
     have: [line(pAnd(pNot(T), pNot(Q)))],
     make: [pNot(pOr(T, Q))],
     explain: 'Turn a bell jar inside out: over a conjunction it becomes a dumbbell of jars, over a dumbbell a conjunction of jars, and back.',
-    note: 'Grimoire: a shortcut you proved in 8.6. The card turns to fit the step you tap.',
+    note: 'A secret recipe you proved in 8.6. The card fits itself to the step you tap.',
     grimoire: true,
     shownAs: 'inversion',
   },
@@ -378,7 +396,7 @@ export const RECIPES: Record<RecipeId, Recipe> = {
     have: [line(pImp(T, Q)), line(pNot(Q))],
     make: [pNot(T)],
     explain: 'An alembic whose right flask is jarred: its left flask goes under the jar too.',
-    note: 'Grimoire: a shortcut you proved in 5.5.',
+    note: 'A secret recipe you proved in 5.5.',
     grimoire: true,
   },
   precipitation: {
@@ -389,7 +407,7 @@ export const RECIPES: Record<RecipeId, Recipe> = {
     have: [line(pOr(T, Q)), line(pNot(T))],
     make: [Q],
     explain: 'A dumbbell with one bulb jarred: the other bulb settles out.',
-    note: 'Grimoire: a shortcut you proved in 5.8. Either bulb may be the jarred one.',
+    note: 'A secret recipe you proved in 5.8. Either bulb may be the jarred one.',
     grimoire: true,
   },
   precipitationR: {
@@ -400,21 +418,70 @@ export const RECIPES: Record<RecipeId, Recipe> = {
     have: [line(pOr(T, Q)), line(pNot(Q))],
     make: [T],
     explain: 'A dumbbell with one bulb jarred: the other bulb settles out.',
-    note: 'Grimoire: a shortcut you proved in 5.8. Either bulb may be the jarred one.',
+    note: 'A secret recipe you proved in 5.8. Either bulb may be the jarred one.',
     grimoire: true,
     shownAs: 'precipitation',
   },
 };
 
-/** the Grimoire shortcuts, in the order they are earned, with the level that earns each */
-export const GRIMOIRE: readonly { id: RecipeId; earnedIn: string; law: string; rule: string }[] = [
-  { id: 'descension', earnedIn: '5.5', law: 'Modus tollens', rule: 'A → B, ¬B ⊢ ¬A' },
-  { id: 'precipitation', earnedIn: '5.8', law: 'Disjunctive syllogism', rule: 'A ∨ B, ¬A ⊢ B' },
-  // Opus 8: the dry way's shortcuts (Rectification itself is a basic card, not in the Grimoire)
+/**
+ * The secret recipes, in the order they are earned, with the level that earns each (Workbench v2: no Grimoire). Each is
+ * the back of a card (`front`), except Revivification, a way to break a Hermetic Seal (`front` absent).
+ */
+export interface SecretRecipe {
+  readonly id: RecipeId;
+  readonly earnedIn: string;
+  readonly law: string;
+  readonly rule: string;
+  /** the card whose back it is; absent for Revivification (a closer on the Hermetic Seal's close bar) */
+  readonly front?: RecipeId;
+}
+export const SECRETS: readonly SecretRecipe[] = [
+  { id: 'descension', earnedIn: '5.5', law: 'Modus tollens', rule: 'A → B, ¬B ⊢ ¬A', front: 'projection' },
+  { id: 'precipitation', earnedIn: '5.8', law: 'Disjunctive syllogism', rule: 'A ∨ B, ¬A ⊢ B', front: 'annihilation' },
+  // Opus 8: the dry way's secrets (Rectification itself is a basic card)
   { id: 'philosophersStone', earnedIn: '8.2', law: 'Indirect proof', rule: '¬A … ⊥ ⊢ A' },
-  { id: 'rebis', earnedIn: '8.3', law: 'Excluded middle', rule: 'A … B, ¬A … B ⊢ B' },
-  { id: 'inversion', earnedIn: '8.6', law: 'De Morgan’s laws', rule: '¬(A ∧ B) ⊣⊢ ¬A ∨ ¬B, ¬(A ∨ B) ⊣⊢ ¬A ∧ ¬B' },
+  { id: 'rebis', earnedIn: '8.3', law: 'Excluded middle', rule: '⊢ A ∨ ¬A', front: 'separation' },
+  { id: 'inversion', earnedIn: '8.6', law: 'De Morgan’s laws', rule: '¬(A ∧ B) ⊣⊢ ¬A ∨ ¬B, ¬(A ∨ B) ⊣⊢ ¬A ∧ ¬B', front: 'rectification' },
 ];
+/** @deprecated the old name of SECRETS (internal only: no player-facing Grimoire) */
+export const GRIMOIRE = SECRETS;
+
+/** a card's back: its secret recipe (blank until earned) */
+export const CARD_BACK: Partial<Record<RecipeId, RecipeId>> = Object.fromEntries(SECRETS.filter((g) => g.front).map((g) => [g.front!, g.id]));
+/** the card a back belongs to */
+export const frontOf = (back: RecipeId): RecipeId | null => SECRETS.find((g) => g.id === back)?.front ?? null;
+
+/**
+ * Two-way cards (Workbench v2): a switch inside two circling arrows sets ⊢ ('fwd') or ⊣ ('back'). Each way lists its
+ * recipe shapes; the card fits itself to the step tapped among them (Inversion has two shapes each way).
+ */
+export type Dir = 'fwd' | 'back';
+export const TWO_WAY: Partial<Record<RecipeId, Record<Dir, readonly RecipeId[]>>> = {
+  bondCrossL: { fwd: ['bondCrossL'], back: ['bondCrossR'] },
+  rectification: { fwd: ['rectification'], back: ['rectificationI'] },
+  inversion: { fwd: ['inversion', 'inversionOr'], back: ['inversionBack', 'inversionBackOr'] },
+};
+/** the two-way card a recipe shape belongs to, and its way */
+export function wayOf(id: RecipeId): { card: RecipeId; dir: Dir } | null {
+  for (const [card, ways] of Object.entries(TWO_WAY) as [RecipeId, Record<Dir, readonly RecipeId[]>][])
+    for (const dir of ['fwd', 'back'] as const) if (ways[dir].includes(id)) return { card, dir };
+  return null;
+}
+/** the shape a two-way card is used as on way `dir` (its first shape there); any other card: itself */
+export const shapeFor = (card: RecipeId, dir: Dir): RecipeId => TWO_WAY[card]?.[dir][0] ?? card;
+/** every rule a card in the box can write (both ways of a two-way card) */
+export const cardRules = (card: RecipeId): RuleId[] => {
+  const ways = TWO_WAY[card];
+  return ways ? [...new Set([...ways.fwd, ...ways.back].map((id) => RECIPES[id].rule))] : [RECIPES[card].rule];
+};
+
+/**
+ * The dry way (Workbench v2): a recipe shape that is dry by itself (Rectification ⊢, Rebis, Revivification). The
+ * classical Inversion (¬(A ∧ B) to ¬A ∨ ¬B) is dry too, a shape of its own ('inversion').
+ */
+export const DRY_SHAPES: readonly RecipeId[] = ['rectification', 'rebis', 'philosophersStone', 'inversion'];
+export const isDryShape = (id: RecipeId): boolean => DRY_SHAPES.includes(id);
 
 /** the card a recipe is shown as in the recipe box (Precipitation used the other way round is still Precipitation) */
 export const shownCard = (id: RecipeId): RecipeId => RECIPES[id].shownAs ?? id;
@@ -435,12 +502,20 @@ export function mirrorRecipe(id: RecipeId): RecipeId | null {
   }
 }
 
-/** Inversion's four shapes: one card on the rail, which turns to fit the line tapped */
+/** Inversion's four shapes: one card in the box, which fits itself to the step tapped */
 export const INVERSIONS: readonly RecipeId[] = ['inversion', 'inversionOr', 'inversionBack', 'inversionBackOr'];
 
-/** the other ways round of a card that turns by itself to fit a line (Cibation, Precipitation, Inversion) */
+/**
+ * The other shapes of a card that fits itself to a step (Cibation, Precipitation, Inversion). Inversion's own way comes
+ * first, then the other way (the switch turns, as Cibation's does). Rectification never turns by itself: ¬¬A fits both
+ * of its ways, so its switch is always the player's.
+ */
 export function turnsOf(id: RecipeId): RecipeId[] {
-  if (INVERSIONS.includes(id)) return INVERSIONS.filter((x) => x !== id);
+  if (INVERSIONS.includes(id)) {
+    const w = wayOf(id)!;
+    const ways = TWO_WAY.inversion!;
+    return [...ways[w.dir], ...ways[w.dir === 'fwd' ? 'back' : 'fwd']].filter((x) => x !== id);
+  }
   const m = mirrorRecipe(id);
   return m ? [m] : [];
 }

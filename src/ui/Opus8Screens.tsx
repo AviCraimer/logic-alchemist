@@ -95,7 +95,7 @@ function DoorOpens({ n, onDone }: { n: 1 | 2; onDone: () => void }) {
           </p>
         )}
         {n === 2 && <p className="w8gifttext">{c.gift}</p>}
-        <p className="muted small">Your Grimoire marks the door open.</p>
+        <p className="muted small">Your Notebook marks the door open.</p>
         <div className="btnrow">
           <button type="button" className="btn primary autofocus" onClick={onDone}>
             {c.done}
@@ -173,7 +173,7 @@ export function DryShortcutEarned({ id, onDone, howStrip }: { id: string; onDone
         <header className="oneoffhead">
           <Html cls="w8emblem" html={shortcutEmblem(SHORTCUT_KEY[id]!, phone() ? 64 : 84)} />
           <div className="grow">
-            <span className="w4kick">Grimoire · earned in {g.earnedIn}</span>
+            <span className="w4kick">Secret recipe · earned in {g.earnedIn}</span>
             <h2 id="w8earned-title">{r.name}</h2>
             {info && (
               <span className="muted small">
@@ -188,11 +188,11 @@ export function DryShortcutEarned({ id, onDone, howStrip }: { id: string; onDone
         </p>
         {HOWTO[g.id] && howStrip}
         <p className="muted small">
-          From the next level on (and on replays), {r.name} sits in your recipe box under Grimoire. Par never counts it: a level finished in fewer steps than par earns an under-par stamp. {id === 'inversion' ? 'Only its classical shape, ¬(A ∧ B) to ¬A ∨ ¬B, is on the dry way and carries its mark.' : 'A shortcut of the dry way: its step carries the dry mark.'}
+          From the next level on (and on replays), {r.name} is on the back of its card in your recipe box. Par never counts it: a level finished in fewer steps than par earns an under-par stamp. {id === 'inversion' ? 'Only its classical shape, ¬(A ∧ B) to ¬A ∨ ¬B, is on the dry way and carries its mark.' : 'A secret recipe of the dry way: its step carries the dry mark.'}
         </p>
         <div className="btnrow">
           <button type="button" className="btn primary autofocus" onClick={onDone}>
-            Into the Grimoire
+            Keep it
           </button>
         </div>
       </div>

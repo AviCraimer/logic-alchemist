@@ -17,7 +17,7 @@ import { type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type Reac
 import { type Formula, atomsOf, equals } from '../core/formula';
 import { RULE_LABEL } from '../core/proof';
 import { useStepNo } from './sheetView';
-import { GRIMOIRE, RECIPES, type RecipeId } from '../core/recipes';
+import { RECIPES, type RecipeId, frontOf } from '../core/recipes';
 import { FAMILY_NAME, FAMILY_VALUES, type Family, MATERIAL_NAME, type MaterialKey, SIGNS, atomFromKey, factParts, readFormula } from '../core/world';
 import { ALL_LEVELS, PLAYABLE_WORLDS, levelById } from '../levels';
 import { ACHIEVEMENTS, ACHIEVEMENTS_PROVISIONAL, type AchievementDef, featShown } from '../levels/achievements';
@@ -35,8 +35,7 @@ import { deskRibbonSvg, headpieceSvg, hintRibbonSvg, initialSvg, maniculeSvg, ta
 import { platePictureSvg, PLATES } from '../art/w7Plates';
 import { mutusPlateSvg, type MutusPlate } from '../art/w8Stone';
 import { tagSvg } from '../art/materials';
-import { grimoireEmblemSvg, underParStampSvg } from '../art/w5Grimoire';
-import { shortcutEmblemSvg, shortcutOf } from '../art/w8Grimoire';
+import { underParStampSvg } from '../art/w5Grimoire';
 import { DOOR_OPEN_COPY, doorBadge } from './opus8Art';
 import { current, foundVolumes, hintUsed, sessionCards, underParVia, useStore, workbookNew } from '../state/store';
 import { VOLUME_CHIP, WORKBOOK_COPY, newToolsBadgeSvg } from '../art/qTinker';
@@ -219,7 +218,8 @@ function Spine({ id, h, state = 'shelf', slips = 0, badge = 0, pulled, desk, onO
 export function LibraryScreen() {
   const view = useStore((s) => s.libraryView)!;
   if (view.book === 'notebook') return <NotebookBook section={view.section} />;
-  if (view.book === 'grimoire') return <GrimoireBook section={view.section} page={view.page} />;
+  // (the old Grimoire book is gone: an old link opens the Notebook's secret recipes)
+  if ((view.book as string) === 'grimoire') return <NotebookBook section={`recipes${view.section ? `:${view.section}` : ''}`} />;
   const vol = view.book ? volumeOfBook(view.book) : null;
   if (vol) return <VolumeBook volume={vol} page={view.page} />;
   return <Shelf />;
@@ -273,7 +273,7 @@ function Shelf() {
         <header className="libhead">
           <Html html={libraryIconSvg(phone ? 26 : 30)} />
           <h2 id="libt">{LIB_COPY.title}</h2>
-          <span className="libsub">{LIB_COPY.count(found.length, 2 + shelfVolumes(progress).length)}</span>
+          <span className="libsub">{LIB_COPY.count(found.length, 1 + shelfVolumes(progress).length)}</span>
           <button type="button" className="btn small" aria-label="Close the Library" onClick={() => close()}>
             ✕
           </button>
@@ -283,11 +283,10 @@ function Shelf() {
             <div className="libshelf">
               <div className="libshelflabel">
                 {LIB_COPY.shelfMine}
-                <span className="libn">{found.filter((b) => b === 'notebook' || b === 'grimoire').length + (progress.tome ? 1 : 0)}</span>
+                <span className="libn">{1 + (progress.tome ? 1 : 0)}</span>
               </div>
               <div className="librow">
                 {spine('notebook')}
-                {spine('grimoire')}
                 {/* Opus 9: the player's own tome, once handed over (9.6) */}
                 {progress.tome && (
                   <button type="button" className="libspine lib-tome" aria-label={`${TOME_NAME}, your tome: ${activePages(progress.tome).length} of ${TOME_CAP} pages`} onClick={() => setTomeOpen(true)}>
@@ -371,7 +370,6 @@ function Shelf() {
 // ---------------------------------------------------------------- the discovery moment
 /** the lead for the discovery card: 3.1's full copy, a shorter one for later volumes, the Grimoire's blurb */
 function discoverLead(book: BookId, levelId: string | null): ReactNode {
-  if (book === 'grimoire') return 'Every shortcut you earn is written in it, with the levels where it beats par, and the Sealed Doors.';
   if (book === 'v3')
     return (
       <>
@@ -398,8 +396,8 @@ export function Discovery({ book }: { book: BookId }) {
   const b = BOOKS[book];
   const h = phone ? 104 : 120;
   const levelId = session && screen === 'play' ? session.levelId : null;
-  const before = book === 'grimoire' ? (['notebook'] as BookId[]) : (['notebook', ...shelfVolumes(progress).filter((v) => v !== book && isFound(progress, v))] as BookId[]);
-  const ghosts = book === 'grimoire' ? [] : shelfVolumes(progress).filter((v) => v !== book && !isFound(progress, v));
+  const before = ['notebook', ...shelfVolumes(progress).filter((v) => v !== book && isFound(progress, v))] as BookId[];
+  const ghosts = shelfVolumes(progress).filter((v) => v !== book && !isFound(progress, v));
   return (
     <div className="libscrim">
       <div className="libdiscover" role="dialog" aria-modal="true" aria-labelledby="libdt" ref={ref}>
@@ -1001,7 +999,9 @@ export function BookToastView({ phone }: { phone: boolean }) {
 }
 
 // ---------------------------------------------------------------- the Alchemist's Notebook
-function NotebookBook({ section }: { section?: string }) {
+function NotebookBook({ section: section0 }: { section?: string }) {
+  // 'recipes:<id>' (or 'recipes:doors'): the recipe section, at one entry
+  const [section, focusItem] = (section0 ?? '').split(':') as [string, string | undefined];
   const progress = useStore((s) => s.progress);
   const close = useStore((s) => s.closeLibrary);
   const seeTab = useStore((s) => s.seeTab);
@@ -1046,7 +1046,7 @@ function NotebookBook({ section }: { section?: string }) {
     </div>
   );
   const body =
-    tab === 'codex' ? <CodexPages phone={phone} /> : tab === 'signs' ? <SignsPages phone={phone} /> : tab === 'recipes' ? <RecipesPages phone={phone} /> : tab === 'feats' ? <FeatsPages phone={phone} /> : tab === 'canon' ? <CanonLeaf /> : <RollLeaf />;
+    tab === 'codex' ? <CodexPages phone={phone} /> : tab === 'signs' ? <SignsPages phone={phone} /> : tab === 'recipes' ? <RecipesPages phone={phone} focus={focusItem} /> : tab === 'feats' ? <FeatsPages phone={phone} /> : tab === 'canon' ? <CanonLeaf /> : <RollLeaf />;
   return (
     <div ref={ref}>
       <BookFrame id="notebook" bar={bar} leaves={[phone ? <div key={tab}>{body}</div> : <NbSpread key={tab}>{body}</NbSpread>]} at={0} setAt={() => {}} phone={phone} tabs={tabBar} label={BOOKS.notebook.title} pager={<span />} />
@@ -1259,17 +1259,34 @@ function SignsPages({ phone }: { phone: boolean }) {
   );
 }
 
-function RecipesPages({ phone }: { phone: boolean }) {
+/** where a secret recipe lives now */
+const backLabel = (id: RecipeId): string => {
+  const f = frontOf(id);
+  return f ? `on the back of ${RECIPES[f].name}` : 'a secret way to break a seal';
+};
+
+function RecipesPages({ phone, focus }: { phone: boolean; focus?: string }) {
   const progress = useStore((s) => s.progress);
   const session = useStore((s) => s.session);
   const screen = useStore((s) => s.screen);
   const close = useStore((s) => s.closeLibrary);
-  const open = useStore((s) => s.openLibrary);
   const selectCard = useStore((s) => s.selectCard);
   const L = session && screen === 'play' ? levelById(session.levelId) : undefined;
   const { basic, grimoire } = discoveredRecipes(progress, L?.id);
   const extras = discoveredExtras(progress, L?.id);
-  const [cur, setCur] = useState<RecipeId | ExtraKey | null>(() => basic[0] ?? null);
+  type Cur = RecipeId | ExtraKey | 'doors';
+  const [cur, setCur] = useState<Cur | null>(() => (focus as Cur | undefined) ?? basic[0] ?? null);
+  useEffect(() => {
+    if (focus) setCur(focus as Cur);
+  }, [focus]);
+  const goToLevel = useStore((s) => s.goToLevel);
+  const doorsFound = SEALED_DOORS.some((d) => progress.levels[d.after] || progress.seen?.[`door:${d.id}`]);
+  // Opus 8: an opened door's entry flashes gold once (w8fresh), the first time its page is seen after it opened
+  const markSeenKey = useStore((s) => s.markSeenKey);
+  const [doorsFresh] = useState(() => new Set(SEALED_DOORS.filter((d) => progress.levels[d.opensIn] && !progress.seen?.[freshKey(d.id)]).map((d) => d.id)));
+  useEffect(() => {
+    if (cur === 'doors') for (const d of doorsFresh) markSeenKey(freshKey(d));
+  }, [cur]);
   const [reading, setReading] = useState<RecipeId | null>(null);
   const inBox = (id: RecipeId) => !!(L && session && !session.won && sessionCards(L, session).includes(id));
   const item = (id: RecipeId, grim: boolean) => {
@@ -1283,7 +1300,7 @@ function RecipesPages({ phone }: { phone: boolean }) {
         </button>
       );
     return (
-      <button key={id} type="button" className={grim ? 'libgrim' : ''} aria-current={cur === id ? 'true' : undefined} onClick={() => setCur(id)}>
+      <button key={id} type="button" className={grim ? 'libgrim' : ''} aria-current={cur === id ? 'true' : undefined} aria-label={grim ? `${RECIPES[id].name}, ${backLabel(id)}` : undefined} onClick={() => setCur(id)}>
         <ToolIcon k={RECIPES[id].tool} size={22} color={grim ? '#6B4A8A' : '#2E2A3A'} />
         <span>{RECIPES[id].name}</span>
         <span className="mono">{RULE_NAME[id] ?? RULE_LABEL[RECIPES[id].rule]}</span>
@@ -1307,10 +1324,18 @@ function RecipesPages({ phone }: { phone: boolean }) {
           </button>
         ) : null,
       )}
-      <h4>
+      {/* Workbench v2: the secret recipes, at the back of the recipe section, then the Sealed Doors */}
+      <h4 className="libsecrethead">
         {NOTEBOOK_COPY.recipesGrimoire} · {grimoire.length} of {GRIMOIRE_CARDS.length}
       </h4>
       {GRIMOIRE_CARDS.map((id) => item(id, true))}
+      {doorsFound && (
+        <button key="doors" type="button" className="libgrim libdoorsitem" aria-current={cur === 'doors' ? 'true' : undefined} onClick={() => setCur('doors')}>
+          <SealedDoorArt size={22} />
+          <span>The Sealed Doors</span>
+          <span className="mono" />
+        </button>
+      )}
     </div>
   );
   const chips = (
@@ -1321,6 +1346,12 @@ function RecipesPages({ phone }: { phone: boolean }) {
           {x.alchemical}
         </button>
       ))}
+      {doorsFound && (
+        <button key="doors" type="button" role="listitem" className="librecchip libgrim" aria-current={cur === 'doors' ? 'true' : undefined} onClick={() => setCur('doors')}>
+          <SealedDoorArt size={16} />
+          The Sealed Doors
+        </button>
+      )}
       {[...basic, ...grimoire].map((id) => {
         const g = !!RECIPES[id].grimoire;
         return (
@@ -1372,7 +1403,7 @@ function RecipesPages({ phone }: { phone: boolean }) {
       </div>
     );
   };
-  const show = (c: RecipeId | ExtraKey) => (NOTEBOOK_EXTRAS.some((x) => x.key === c) ? extraEntry(c as ExtraKey) : entry(c as RecipeId));
+  const show = (c: Cur) => (c === 'doors' ? <DoorsLeaf n={0} fresh={doorsFresh} /> : NOTEBOOK_EXTRAS.some((x) => x.key === c) ? extraEntry(c as ExtraKey) : entry(c as RecipeId));
   const entry = (id: RecipeId) => {
     const e = recipeEntry(id);
     const g = e.grimoire;
@@ -1389,6 +1420,7 @@ function RecipesPages({ phone }: { phone: boolean }) {
               {NOTEBOOK_COPY.realName}: {e.standard}
               {e.aka.length ? ` · ${e.aka.join(' · ')}` : ''}
             </span>
+            {g && <span className="libreal libbackof">{backLabel(id)}</span>}
           </div>
         </div>
         <div className="libschema" aria-label={`${NOTEBOOK_COPY.schema}: ${e.schema.join('; ')}`}>
@@ -1427,10 +1459,7 @@ function RecipesPages({ phone }: { phone: boolean }) {
         )}
         <div className="librecfoot">
           {g ? (
-            <button type="button" className="btn libgrimlink" onClick={() => open({ book: 'grimoire', section: id })}>
-              <Html html={grimoireEmblemSvg(18)} />
-              {NOTEBOOK_COPY.openGrimoire}
-            </button>
+            <SecretRuns id={id} onPlay={(lv) => goToLevel(lv)} />
           ) : (
             <button
               type="button"
@@ -1624,102 +1653,16 @@ function RollLeaf() {
   return phone ? body : <section className="libpage single" style={{ gridColumn: '1 / -1' }}>{body}</section>;
 }
 
-// ---------------------------------------------------------------- the Grimoire: the record and challenge book
-const G_EMBLEM: Partial<Record<RecipeId, 'revive' | 'rebis' | 'invert'>> = { philosophersStone: 'revive', rebis: 'rebis', inversion: 'invert' };
-const GRIMOIRE_PAGES: (RecipeId | 'doors')[] = [...GRIMOIRE.map((g) => g.id), 'doors'];
-
-function GrimoireBook({ section, page }: { section?: string; page?: number }) {
+// ---------------------------------------------------------------- the Notebook's secret recipes: where each beats par
+/**
+ * A secret recipe's "Where it beats par": the levels where it makes a run under par, each a link that opens the level
+ * (Workbench v2: once the Grimoire book's page, now at the end of the recipe's Notebook entry).
+ */
+function SecretRuns({ id, onPlay }: { id: RecipeId; onPlay: (level: string) => void }) {
   const progress = useStore((s) => s.progress);
-  const close = useStore((s) => s.closeLibrary);
-  const markRead = useStore((s) => s.markBookRead);
-  const setOff = useStore((s) => s.setGrimoireOff);
-  const goToLevel = useStore((s) => s.goToLevel);
-  const phone = usePhone();
-  const ref = useDialog(() => close());
-  const on = !progress.grimoireOff;
-  const indexOf = (sec?: string) => Math.max(0, GRIMOIRE_PAGES.indexOf(sec as RecipeId));
-  const [at, setAt] = useState(() => (section ? indexOf(section) : (page ?? 0)));
-  useEffect(() => {
-    if (section) setAt(indexOf(section));
-  }, [section]);
-  // Opus 8: an opened door's entry flashes gold once (w8fresh), the first time the book is opened after it opened
-  const markSeenKey = useStore((s) => s.markSeenKey);
-  const [fresh] = useState(() => new Set(SEALED_DOORS.filter((d) => progress.levels[d.opensIn] && !progress.seen?.[freshKey(d.id)]).map((d) => d.id)));
-  useEffect(() => {
-    markRead('grimoire');
-    for (const id of fresh) markSeenKey(freshKey(id));
-  }, []);
-  const bar = (
-    <div className="libbar">
-      <span className="libbooktitle">
-        <b>The Grimoire</b>
-        <span>shortcuts, doors and challenges</span>
-      </span>
-      <button type="button" className="w5toggle" role="switch" aria-checked={on} onClick={() => setOff(on)} title="Grimoire cards in your recipe box (turn off to play without shortcuts)">
-        <span className={`sw ${on ? 'on' : 'off'}`} aria-hidden="true" />
-        {phone ? 'In play' : 'Shortcuts in play'}
-      </button>
-      <ToShelf phone={phone} />
-      <button type="button" className="btn small" aria-label="Close the book" onClick={() => close()}>
-        ✕
-      </button>
-    </div>
-  );
-  const step = phone ? 1 : 2;
-  const first = phone ? at : at - (at % 2);
-  const leaves = GRIMOIRE_PAGES.map((p, i) => (p === 'doors' ? <DoorsLeaf key="doors" n={i + 1} fresh={fresh} /> : <ShortcutLeaf key={p} id={p} n={i + 1} focused={section === p} onPlay={(lv) => goToLevel(lv)} />));
-  const pager = (
-    <div className="libpager">
-      <button type="button" className="btn" aria-label="Previous page" onClick={() => setAt(Math.max(0, first - step))} disabled={first === 0}>
-        ‹
-      </button>
-      <span className="libgrimidx" role="group" aria-label="Grimoire pages">
-        {GRIMOIRE_PAGES.map((p, i) => {
-          const sel = i >= first && i < first + step;
-          const earned = p === 'doors' || !!progress.levels[GRIMOIRE.find((g) => g.id === p)!.earnedIn];
-          return (
-            <button key={p} type="button" className={sel ? 'on' : ''} aria-label={p === 'doors' ? 'The Sealed Doors' : earned ? RECIPES[p].name : 'A page not yet written'} aria-current={sel ? 'page' : undefined} onClick={() => setAt(i)}>
-              {p === 'doors' ? <SealedDoorArt size={20} /> : !earned ? <span aria-hidden="true">?</span> : G_EMBLEM[p] ? <Html html={shortcutEmblemSvg(G_EMBLEM[p]!, 26)} /> : <ToolIcon k={RECIPES[p].tool} size={20} color="#C9A04A" />}
-            </button>
-          );
-        })}
-      </span>
-      <button type="button" className="btn" aria-label="Next page" onClick={() => setAt(Math.min(GRIMOIRE_PAGES.length - 1, first + step))} disabled={first + step >= GRIMOIRE_PAGES.length}>
-        ›
-      </button>
-    </div>
-  );
-  return (
-    <div ref={ref} className="libgrimoirebook">
-      <BookFrame id="grimoire" bar={bar} leaves={leaves} at={at} setAt={setAt} phone={phone} pager={pager} label="The Grimoire" />
-    </div>
-  );
-}
-
-function ShortcutLeaf({ id, n, focused, onPlay }: { id: RecipeId; n: number; focused: boolean; onPlay: (level: string) => void }) {
-  const progress = useStore((s) => s.progress);
-  const g = GRIMOIRE.find((x) => x.id === id)!;
-  const r = RECIPES[id];
-  const earned = !!progress.levels[g.earnedIn];
-  const w8 = shortcutOf(id);
-  const runHead = (
-    <div className="librun">
-      <span>{n}</span>
-      <span>The Grimoire</span>
-    </div>
-  );
-  if (!earned)
-    return (
-      <div className="grimoireentry locked" id={`grimoire-${id}`}>
-        {runHead}
-        <h3 className="libchap">
-          <ToolIcon k={r.tool} size={40} color="#6e5640" /> ? ? ?
-        </h3>
-        <p className="liblore">A page not yet written. Earned in {g.earnedIn}.</p>
-        <span className="libfolio">{n}</span>
-      </div>
-    );
-  const tiles = (RUNS[id] ?? []).map((rn) => {
+  const runs = RUNS[id] ?? [];
+  if (!runs.length) return null;
+  const tiles = runs.map((rn) => {
     const L = levelById(rn.level)!;
     const hiddenSecret = rn.level === SECRET_LEVEL && !secretShown(progress);
     const open = reached(rn.level, progress) && !hiddenSecret;
@@ -1746,27 +1689,9 @@ function ShortcutLeaf({ id, n, focused, onPlay }: { id: RecipeId; n: number; foc
     );
   });
   return (
-    <div className={`grimoireentry earned${focused ? ' focused' : ''}`} id={`grimoire-${id}`}>
-      {runHead}
-      <h3 className="libchap">
-        {G_EMBLEM[id] ? <Html html={shortcutEmblemSvg(G_EMBLEM[id]!, 56)} /> : <ToolIcon k={r.tool} size={44} color="#2a1f17" />}
-        {r.name} <span className="libgtag">{RULE_NAME[id]}</span>
-      </h3>
-      {w8 && (
-        <span className="libmotto">
-          {w8.motto[0]} · <i style={{ letterSpacing: 0 }}>{w8.motto[1]}</i>
-        </span>
-      )}
-      <p className="librule">{g.rule}</p>
-      <p className="liblore">
-        {w8 ? `${w8.earned} ` : `${g.law}. `}Earned in {g.earnedIn} {levelById(g.earnedIn)?.title}.
-      </p>
+    <div className="libsecretruns" id={`secret-${id}`}>
       <h4 className="libbeats">Where it beats par</h4>
       <div className="liblevels">{tiles}</div>
-      <div className="libtail">
-        <Html html={tailpieceSvg('grimoire')} />
-      </div>
-      <span className="libfolio">{n}</span>
     </div>
   );
 }
@@ -1778,7 +1703,8 @@ function DoorsLeaf({ n, fresh }: { n: number; fresh: ReadonlySet<string> }) {
     <div className="libdoors">
       <div className="librun">
         <span>The Sealed Doors</span>
-        <span>{n}</span>
+        {/* in the Notebook the page has no number of its own (n = 0) */}
+        <span>{n > 0 ? n : ''}</span>
       </div>
       <div style={{ display: 'flex', justifyContent: 'center' }}>
         <Html html={headpieceSvg('grimoire', 320)} />
@@ -1845,7 +1771,8 @@ export function BookTile({ book, spot = '', tag, marked, onOpen, label }: { book
       {tag}
       {!tag && unopened && <span className="newdot benchdot" aria-hidden="true" />}
       {marked && <Html cls="booktileribbon" html={hintRibbonSvg(22)} />}
-      <Html html={coverSvg(book, 38)} />
+      {/* the workbook's tile holds every book: the shelf icon, as in the design frames (p-wb-bench) */}
+      <Html html={label ? libraryIconSvg(34) : coverSvg(book, 38)} />
       <span>{label ?? spineName(book)}</span>
     </button>
   );

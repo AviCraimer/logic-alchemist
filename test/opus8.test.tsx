@@ -18,7 +18,7 @@ import { INTROS } from '../src/levels/intros';
 import { HOWTO } from '../src/levels/tutorial';
 import { whatsNew } from '../src/levels/whatsNew';
 import { OPUS8_MAIN, WET_WAY_CHALLENGE, SECRET_LEVEL, atParCount, proofWetWay, secretUnlocked, dryWayMarks } from '../src/levels/opus8';
-import { DRY_WAY_SEEN, GOAL_JAR_LABEL, current, decipheredNow, earnedGrimoire, grimoireFor, grimoireUsed, migrateProgress, recallable, underParVia, useStore } from '../src/state/store';
+import { DRY_WAY_SEEN, GOAL_JAR_LABEL, current, decipheredNow, earnedSecrets, secretsFor, grimoireUsed, migrateProgress, recallable, underParVia, useStore } from '../src/state/store';
 import { LevelSelect, Play } from '../src/ui/Play';
 import { owedScreen } from '../src/ui/Opus5Screens';
 import { secretShown } from '../src/ui/Opus8Screens';
@@ -166,13 +166,15 @@ describe('the checker: DNE, LEM, DeM', () => {
   it('the Grimoire routes of the curriculum (stars.py) check, prove their goals and are under par', () => {
     const routes: [string, string, number][] = [
       // the Library (Dec 11): 8.4's page is about the lodestone's element now (curriculum stars.py)
+      // Workbench v2: Rebis is the single step A ∨ ¬A, taken into the Twin Retorts
       ['8.4', `lod.earth > lod.lustrous ; BOOK
+lod.earth + ~lod.earth ; LEM
 |lod.earth ; AS
-|lod.lustrous ; >E ; 1,2
-|~lod.earth + lod.lustrous ; +I ; 3
+|lod.lustrous ; >E ; 1,3
+|~lod.earth + lod.lustrous ; +I ; 4
 |~lod.earth ; AS
-|~lod.earth + lod.lustrous ; +I ; 5
-~lod.earth + lod.lustrous ; LEM ; 2-4,5-6`, 7],
+|~lod.earth + lod.lustrous ; +I ; 6
+~lod.earth + lod.lustrous ; +E ; 2,3-5,6-7`, 8],
       ['8.7', `~@star4 > @star4 ; BOOK
 |~@star4 ; AS
 |@star4 ; >E ; 1,2
@@ -193,14 +195,12 @@ describe('the checker: DNE, LEM, DeM', () => {
     }
   });
 
-  it('LEM needs a thing and its own bell jar; De Morgan rejects a wrong shape', () => {
-    const bad = listing(`@star4 > lod.lustrous ; BOOK
-|@star4 ; AS
-|lod.lustrous ; >E ; 1,2
-|~@star4 + lod.lustrous ; +I ; 3
-|~lod.lustrous ; AS
-|~@star4 + lod.lustrous ; +I ; 5`);
-    expect(checkProof([...bad, { formula: P('~@star4 + lod.lustrous'), depth: 0, source: { kind: 'rule', rule: 'LEM', lines: [], subproofs: [[1, 3], [4, 5]] } }])).not.toEqual([]);
+  it('LEM is a thing or its own bell jar, from nothing; De Morgan rejects a wrong shape', () => {
+    const lem = (f: string, lines: number[] = []) => checkProof([...listing('lod.earth ; BOOK'), { formula: P(f), depth: 0, source: { kind: 'rule', rule: 'LEM', lines, subproofs: [] } }]);
+    expect(lem('@star4 + ~@star4')).toEqual([]);
+    expect(lem('@star4 + ~lod.lustrous')).not.toEqual([]);
+    expect(lem('~@star4 + @star4')).not.toEqual([]);
+    expect(lem('lod.earth + ~lod.earth', [0])).not.toEqual([]);
     const g = listing('~(sel.lustrous + sel.glows) ; GIVEN');
     expect(checkProof([...g, { formula: P('~sel.lustrous + ~sel.glows'), depth: 0, source: { kind: 'rule', rule: 'DEM', lines: [0], subproofs: [] } }])).not.toEqual([]);
   });
@@ -256,10 +256,9 @@ describe('8.1 The Philosopher’s Stone', () => {
     click(button('Take the card'));
     expect(S().progress.seen?.['dooropen:door1']).toBe(true);
     expect(div!.querySelector('.winbar')).not.toBeNull();
-    click(div!.querySelector('.grimoirelink'));
-    // the Grimoire book: its Sealed Doors page
-    click(div!.querySelector('.lib-grimoire [aria-label="The Sealed Doors"]'));
-    const page = div!.querySelector('.lib-grimoire')!;
+    // the Notebook's recipe section: the Sealed Doors, its last page
+    act(() => S().openLibrary({ book: 'notebook', section: 'recipes:doors' }));
+    const page = div!.querySelector('.libdoors')!;
     expect(page.querySelector('.w8open')?.textContent).toContain('Opened in 8.1');
   });
 
@@ -291,12 +290,9 @@ describe('8.2 What Burns and Revivification', () => {
     expect(WET_WAY_CHALLENGE['8.2']!.met(lines())).toBe(true);
     expect(S().progress.wetWay).toContain('8.2');
     expect(S().progress.deciphered).toContain('sulphur1');
-    expect(owedScreen(levelById('8.2')!, S().progress)).toBe('grimoire:philosophersStone');
-    mount();
-    act(() => useStore.setState({ session: { ...S().session!, fired: null } }));
-    expect(div!.querySelector('.w8earned')).not.toBeNull();
-    expect(text()).toContain('Revivification');
-    expect(text()).toContain('the thing itself comes back');
+    // Workbench v2: Revivification is no card: it glints in on the seal's close bar the first time it is offered
+    expect(owedScreen(levelById('8.2')!, S().progress)).toBeNull();
+    expect(earnedSecrets(S().progress)).toContain('philosophersStone');
   });
 
   it('a route that purifies early touches more than one line: the challenge is not met', () => {
@@ -317,11 +313,11 @@ describe('8.2 What Burns and Revivification', () => {
   });
 
   it('once earned it closes a seal on a bell jar in one step: 8.7 in five lines, under par, deciphering ✶Ⅳ', () => {
-    expect(grimoireFor(levelById('8.3')!, S().progress)).toEqual([]);
+    expect(secretsFor(levelById('8.3')!, S().progress)).toEqual([]);
     won(['8.2']);
-    expect(earnedGrimoire(S().progress)).toEqual(['philosophersStone']);
+    expect(earnedSecrets(S().progress)).toEqual(['philosophersStone']);
     S().openLevel('8.7');
-    expect(S().session!.grimoire).toEqual(['philosophersStone']);
+    expect(S().session!.secrets).toEqual(['philosophersStone']);
     S().addBookPage(levelById('8.7')!.book[0]!);
     S().setPanel('seal');
     S().confirmPick(P('~@star4'));
@@ -351,69 +347,62 @@ describe('Rebis: split on a thing and its bell jar', () => {
     playModel('8.3');
     expect(owedScreen(levelById('8.3')!, S().progress)).toBe('talk:8.3');
     S().markSeenKey('talk:8.3');
-    expect(owedScreen(levelById('8.3')!, S().progress)).toBe('grimoire:rebis');
+    expect(owedScreen(levelById('8.3')!, S().progress)).toBe('back:rebis');
   });
 
-  it('8.5 in seven lines: the card opens two retorts at once, closed as LEM, deciphering ☽Ⅳ', () => {
+  it('8.5 in eight lines: Rebis writes A ∨ ¬A as one step, taken into the Twin Retorts, deciphering ☽Ⅳ', () => {
     won(['8.2', '8.3']);
     S().openLevel('8.5');
-    expect(S().session!.grimoire).toEqual(['philosophersStone', 'rebis']);
+    expect(S().session!.secrets).toEqual(['philosophersStone', 'rebis']);
     const L = levelById('8.5')!;
     S().addBookPage(L.book[0]!);
     S().addBookPage(L.book[1]!);
     S().selectCard('rebis');
-    S().openRebisPicker();
     expect(S().session!.picker!.use).toBe('rebis');
     expect(S().session!.picker!.options.some((f) => equals(f, P('sil.lustrous')))).toBe(true);
     S().confirmPick(P('sil.lustrous'));
-    expect(lines().map((l) => show(l.formula)).slice(2)).toEqual([show(P('sil.lustrous')), show(P('~sil.lustrous'))]);
-    // Retort I: Projection
+    expect(lines()[2]!.source).toEqual({ kind: 'rule', rule: 'LEM', lines: [], subproofs: [] });
+    expect(show(lines()[2]!.formula)).toBe(show(P('sil.lustrous + ~sil.lustrous')));
+    // the Twin Retorts on it: Retort I assumes the thing, Retort II its bell jar
+    S().selectCard('twinRetorts');
+    S().clickRow(2);
     S().selectCard('projection');
     S().clickRow(0);
-    S().clickRow(2);
-    // Retort II
+    S().clickRow(3);
     S().setActiveRetort(0, 1);
     S().selectCard('projection');
     S().clickRow(1);
-    S().clickRow(4);
-    mount();
-    expect(div!.querySelector('.w8splithead')?.textContent).toContain('Rebis on');
-    act(() => S().closeRetorts(0));
+    S().clickRow(5);
+    S().closeRetorts(0);
     const last = lines()[lines().length - 1]!;
-    expect(last.source).toMatchObject({ kind: 'rule', rule: 'LEM', lines: [] });
+    expect(last.source).toMatchObject({ kind: 'rule', rule: 'orE', lines: [2] });
     expect(S().session!.won).toBe(true);
-    expect(S().progress.levels['8.5']).toEqual({ stars: 3, bestLines: 7 });
+    expect(S().progress.levels['8.5']).toEqual({ stars: 3, bestLines: 8 });
     expect(S().progress.deciphered).toContain('moon3');
     expect(checkProof(lines(), { orderFree: true })).toEqual([]);
   });
 });
 
-describe('Rebis in the UI', () => {
-  it('the card’s MAKE opens the split picker; confirming writes the thing and its bell jar as two retorts', () => {
+describe('Rebis in the store', () => {
+  it('picking Rebis up opens the picker at once; confirming writes the thing or its bell jar as one step', () => {
     won(['8.3']);
     S().openLevel('8.4');
     S().addBookPage(levelById('8.4')!.book[0]!);
-    mount();
-    click(div!.querySelector('.librailtab.libgrimtab')); // phones: the Grimoire tab of the recipe box
-    click(div!.querySelector('.railbtn.card-rebis'));
-    click(div!.querySelector('.card .make .slot.choose-me'));
-    expect(text()).toContain('What do you split on?');
-    const opt = [...div!.querySelectorAll('.w4opt')].find((b) => b.querySelector('.w4say')?.textContent === 'Lodestone is earth-aligned');
-    expect(opt).toBeTruthy();
-    click(opt);
-    click(button('Split on it'));
-    expect(lines().map((l) => l.source.kind)).toEqual(['book', 'assume', 'assume']);
-    expect(equals(lines()[2]!.formula, P('~lod.earth'))).toBe(true);
-    expect(div!.querySelector('.w8splithead')).not.toBeNull();
+    S().openRebisPicker();
+    expect(S().session!.panel).toBe('choose');
+    S().confirmPick(P('lod.earth'));
+    expect(lines().map((l) => l.source.kind)).toEqual(['book', 'rule']);
+    expect(equals(lines()[1]!.formula, P('lod.earth + ~lod.earth'))).toBe(true);
+    expect(S().session!.card).toBeNull();
   });
 });
 
 describe('Inversion: one card, four shapes', () => {
   it('earned in 8.6; on a replay of 5.9 it turns to fit the jarred dumbbell and wins in two lines', () => {
     won(['8.6']);
-    expect(owedScreen(levelById('8.6')!, S().progress)).toBe('grimoire:inversion');
+    expect(owedScreen(levelById('8.6')!, S().progress)).toBe('back:inversion');
     S().openLevel('5.9');
-    expect(S().session!.grimoire).toContain('inversion');
+    expect(S().session!.secrets).toContain('inversion');
     S().selectCard('inversion');
     S().clickRow(0);
     expect(S().session!.feedback).toMatchObject({ kind: 'note', text: 'Inversion turned to fit the step.' });
@@ -595,7 +584,7 @@ describe('saves', () => {
     for (const L of LEVELS.filter((l) => l.world <= 7)) levels[L.id] = { stars: 3, bestLines: L.par };
     const { progress } = migrateProgress({ progress: { v: 1, levels, codex: [], deciphered: [], cardsUsed: [], instrumentsUsed: [] } }, 3);
     useStore.setState({ progress });
-    expect(earnedGrimoire(S().progress)).toEqual(['descension', 'precipitation']);
+    expect(earnedSecrets(S().progress)).toEqual(['descension', 'precipitation']);
     S().openLevel('8.1');
     expect(S().session!.levelId).toBe('8.1');
     expect(recallable(levelById('8.1')!, S().progress.codex)).toBeDefined();
@@ -610,15 +599,16 @@ function rebis85() {
   S().addBookPage(L.book[0]!);
   S().addBookPage(L.book[1]!);
   S().selectCard('rebis');
-  S().openRebisPicker();
   S().confirmPick(P('sil.lustrous'));
+  S().selectCard('twinRetorts');
+  S().clickRow(2);
   S().selectCard('projection');
   S().clickRow(0);
-  S().clickRow(2);
+  S().clickRow(3);
   S().setActiveRetort(0, 1);
   S().selectCard('projection');
   S().clickRow(1);
-  S().clickRow(4);
+  S().clickRow(5);
   S().closeRetorts(0);
 }
 const unmount = () => {
@@ -626,46 +616,43 @@ const unmount = () => {
   root = undefined;
   div!.remove();
 };
-/** the Grimoire book in the Library (from the level list), at a page: a shortcut's, or the Sealed Doors */
-const openGrimoire = (section: string = 'doors') => act(() => S().openLibrary({ book: 'grimoire', section }));
-/** the Grimoire's "Where it beats par" tile of a level under a shortcut */
-const runRow = (shortcut: RecipeId, level: string) => {
-  const entry = [...div!.querySelectorAll('.lib-grimoire .grimoireentry.earned')].find((e) => e.querySelector('h3')?.textContent?.includes(RECIPES[shortcut].name));
-  return [...(entry?.querySelectorAll('.liblevel') ?? [])].find((r) => r.textContent?.startsWith(`${level} `));
-};
+/** Workbench v2: the Notebook's recipe section, at a secret recipe or at the Sealed Doors (the old Grimoire book is gone) */
+const openGrimoire = (section: string = 'doors') => act(() => S().openLibrary({ book: 'notebook', section: `recipes:${section}` }));
+/** a secret recipe's "Where it beats par" tile of a level */
+const runRow = (shortcut: RecipeId, level: string) => [...(div!.querySelectorAll(`#secret-${shortcut} .liblevel`) ?? [])].find((r) => r.textContent?.startsWith(`${level} `));
 
-describe('Opus 8 polish: the Grimoire page', () => {
+describe('Opus 8 polish: the secret recipes and Sealed Doors in the Notebook', () => {
   it('a newly opened door’s entry flashes gold once (w8fresh), the first time the page is seen after it opened', () => {
     won(['5.6']);
     mount('select');
     openGrimoire();
-    expect(div!.querySelector('.lib-grimoire .door')).not.toBeNull();
-    expect(div!.querySelector('.lib-grimoire .w8fresh')).toBeNull();
+    expect(div!.querySelector('.libdoors .door')).not.toBeNull();
+    expect(div!.querySelector('.libdoors .w8fresh')).toBeNull();
     expect(S().progress.seen?.['grimoire:open:door1']).toBeUndefined();
     unmount();
     won(['8.1']);
     mount('select');
     openGrimoire();
-    const entry = div!.querySelector('.lib-grimoire .door.w8open')!;
+    const entry = div!.querySelector('.libdoors .door.w8open')!;
     expect(entry.classList.contains('w8fresh')).toBe(true);
     expect(S().progress.seen?.['grimoire:open:door1']).toBe(true);
     unmount();
     mount('select');
     openGrimoire();
-    expect(div!.querySelector('.lib-grimoire .door.w8open')).not.toBeNull();
-    expect(div!.querySelector('.lib-grimoire .w8fresh')).toBeNull();
+    expect(div!.querySelector('.libdoors .door.w8open')).not.toBeNull();
+    expect(div!.querySelector('.libdoors .w8fresh')).toBeNull();
   });
 
   it('an under-par stamp shows only under the shortcut the run used (8.5 with Rebis: not under Revivification)', () => {
     won(['8.2', '8.3']);
     rebis85();
     expect(S().session!.won).toBe(true);
-    expect(S().progress.underParBy?.['8.5']).toEqual({ rebis: 7 });
+    expect(S().progress.underParBy?.['8.5']).toEqual({ rebis: 8 });
     act(() => useStore.setState({ session: null }));
     mount('select');
     openGrimoire('rebis');
     expect(runRow('rebis', '8.5')!.querySelector('.libstamp')).not.toBeNull();
-    expect(runRow('rebis', '8.5')!.textContent).toContain('7 steps');
+    expect(runRow('rebis', '8.5')!.textContent).toContain('8 steps');
     openGrimoire('philosophersStone'); // (phones show one page at a time)
     const revive = runRow('philosophersStone', '8.5')!;
     expect(revive.querySelector('.libstamp')).toBeNull();
@@ -699,35 +686,18 @@ describe('Opus 8 polish: the Grimoire page', () => {
     won(['8.2', '8.3']);
     won(['8.5'], { '8.5': 9 });
     rebis85();
-    expect(S().progress.underParBy?.['8.5']).toEqual({ '?': 9, rebis: 7 });
+    expect(S().progress.underParBy?.['8.5']).toEqual({ '?': 9, rebis: 8 });
     const runs = [
       { id: 'philosophersStone' as RecipeId, lines: 10 },
-      { id: 'rebis' as RecipeId, lines: 7 },
+      { id: 'rebis' as RecipeId, lines: 8 },
     ];
-    expect(underParVia(S().progress, 'rebis', '8.5', 11, runs)).toBe(7);
+    expect(underParVia(S().progress, 'rebis', '8.5', 11, runs)).toBe(8);
     expect(underParVia(S().progress, 'philosophersStone', '8.5', 11, runs)).toBe(9);
     expect(underParVia(S().progress, 'inversion', '8.5', 11, runs)).toBe(9);
   });
 });
 
 describe('Opus 8 polish: the sheet', () => {
-  it('a closed Rebis split folds into the Twin Retorts band, under its own head', () => {
-    won(['8.2', '8.3']);
-    rebis85();
-    mount();
-    act(() => useStore.setState({ session: { ...S().session!, fired: null } }));
-    const pair = div!.querySelector('.sheet .w4closedpair.w8closedsplit')!;
-    expect(pair).not.toBeNull();
-    expect(pair.getAttribute('aria-label')).toMatch(/^Rebis on .*, closed: both retorts end in/);
-    expect(pair.querySelector('.w8splithead')!.textContent).toContain('closed: both ended in the same thing');
-    expect(pair.querySelectorAll('.w4folded')).toHaveLength(2);
-    // not two plain closed seals
-    expect(div!.querySelectorAll('.sheet section.closedseal:not(.w4retort)')).toHaveLength(0);
-    // a band unfolds to its lines; the retort's first line names the split
-    click(pair.querySelector('.w4folded'));
-    expect(pair.querySelector('.w4unfolded .row[data-line="2"]')?.textContent).toContain('Retort I of the Rebis split');
-  });
-
   it('a Stone mark pops in once when it first appears on a line (w8spread); never on a sheet drawn with it', async () => {
     S().openLevel('8.8');
     useStore.setState({ session: { ...S().session!, introCard: 'done' } });

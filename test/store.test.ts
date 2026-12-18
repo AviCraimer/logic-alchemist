@@ -181,13 +181,14 @@ const CARD_FOR: Record<string, RecipeId> = {
   X: 'ashes',
   notI: 'calcination',
   iffE: 'bondCrossL',
+  iffI: 'bondForge',
   DNE: 'rectification',
 };
 
 /** model lines that start the second retort of a Twin Retorts pair (the game writes them with the first) */
 function secondRetorts(model: readonly Line[]): Set<number> {
   const out = new Set<number>();
-  for (const l of model) if (l.source.kind === 'rule' && (l.source.rule === 'orE' || l.source.rule === 'iffI')) out.add(l.source.subproofs[1]![0]);
+  for (const l of model) if (l.source.kind === 'rule' && l.source.rule === 'orE') out.add(l.source.subproofs[1]![0]);
   return out;
 }
 
@@ -208,23 +209,6 @@ function playModelLine(L: (typeof LEVELS)[number], target: Line, i: number) {
     if (S().session!.reuseOffer) S().answerReuse(false);
     expect(lines()[i]!.source.kind, `${L.id}: retort I starts at step ${i + 1}`).toBe('assume');
     expect(equals(lines()[i]!.formula, target.formula)).toBe(true);
-    return;
-  }
-  // Sublimation: the first seal's start opens the mirror pair (the bond from the picker), the second is already there
-  const iffI = L.solution.find((l) => l.source.kind === 'rule' && l.source.rule === 'iffI' && l.source.subproofs[0]![0] === i);
-  if (src.kind === 'assume' && iffI) {
-    S().selectCard('bondForge');
-    S().openBondPicker();
-    expect(S().session!.picker?.use).toBe('bond');
-    expect(S().session!.picker!.options.some((f) => equals(f, iffI.formula)), `${L.id} bond picker offers ${show(iffI.formula)}`).toBe(true);
-    S().confirmPick(iffI.formula);
-    expect(equals(lines()[i]!.formula, target.formula), `${L.id}: seal forth starts at step ${i + 1}`).toBe(true);
-    return;
-  }
-  if (src.kind === 'rule' && src.rule === 'iffI') {
-    const p = st.pairs!.findIndex((q) => q.starts[0] === src.subproofs[0]![0]);
-    S().closeMirrorPair(p);
-    expect(equals(lines()[i]!.formula, target.formula), `${L.id}: ↔I at ${i + 1}`).toBe(true);
     return;
   }
   // 7.5: a retort II whose retort I is a closed seal already on the sheet: Twin Retorts reuse it

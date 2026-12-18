@@ -8,7 +8,12 @@ import { WAYS_COPY as DESIGNER_WAYS_COPY } from '../art/w8Ways';
 
 const rectify = <T,>(v: T): T =>
   (typeof v === 'string'
-    ? v.replace(/\bReduction\b/g, 'Rectification').replace(/\breduction\b/g, 'rectification')
+    ? v
+        .replace(/\bReduction\b/g, 'Rectification')
+        .replace(/\breduction\b/g, 'rectification')
+        // Workbench v2: the dry shortcuts are secret recipes (on the backs of cards) and Revivification
+        .replace(/\ba dry shortcut\b/g, 'a dry secret recipe')
+        .replace(/\bdry shortcut\b/g, 'dry secret recipe')
     : typeof v === 'function'
       ? v
       : Array.isArray(v)

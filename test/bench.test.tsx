@@ -53,7 +53,7 @@ const click = (el: Element | null | undefined) => {
 };
 const topLabels = (c: HTMLElement) => [...c.querySelectorAll('.topbar button')].map((b) => (b.getAttribute('aria-label') ?? '').split(',')[0]);
 const benchKinds = (c: HTMLElement) =>
-  [...c.querySelector('.benchgrid')!.children].map((t) => (t.classList.contains('booktile') ? 'book' : t.classList.contains('sealtile') ? 'seal' : t.classList.contains('speakertile') ? 'speaker' : t.classList.contains('stonetile') ? 'stone' : '?'));
+  [...c.querySelector('.benchgrid')!.children].map((t) => (t.classList.contains('booktile') ? 'book' : t.classList.contains('sealtile') ? 'seal' : t.classList.contains('twintile') ? 'retorts' : t.classList.contains('wyaktile') ? 'alkahest' : t.classList.contains('q9tometile') ? 'tome' : t.classList.contains('stonetile') ? 'stone' : '?'));
 
 describe('the top bar never changes the proof', () => {
   it.each(['1.1', '3.1', '4.5', '5.4', '6.4', '7.4', '7.12'])('%s: ◀ Levels · Undo · Redo · Restart · Hint · Library, nothing else', (id) => {
@@ -71,21 +71,22 @@ describe('the top bar never changes the proof', () => {
   });
 });
 
-describe('the bench: Book · Hermetic Seal · Forger / the Assembly · stones', () => {
+describe('the Workbench: apparatus (Hermetic Seal, Twin Retorts, Alkahest), then books, then stones', () => {
   it.each([
     ['1.1', ['stone']],
     ['3.1', ['book', 'stone']],
-    ['3.3', ['book', 'seal', 'stone']],
-    ['4.5', ['book', 'seal', 'stone']],
-    ['5.4', ['book', 'seal', 'speaker', 'stone']],
-    ['6.4', ['book', 'seal', 'stone']],
-    ['7.4', ['seal', 'speaker', 'stone']],
+    ['3.3', ['seal', 'book', 'stone']],
+    ['4.5', ['seal', 'retorts', 'book', 'stone']],
+    ['5.4', ['seal', 'retorts', 'book', 'stone']],
+    ['6.4', ['seal', 'retorts', 'book', 'stone']],
+    ['7.4', ['seal', 'retorts', 'book', 'stone']],
+    ['9.4', ['seal', 'retorts', 'alkahest', 'book', 'stone']],
   ] as const)('%s', (id, kinds) => {
     const c = open(id);
     const got = benchKinds(c);
     const want = [...kinds.filter((k) => k !== 'stone'), ...levelById(id)!.materials.map(() => 'stone')];
-    // Opus 7's volume: the bench shows its book from 7.1 on too
-    expect(got).toEqual(id === '7.4' ? ['book', ...want] : want);
+    // (the speaker's bench tile is gone: their card stays above the proof)
+    expect(got).toEqual(want);
   });
   it('the Book opens the level’s volume, reading with “+ Add as a premise”; a gold dot until opened; a teal ribbon once the hint is taken', () => {
     const c = open('3.5');
@@ -100,21 +101,23 @@ describe('the bench: Book · Hermetic Seal · Forger / the Assembly · stones', 
     expect(c.querySelector('.benchcard.booktile .booktileribbon')).not.toBeNull();
     expect(c.querySelector('.benchcard.booktile')!.getAttribute('aria-label')).toMatch(/pages marked by the book hint/);
   });
-  it('phones: the Forger’s tile brings his card back once hidden (the old top-bar chip’s role)', () => {
+  it('phones: the Forger’s card stays above the proof, with no bench tile and no way to lose it', () => {
     setWidth(390);
     const c = open('5.4');
-    click(c.querySelector('.w5speech .w5close'));
-    expect(c.querySelector('.w5speech')).toBeNull();
-    click(c.querySelector('.benchcard.speakertile'));
-    expect(c.querySelector('.w5speech')).not.toBeNull();
+    expect(c.querySelector('.main .w5speech')).not.toBeNull();
+    expect(c.querySelector('.w5speech .w5close')).toBeNull();
+    expect(c.querySelector('.speakertile')).toBeNull();
   });
-  it('the tests left are shown on the bench', () => {
+  it('tests left, in one place: the Workbench tab on phones, the Workbench header on desktop', () => {
+    setWidth(390);
     const c = open('2.1');
-    const chip = c.querySelector('.benchtests')!;
     const L = levelById('2.1')!;
+    expect(c.querySelectorAll('.wb-tests')).toHaveLength(1);
+    const chip = c.querySelector('.wb-tab[data-tab="bench"] .wb-tests')!;
     expect(chip.getAttribute('aria-label')).toBe(`${L.supply} ${L.supply === 1 ? 'test' : 'tests'} left`);
+    expect(chip.textContent).toBe(`tests: ${L.supply}`);
     act(() => void S().runTest());
-    expect(c.querySelector('.benchtests b')!.textContent).toBe(String(L.supply - 1));
+    expect(c.querySelector('.wb-tab .wb-tests b')!.textContent).toBe(String(L.supply - 1));
   });
 });
 

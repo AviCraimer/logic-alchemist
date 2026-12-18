@@ -339,9 +339,9 @@ describe('Opus 9 content (M3)', () => {
     expect(div!.querySelector('.forgerynote')?.textContent).toMatch(/needs a white stone/);
   });
 
-  it('the save is v11 (v10: the Canon starts empty and stray aura keys go)', async () => {
+  it('the save is v12 (v10: the Canon starts empty and stray aura keys go)', async () => {
     const { migrateProgress, SAVE_VERSION } = await import('../src/state/store');
-    expect(SAVE_VERSION).toBe(11);
+    expect(SAVE_VERSION).toBe(12);
     const { progress } = migrateProgress({ progress: { levels: {}, codex: [], deciphered: [], cardsUsed: [], auraProofs: { rub: ['3.1#a'], ws1: ['9.1#b'], x: ['9.1#b'] } } }, 9);
     expect(progress.canon).toEqual([]);
     expect(Object.keys(progress.auraProofs!)).toEqual(['rub']);
@@ -412,18 +412,15 @@ describe('hotfix 13 Dec: a law in the goal box is never squeezed by its reading'
 });
 
 describe('lead requests (13 Dec): the rail shows the newest cards first; five white stones at most', () => {
-  it('the recipe rail lists the newest card first (Grimoire shortcuts after, newest first); the Laws of the glass stay last', async () => {
-    const { railOrder } = await import('../src/ui/Play');
-    expect(railOrder(['conjunction', 'separation', 'projection', 'descension', 'precipitation'])).toEqual(['projection', 'separation', 'conjunction', 'precipitation', 'descension']);
+  it('the Recipe box lists the newest card first (each new card goes in at the front); the Laws of the glass are on the Workbench', async () => {
     S().openLevel('9.5');
     mount();
-    const rail = [...div!.querySelectorAll('.railbtn:not(.lawbtn)')].map((b) => b.getAttribute('data-coach'));
-    expect(rail.slice(0, 3)).toEqual(['rail:decantation', 'rail:distillation', 'rail:rectification']);
-    expect(rail.at(-1) === 'rail:conjunction' || rail.includes('rail:conjunction')).toBe(true);
-    const all = [...div!.querySelectorAll('.railbtn')];
-    expect(all.at(-1)!.getAttribute('data-coach')).toBe('rail:laws');
+    const box = [...div!.querySelectorAll('.wb-box .mc')].map((b) => b.getAttribute('data-id'));
+    expect(box.slice(0, 4)).toEqual(['decantation', 'rectification', 'bondForge', 'bondCrossL']);
+    expect(box.at(-1)).toBe('conjunction');
+    expect(box).not.toContain('distillation');
+    expect(div!.querySelector('.wb-bench [data-coach="rail:laws"]')).not.toBeNull();
   });
-
   it('a sixth white stone is refused: by the checker, by the Alkahest (no line), and the tile greys out and says why', async () => {
     const { WHITE_CAP_TEXT } = await import('../src/core/formula');
     const { rowToLine } = await import('../src/levels');

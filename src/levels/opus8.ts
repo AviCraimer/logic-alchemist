@@ -5,7 +5,7 @@
  * Player-facing copy: second person, Canadian spelling, "Opus" not "World".
  */
 import { type Formula, type Sameness, eqFor, equals } from '../core/formula';
-import { type Proof, classicalInversion, dryWayLines, wetLines } from '../core/proof';
+import { type Proof, dryWayLines, isDryRuleStep, wetLines } from '../core/proof';
 import { WAYS_COPY } from './waysCopy';
 import type { LevelDef } from './index';
 import { parseC } from './index';
@@ -87,10 +87,7 @@ export const WIN_LINES_8: Record<string, string> = {
 export function dryWayMarks(proof: Proof): { steps: Set<number>; onWay: Set<number> } {
   const onWay = dryWayLines(proof);
   const steps = new Set<number>();
-  for (const i of onWay) {
-    const s = proof[i]!.source;
-    if (s.kind === 'rule' && (s.rule === 'DNE' || s.rule === 'IP' || s.rule === 'LEM' || classicalInversion(proof, i))) steps.add(i);
-  }
+  for (const i of onWay) if (isDryRuleStep(proof, i)) steps.add(i);
   return { steps, onWay };
 }
 
@@ -148,10 +145,11 @@ export const RUNS_8: Record<string, { level: string; lines: number; replay?: boo
     { level: '8.8', lines: 10 },
     { level: '8.9', lines: 9 },
   ],
+  // Workbench v2 (provisional, until the curriculum re-checks them): Rebis writes A ∨ ¬A as a step, one line more
   rebis: [
-    { level: '8.4', lines: 7 },
-    { level: '8.5', lines: 7 },
-    { level: '8.6', lines: 10 },
+    { level: '8.4', lines: 8 },
+    { level: '8.5', lines: 8 },
+    { level: '8.6', lines: 11 },
   ],
   inversion: [
     { level: '5.9', lines: 2, replay: true },

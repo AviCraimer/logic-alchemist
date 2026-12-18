@@ -29,9 +29,11 @@ export type RuleId =
   /** Grimoire shortcuts (derived rules, forall x): modus tollens and disjunctive syllogism */
   | 'MT'
   | 'DS'
-  /** Opus 8: Rectification (double-negation elimination), the one basic classical rule: the dry way */
+  /** Opus 8: Rectification ⊢ (double-negation elimination, ¬¬E), the one basic classical rule: the dry way */
   | 'DNE'
-  /** Opus 8 Grimoire shortcuts: Rebis (excluded middle, as cases) and Inversion (De Morgan, four shapes) */
+  /** Workbench v2: Rectification ⊣ (double-negation introduction, ¬¬I): wet-safe */
+  | 'DNI'
+  /** Opus 8 secret recipes: Rebis (excluded middle: the single step A ∨ ¬A) and Inversion (De Morgan, four shapes) */
   | 'LEM'
   | 'DEM'
   /** Opus 9: Decantation (∀E: pour the white tincture onto one stone) and Distillation (∀I: an Alkahest seal on a White Stone becomes a law) */
@@ -49,13 +51,14 @@ export const RULE_LABEL: Record<RuleId, string> = {
   impE: '→E',
   notI: '¬I',
   notE: '¬E',
-  X: 'X',
+  X: '⊥E',
   iffI: '↔I',
   iffE: '↔E',
   IP: 'IP',
   MT: 'MT',
   DS: 'DS',
-  DNE: 'DNE',
+  DNE: '¬¬E',
+  DNI: '¬¬I',
   LEM: 'LEM',
   DEM: 'DeM',
   allE: '∀E',
@@ -322,9 +325,11 @@ function checkLine(proof: Proof, st: Structure, i: number, opts: CheckOptions): 
     case 'X':
       return need(1, 0) ? ok(L[0]!.kind === 'bot') : bad;
     case 'iffI': {
-      if (!need(0, 2) || C.kind !== 'iff') return bad;
-      const [[a1, b1], [a2, b2]] = sub as [[Formula, Formula], [Formula, Formula]];
-      return ok(equals(a1, C.left) && equals(b1, C.right) && equals(a2, C.right) && equals(b2, C.left));
+      // Workbench v2 (Sublimation, a plain recipe): A → B and B → A (either order) give A ↔ B
+      if (!need(2, 0) || C.kind !== 'iff') return bad;
+      const [x, y] = L as [Formula, Formula];
+      const fits = (f: Formula, a: Formula, b: Formula) => f.kind === 'imp' && equals(f.left, a) && equals(f.right, b);
+      return ok((fits(x, C.left, C.right) && fits(y, C.right, C.left)) || (fits(y, C.left, C.right) && fits(x, C.right, C.left)));
     }
     case 'iffE': {
       const [x, y] = L;
@@ -356,12 +361,12 @@ function checkLine(proof: Proof, st: Structure, i: number, opts: CheckOptions): 
       const a = L[0];
       return need(1, 0) && a?.kind === 'not' && a.arg.kind === 'not' ? ok(equals(a.arg.arg, C)) : bad;
     }
-    case 'LEM': {
-      // A … B and ¬A … B give B (Rebis: excluded middle, used as cases)
-      if (!need(0, 2)) return bad;
-      const [[a1, c1], [a2, c2]] = sub as [[Formula, Formula], [Formula, Formula]];
-      return ok(a2.kind === 'not' && equals(a2.arg, a1) && equals(c1, C) && equals(c2, C));
-    }
+    case 'DNI':
+      // A gives ¬¬A
+      return need(1, 0) && C.kind === 'not' && C.arg.kind === 'not' ? ok(equals(C.arg.arg, L[0]!)) : bad;
+    case 'LEM':
+      // Workbench v2 (Rebis): the single step A ∨ ¬A, from nothing
+      return need(0, 0) && C.kind === 'or' && C.right.kind === 'not' ? ok(equals(C.right.arg, C.left)) : bad;
     case 'DEM':
       // De Morgan, all four shapes, either way round (Inversion)
       return need(1, 0) ? ok(deMorgan(L[0]!, C, equals) || deMorgan(C, L[0]!, equals)) : bad;
@@ -426,6 +431,18 @@ export function classicalInversion(proof: Proof, i: number): boolean {
 }
 
 /**
+ * A step made DIRECTLY by a dry rule (Workbench v2): Rectification ⊢ (¬¬E), Revivification (IP), Rebis (LEM), or the
+ * classical Inversion (¬(A ∧ B) to ¬A ∨ ¬B). The wet way refuses exactly these; the coin rings exactly these.
+ */
+export function isDryRuleStep(proof: Proof, i: number): boolean {
+  const s = proof[i]?.source;
+  return s?.kind === 'rule' && (s.rule === 'DNE' || s.rule === 'IP' || s.rule === 'LEM' || classicalInversion(proof, i));
+}
+
+/** the steps of a proof made directly by a dry rule, in order (the coin's refusal rings these) */
+export const dryRuleSteps = (proof: Proof): number[] => proof.flatMap((_, i) => (isDryRuleStep(proof, i) ? [i] : []));
+
+/**
  * The dry way (Opus 8, B12; once "the Stone mark"): the lines on the dry way (via sicca). A Rectification, Revivification
  * or Rebis line, a classical Inversion (¬(A ∧ B) to ¬A ∨ ¬B), and every line that cites a line on the dry way (a seal
  * through its last line only), exactly as wet ink spreads (curriculum engine.py, _stone). The proof stays valid: the
@@ -438,7 +455,7 @@ export function dryWayLines(proof: Proof): Set<number> {
     // Opus 9: a tome page proved on the dry way carries the mark onto every sheet that cites it
     if (s.kind === 'tome' && s.dry) stone.add(i);
     if (s.kind !== 'rule') return;
-    if (s.rule === 'DNE' || s.rule === 'IP' || s.rule === 'LEM' || classicalInversion(proof, i)) stone.add(i);
+    if (isDryRuleStep(proof, i)) stone.add(i);
     else if (s.lines.some((k) => stone.has(k)) || s.subproofs.some(([, b]) => stone.has(b))) stone.add(i);
   });
   return stone;

@@ -151,18 +151,18 @@ describe('the Hermetic Seal tile on the bench', () => {
     expect(tile()).toBeNull();
   });
 
-  it('is the bench tile after the Book (the bench: Book · Hermetic Seal · speakers · stones), and the recipe box has no Hermetic Seal card', () => {
+  it('is the Workbench’s first tile (apparatus, then books, then stones), and the Recipe box has no Hermetic Seal card (nor Alembic: it breaks seals)', () => {
     S().openLevel('3.3');
     mount();
     const t = tile()!;
     expect(t).not.toBeNull();
     const tiles = [...t.closest('.benchgrid')!.children];
-    expect(tiles[0]!.classList.contains('booktile')).toBe(true);
-    expect(tiles[1]).toBe(t);
+    expect(tiles[0]).toBe(t);
+    expect(tiles[1]!.classList.contains('booktile')).toBe(true);
     expect(t.classList.contains('benchcard')).toBe(true);
-    const rail = div.querySelector('nav.recipes')!;
+    const rail = div.querySelector('.wb-box')!;
     expect(rail.textContent).not.toContain('Hermetic Seal');
-    expect(rail.textContent).toContain('Alembic');
+    expect(rail.textContent).not.toContain('Alembic');
   });
 
   it('opens the seal picker directly, with no card', () => {

@@ -1,0 +1,482 @@
+/*
+ * Workbench v2 (design/workbench/v2/scripts/ui.css, revision 4), ported: its variables are renamed --w2*, so the game's
+ * own are never overridden. Prefixes: rc (recipe card), mc (small card; md = the desktop size), cl (closer), wt (bench
+ * tile), wb (layout), wy (way coin), tsw (two-way switch). The game's integration rules follow at the end.
+ */
+/* Workbench v2 · design CSS. Prefixes: rc (recipe card), mc (small card; md = the desktop size), cl (closer), wt (bench tile), wb (layout), wy (way coin), tsw (two-way switch). */
+:root {
+  --w2cream: #EBE1C8; --w2cream2: #DDD0AE; --w2ink: #2A2333; --w2inkm: #5B4F66; --w2gold: #C9A04A; --w2goldhi: #F2C46D;
+  --w2bg: #15121C; --w2panel: #1E1A27; --w2panel2: #262131; --w2line: #352E44; --w2edge: #6F6688; --w2txt: #F3EEF8; --w2muted: #B3A9C4;
+  --w2dry: #D9A05B; --w2dryd: #8A5424; --w2wet: #2340C8; --w2wetl: #8FB0FF;
+  --w2sg: 'Space Grotesk', system-ui, sans-serif; --w2mono: 'JetBrains Mono', ui-monospace, monospace; --w2fell: 'IM Fell English', Georgia, serif; --w2hand: 'Kalam', cursive;
+  --w2turn: .46s; --w2ease: cubic-bezier(.36, .08, .22, 1);
+}
+
+/* ================================================================ the recipe card */
+.rc { position: relative; width: var(--w, 366px); perspective: 1100px; font-family: var(--w2sg); -webkit-tap-highlight-color: transparent; filter: drop-shadow(0 8px 12px rgba(0, 0, 0, .45)); }
+.rc * { box-sizing: border-box; }
+.rc-in { position: relative; display: grid; transform-style: preserve-3d; transition: transform var(--w2turn) var(--w2ease); }
+.rc.flipped .rc-in { transform: rotateY(180deg); }
+.rc.turning .rc-in { animation: rc-lift var(--w2turn) var(--w2ease); }
+@keyframes rc-lift { 50% { translate: 0 -10px; scale: 1.03; } }
+.rc-face { grid-area: 1 / 1; position: relative; display: flex; flex-direction: column; gap: 7px; min-width: 0; border-radius: 13px; padding: 13px 14px 15px; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+/* the stock: cream front, ink back; the layered shadow under each is the card's thickness */
+.rc-front { background: var(--w2cream); color: var(--w2ink); box-shadow: inset 0 1px 0 #F8F2E2, inset 0 -1.5px 0 #7D6C4A, inset 0 -3.5px 0 #BBA97F; }
+.rc-back { background: var(--w2ink); color: var(--w2cream); transform: rotateY(180deg); box-shadow: inset 0 0 0 1.5px var(--w2gold), inset 0 -1.5px 0 #7D6C4A, inset 0 -3.5px 0 #BBA97F;
+  background-image: repeating-linear-gradient(45deg, rgba(201, 160, 74, .075) 0 1px, transparent 1px 9px), repeating-linear-gradient(-45deg, rgba(201, 160, 74, .075) 0 1px, transparent 1px 9px); }
+.rc:not(.flipped) .rc-back, .rc.flipped .rc-front { pointer-events: none; }
+/* the frame: a double rule, ink on the front, gold on the back */
+.rc-face::before { content: ""; position: absolute; inset: 4.5px 4.5px 7.5px; border: 1.5px solid currentColor; border-radius: 9.5px; opacity: .78; pointer-events: none; }
+.rc-face::after { content: ""; position: absolute; inset: 8px 8px 11px; border: 1px solid currentColor; border-radius: 6.5px; opacity: .34; pointer-events: none; }
+.rc-back::before, .rc-back::after { border-color: var(--w2gold); }
+.rc-back::before { opacity: 0; }
+.rc-back::after { opacity: .7; inset: 6px 6px 9px; border-radius: 8px; }
+/* the turn mark: the card's own corner, folded up to show the other side's stock */
+.rc-face.turnable { -webkit-mask-image: linear-gradient(315deg, transparent 20.5px, #000 21px); mask-image: linear-gradient(315deg, transparent 20.5px, #000 21px); }
+.rc-turn { position: absolute; right: 0; bottom: 0; width: 48px; height: 48px; padding: 0; border: 0; background: none; cursor: pointer; z-index: 3; }
+.rc-turn .flap { position: absolute; right: 0; bottom: 0; width: 30px; height: 30px; display: block; border-top-left-radius: 7px; background: linear-gradient(to bottom right, var(--w2ink) 49.4%, transparent 50%); filter: drop-shadow(-1.5px -1.5px 1.5px rgba(0, 0, 0, .38)); transition: transform .16s; transform-origin: 100% 100%; }
+.rc-turn .flap::before { content: ""; position: absolute; inset: 0; border-top-left-radius: 7px; background: linear-gradient(to bottom right, transparent 44.5%, var(--w2gold) 45% 49.4%, transparent 50%); }
+.rc-turn .flap svg { position: absolute; left: 5px; top: 5px; }
+.rc-back .rc-turn .flap { background: linear-gradient(to bottom right, var(--w2cream) 49.4%, transparent 50%); filter: drop-shadow(-1.5px -1.5px 1.5px rgba(0, 0, 0, .6)); }
+.rc-back .rc-turn .flap::before { background: linear-gradient(to bottom right, transparent 44.5%, #7D6C4A 45% 49.4%, transparent 50%); }
+.rc-turn:hover .flap, .rc-turn:focus-visible .flap { transform: scale(1.18); }
+.rc-turn:focus-visible { outline: 2px solid var(--w2goldhi); outline-offset: -4px; border-radius: 10px; }
+.rc.nudge .rc-turn .flap { animation: flap-nudge 1.1s ease 2; }
+@keyframes flap-nudge { 30% { transform: scale(1.4); } 60% { transform: scale(1); } }
+/* the sheen that crosses the card as it turns */
+.rc-sheen { position: absolute; inset: 0; border-radius: 13px; pointer-events: none; opacity: 0; transform: translateZ(1px); background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, .5) 48%, rgba(255, 255, 255, .12) 56%, transparent 70%); background-size: 250% 100%; }
+.rc.turning .rc-sheen { animation: rc-sheen var(--w2turn) linear; }
+@keyframes rc-sheen { 0% { opacity: 0; background-position: 120% 0; } 35% { opacity: .9; } 65% { opacity: .9; } 100% { opacity: 0; background-position: -60% 0; } }
+
+.rc header { display: flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 2px; position: relative; z-index: 1; }
+.rc .ic { flex: none; display: flex; }
+.rc .nm { font: 400 22px/1 var(--w2fell); flex: 1; min-width: 0; white-space: nowrap; letter-spacing: .01em; }
+.rc .tg { font: 700 13.5px/1 var(--w2mono); padding: 4px 7px; border-radius: 6px; background: var(--w2ink); color: var(--w2cream); flex: none; }
+.rc-back .tg { background: none; color: var(--w2goldhi); box-shadow: inset 0 0 0 1.5px var(--w2gold); }
+.rc-back .nm { color: var(--w2goldhi); }
+.rc-x { flex: none; width: 30px; height: 30px; margin: -2px -4px -2px 0; border-radius: 50%; border: 0; background: rgba(42, 35, 51, .1); color: inherit; font: 500 20px/1 var(--w2sg); cursor: pointer; }
+.rc-back .rc-x { background: rgba(235, 225, 200, .14); }
+.rc-kick { display: flex; align-items: center; gap: 5px; margin: -5px 2px 0 36px; font: 700 10px/1 var(--w2sg); letter-spacing: .09em; text-transform: uppercase; color: var(--w2goldhi); position: relative; z-index: 1; }
+.drychip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px 2px 4px; border-radius: 999px; background: #3B2A1B; color: #F3D3A0; font: 700 11px/1.2 var(--w2sg); letter-spacing: .03em; flex: none; box-shadow: inset 0 0 0 1px var(--w2dry); }
+/* HAVE and MAKE: two plates and the arrow between them */
+.rc-body { flex: 1 0 auto; display: grid; grid-template-columns: 42% 22px 1fr; align-items: stretch; gap: 6px; position: relative; z-index: 1; }
+.rc-body .pn { position: relative; display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 86px; padding: 17px 6px 6px; border-radius: 8px; background: rgba(255, 255, 255, .34); box-shadow: inset 0 0 0 1px rgba(42, 35, 51, .2); }
+.rc-body.two { grid-template-columns: 57% 22px 1fr; }
+.rc-back .rc-body .pn { background: var(--w2cream); color: var(--w2ink); box-shadow: inset 0 0 0 1px #7D6C4A; }
+.rc-body .lbl { position: absolute; left: 8px; top: 5px; font: 700 10px/1 var(--w2sg); letter-spacing: .1em; color: var(--w2inkm); }
+.rc-body .arr { align-self: center; display: flex; opacity: .85; }
+.rc-body .sl { display: flex; align-items: center; justify-content: center; padding: 3px; border-radius: 8px; }
+.rc-body .plus { font: 400 20px/1 var(--w2fell); color: var(--w2inkm); }
+.rc-body .orw { font: 400 14px/1 var(--w2hand); color: var(--w2inkm); }
+.rc-body .nothing { font: 400 15px/1 var(--w2hand); color: var(--w2inkm); }
+.rc-body.later { display: flex; align-items: center; justify-content: center; min-height: 86px; border-radius: 8px; border: 1.5px dashed rgba(42, 35, 51, .45); }
+.latertxt { font: 500 12px/1.3 var(--w2sg); color: var(--w2inkm); }
+.rc .say, .rc .rc-hint { margin: 0; padding: 0 30px 0 3px; font: 500 12.5px/1.35 var(--w2sg); color: var(--w2inkm); min-height: 34px; position: relative; z-index: 1; }
+.rc-back .say { color: #D8CEB6; }
+.rc .rc-hint { color: var(--w2ink); background: rgba(255, 255, 255, .42); border-radius: 7px; padding: 6px 8px; margin-right: 30px; min-height: 0; }
+.rc-back .rc-hint { color: var(--w2ink); background: var(--w2cream); }
+.rc-face[data-dir="0"] .d1, .rc-face[data-dir="1"] .d0 { display: none; }
+/* the blank back: stock and frame only, an empty cartouche */
+.rc-back.blank .cart { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
+.cart-o { width: 96px; height: 58px; border-radius: 50%; border: 1.5px dashed var(--w2gold); opacity: .8; }
+.rc-back.blank p { margin: 0; font: 400 15px/1 var(--w2fell); color: #CFC3A6; }
+/* later cards */
+.rc-face.islater { background: #D9CFB8; }
+.rc-face.islater .nm, .rc-face.islater .ic { opacity: .8; }
+
+/* ---- the two-way switch: one sign, the turnstile, on a round knob in the title row. It turns to face the other way (never a card turn) */
+.tsw { position: relative; flex: none; width: 38px; height: 38px; margin: -4px -1px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--w2ink); cursor: pointer; display: flex; align-items: center; justify-content: center; -webkit-tap-highlight-color: transparent; }
+.tsw::after { content: ""; position: absolute; inset: -3px; border-radius: 50%; }
+.tsw > svg { width: 38px; height: 38px; overflow: visible; transition: transform .36s var(--w2ease); }
+/* the whole sign, arrows and turnstile, turns half a circle as one and comes to rest on the other turnstile */
+.rc-face[data-dir="1"] .tsw > svg { transform: rotate(180deg); }
+.rc-back .tsw { color: var(--w2goldhi); }
+.tsw:active { transform: scale(.94); }
+.tsw:focus-visible { outline: 2.5px solid var(--w2goldhi); outline-offset: 1px; }
+.tsw-lock { display: none; position: absolute; right: -3px; bottom: -3px; width: 17px; height: 17px; border-radius: 50%; background: #DCE6FB; align-items: center; justify-content: center; box-shadow: 0 0 0 1.5px #1B2F96; }
+/* the change itself: HAVE and MAKE cross over, flat */
+.rc-face.sliding .rc-body .pn > :not(.lbl) { animation: dsw-in .22s ease both; }
+@keyframes dsw-in { from { opacity: 0; transform: translateX(var(--from, 14px)); } }
+
+/* ---- wet side up: dry faces and dry ways are disabled */
+.wetbar { display: none; align-items: center; gap: 6px; align-self: flex-start; margin: -1px 0 0 2px; padding: 3px 9px 3px 6px; border-radius: 999px; background: #DCE6FB; color: #1B2F96; font: 700 11.5px/1.2 var(--w2sg); position: relative; z-index: 1; }
+.rc.wetmode .rc-face:not(.twoway):has(.drychip) .wetbar { display: inline-flex; }
+.rc.wetmode .rc-face:not(.twoway):has(.drychip) .rc-body { opacity: .42; filter: grayscale(.7); }
+.rc.wetmode .rc-face:not(.twoway):has(.drychip) .say, .rc.wetmode .rc-face:not(.twoway):has(.drychip) .rc-hint { display: none; }
+/* a two-way card whose other way is dry: the knob is held on the wet-safe way, and wears the wet drops */
+.rc.wetmode .rc-face.drylock .tsw .ar { opacity: .32; }
+.rc.wetmode .rc-face.drylock .tsw-lock { display: flex; }
+
+/* ================================================================ the small card (the phone's recipe box): icon and tag, then the name */
+.mc { position: relative; display: block; height: 56px; min-width: 0; font-family: var(--w2sg); filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .45)); transition: transform .14s; }
+.mc-s { position: absolute; inset: 0; width: 100%; display: grid; grid-template-columns: auto auto 1fr; grid-template-rows: 15px 1fr; align-items: center; column-gap: 5px; padding: 7px 5px 7px 8px; border: 0; border-radius: 8px; background: var(--w2cream); color: var(--w2ink); cursor: pointer; text-align: left; font: inherit; -webkit-tap-highlight-color: transparent; box-shadow: inset 0 1px 0 #F8F2E2, inset 0 -1.2px 0 #7D6C4A, inset 0 -3px 0 #BBA97F; }
+.mc-s::before { content: ""; position: absolute; inset: 3px 3px 5.5px; border: 1.1px solid currentColor; border-radius: 5.5px; opacity: .55; pointer-events: none; }
+.mc-n { grid-area: 1 / 1 / 2 / 4; font: 400 12.5px/1 var(--w2fell); letter-spacing: -.01em; white-space: nowrap; }
+.mc-ic { grid-area: 2 / 1; display: flex; align-self: end; }
+.mc-t { grid-area: 2 / 2; align-self: end; margin-bottom: 1px; font: 700 10.5px/1 var(--w2mono); padding: 2.5px 4px; border-radius: 4px; background: var(--w2ink); color: var(--w2cream); }
+.mc-dry { grid-area: 2 / 3; display: flex; align-self: end; margin-bottom: 2px; }
+.mc.back .mc-s { background: var(--w2ink); color: var(--w2goldhi); box-shadow: inset 0 0 0 1.2px var(--w2gold), inset 0 -1.2px 0 #7D6C4A, inset 0 -3px 0 #BBA97F;
+  background-image: repeating-linear-gradient(45deg, rgba(201, 160, 74, .08) 0 1px, transparent 1px 8px), repeating-linear-gradient(-45deg, rgba(201, 160, 74, .08) 0 1px, transparent 1px 8px); }
+.mc.back .mc-s::before { border-color: var(--w2gold); opacity: .7; inset: 4.5px 4.5px 7px; border-width: 1px; }
+.mc.back .mc-t { background: none; color: var(--w2goldhi); box-shadow: inset 0 0 0 1.1px var(--w2gold); }
+/* the folded corner on a box card: a 20 px drawing in a 26 px hit area, so it never steals a tap meant to pick the card up. (On a full card the corner's hit area is 48 px.) */
+.mc.turnable .mc-s { -webkit-mask-image: linear-gradient(315deg, transparent 13.6px, #000 14.1px); mask-image: linear-gradient(315deg, transparent 13.6px, #000 14.1px); }
+.mc-turn { position: absolute; right: -3px; bottom: -3px; width: 26px; height: 26px; padding: 0; border: 0; background: none; cursor: pointer; z-index: 2; -webkit-tap-highlight-color: transparent; }
+.mc-turn .flap, .cl-turn .flap { position: absolute; right: 3px; bottom: 3px; width: 20px; height: 20px; border-top-left-radius: 5px; background: linear-gradient(to bottom right, var(--w2ink) 49%, transparent 50%); filter: drop-shadow(-1px -1px 1px rgba(0, 0, 0, .4)); transition: transform .16s; transform-origin: 100% 100%; }
+.mc-turn .flap::before, .cl-turn .flap::before { content: ""; position: absolute; inset: 0; border-top-left-radius: 5px; background: linear-gradient(to bottom right, transparent 42.5%, var(--w2gold) 43.5% 49%, transparent 50%); }
+.mc-turn .flap svg, .cl-turn .flap svg { position: absolute; left: 3px; top: 3px; }
+.mc.back .mc-turn .flap, .cl.back .cl-turn .flap { background: linear-gradient(to bottom right, var(--w2cream) 49%, transparent 50%); filter: drop-shadow(-1px -1px 1px rgba(0, 0, 0, .65)); }
+.mc.back .mc-turn .flap::before, .cl.back .cl-turn .flap::before { background: linear-gradient(to bottom right, transparent 42.5%, #7D6C4A 43.5% 49%, transparent 50%); }
+.mc-turn:hover .flap, .mc-turn:focus-visible .flap, .cl-turn:hover .flap, .cl-turn:focus-visible .flap { transform: scale(1.2); }
+.mc-turn:focus-visible { outline: 2.5px solid var(--w2goldhi); outline-offset: -1px; border-radius: 6px; }
+.mc.flipping { animation: mc-flip var(--w2turn) var(--w2ease); }
+@keyframes mc-flip { 0% { transform: perspective(500px) rotateY(-180deg); } 100% { transform: perspective(500px) rotateY(0); } }
+.mc-new { position: absolute; right: -3px; top: -6px; z-index: 3; font: 700 9px/1 var(--w2sg); letter-spacing: .06em; padding: 2.5px 4px; border-radius: 4px; background: var(--w2goldhi); color: #1A140A; box-shadow: 0 1px 3px rgba(0, 0, 0, .5); }
+.mc.sel { transform: translateY(-3px); outline: 2.5px solid var(--w2goldhi); outline-offset: 1.5px; border-radius: 9px; }
+.mc.off .mc-s { filter: grayscale(.9) brightness(.8); }
+.mc.off { outline: 1.5px dashed var(--w2wetl); outline-offset: 1px; border-radius: 9px; }
+.mc.off.back .mc-s { background-color: #3A3445; }
+.mc.later { opacity: .6; } .mc.later .mc-s { background: #CFC6B2; }
+.mc-s:focus-visible { outline: 2.5px solid var(--w2goldhi); outline-offset: 2px; }
+/* ---- the desktop's box card: the same card with HAVE and MAKE in view */
+.mc.md { height: 72px; }
+.mc.md .mc-s { display: flex; flex-direction: column; align-items: stretch; gap: 3px; padding: 6px 8px 7px 9px; }
+.md-hd { display: flex; align-items: center; gap: 5px; height: 20px; }
+.md-hd .mc-n { flex: 1; margin: 0; font-size: 15px; letter-spacing: 0; align-self: center; min-width: 0; }
+.md-hd .mc-t, .md-hd .mc-dry, .md-hd .mc-ic { align-self: center; margin: 0; }
+.md-st { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; border-radius: 5px; background: rgba(255, 255, 255, .34); box-shadow: inset 0 0 0 1px rgba(42, 35, 51, .18); min-height: 0; padding: 0 22px 0 4px; }
+.mc.md.back .md-st { background: var(--w2cream); color: var(--w2ink); box-shadow: inset 0 0 0 1px #7D6C4A; }
+.md-h, .md-m { display: flex; align-items: center; gap: 3px; }
+.md-a { display: flex; opacity: .85; }
+.md-st .plus { font: 400 14px/1 var(--w2fell); color: var(--w2inkm); }
+.md-st .orw { font: 400 11px/1 var(--w2hand); color: var(--w2inkm); }
+.md-st .nothing { font: 400 13px/1 var(--w2hand); color: var(--w2inkm); }
+.md-later { font: 500 11px/1 var(--w2sg); color: var(--w2inkm); }
+
+/* ================================================================ the close bar on an apparatus: each choice, and the step it makes */
+.clbar { display: flex; flex-direction: column; gap: 6px; padding: 8px 8px 8px; margin: 6px 2px 2px; border-radius: 10px; background: rgba(21, 18, 28, .72); box-shadow: inset 0 0 0 1px var(--w2edge); font-family: var(--w2sg); }
+.clbar-l { font: 700 10.5px/1 var(--w2sg); letter-spacing: .09em; text-transform: uppercase; color: var(--w2muted); }
+.clbar-r { display: flex; flex-direction: column; gap: 7px; }
+.clbar-n { font: 400 15px/1.3 var(--w2fell); color: var(--w2txt); margin: 2px 2px 0; }
+.clbar-n b { color: var(--w2goldhi); font-weight: 400; }
+.cl { position: relative; display: flex; height: 46px; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .45)); }
+.cl-b { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; gap: 5px; padding: 0 5px 2px 8px; overflow: hidden; border: 0; border-radius: 8px; background: var(--w2cream); color: var(--w2ink); cursor: pointer; font: inherit; text-align: left; box-shadow: inset 0 1px 0 #F8F2E2, inset 0 -1.2px 0 #7D6C4A, inset 0 -3px 0 #BBA97F; -webkit-tap-highlight-color: transparent; }
+.cl-b::before { content: ""; position: absolute; inset: 3px 3px 5.5px; border: 1.1px solid currentColor; border-radius: 5.5px; opacity: .5; pointer-events: none; }
+.cl-ic { display: flex; flex: none; }
+.cl-n { font: 400 15.5px/1 var(--w2fell); white-space: nowrap; }
+.cl-t { flex: none; font: 700 11px/1 var(--w2mono); padding: 3px 5px; border-radius: 5px; background: var(--w2ink); color: var(--w2cream); }
+.cl-dry { display: flex; flex: none; }
+.cl-a { display: flex; flex: none; margin-left: auto; opacity: .8; }
+/* the step it makes: the proof's own art, small, on a pale plate */
+.cl-m { flex: none; min-width: 46px; padding: 0 7px; height: 38px; margin-bottom: 1px; display: flex; align-items: center; justify-content: center; border-radius: 5px; background: rgba(255, 255, 255, .4); box-shadow: inset 0 0 0 1px rgba(42, 35, 51, .2); }
+/* a secret recipe keeps the ink-and-gold stock of a card's back */
+.cl.secret .cl-b { background: var(--w2ink); color: var(--w2goldhi); box-shadow: inset 0 0 0 1.2px var(--w2gold), inset 0 -1.2px 0 #7D6C4A, inset 0 -3px 0 #BBA97F; }
+.cl.secret .cl-b::before { border-color: var(--w2gold); inset: 4.5px 4.5px 7px; opacity: .6; }
+.cl.secret .cl-t { background: none; box-shadow: inset 0 0 0 1.2px var(--w2gold); color: var(--w2goldhi); }
+.cl.secret .cl-m { background: var(--w2cream); box-shadow: inset 0 0 0 1px #7D6C4A; }
+.cl.off .cl-b { cursor: default; background: #3A3445; color: #B9B0C6; }
+.cl.off .cl-m, .cl.off .cl-ic, .cl.off .cl-a { opacity: .45; filter: grayscale(1); }
+.cl.off .cl-dry { width: 19px; height: 19px; border-radius: 50%; background: #DCE6FB; align-items: center; justify-content: center; }
+.cl-b:focus-visible { outline: 2.5px solid var(--w2goldhi); outline-offset: 2px; }
+/* long press (hover, focus): the step in words, in the coin's tooltip style */
+.cl-tip { position: absolute; right: 4px; bottom: calc(100% + 7px); z-index: 6; max-width: 280px; padding: 6px 10px; border-radius: 8px; background: var(--w2cream); color: var(--w2ink); font: 700 13px/1.25 var(--w2sg); box-shadow: 0 4px 10px rgba(0, 0, 0, .5); opacity: 0; transform: translateY(4px); transition: opacity .14s, transform .14s; pointer-events: none; }
+.cl-tip::after { content: ""; position: absolute; right: 44px; top: 100%; border: 6px solid transparent; border-top-color: var(--w2cream); }
+.cl.tip .cl-tip, .cl-b:focus-visible + .cl-tip { opacity: 1; transform: none; }
+@media (hover: hover) { .cl-b:hover + .cl-tip { opacity: 1; transform: none; transition-delay: .5s; } }
+/* first appearance of Revivification: it glints in, once */
+.cl.isnew { outline: 2px solid var(--w2goldhi); outline-offset: 2px; border-radius: 9px; }
+.cl.isnew.glint { animation: cl-in .5s var(--w2ease) both; }
+.cl.isnew.glint .cl-b::after { content: ""; position: absolute; inset: 0; border-radius: 8px; background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, .65) 48%, transparent 66%); background-size: 250% 100%; animation: rc-sheen .7s linear .25s both; pointer-events: none; }
+@keyframes cl-in { from { opacity: 0; transform: translateY(-8px) scale(.97); } }
+
+/* ================================================================ the workbench: things standing on a bench */
+.wb-bench { display: flex; flex-direction: column; gap: 6px; padding: 1px 0 8px; }
+.wb-tests { display: inline-flex; align-items: center; gap: 4px; text-transform: none; letter-spacing: 0; font: 500 12px/1 var(--w2sg); color: var(--w2goldhi); white-space: nowrap; }
+.wb-tests b { font-weight: 700; }
+/* the same grid and the same tile size as the recipe box; a dark tile, the object above its name. Apparatus wear a brass rim */
+.wb-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
+.wt { position: relative; height: 56px; min-width: 0; padding: 4px 2px 5px; border: 0; border-radius: 8px; background: #2C2638; color: var(--w2txt); display: flex; flex-direction: column; align-items: center; justify-content: space-between; cursor: pointer; font-family: var(--w2sg); -webkit-tap-highlight-color: transparent; box-shadow: inset 0 0 0 1.2px #6F6688, inset 0 -3px 0 rgba(0, 0, 0, .28), 0 3px 3px rgba(0, 0, 0, .4); transition: transform .14s; }
+.wt.apt { background: #2E2619; box-shadow: inset 0 0 0 1.5px #A8853C, inset 0 -3px 0 rgba(0, 0, 0, .3), 0 3px 3px rgba(0, 0, 0, .4); }
+.wt-a { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+.wt-n { font: 500 10.5px/1 var(--w2sg); letter-spacing: -.01em; white-space: nowrap; color: var(--w2txt); }
+.wt-dot { position: absolute; right: -9px; top: 0; width: 8px; height: 8px; border-radius: 50%; background: var(--w2goldhi); }
+.wt.sel { transform: translateY(-3px); outline: 2.5px solid var(--w2goldhi); outline-offset: 1.5px; }
+.wt:focus-visible { outline: 2.5px solid var(--w2goldhi); outline-offset: 2px; }
+/* Twin Retorts: the game's two numbered retorts, beak to beak, so they read as one apparatus */
+.tr2 { display: flex; align-items: center; }
+.tr2 svg:last-child { transform: scaleX(-1); margin-left: -3px; }
+
+/* ================================================================ the recipe box: rows of four on a phone, scrolling down */
+.wb-box { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; padding: 1px 0 8px; }
+.wb-box.wide { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 2px 0 6px; }
+
+/* ================================================================ phone: the dock (tray above, two tabs at the very bottom) */
+.wb-dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; font-family: var(--w2sg); }
+.wb-tray { position: relative; height: 146px; background: var(--w2panel); border-top: 1px solid var(--w2edge); border-radius: 14px 14px 0 0; box-shadow: 0 -8px 18px rgba(0, 0, 0, .45); padding: 14px 10px 0; overflow-x: hidden; overflow-y: auto; scrollbar-width: none; overscroll-behavior: contain; }
+.wb-tray::-webkit-scrollbar { display: none; }
+.wb-grab { position: absolute; left: 50%; top: 5px; width: 36px; height: 4px; margin-left: -18px; border-radius: 999px; background: var(--w2edge); }
+.wb-dock.inhand .wb-tray { height: auto; padding: 16px 12px 12px; overflow: visible; }
+.wb-hand { display: flex; justify-content: center; }
+.wb-tabs { display: flex; gap: 0; background: var(--w2bg); padding: 0 8px calc(4px + env(safe-area-inset-bottom, 0px)); position: relative; }
+.wb-tabs::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: var(--w2line); }
+.wb-tab { position: relative; flex: 1; height: 44px; display: flex; align-items: center; justify-content: center; gap: 7px; border: 0; background: none; color: var(--w2muted); font: 700 14px/1 var(--w2sg); cursor: pointer; border-radius: 0 0 12px 12px; -webkit-tap-highlight-color: transparent; }
+.wb-tab > svg { width: 22px; height: 22px; flex: none; }
+.wb-tab.on { background: var(--w2panel); color: var(--w2goldhi); box-shadow: inset 1px 0 0 var(--w2edge), inset -1px 0 0 var(--w2edge), inset 0 -1px 0 var(--w2edge); }
+.wb-tab.on::after { content: ""; position: absolute; left: 24%; right: 24%; bottom: 4px; height: 3px; border-radius: 999px; background: var(--w2goldhi); }
+.wb-tab .wb-tests { margin-left: 2px; padding: 3px 7px 3px 7px; border-radius: 999px; background: #2A2216; box-shadow: inset 0 0 0 1px #8A6A2A; font-size: 12.5px; }
+.wb-td { position: absolute; top: 8px; right: 14px; width: 9px; height: 9px; border-radius: 50%; background: var(--w2goldhi); }
+.wb-tab:focus-visible { outline: 2.5px solid var(--w2goldhi); outline-offset: -3px; }
+
+/* ================================================================ desktop: one side column */
+.wb-col { width: 560px; flex: none; background: var(--w2panel); border-left: 1px solid var(--w2edge); padding: 10px 16px 10px; display: flex; flex-direction: column; gap: 10px; font-family: var(--w2sg); overflow: hidden; box-sizing: border-box; }
+.wb-sec { position: relative; flex: none; }
+.wb-sec h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font: 700 14px/1 var(--w2sg); color: var(--w2goldhi); }
+.wb-sec h2 svg { width: 22px; height: 22px; }
+.wb-sec h2 .wb-tests { margin-left: auto; font-size: 13px; }
+.wb-col .wb-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+.wb-col .wb-bench { max-height: 198px; overflow-y: auto; scrollbar-width: thin; padding: 2px 2px 6px; margin: 0 -2px; }
+.wb-col .wt.sel { transform: none; }
+.wb-sec.boxsec { flex: 0 1 auto; min-height: 0; overflow-y: auto; border-top: 1px solid var(--w2line); padding-top: 9px; scrollbar-width: thin; }
+.wb-sec.handsec { border-top: 1px solid var(--w2line); padding-top: 10px; margin-top: auto; }
+.wb-col .rc-body .pn { min-height: 62px; padding-top: 14px; }
+.wb-col .rc-face { gap: 6px; padding: 11px 14px 13px; }
+
+/* ================================================================ the way coin: the sign at the head of the "still to prove" line */
+.wy { position: relative; flex: none; display: inline-flex; align-items: center; --z: 28px; }
+/* the coin is a bead on the rule: the line runs into it and a short tail runs out the other side */
+.wy-tail { flex: none; width: 14px !important; }
+.goaldivider:has(.wy) { gap: 8px; }
+.goaldivider:has(.wy) .wy { margin: 0 -5px; }
+/* long press (or hover, or keyboard focus): the way, by name */
+.wy-tip { position: absolute; right: -6px; bottom: calc(100% + 9px); z-index: 5; padding: 6px 10px; border-radius: 8px; background: var(--w2cream); color: var(--w2ink); font: 700 13px/1 var(--w2sg); white-space: nowrap; box-shadow: 0 4px 10px rgba(0, 0, 0, .5); opacity: 0; transform: translateY(4px); transition: opacity .14s, transform .14s; pointer-events: none; }
+.wy-tip::after { content: ""; position: absolute; right: 14px; top: 100%; border: 6px solid transparent; border-top-color: var(--w2cream); }
+.wy-tip .d, .wy-tip .w, .wy-tip .f { display: none; }
+.wy.dry .wy-tip .d, .wy.wet:not(.frozen) .wy-tip .w, .wy.frozen .wy-tip .f { display: inline; }
+.wy.tip .wy-tip, .wy-b:focus-visible + .wy-tip { opacity: 1; transform: none; }
+@media (hover: hover) { .wy-b:hover + .wy-tip { opacity: 1; transform: none; transition-delay: .5s; } }
+/* a 44 px hit area around the coin, without widening the line */
+.wy-b { position: relative; flex: none; width: 44px; height: 44px; margin: calc((var(--z) - 44px) / 2); padding: 0; border: 0; background: none; cursor: pointer; display: flex; align-items: center; justify-content: center; perspective: 300px; -webkit-tap-highlight-color: transparent; border-radius: 50%; filter: drop-shadow(0 2px 0 rgba(0, 0, 0, .55)); }
+.wy-c { position: relative; width: var(--z); height: var(--z); transform-style: preserve-3d; transition: transform var(--w2turn) var(--w2ease); }
+.wy.wet .wy-c { transform: rotateX(180deg); }
+.wy-f { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; display: block; }
+.wy-f.w { transform: rotateX(180deg); }
+.wy.tossing .wy-b { animation: wy-hop var(--w2turn) cubic-bezier(.3, .6, .5, 1); }
+@keyframes wy-hop { 45% { transform: translateY(-11px) scale(1.14); } }
+.wy.tossing .wy-b::after { content: ""; position: absolute; inset: 8px; border-radius: 50%; background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, .7) 50%, transparent 70%); background-size: 250% 100%; animation: rc-sheen var(--w2turn) linear; pointer-events: none; }
+.wy.refuse .wy-b { animation: wy-shake .5s; }
+@keyframes wy-shake { 15% { transform: translateX(-5px) rotate(-10deg); } 35% { transform: translateX(5px) rotate(9deg); } 55% { transform: translateX(-3px) rotate(-6deg); } 75% { transform: translateX(2px) rotate(3deg); } }
+.wy-b:focus-visible { outline: 2.5px solid var(--w2goldhi); outline-offset: -6px; }
+/* frozen: a glaze and a rime of frost, barely larger than the coin */
+.wy-ice { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); pointer-events: none; transition: opacity .5s; }
+.wy.frozen .wy-b { cursor: default; }
+.wy.frozen .wy-f { filter: saturate(.7) brightness(1.06); }
+.wy.frozen.refuse .wy-b { animation: wy-shiver .4s; }
+@keyframes wy-shiver { 25% { transform: translateX(-2px); } 50% { transform: translateX(2px); } 75% { transform: translateX(-1px); } }
+/* the line under the divider when the coin refuses */
+.wy-note { display: flex; align-items: flex-start; gap: 8px; margin: 6px 2px 2px; padding: 8px 10px; border-radius: 10px; background: #2E2114; color: #F6E3C4; font: 500 13px/1.35 var(--w2sg); box-shadow: inset 0 0 0 1.5px var(--w2dry); }
+.wy-note b { font-weight: 700; }
+.wy-note.ice { background: #16283A; color: #E6F6FC; box-shadow: inset 0 0 0 1.5px #8FD3E6; }
+/* a step made directly by a dry rule, pointed at by the coin: a ring laid over the step */
+.wy-ring { position: absolute; inset: -3px; z-index: 3; border-radius: 14px; border: 2.5px solid var(--w2dry); box-shadow: 0 0 0 6px rgba(217, 160, 91, .3), inset 0 0 18px rgba(217, 160, 91, .22); pointer-events: none; }
+.wy-ring.pulse { animation: wy-hit 1s ease 2; }
+@keyframes wy-hit { 50% { box-shadow: 0 0 0 12px rgba(217, 160, 91, .1), inset 0 0 18px rgba(217, 160, 91, .22); } }
+
+/* ================================================================ reduced motion: every turn becomes a crossfade */
+@media (prefers-reduced-motion: reduce) {
+  .rc-in, .rc.flipped .rc-in { transition: none; transform: none; animation: none !important; }
+  .rc-face { transition: opacity .22s; } .rc-back { transform: none; opacity: 0; } .rc.flipped .rc-back { opacity: 1; } .rc.flipped .rc-front { opacity: 0; }
+  .rc-sheen, .wy.tossing .wy-b::after { display: none; }
+  .wy-c, .wy.wet .wy-c { transition: none; transform: none; } .wy-f { transition: opacity .22s; } .wy-f.w { transform: none; opacity: 0; } .wy.wet .wy-f.w { opacity: 1; } .wy.wet .wy-f.d { opacity: 0; }
+  .wy.tossing .wy-b, .wy.refuse .wy-b, .cl.isnew.glint, .mc.flipping, .wy-ring.pulse, .rc.nudge .rc-turn .flap { animation: none !important; }
+  .rc-face.sliding .rc-body .pn > :not(.lbl) { animation: none; } .tsw > svg { transition: none; }
+}
+.rm .rc-in, .rm .rc.flipped .rc-in { transition: none; transform: none; animation: none !important; }
+.rm .rc-face { transition: opacity .22s; } .rm .rc-back { transform: none; opacity: 0; } .rm .rc.flipped .rc-back { opacity: 1; } .rm .rc.flipped .rc-front { opacity: 0; }
+.rm .rc-sheen, .rm .wy.tossing .wy-b::after { display: none; }
+.rm .wy-c, .rm .wy.wet .wy-c { transition: none; transform: none; } .rm .wy-f { transition: opacity .22s; } .rm .wy-f.w { transform: none; opacity: 0; } .rm .wy.wet .wy-f.w { opacity: 1; } .rm .wy.wet .wy-f.d { opacity: 0; }
+.rm .wy.tossing .wy-b, .rm .wy.refuse .wy-b, .rm .cl.isnew.glint, .rm .wy-ring.pulse, .rm .rc.nudge .rc-turn .flap { animation: none !important; }
+.rm .rc-face.sliding .rc-body .pn > :not(.lbl) { animation: none; } .rm .tsw > svg { transition: none; } .rm .mc.flipping { animation: none; }
+
+/* ================================================================ integration with the game (Workbench v2, M2) */
+/* desktop: the proof and one tool column (the old left rail is gone) */
+@media (min-width: 1100px) {
+  .body { grid-template-columns: minmax(0, 1fr) 560px; }
+  .wb-col { height: 100%; min-height: 0; overflow-y: auto; }
+  .wb-col .wb-sec.boxsec { max-height: none; }
+  .wb-col .handsec { margin-top: 0; }
+}
+.wb-col .wb-tests, .wb-tab .wb-tests { font-family: var(--sg); }
+.wb-ti { display: inline-flex; width: 22px; height: 22px; flex: none; }
+.wb-ti svg { width: 22px; height: 22px; }
+.wb-tab .wb-ti { color: inherit; }
+.wb-pane[hidden], .wb-hand[hidden] { display: none !important; }
+.wb-empty { margin: 4px 2px; font: 500 13px/1.4 var(--sg); color: var(--w2muted); }
+.wb-link { margin-top: 2px; text-align: left; }
+/* phone: the dock replaces the old recipe bar and card sheet */
+@media (max-width: 1099px) {
+  .wb-dock.inhand .wb-tray { max-height: 72vh; overflow-y: auto; }
+  .wb-hand .card { width: min(100%, 420px); margin: 0 auto; }
+}
+@media (min-width: 1100px) { .wb-dock { display: none; } }
+/* the Workbench's tiles: the game's own tiles (the book, the tome, the stones), drawn as the design's .wt */
+.wb-grid > .benchcard { position: relative; height: 56px; min-width: 0; padding: 4px 2px 5px; border: 0; border-radius: 8px; background: #2C2638; color: var(--w2txt);
+  display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 0; cursor: pointer; font-family: var(--w2sg);
+  box-shadow: inset 0 0 0 1.2px #6F6688, inset 0 -3px 0 rgba(0, 0, 0, .28), 0 3px 3px rgba(0, 0, 0, .4); transition: transform .14s; }
+.wb-grid > .benchcard.apt { background: #2E2619; box-shadow: inset 0 0 0 1.5px #A8853C, inset 0 -3px 0 rgba(0, 0, 0, .3), 0 3px 3px rgba(0, 0, 0, .4); }
+.wb-grid > .benchcard > span:last-child { font: 500 10.5px/1 var(--w2sg); letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; color: var(--w2txt); }
+.wb-grid > .benchcard svg { max-height: 34px; width: auto; }
+.wb-grid > .benchcard .wt-a { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+.wb-grid > .benchcard.sel, .wb-grid > .benchcard.on { transform: translateY(-3px); outline: 2.5px solid var(--w2goldhi); outline-offset: 1.5px; }
+.wb-grid > .benchcard .spottag { position: absolute; right: -3px; top: -6px; z-index: 3; }
+.wb-grid > .benchcard .wt-dot { position: absolute; right: 6px; top: 6px; }
+.wb-grid .tr2 svg:last-child { transform: scaleX(-1); margin-left: -3px; }
+.wb-col .wb-grid > .benchcard.sel { transform: none; }
+/* the box's cards: the game's spotlight and pointer on them */
+.mc .mc-s.pointed { outline: 2.5px dashed var(--w2goldhi); outline-offset: 2px; }
+.mc .spottag { position: absolute; right: -3px; top: -6px; z-index: 3; }
+/* the two-way switch: the whole sign turns half a circle and rests on ⊣ */
+.tsw .tsw-sign { display: flex; width: 38px; height: 38px; transition: transform .36s var(--w2ease); }
+.tsw .tsw-sign svg { width: 38px; height: 38px; overflow: visible; }
+.tsw[data-dir="1"] .tsw-sign { transform: rotate(180deg); }
+.tsw.held .tsw-sign .ar { opacity: .32; }
+.tsw.held .tsw-lock { display: flex; }
+.card .tsw { color: var(--w2ink); }
+.card.rcback .tsw { color: var(--w2goldhi); }
+/* the card in hand: the card stock (cream front, ink-and-gold back), its corner folded when it has a back */
+.card.rcard { border-radius: 13px; box-shadow: inset 0 1px 0 #F8F2E2, inset 0 -1.5px 0 #7D6C4A, inset 0 -3.5px 0 #BBA97F, 0 8px 14px rgba(0, 0, 0, .45); }
+.card.rcard::before { content: ""; position: absolute; inset: 4.5px 4.5px 7.5px; border: 1.5px solid currentColor; border-radius: 9.5px; opacity: .5; pointer-events: none; }
+.card.rcard.turnable { -webkit-mask-image: linear-gradient(315deg, transparent 20.5px, #000 21px); mask-image: linear-gradient(315deg, transparent 20.5px, #000 21px); }
+.card.rcard .rc-turn { -webkit-mask-image: none; }
+.card.rcard.rcback { background: var(--w2ink); color: var(--w2cream);
+  background-image: repeating-linear-gradient(45deg, rgba(201, 160, 74, .075) 0 1px, transparent 1px 9px), repeating-linear-gradient(-45deg, rgba(201, 160, 74, .075) 0 1px, transparent 1px 9px);
+  box-shadow: inset 0 0 0 1.5px var(--w2gold), inset 0 -1.5px 0 #7D6C4A, inset 0 -3.5px 0 #BBA97F, 0 8px 14px rgba(0, 0, 0, .45); }
+.card.rcard.rcback::before { border-color: var(--w2gold); }
+.card.rcard.rcback header { border-bottom-color: var(--w2gold); }
+.card.rcard.rcback .name { color: var(--w2goldhi); }
+.card.rcard.rcback .tag { background: none; color: var(--w2goldhi); box-shadow: inset 0 0 0 1.5px var(--w2gold); }
+.card.rcard.rcback .have, .card.rcard.rcback .make { background: var(--w2cream); color: var(--w2ink); border-radius: 8px; padding: 6px; }
+.card.rcard.rcback .explain, .card.rcard.rcback .lbl { color: #D8CEB6; }
+.card.rcard.rcback .have .lbl, .card.rcard.rcback .make .lbl { color: var(--w2inkm); }
+.card.rcard.rcback .bar span { border-top-color: var(--w2gold); }
+.card.rcard .rc-kick { margin: -6px 0 0 34px; display: flex; align-items: center; gap: 5px; font: 700 10px/1 var(--w2sg); letter-spacing: .09em; text-transform: uppercase; color: var(--w2goldhi); }
+.card.rcard .rc-turn .flap svg { position: absolute; left: 5px; top: 5px; }
+.card.rcard.rcback .rc-turn .flap { background: linear-gradient(to bottom right, var(--w2cream) 49.4%, transparent 50%); }
+.card.rcard .drychip { margin-left: auto; }
+.card.rcard.wetoff .have, .card.rcard.wetoff .make { opacity: .42; filter: grayscale(.7); }
+.card.rcard .wetbar { display: inline-flex; }
+.card.rcturning { animation: rc-turnin var(--w2turn) var(--w2ease); }
+@keyframes rc-turnin { 0% { transform: perspective(1100px) rotateY(-180deg) translateY(-10px); } 50% { transform: perspective(1100px) rotateY(-90deg) translateY(-10px) scale(1.03); } 100% { transform: perspective(1100px) rotateY(0); } }
+@media (prefers-reduced-motion: reduce) { .card.rcturning { animation: rc-fadein var(--w2fade, .22s) ease; } }
+@keyframes rc-fadein { from { opacity: 0; } }
+/* the discovery moment */
+.wb-disc-scrim { display: flex; align-items: center; justify-content: center; z-index: 80; background: rgba(10, 8, 14, .92); }
+.wb-disc { display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 0 16px; max-width: 100vw; }
+.wb-disc .line { margin: 0; max-width: 330px; text-align: center; font: 400 19px/1.35 var(--w2fell); color: var(--w2txt); opacity: 0; transition: opacity .4s; }
+.wb-disc .line b { color: var(--w2goldhi); font-weight: 400; }
+.wb-disc .wb-keep { opacity: 0; transition: opacity .4s; }
+.wb-disc.said .line, .wb-disc.said .wb-keep { opacity: 1; }
+.wb-disc-card { animation: wb-rise .5s var(--w2ease) both; }
+@keyframes wb-rise { from { opacity: 0; transform: translateY(24px) scale(.96); } }
+.rc.unwritten .rc-back > * { opacity: 0; }
+.rc .rc-back > * { transition: opacity .5s; }
+/* the close strips: inside the game's seal; the close bar's old look is replaced */
+.seal .clbar { margin: 8px 6px 6px; }
+.w4closestrip { display: flex; flex: 1 1 260px; min-width: 0; }
+.w4closestrip .cl { flex: 1; }
+.cl-m .art svg, .cl-m svg { max-height: 34px; }
+/* the coin on the line */
+.goaldivider .wy { pointer-events: auto; }
+.goaldivider .wy-tail { flex: none; width: 14px; }
+.wy-note { margin: 6px 8px 2px; }
+.row .wy-ring { position: absolute; }
+@media (prefers-reduced-motion: reduce) { .wb-disc-card { animation: none; } .tsw .tsw-sign { transition: none; } }
+.wb-grid.benchgrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; overflow: visible; padding: 0; }
+.wb-col .wb-grid.benchgrid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+.mc-s.pointed::after { content: '◀ this card'; position: absolute; right: -4px; top: -10px; z-index: 4; font: 700 10px/1.3 var(--w2sg); background: var(--w2goldhi); color: #1a140a; padding: 1px 6px; border-radius: 6px; }
+.wb-grid > .benchcard.pointed { box-shadow: 0 0 0 3px var(--w2goldhi); }
+.wb-link { display: block; width: 100%; padding: 8px 4px; border: 0; background: none; color: var(--w2muted); font: 500 12.5px/1.3 var(--w2sg); cursor: pointer; }
+.wb-col .handsec:has(.cardslot:empty) { border-top: 0; padding-top: 0; }
+/* the game's .closebar (a row of buttons) is now the design's close bar: a column of strips */
+.clbar.closebar { display: flex; flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: 6px; padding: 8px; color: inherit; }
+.clbar.closebar .clbar-l { text-align: left; }
+.wb-grid > .benchcard { min-height: 0; height: 56px; border-radius: 8px; }
+.wb-grid > .benchcard .booktileribbon { position: absolute; left: 3px; top: -2px; }
+.wb-grid > .benchcard.nudged { animation: shake .45s; box-shadow: inset 0 0 0 1.5px var(--coral, #E0745A); }
+.card.rcard.rcback .cardclose { color: var(--w2cream); border-color: rgba(201, 160, 74, .6); }
+.card.rcard.rcback .howto-link { color: var(--w2goldhi); }
+.librecindex .libback { padding-left: 18px; }
+.libreal.libbackof { display: block; font-style: italic; }
+
+/* ================================================================ M4: the card in hand, laid out as the design's .rc face
+   (title row; HAVE → MAKE as two plates side by side; the instruction line; the folded corner) */
+.card.rcard { position: relative; display: flex; flex-direction: column; gap: 7px; padding: 13px 14px 15px; border-radius: 13px; font-family: var(--w2sg);
+  background: var(--w2cream); color: var(--w2ink);
+  box-shadow: inset 0 1px 0 #F8F2E2, inset 0 -1.5px 0 #7D6C4A, inset 0 -3.5px 0 #BBA97F, 0 8px 12px rgba(0, 0, 0, .45); }
+.card.rcard.new { box-shadow: inset 0 1px 0 #F8F2E2, inset 0 -1.5px 0 #7D6C4A, inset 0 -3.5px 0 #BBA97F, 0 8px 12px rgba(0, 0, 0, .45); }
+.card.rcard::before { content: ""; position: absolute; inset: 4.5px 4.5px 7.5px; border: 1.5px solid currentColor; border-radius: 9.5px; opacity: .78; pointer-events: none; }
+.card.rcard::after { content: ""; position: absolute; inset: 8px 8px 11px; border: 1px solid currentColor; border-radius: 6.5px; opacity: .34; pointer-events: none; }
+.card.rcard > * { position: relative; z-index: 1; }
+.card.rcard > .rc-turn { position: absolute; z-index: 3; }
+.card.rcard header { display: flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 2px; border: 0; }
+.card.rcard header .ic { flex: none; display: flex; }
+.card.rcard .name, .card.rcard.compact .name { font: 400 22px/1 var(--w2fell); flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: .01em; }
+.card.rcard .tag { font: 700 13.5px/1 var(--w2mono); padding: 4px 7px; border-radius: 6px; background: var(--w2ink); color: var(--w2cream); flex: none; }
+.card.rcard .drychip { margin-left: 0; }
+.card.rcard .cardclose.rc-x { flex: none; width: 30px; height: 30px; margin: -2px -4px -2px 0; border-radius: 50%; border: 0; background: rgba(42, 35, 51, .1); color: inherit; font: 500 20px/1 var(--w2sg); display: flex; align-items: center; justify-content: center; }
+.card.rcard .rc-body { display: grid; grid-template-columns: 42% 22px 1fr; align-items: stretch; gap: 6px; }
+.card.rcard .rc-body.two { grid-template-columns: 57% 22px 1fr; }
+.card.rcard .rc-body .pn { position: relative; display: flex; align-items: center; justify-content: center; gap: 4px; min-width: 0; min-height: 86px; padding: 17px 6px 6px; border-radius: 8px;
+  background: rgba(255, 255, 255, .34); box-shadow: inset 0 0 0 1px rgba(42, 35, 51, .2); }
+.card.rcard .rc-body .pn .lbl { position: absolute; left: 8px; top: 5px; width: auto; font: 700 10px/1 var(--w2sg); letter-spacing: .1em; color: var(--w2inkm); }
+.card.rcard .rc-body .items { display: flex; align-items: center; justify-content: center; gap: 4px; flex-wrap: wrap; min-width: 0; }
+.card.rcard .rc-body .item { display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
+.card.rcard .rc-body .plus { font: 400 20px/1 var(--w2fell); color: var(--w2inkm); }
+.card.rcard .rc-body .orword { font: 400 14px/1 var(--w2hand); color: var(--w2inkm); }
+.card.rcard .rc-body .redink { display: none; }
+.card.rcard .rc-body .arr { align-self: center; display: flex; opacity: .85; }
+.card.rcard .rc-body svg { max-width: 100%; height: auto; max-height: 72px; }
+.card.rcard .rc-body.two svg { max-height: 62px; }
+.card.rcard .rc-body .slot { padding: 2px; border-radius: 8px; }
+.card.rcard .rc-body .slot.active { transform: none; box-shadow: 0 0 0 3px rgba(242, 196, 109, .35); background: rgba(255, 255, 255, .3); }
+.card.rcard .rc-body .slot .chip { font-size: 10.5px; }
+.card.rcard .rc-sayrow { display: flex; flex-direction: column; gap: 4px; margin-right: 30px; }
+.card.rcard .rc-sayrow:empty { display: none; }
+.card.rcard .cardhint { margin: 0; padding: 6px 8px; border-radius: 7px; background: rgba(255, 255, 255, .42); color: var(--w2ink); font: 500 12.5px/1.35 var(--w2sg); }
+.card.rcard .rc-howto { align-self: flex-end; margin: -2px 0 0; padding: 2px 4px; border: 0; background: none; box-shadow: none; animation: none; color: var(--w2inkm); font: 600 11.5px/1.2 var(--w2sg); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; min-height: 0; }
+.card.rcard .rc-howto:focus-visible { color: var(--w2ink); }
+.card.rcard.rcback { color: var(--w2cream); background-color: var(--w2ink); }
+.card.rcard.rcback::before { opacity: 0; }
+.card.rcard.rcback::after { border-color: var(--w2gold); opacity: .7; inset: 6px 6px 9px; border-radius: 8px; }
+.card.rcard.rcback .rc-body .pn { background: var(--w2cream); color: var(--w2ink); box-shadow: inset 0 0 0 1px #7D6C4A; }
+.card.rcard.rcback .cardhint { background: var(--w2cream); color: var(--w2ink); }
+.card.rcard.rcback .rc-howto { color: #D8CEB6; }
+.card.rcard.rcback .cardclose.rc-x { background: rgba(235, 225, 200, .14); color: var(--w2cream); }
+.card.rcard .rc-kick { margin: -5px 2px 0 36px; }
+.card.rcard .wetbar { align-self: flex-start; margin: -1px 0 0 2px; padding: 3px 9px 3px 6px; border-radius: 999px; background: #DCE6FB; color: #1B2F96; font: 700 11.5px/1.2 var(--w2sg); gap: 6px; align-items: center; }
+.wb-hand .card.rcard { width: min(100%, 366px); }
+.wb-dock.inhand .wb-tray { padding: 16px 12px 12px; }
+.wb-col .card.rcard .rc-body .pn { min-height: 62px; padding-top: 14px; }
+.wb-col .card.rcard { gap: 6px; padding: 11px 14px 13px; }
+.wb-col .cardslot > p.muted { display: none; }
+.card.rcard .coach.docked { margin-right: 30px; }
+.card.rcard .rc-body .slot.active { border-color: rgba(201, 160, 74, .55); box-shadow: none; background: none; }
+.card.rcard .rc-body .slot.idle, .card.rcard .rc-body .slot.preview { border-color: transparent; opacity: 1; }
+/* M4 pass 2: one instruction line, as in the frames; "How it works" runs on at its end */
+.card.rcard .rc-sayrow { display: block; margin-right: 30px; padding: 6px 8px; border-radius: 7px; background: rgba(255, 255, 255, .42); color: var(--w2ink); font: 500 12.5px/1.35 var(--w2sg); }
+.card.rcard .rc-sayrow .cardhint { display: inline; margin: 0; padding: 0; background: none; border-radius: 0; }
+.card.rcard .rc-sayrow .cardhint + .cardhint::before { content: ' '; }
+.card.rcard .rc-sayrow .rc-howto { display: inline; margin: 0 0 0 6px; padding: 0; vertical-align: baseline; white-space: nowrap; }
+.card.rcard .rc-sayrow:not(:has(.cardhint)) { background: none; padding: 0 2px; text-align: right; }
+.card.rcard.rcback .rc-sayrow { background: var(--w2cream); }
+.card.rcard.rcback .rc-sayrow .cardhint { background: none; }
+.card.rcard.rcback .rc-sayrow .rc-howto { color: var(--w2inkm); }
+.card.rcard.rcback .rc-sayrow:not(:has(.cardhint)) .rc-howto { color: #D8CEB6; }
+.card.rcard .rc-body .slot.active { transform: none; rotate: none; animation: none; }
+/* desktop: the card in hand spans the column, as in d-late-hand (528px) */
+.wb-col .card.rcard, .wb-col .wb-hand .card.rcard { width: 100%; max-width: 528px; margin: 0 auto; }
+.wb-col .card.rcard .rc-body .pn { min-height: 78px; }
+/* HAVE keeps its pictures on one row (p-mid-hand: the dumbbell + the jar side by side) */
+.card.rcard .rc-body .have .items { flex-wrap: nowrap; }
+.card.rcard .rc-body .have .item, .card.rcard .rc-body .have .slot { min-width: 0; flex: 0 1 auto; }
+.card.rcard .rc-body.two svg { max-height: 54px; }
+.wb-col .wb-hand > .cardslot { width: 100%; max-width: 528px; }

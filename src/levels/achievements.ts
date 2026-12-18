@@ -160,7 +160,7 @@ const JUDGES: Record<string, Judge> = {
   },
   'seven-glasses': { kind: 'discovery', icon: 'moon', judge: (c) => GLASS_COLOURS.every((g) => c.marks.has(`glass:${g}`)), progress: (c) => [countMarks(c.marks, GLASS_COLOURS.map((g) => `glass:${g}`)), 7] },
   'raven-revisited': { kind: 'variation', icon: 'replay', judge: (c) => c.marks.has('raven:5.9') && c.marks.has('raven:5.10'), progress: (c) => [countMarks(c.marks, ['raven:5.9', 'raven:5.10']), 2] },
-  'descent-without-fire': { kind: 'variation', icon: 'twoWays', judge: (c) => c.level.id === '6.7' && c.win.n <= 12 && !c.win.rules.includes('notI') },
+  'descent-without-fire': { kind: 'variation', icon: 'twoWays', judge: (c) => c.level.id === '6.7' && c.win.n <= c.level.par && !c.win.rules.includes('notI') },
   'blotted-page': { kind: 'hidden', icon: 'replay', judge: (c) => c.level.id === '7.3' && (c.win.dashed ?? 0) >= 2 && c.win.n <= 7 },
   'full-roll': {
     kind: 'mastery',

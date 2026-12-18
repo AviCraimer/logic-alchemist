@@ -45,7 +45,10 @@ describe('the sameness key with orderless binding (§11.3)', () => {
   });
 });
 
-/** the 10.2 model proof (§11.1, par 11: 15 rows, 4 Alkahest rows) as curriculum rows */
+/**
+ * the 10.2 model proof (§11.1: 4 Alkahest rows) as curriculum rows. Workbench v2: Sublimation takes two alembics, so
+ * each seal is broken by an Alembic first (par 11 + 2 = 13, provisional until the curriculum's v2 export).
+ */
 const ROWS: RawRow[] = [
   { d: 1, f: phi, rule: 'AS', cites: [] },
   { d: 2, f: '[ws1]', rule: 'WS', cites: [] },
@@ -54,21 +57,23 @@ const ROWS: RawRow[] = [
   { d: 3, f: 'ws2.fire & ws1.hot', rule: 'AE', cites: [4] },
   { d: 2, f: 'A x (x.fire & ws1.hot)', rule: 'AI', cites: [[3, 5]] },
   { d: 1, f: psi, rule: 'AI', cites: [[2, 6]] },
+  { d: 0, f: `(${phi}) > (${psi})`, rule: '>I', cites: [[1, 7]] },
   { d: 1, f: psi, rule: 'AS', cites: [] },
   { d: 2, f: '[ws3]', rule: 'WS', cites: [] },
   { d: 3, f: '[ws4]', rule: 'WS', cites: [] },
-  { d: 3, f: 'A x (x.fire & ws4.hot)', rule: 'AE', cites: [8] },
-  { d: 3, f: 'ws3.fire & ws4.hot', rule: 'AE', cites: [11] },
-  { d: 2, f: 'A y (ws3.fire & y.hot)', rule: 'AI', cites: [[10, 12]] },
-  { d: 1, f: phi, rule: 'AI', cites: [[9, 13]] },
-  { d: 0, f: `${phi} <> ${psi}`, rule: '<>I', cites: [[1, 7], [8, 14]] },
+  { d: 3, f: 'A x (x.fire & ws4.hot)', rule: 'AE', cites: [9] },
+  { d: 3, f: 'ws3.fire & ws4.hot', rule: 'AE', cites: [12] },
+  { d: 2, f: 'A y (ws3.fire & y.hot)', rule: 'AI', cites: [[11, 13]] },
+  { d: 1, f: phi, rule: 'AI', cites: [[10, 14]] },
+  { d: 0, f: `(${psi}) > (${phi})`, rule: '>I', cites: [[9, 15]] },
+  { d: 0, f: `${phi} <> ${psi}`, rule: '<>I', cites: [8, 16] },
 ] as unknown as RawRow[];
 
 describe('10.2 The Two Bottles: the exchange law, with nested jars (before the unlock)', () => {
   const proof = ROWS.map(rowToLine);
-  it('the model proof checks with the jars nested (order-free ∧ as from 4.7), par 11', () => {
+  it('the model proof checks with the jars nested (order-free ∧ as from 4.7), par 13 (provisional: was 11)', () => {
     expect(checkProof(proof, { orderFree: true })).toEqual([]);
-    expect(dryLineCount(proof)).toBe(11);
+    expect(dryLineCount(proof)).toBe(13);
   });
   it('after the unlock the same proof still checks (orderless binding only adds sameness)', () => {
     expect(checkProof(proof, { orderFree: 'bind' })).toEqual([]);

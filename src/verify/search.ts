@@ -41,7 +41,7 @@
  */
 import { type Formula, conjunctsOf, equals, isWhiteStone, key, keyFor, lidOf, pourBottle, show, subformulas, subst, termsOf, WHITE_PRED, whiteLine } from '../core/formula';
 import { type Line, type RuleId, type Source, checkProof } from '../core/proof';
-import { RECIPES } from '../core/recipes';
+import { cardRules } from '../core/recipes';
 import { type Family, factParts, truth } from '../core/world';
 import type { LevelDef } from '../levels';
 import type { Unlocks } from './validity';
@@ -124,7 +124,10 @@ export function setupLevel(L: LevelDef, unlocks: Unlocks, book: readonly Formula
   const U = new Universe(keyFor(L.orderFree));
   const negs = NEG_CARDS.some((c) => L.cards.includes(c));
   const base: Formula[] = [];
-  const rules0 = new Set(L.cards.map((c) => RECIPES[c].rule));
+  // a two-way card offers both its ways (Rectification: ¬¬E and ¬¬I)
+  const rules0 = new Set(L.cards.flatMap(cardRules));
+  // Workbench v2: a wet-only level refuses every dry rule (the coin is frozen on its wet side)
+  if (L.way === 'wet') for (const r of ['DNE', 'IP', 'LEM'] as const) rules0.delete(r);
   // Opus 9: laws are poured onto the level's own stones, and onto at most WHITES White Stones (one per Alkahest seal)
   const stones = [...new Set(L.materials as string[])];
   // A White Stone only helps to derive a law that is not on offer as a premise (a book line or a given costs one line,
@@ -166,6 +169,9 @@ export function setupLevel(L: LevelDef, unlocks: Unlocks, book: readonly Formula
   const oaths = L.speech.filter((sp) => sp.testimony && !sp.given).map((sp) => ({ f: sp.testimony!, mask: sp.mask }));
   for (const f of [...L.givens, ...book, ...oaths.map((o) => o.f), L.goal]) subsQ(f, base);
   for (const f of base) U.add(f);
+  // Workbench v2 (Sublimation from two alembics): each bond's two alembics are in reach, so →I can build them
+  if (rules0.has('iffI'))
+    for (const f of [...base]) if (f.kind === 'iff') for (const g of [{ kind: 'imp', left: f.left, right: f.right }, { kind: 'imp', left: f.right, right: f.left }] as Formula[]) if (!base.some((h) => equals(h, g))) (base.push(g), U.add(g));
   // Opus 9: each ∀ node knows its instances; each White Stone its opening line
   for (const n of U.nodes) {
     if (n.f.kind !== 'all') continue;
@@ -226,10 +232,6 @@ export function setupLevel(L: LevelDef, unlocks: Unlocks, book: readonly Formula
     if (node.kind === 'imp' && rules.has('impI')) assumptions.add(node.a);
     if (node.kind === 'not' && rules.has('notI')) assumptions.add(node.a);
     if (node.kind === 'or' && rules.has('orE')) {
-      assumptions.add(node.a);
-      assumptions.add(node.b);
-    }
-    if (node.kind === 'iff' && rules.has('iffI')) {
       assumptions.add(node.a);
       assumptions.add(node.b);
     }
@@ -389,7 +391,12 @@ export function searchShortest(L: LevelDef, unlocks: Unlocks, budgetMs: number, 
       if (n.kind === 'or' && R0.has('orI')) v = Math.min(v, 1 + Math.min(lb(n.a), lb(n.b)));
       if (n.kind === 'imp' && R0.has('impI')) v = Math.min(v, 3);
       if (n.kind === 'not' && R0.has('notI')) v = Math.min(v, 3);
-      if (n.kind === 'iff' && R0.has('iffI')) v = Math.min(v, 5);
+      // ↔I from two alembics (Workbench v2): at least the longer of the two, and the bond's own line
+      if (n.kind === 'iff' && R0.has('iffI')) {
+        const f = U.find('imp', n.a, n.b);
+        const g = U.find('imp', n.b, n.a);
+        if (f >= 0 && g >= 0) v = Math.min(v, 1 + Math.max(lb(f), lb(g)));
+      }
       if (n.kind === 'bot' && R0.has('notE')) v = Math.min(v, 1);
       // Opus 9: a law needs an Alkahest seal: the white stone (not counted), at least one line, and Distillation
       if (n.kind === 'all' && R0.has('allI') && S.whites > 0) v = Math.min(v, 2);
@@ -512,6 +519,16 @@ export function searchShortest(L: LevelDef, unlocks: Unlocks, budgetMs: number, 
         if (ai !== undefined) push(S.bot, rule('notE', [ai, xi]));
       }
       if (n.kind === 'not' && R.has('DNE') && N[n.a]!.kind === 'not') push(N[n.a]!.a, rule('DNE', [xi]));
+      // ¬¬I: put two jars over a step (when the double jar is in the search space)
+      if (R.has('DNI')) {
+        const nn = U.find('not', U.find('not', x));
+        if (nn >= 0 && U.find('not', x) >= 0) push(nn, rule('DNI', [xi]));
+      }
+      // ↔I (Workbench v2): two opposite alembics give the bond
+      if (n.kind === 'imp' && R.has('iffI')) {
+        const back = accessible(U.find('imp', n.b, n.a));
+        if (back !== undefined) push(U.find('iff', n.a, n.b), rule('iffI', [xi, back]));
+      }
       if (n.kind === 'bot' && R.has('X')) for (let t = 0; t < N.length; t++) if (t !== x) push(t, rule('X', [xi]));
       if (R.has('orI')) for (const o of orWith[x]!) push(o, rule('orI', [xi]));
       if (R.has('andI'))
@@ -536,8 +553,9 @@ export function searchShortest(L: LevelDef, unlocks: Unlocks, budgetMs: number, 
       if (R.has('impI')) push(U.find('imp', p.a, p.b), rule('impI', [], [[p.start, p.end]]));
       if (R.has('notI') && p.b === S.bot && S.bot >= 0) push(U.find('not', p.a), rule('notI', [], [[p.start, p.end]]));
       if (R.has('IP') && p.b === S.bot && S.bot >= 0 && N[p.a]!.kind === 'not') push(N[p.a]!.a, rule('IP', [], [[p.start, p.end]]));
-      if (R.has('iffI')) for (const q of pairs) if (q.a === p.b && q.b === p.a && !q.white) push(U.find('iff', p.a, p.b), rule('iffI', [], [[p.start, p.end], [q.start, q.end]]));
     }
+    // Rebis (LEM, Workbench v2): the single step A ∨ ¬A, from nothing, for each such dumbbell in the search space
+    if (R.has('LEM')) for (let id = 0; id < N.length; id++) if (N[id]!.kind === 'or' && N[N[id]!.b]!.kind === 'not' && N[N[id]!.b]!.a === N[id]!.a) push(id, rule('LEM', []));
     // premise-like moves always land on the outermost sheet (a Test, Recall or book page made inside a seal is
     // inserted above the outermost open seal), so they can only be cited from there. Canonical form: they all
     // come first, in increasing order (moving them earlier never changes the line count or breaks a citation).

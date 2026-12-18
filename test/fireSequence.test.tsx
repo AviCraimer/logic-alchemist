@@ -76,11 +76,11 @@ describe('after a card fires (narrow, 390 px)', () => {
     expect(S().session!.card).toBeNull();
     expect(row(container, before)).not.toBeNull();
     // the card is still up, showing what it made
-    const made = container.querySelector('.cardsheet .card.done .slot.made');
+    const made = container.querySelector('.wb-hand .card.done .slot.made');
     expect(made).not.toBeNull();
     expect(made!.getAttribute('data-made')).toBe(String(before));
     expect(made!.querySelector('svg')).not.toBeNull();
-    expect(container.querySelector('.cardsheet .card.done')!.getAttribute('aria-hidden')).toBe('true');
+    expect(container.querySelector('.wb-hand .card.done')!.getAttribute('aria-hidden')).toBe('true');
     // the row does not glow yet
     expect(row(container, before).classList.contains('arrived')).toBe(false);
   });
@@ -91,11 +91,11 @@ describe('after a card fires (narrow, 390 px)', () => {
     const n = lines().length;
     act(() => S().chooseMake(1));
     tick(T.result);
-    expect(container.querySelector('.cardsheet.closing')).not.toBeNull();
+    expect(container.querySelector('.wb-hand .card.closing')).not.toBeNull();
     expect(row(container, n).classList.contains('arrived')).toBe(false);
     tick(T.close);
     expect(container.querySelector('.card')).toBeNull();
-    expect(container.querySelector('.cardsheet')).toBeNull();
+    expect(container.querySelector('.wb-hand')).toBeNull();
     expect(row(container, n).className).toMatch(/\barrived glow\b/);
     tick(T.arrive);
     expect(row(container, n).classList.contains('arrived')).toBe(false);
@@ -192,7 +192,7 @@ describe('after a card fires (narrow, 390 px)', () => {
     expect(cards[0]!.getAttribute('aria-label')).toContain('Pelican');
     tick(5000);
     expect(container.querySelectorAll('.card')).toHaveLength(1);
-    expect(container.querySelector('.cardsheet.closing')).toBeNull();
+    expect(container.querySelector('.wb-hand .card.closing')).toBeNull();
     // the new card works as usual
     act(() => S().clickRow(n));
     expect(lines()).toHaveLength(n + 2);
@@ -251,7 +251,7 @@ describe('after a card fires (narrow, 390 px)', () => {
 });
 
 describe('after a card fires (wide)', () => {
-  it('the card drops away from its slot, and the placeholder comes back', () => {
+  it('the card drops away from its place under the Recipe box', () => {
     setWidth(1280);
     setUp33();
     const { container } = render(<Play />);
@@ -262,7 +262,8 @@ describe('after a card fires (wide)', () => {
     expect(container.querySelector('.cardslot .card.closing')).not.toBeNull();
     tick(T.close);
     expect(container.querySelector('.cardslot .card')).toBeNull();
-    expect(container.querySelector('.cardplaceholder')).not.toBeNull();
+    // (Workbench v2: no placeholder; the Recipe box is in view above the card's place)
+    expect(container.querySelector('.wb-col .wb-box')).not.toBeNull();
   });
 });
 

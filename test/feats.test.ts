@@ -145,18 +145,22 @@ cit.yellow & cit.sun & cit.fire ; &I ; 5,4
   });
 
   it('Descent without Fire: 6.7 at par with no Calcination', () => {
+    // Workbench v2: Sublimation takes two alembics (6.7's par is provisional, 14, until the curriculum's v2 export)
     const route = listing(`gol.water <> gol.cold ; BOOK
 |~gol.water ; AS
 ||gol.cold ; AS
 ||gol.water ; <>E ; 1,3
 |gol.cold > gol.water ; >I ; 3-4
 |~gol.cold ; MT ; 5,2
+~gol.water > ~gol.cold ; >I ; 2-6
 |~gol.cold ; AS
 ||gol.water ; AS
-||gol.cold ; <>E ; 1,8
-|gol.water > gol.cold ; >I ; 8-9
-|~gol.water ; MT ; 10,7
-~gol.water <> ~gol.cold ; <>I ; 2-6,7-11`);
+||gol.cold ; <>E ; 1,9
+|gol.water > gol.cold ; >I ; 9-10
+|~gol.water ; MT ; 11,8
+~gol.cold > ~gol.water ; >I ; 8-12
+~gol.water <> ~gol.cold ; <>I ; 7,13`);
+    expect(route).toHaveLength(levelById('6.7')!.par);
     expect(feat('descent-without-fire').judge(ctx('6.7', route))).toBe(true);
     expect(feat('descent-without-fire').judge(ctx('6.7', model('6.7')))).toBe(false);
   });

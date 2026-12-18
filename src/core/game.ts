@@ -4,7 +4,7 @@
  * a history of these states for undo/redo.
  */
 import { type Formula, type Sameness, WHITE_CAP, WHITE_PRED, conjunctsOf, eqFor, equals, isNoGoal, isWhiteStone, termsOf, whiteLine } from './formula';
-import { type Cursor, type Line, type Proof, type Source, checkProof, dryLineCount, endCursor, structure, subproofEnd, wetLines } from './proof';
+import { type Cursor, type Line, type Proof, type Source, checkProof, dryLineCount, dryRuleSteps, endCursor, isDryRuleStep, structure, subproofEnd, wetLines } from './proof';
 import { honestyOf } from './world';
 import { type Binding, type Choice, fire } from './recipes';
 
@@ -14,7 +14,7 @@ import { type Binding, type Choice, fire } from './recipes';
  * while Retort II is already on the sheet. Indices are kept up to date as lines are inserted.
  */
 export interface TwinPair {
-  /** the ∨ line (−1 for a mirror pair, which has no source line) */
+  /** the ∨ line */
   readonly or: number;
   /** each retort's starting (assumption) line */
   readonly starts: readonly [number, number];
@@ -23,30 +23,11 @@ export interface TwinPair {
   /** the retort whose last line changed last (the balance dips toward it when the seals differ) */
   readonly changed: 1 | 2;
   /**
-   * Sublimation (↔I, Opus 6): this pair is a MIRROR pair, not Twin Retorts. The bond A ↔ B it forges:
-   * seal forth (starts[0]) assumes A and must reach B; seal back (starts[1]) assumes B and must reach A.
-   * Mirror pairs live in the same list as Twin Retorts (outermost first), so the cursor, the active seal,
-   * insertion and nesting work the same for both.
-   */
-  readonly bond?: Formula;
-  /**
    * 7.5 (Reverse Factoring): one retort is a seal already closed on the sheet, reused ("one closed seal serves two
    * Twin Retorts"). Its start is outside the pair's new retort; only the other retort is open, and it is always active.
    */
   readonly reused?: 0 | 1;
-  /**
-   * Rebis (LEM, an Opus 8 Grimoire shortcut): this pair is a SPLIT on A, not Twin Retorts on a dumbbell line (`or`
-   * is −1). Retort I assumes A, Retort II assumes ¬A; closing them works exactly like Twin Retorts but writes LEM.
-   */
-  readonly split?: Formula;
 }
-
-/** a Rebis split (Opus 8), as opposed to Twin Retorts on a dumbbell line */
-export const isSplit = (p: TwinPair): p is TwinPair & { split: Formula } => !!p.split;
-
-/** a mirror pair (Sublimation), as opposed to Twin Retorts */
-export type Bond = { readonly kind: 'iff'; readonly left: Formula; readonly right: Formula };
-export const isMirror = (p: TwinPair): p is TwinPair & { bond: Bond } => p.bond?.kind === 'iff';
 
 export interface GameState {
   readonly lines: Proof;
@@ -65,6 +46,14 @@ export interface GameState {
   /** Opus 9: the bench's stones (Decantation pours onto these, or a White Stone in reach) */
   readonly stones?: readonly string[];
 }
+
+/**
+ * The way a proof is worked (Workbench v2, the dry/wet coin): 'wet' refuses every dry rule and dry direction
+ * (Rectification ⊢, Rebis, Revivification, the classical Inversion). Not part of a GameState: flipping the coin
+ * writes no step, and undo never flips it.
+ */
+export type Way = 'dry' | 'wet';
+export const WET_REFUSAL = 'The wet way never takes this step: flip the coin to its dry side to take it.';
 
 export interface LevelSetup {
   givens: readonly Formula[];
@@ -317,20 +306,6 @@ export function openTwin(s: GameState, orLine: number): MoveResult {
 }
 
 /**
- * Rebis (Opus 8): split on A. Two retorts at the cursor, Retort I assuming A and Retort II assuming ¬A (both written
- * at once, filled in automatically). Retort I is active. Closed like Twin Retorts, when both end in the same thing.
- */
-export function openRebis(s: GameState, a: Formula): MoveResult {
-  if (a.kind === 'bot') return { ok: false, reason: 'Split on a thing, not on the Caput Mortuum.' };
-  const cur = cursor(s);
-  const depth = cur.scope.length + 1;
-  let next = insertLine(s, { formula: a, depth, source: { kind: 'assume' } }, cur.at);
-  next = insertLine(next, { formula: { kind: 'not', arg: a }, depth, source: { kind: 'assume' } }, cur.at + 1);
-  const pair: TwinPair = { or: -1, starts: [cur.at, cur.at + 1], active: 0, changed: 1, split: a };
-  return { ok: true, state: withDepth({ ...next, pairs: [...(next.pairs ?? []), pair], lastAdded: cur.at }) };
-}
-
-/**
  * A closed seal on the sheet that can serve as one retort of Twin Retorts on `orLine` (7.5): it assumes that bulb,
  * has a conclusion, and can be cited at the cursor. Returns the side it serves and its range, or null.
  */
@@ -344,7 +319,6 @@ export function reusableRetort(s: GameState, orLine: number): { side: 0 | 1; sea
     const l = s.lines[a]!;
     if (l.source.kind !== 'assume' || cur.scope.includes(a)) continue;
     // (a retort of an open pair counts too, when the cursor is in its twin: 7.5's ☽Ⅳ retort)
-    if ((s.pairs ?? []).some((p) => isMirror(p) && p.starts.includes(a))) continue;
     const enc = st.enclosing[a]!;
     // closed, and its parent seals are all open around the cursor (a sibling seal, as ∨E cites it)
     if (!enc.slice(0, -1).every((x, i) => cur.scope[i] === x)) continue;
@@ -386,7 +360,7 @@ export function twinMatches(s: GameState, i: number): boolean {
 /** Close both retorts of open pair `i` (only on a match): ∨E, written below the pair, outside both retorts. */
 export function closeTwin(s: GameState, i: number): MoveResult {
   const p = s.pairs?.[i];
-  if (!p || isMirror(p)) return { ok: false, reason: 'No Twin Retorts are open.' };
+  if (!p) return { ok: false, reason: 'No Twin Retorts are open.' };
   if (!twinMatches(s, i)) return { ok: false, reason: 'The two retorts do not end in the same thing yet.' };
   const st = structure(s.lines);
   const [s1, e1] = retortRange(s.lines, p, 0, st);
@@ -395,80 +369,10 @@ export function closeTwin(s: GameState, i: number): MoveResult {
     formula: s.lines[e1]!.formula,
     // a reused retort (7.5) lies outside: the result goes beside the retort that was open
     depth: s.lines[p.reused === 0 ? s2 : s1]!.depth - 1,
-    source: p.split
-      ? { kind: 'rule', rule: 'LEM', lines: [], subproofs: [[s1, e1], [s2, e2]] }
-      : { kind: 'rule', rule: 'orE', lines: [p.or], subproofs: [[s1, e1], [s2, e2]] },
+    source: { kind: 'rule', rule: 'orE', lines: [p.or], subproofs: [[s1, e1], [s2, e2]] },
   };
   const rest = { ...s, pairs: s.pairs!.filter((_, j) => j !== i) };
   const next = insertLine(rest, line, Math.max(e1, e2) + 1);
-  return { ok: true, state: next.pairs?.length ? next : { ...next, pairs: undefined } };
-}
-
-// ---------------------------------------------------------------- Sublimation (↔I): the mirror pair
-/**
- * Open a mirror pair for the bond A ↔ B: two seals at the cursor, seal forth assuming A and seal back
- * assuming B (both written at once). Seal forth is active. Each must reach the other's start.
- */
-export function openMirror(s: GameState, bond: Formula): MoveResult {
-  if (bond.kind !== 'iff') return { ok: false, reason: 'Sublimation forges a bond: a twin alembic (↔).' };
-  const cur = cursor(s);
-  const depth = cur.scope.length + 1;
-  let next = insertLine(s, { formula: bond.left, depth, source: { kind: 'assume' } }, cur.at);
-  next = insertLine(next, { formula: bond.right, depth, source: { kind: 'assume' } }, cur.at + 1);
-  const pair: TwinPair = { or: -1, starts: [cur.at, cur.at + 1], active: 0, changed: 1, bond };
-  return { ok: true, state: withDepth({ ...next, pairs: [...(next.pairs ?? []), pair], lastAdded: cur.at }) };
-}
-
-/** what a mirror seal must reach: forth (0) the bond's right side, back (1) its left side */
-export function mirrorMark(p: TwinPair, side: 0 | 1): Formula | null {
-  if (!isMirror(p)) return null;
-  return side === 0 ? p.bond.right : p.bond.left;
-}
-
-/** the line that reaches a mirror seal's mark (its current last line, directly in the seal), or null */
-export function mirrorHit(s: GameState, p: TwinPair, side: 0 | 1): number | null {
-  const mark = mirrorMark(p, side);
-  const last = retortLast(s, p, side);
-  return mark && last !== null && eqFor(s.orderFree)(s.lines[last]!.formula, mark) ? last : null;
-}
-
-/** both mirror seals have reached their marks (full moon): the mirror may close */
-export function mirrorReady(s: GameState, i: number): boolean {
-  const p = s.pairs?.[i];
-  return !!p && isMirror(p) && mirrorHit(s, p, 0) !== null && mirrorHit(s, p, 1) !== null;
-}
-
-/**
- * After a move: when the line just written makes the active mirror seal reach its mark while its twin has
- * not reached its own, new lines go to the twin (it is the work left). Returns the pair and side switched to.
- */
-export function mirrorAdvance(s: GameState): { state: GameState; switched: { pair: number; side: 0 | 1 } | null } {
-  const ps = s.pairs ?? [];
-  for (let i = ps.length - 1; i >= 0; i--) {
-    const p = ps[i]!;
-    if (!isMirror(p)) continue;
-    const other = (1 - p.active) as 0 | 1;
-    if (s.lastAdded !== undefined && mirrorHit(s, p, p.active) === s.lastAdded && mirrorHit(s, p, other) === null)
-      return { state: setActive(s, i, other), switched: { pair: i, side: other } };
-  }
-  return { state: s, switched: null };
-}
-
-/** Close the mirror pair `i` (only at full moon): ↔I, written below the pair, outside both seals. */
-export function closeMirror(s: GameState, i: number): MoveResult {
-  const p = s.pairs?.[i];
-  if (!p || !isMirror(p)) return { ok: false, reason: 'No mirror is open.' };
-  if (!mirrorReady(s, i)) return { ok: false, reason: 'Each seal must reach its mark first: forth the right side, back the left side.' };
-  const st = structure(s.lines);
-  const [s1, e1] = retortRange(s.lines, p, 0, st);
-  const [s2, e2] = retortRange(s.lines, p, 1, st);
-  const line: Line = {
-    formula: p.bond,
-    depth: s.lines[s1]!.depth - 1,
-    source: { kind: 'rule', rule: 'iffI', lines: [], subproofs: [[s1, e1], [s2, e2]] },
-  };
-  const rest = { ...s, pairs: s.pairs!.filter((_, j) => j !== i) };
-  const next = insertLine(rest, line, e2 + 1);
   return { ok: true, state: next.pairs?.length ? next : { ...next, pairs: undefined } };
 }
 
@@ -478,12 +382,21 @@ export function closeSealPlain(s: GameState): MoveResult {
   return { ok: true, state: { ...s, depth: s.depth - 1 } };
 }
 
-export function applyRecipe(s: GameState, b: Binding, choice: Choice): MoveResult {
+export function applyRecipe(s: GameState, b: Binding, choice: Choice, way: Way = 'dry'): MoveResult {
   const cur = cursor(s);
   const r = fire(s.lines, cur, b, choice, { orderFree: s.orderFree, ...(s.stones ? { stones: s.stones } : {}) });
   if (!r.ok) return r;
-  return { ok: true, state: insertLine(s, r.line, cur.at) };
+  const state = insertLine(s, r.line, cur.at);
+  // the wet way refuses a step made directly by a dry rule (the classical Inversion depends on the step it inverts)
+  if (way === 'wet' && isDryRuleStep(state.lines, cur.at)) return { ok: false, reason: WET_REFUSAL };
+  return { ok: true, state };
 }
+
+/**
+ * The coin (Workbench v2): can this proof be worked the wet way? Not while it holds a step made directly by a dry rule:
+ * those steps (indices) are what the coin rings. Steps that only rest on them keep their dry mark and are not listed.
+ */
+export const dryBlockers = (s: GameState): number[] => dryRuleSteps(s.lines);
 
 /** The seals still open at the cursor, outermost first (assumption line indices). */
 export function openSeals(s: GameState): number[] {
@@ -625,15 +538,15 @@ export function strategyHint(goal: Formula): string {
     case 'and':
       return 'Your goal is a conjunction: make each of its two parts, then use Conjunction.';
     case 'imp':
-      return 'Your goal is an alembic: create a Hermetic Seal from your bench holding its left flask, reach its right flask inside, then break the seal with the Alembic card.';
+      return 'Your goal is an alembic: create a Hermetic Seal from your bench holding its left flask, reach its right flask inside, then break the seal with Alembic.';
     case 'or':
       return 'Your goal is a dumbbell: one side is enough.';
     case 'not':
-      return 'Your goal is a bell jar: seal what is inside it, reach the Caput Mortuum (⊥), then break the seal with the Calcination card.';
+      return 'Your goal is a bell jar: seal what is inside it, reach the Caput Mortuum (⊥), then break the seal with Calcination.';
     case 'iff':
-      return 'Your goal is a twin alembic: two seals, one each way.';
+      return 'Your goal is a twin alembic: make an alembic each way, then use the Sublimation card.';
     case 'all':
-      return 'Your goal is a law in the white jar: create an Alkahest seal from your bench, prove it of the white stone inside, then break the seal with the Distillation card.';
+      return 'Your goal is a law in the white jar: create an Alkahest seal from your bench, prove it of the white stone inside, then break the seal with Distillation.';
     default:
       return 'Your goal is a single fact. Which step or recipe could produce it?';
   }

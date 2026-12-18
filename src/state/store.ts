@@ -19,12 +19,11 @@ import {
   addRecalls,
   addTestLine,
   applyRecipe,
-  closeMirror,
   closeTwin,
   cursor,
-  isMirror,
-  mirrorAdvance,
-  openMirror,
+  dryBlockers,
+  type Way,
+  WET_REFUSAL,
   decipheredBy,
   factsLearned,
   initialState,
@@ -36,14 +35,13 @@ import {
   whiteOf,
   openTwin,
   openTwinReusing,
-  openRebis,
   retortRange,
   reusableRetort,
   setActive,
   spendTest,
   stars,
 } from '../core/game';
-import { type PickUse, bondAnchor, bondAnswer, rebisAnchor, rebisAnswer, dissolveAnchor, dissolveAnswer, multiplyAnswer, pickOptions, sealAnchor, sealAnswer } from '../core/decoys';
+import { type PickUse, rebisAnchor, rebisAnswer, dissolveAnchor, dissolveAnswer, multiplyAnswer, pickOptions, sealAnchor, sealAnswer } from '../core/decoys';
 import { factParts, readFormula } from '../core/world';
 import {
   type Binding,
@@ -58,8 +56,14 @@ import {
   emptyBinding,
   envOf,
   freeMetas,
-  GRIMOIRE,
+  CARD_BACK,
+  type Dir,
+  SECRETS,
+  TWO_WAY,
   cibationDir,
+  isDryShape,
+  shapeFor,
+  wayOf,
   isComplete,
   INVERSIONS,
   turnsOf,
@@ -67,7 +71,7 @@ import {
   unbind,
 } from '../core/recipes';
 import { parse } from '../core/parse';
-import { type Proof, dryWayLines, wetLines } from '../core/proof';
+import { type Proof, dryWayLines, stepNo, wetLines } from '../core/proof';
 import { WET_COPY } from '../art/w7Ink';
 import { FORGERIES, type LevelDef, cardsEarned, levelById } from '../levels';
 import { CANON_COPY, TOME_NEWS, canonOf, hasIntro9 } from '../levels/opus9';
@@ -78,7 +82,7 @@ import { LEVEL_INTRO } from '../levels/opus6';
 import { hasIntro7 } from '../levels/opus7';
 import { WET_WAY_CHALLENGE, hasIntro8, proofWetWay } from '../levels/opus8';
 import { WAYS_COPY } from '../levels/waysCopy';
-import { type LibraryProgress, type NotebookTabId, type AuraProofs, type WinRecord, type BookId, addAuraProof, addWin, announced, brightestStone, discoverBooks, emptyLibrary, itemsOf, markSeen, openBook, openTab, shelf, today, volumeBook, winRecord } from '../levels/library';
+import { type LibraryProgress, type NotebookTabId, withoutOldBook, type AuraProofs, type WinRecord, type BookId, addAuraProof, addWin, announced, brightestStone, discoverBooks, emptyLibrary, itemsOf, markSeen, openBook, openTab, shelf, today, volumeBook, winRecord } from '../levels/library';
 import { ACHIEVEMENTS, judgeRetro, judgeTome, judgeWin, marksOfWin } from '../levels/achievements';
 import { AURA_COPY, auraLevel } from '../levels/aura';
 import { hintPages, premisePages } from '../levels/volumes';
@@ -116,8 +120,15 @@ export interface Progress {
    * Instruments and fired cards use instrumentsUsed and cardsUsed.
    */
   spotsDone?: string[];
-  /** Grimoire page switch: play without the Grimoire shortcuts (they leave the recipe box until switched back) */
-  grimoireOff?: boolean;
+  /**
+   * (v12, Workbench v2) the cards left back side up (their secret recipe up): card id → 'back'. A card not listed is
+   * front up. Only a card whose secret is discovered can be back up.
+   */
+  faces?: Partial<Record<RecipeId, 'back'>>;
+  /** (v12) the two-way cards left on ⊣ (Rectification, Inversion, Cibation): card id → 'back'. Not listed: ⊢ */
+  dirs?: Partial<Record<RecipeId, 'back'>>;
+  /** (v12) the dry/wet coin, for every proof from Opus 8 on (a wet-only level freezes it wet): absent is dry */
+  coin?: 'wet';
   /** the Archivist's notes (src/levels/tutorial.ts): skip and tips switches, acks, completed tutorial levels, tips seen */
   tutorial?: TutorialProgress;
   /**
@@ -192,7 +203,7 @@ const emptyProgress = (): Progress => ({
 
 /** the Grimoire has something to show: a shortcut earned or a Sealed Door found (the Library shelves it from then) */
 export function grimoireFound(p: Pick<Progress, 'levels'>): boolean {
-  return GRIMOIRE.some((g) => p.levels[g.earnedIn]) || SEALED_DOORS.some((d) => p.levels[d.after]);
+  return SECRETS.some((g) => p.levels[g.earnedIn]) || SEALED_DOORS.some((d) => p.levels[d.after]);
 }
 
 // ---------------------------------------------------------------- session
@@ -271,8 +282,12 @@ export interface Session {
   doors: 'pending' | 'done' | null;
   /** 6.8 / 6.9: the twist or boss intro card is shown on entering, until the level is first won */
   introCard: 'pending' | 'done' | null;
-  /** Grimoire shortcuts usable in this attempt (earned before it started; Opus 5 on) */
-  grimoire: RecipeId[];
+  /** the secret recipes usable in this attempt (earned before it started; Opus 5 on): card backs, and Revivification */
+  secrets: RecipeId[];
+  /** Workbench v2: the way this proof is worked (the coin): 'wet' refuses every dry rule and direction */
+  way: Way;
+  /** the coin refused to go wet (the proof holds these steps made directly by a dry rule), or shivered while frozen */
+  coinNudge?: { at: number; steps: number[]; frozen?: boolean; text: string } | null;
   /** Opus 9 (M4): the tome is on the bench in this attempt (handed over, and not a card-introducing level's first play) */
   tomeOpen: boolean;
   /** a law page was in the tome when the level opened (then Decantation is offered where the level lacks it) */
@@ -466,8 +481,16 @@ interface Store {
   setIntroCard: (d: Session['introCard']) => void;
   /** a one-off screen (discussion card, Sealed Door, Grimoire earned…) was seen */
   markSeenKey: (k: string) => void;
-  /** the Grimoire page switch (true: no shortcuts); the open level's recipe box follows at once */
-  setGrimoireOff: (off: boolean) => void;
+  /** Workbench v2: turn a card over by its folded corner (only once its secret is discovered); the face left up persists */
+  turnCard: (card: RecipeId) => void;
+  /** a back's first discovery has been shown */
+  seeDiscovery: (id: RecipeId) => void;
+  /** a two-way card's switch: ⊢ ('fwd') or ⊣ ('back'); refused for a dry way with the coin wet side up */
+  setCardDir: (card: RecipeId, dir: Dir) => void;
+  /** set a two-way card's way with no other effect (the card fitted itself to the other way) */
+  setCardDirOnly: (card: RecipeId, dir: Dir) => void;
+  /** the dry/wet coin: flip it, or (refused) shake it, or (frozen) shiver */
+  flipCoin: () => void;
 
   /** Recall several known facts about one stone as one ∧ line (from 4.7), in the order given */
   recallMany: (facts: Formula[], families: string[]) => void;
@@ -477,16 +500,8 @@ interface Store {
   closeRetorts: (pair: number) => void;
   /** 7.5: reuse the closed seal as one retort (true) or open two new retorts (false) */
   answerReuse: (reuse: boolean) => void;
-  /** Sublimation: open the bond picker ("Which bond will you forge?") */
-  openBondPicker: () => void;
-  /** Sublimation: open a mirror pair for the bond (both seals at once, seal forth active) */
-  openMirrorWith: (bond: Formula) => void;
-  /** Rebis (Opus 8): open the split picker ("Split on what?") */
+  /** Rebis (Workbench v2): pick up the card: the picker asks for the thing A of A ∨ ¬A */
   openRebisPicker: () => void;
-  /** Rebis: open the two retorts, on A and on ¬A */
-  openRebisWith: (a: Formula) => void;
-  /** Sublimation: close the mirror pair `pair` (only at full moon): ↔I */
-  closeMirrorPair: (pair: number) => void;
   /** Opus 7: Take the oath: the mask's testimony goes on the outer sheet (dry) */
   takeOath: (mask: string) => void;
   /** Opus 7: Copy the words: the mask's words alone, in wet ink, at the cursor */
@@ -529,20 +544,22 @@ const nextAttempt = (id: string) => {
   return n;
 };
 
-/** the Grimoire shortcuts a player has earned: each by winning the level that proves it */
-export function earnedGrimoire(progress: Pick<Progress, 'levels'>): RecipeId[] {
-  return GRIMOIRE.filter((g) => !!progress.levels[g.earnedIn]).map((g) => g.id);
+/** the secret recipes a player has earned: each by winning the level that proves it */
+export function earnedSecrets(progress: Pick<Progress, 'levels'>): RecipeId[] {
+  return SECRETS.filter((g) => !!progress.levels[g.earnedIn]).map((g) => g.id);
+}
+/** @deprecated the old name of earnedSecrets */
+export const earnedGrimoire = earnedSecrets;
+
+/** the secret recipes usable in a level: earned ones, in Opus 5 and later (where bell jars are in play) */
+export function secretsFor(L: LevelDef, progress: Pick<Progress, 'levels'>): RecipeId[] {
+  return L.world >= 5 ? earnedSecrets(progress) : [];
 }
 
-/** the Grimoire cards on offer in a level: earned ones, in Opus 5 and later (where bell jars are in play) */
-export function grimoireFor(L: LevelDef, progress: Pick<Progress, 'levels' | 'grimoireOff'>): RecipeId[] {
-  return L.world >= 5 && !progress.grimoireOff ? earnedGrimoire(progress) : [];
-}
-
-/** the recipe box of a session: the level's cards, then its Grimoire shortcuts */
+/** every card a session offers (the feats read this): the level's cards, then its secret recipes */
 export const sessionCards = (L: LevelDef, s: Session): RecipeId[] => [
   ...L.cards,
-  ...s.grimoire,
+  ...s.secrets,
   // Opus 9: with a law in the open tome, a level without Decantation offers it (replays of Opus 1–8 may pour a page)
   ...(s.tomeOpen && s.tomeLaw && !L.cards.includes('decantation') ? (['decantation'] as RecipeId[]) : []),
   ...(s.workbookCards ?? []).filter((c) => !L.cards.includes(c)),
@@ -557,12 +574,64 @@ export const foundVolumes = (progress: Pick<Progress, 'library'>): number[] =>
     .sort((a, b) => a - b);
 
 /** the workbook's tools (its cards and found volumes): when they change, "New tools in your workbook" */
-export const workbookTools = (L: LevelDef, progress: Pick<Progress, 'levels' | 'library' | 'grimoireOff' | 'tome'>): string =>
-  [...cardsEarned(L, progress.levels), ...grimoireFor(L, progress)].sort().join(',') + '|' + foundVolumes(progress).join(',');
+export const workbookTools = (L: LevelDef, progress: Pick<Progress, 'levels' | 'library' | 'tome'>): string =>
+  [...cardsEarned(L, progress.levels), ...secretsFor(L, progress)].sort().join(',') + '|' + foundVolumes(progress).join(',');
 /** the workbook (10.1) has new tools since the player last opened it */
 export const workbookNew = (L: LevelDef, progress: Progress): boolean => !!progress.workbook && progress.workbook.tools !== workbookTools(L, progress);
 
-function newSession(L: LevelDef, tutorial?: TutorialProgress, progress?: Pick<Progress, 'levels' | 'grimoireOff' | 'tome'>): Session {
+// ---------------------------------------------------------------- Workbench v2: cards, backs, two ways, the coin
+/** the Workbench's apparatus (not cards in the box): each opens a structure on the proof; closers live on its close bar */
+export const APPARATUS_CARDS: readonly RecipeId[] = ['alembic', 'calcination', 'twinRetorts', 'distillation', 'philosophersStone'];
+
+/**
+ * The Recipe box of a session: its cards (fronts), newest first (each new card goes in at the front). Apparatus
+ * and the ways of breaking a seal are on the Workbench, not here; secret recipes are the backs of these cards.
+ */
+export function boxCards(L: LevelDef, s: Pick<Session, 'tomeOpen' | 'tomeLaw' | 'workbookCards'>): RecipeId[] {
+  const all = [
+    ...L.cards,
+    ...(s.tomeOpen && s.tomeLaw && !L.cards.includes('decantation') ? (['decantation'] as RecipeId[]) : []),
+    ...(s.workbookCards ?? []).filter((c) => !L.cards.includes(c)),
+  ].filter((c, i, a) => a.indexOf(c) === i && !APPARATUS_CARDS.includes(c) && c === (RECIPES[c].shownAs ?? c));
+  // each new card goes in at the front and the rest keep their order: the reverse of the order they arrived in
+  return all.reverse();
+}
+
+/** the back of a card, when its secret is usable in this session (discovered, Opus 5 on); else null (a blank back) */
+export const backOf = (card: RecipeId, s: Pick<Session, 'secrets'>): RecipeId | null => {
+  const b = CARD_BACK[card];
+  return b && s.secrets.includes(b) ? b : null;
+};
+/** the face a card shows: its back (secret recipe) when left back up and usable here, else its front */
+export const faceOf = (card: RecipeId, p: Pick<Progress, 'faces'>, s: Pick<Session, 'secrets'>): RecipeId =>
+  p.faces?.[card] === 'back' ? (backOf(card, s) ?? card) : card;
+/** a two-way card's way (⊢ 'fwd' or ⊣ 'back') */
+export const dirOf = (card: RecipeId, p: Pick<Progress, 'dirs'>): Dir => (p.dirs?.[card] === 'back' ? 'back' : 'fwd');
+/** the recipe a card in the box is used as: its face up, on its way */
+export const recipeOfCard = (card: RecipeId, p: Pick<Progress, 'faces' | 'dirs'>, s: Pick<Session, 'secrets'>): RecipeId => {
+  const face = faceOf(card, p, s);
+  return TWO_WAY[face] ? shapeFor(face, dirOf(face, p)) : face;
+};
+/** a card's way is dry by itself (Rectification ⊢, Rebis): refused, and greyed, with the coin wet side up */
+export const dryNow = (id: RecipeId): boolean => isDryShape(id) && id !== 'inversion';
+/** the coin is frozen wet on a wet-only level; from Opus 8 on (and B.1) it is on the proof */
+export const coinShown = (L: Pick<LevelDef, 'world'>): boolean => L.world >= 8;
+/** the way a new proof starts on: wet on a wet-only level, else the coin as the player left it (Opus 8 on) */
+export const startWay = (L: Pick<LevelDef, 'world' | 'way'>, p: Pick<Progress, 'coin'>): Way => (L.way === 'wet' ? 'wet' : coinShown(L) && p.coin === 'wet' ? 'wet' : 'dry');
+/** the words a refusal gives when the coin can't go wet */
+export function coinRefusalText(stepNos: readonly number[]): string {
+  if (stepNos.length === 1) return `Step ${stepNos[0]} was made by a dry rule. Undo back past it to work the wet way.`;
+  const list = `${stepNos.slice(0, -1).join(', ')} and ${stepNos[stepNos.length - 1]}`;
+  return `Steps ${list} were made by dry rules. Undo back past step ${stepNos[0]} to work the wet way.`;
+}
+export const FROZEN_TEXT = 'Frozen. This proof must be done the wet way.';
+/** the secret recipes whose first discovery (the card turns by itself, once) is still owed */
+export const discoveryOwed = (p: Pick<Progress, 'levels' | 'seen'>): RecipeId[] => earnedSecrets(p).filter((id) => !!SECRETS.find((g) => g.id === id)?.front && !p.seen?.[`back:${id}`]);
+/** the key of a one-off moment: a back's first discovery ('back:<id>'), Revivification's first glint ('closer:philosophersStone') */
+export const backSeenKey = (id: RecipeId) => `back:${id}`;
+export const REVIVE_SEEN = 'closer:philosophersStone';
+
+function newSession(L: LevelDef, tutorial?: TutorialProgress, progress?: Pick<Progress, 'levels' | 'tome' | 'coin'>): Session {
   return {
     levelId: L.id,
     history: [initialState({ givens: L.givens, scaffoldAssume: L.scaffoldAssume, orderFree: L.orderFree, claims: L.claims, stones: L.materials })],
@@ -584,7 +653,9 @@ function newSession(L: LevelDef, tutorial?: TutorialProgress, progress?: Pick<Pr
     doors: DOORS[L.id] ? 'pending' : null,
     // Opus 6's twist and boss, Opus 7's session intros and plates: until the level is first won
     introCard: (LEVEL_INTRO[L.id] || hasIntro7(L.id) || hasIntro8(L.id) || hasIntro9(L.id)) && !progress?.levels[L.id] ? 'pending' : null,
-    grimoire: progress ? grimoireFor(L, progress) : [],
+    secrets: progress ? secretsFor(L, progress) : [],
+    way: startWay(L, progress ?? {}),
+    coinNudge: null,
     tomeOpen: tomeOpenIn(L, !!progress?.tome, !!progress?.levels[L.id]),
     tomeLaw: hasLawPage(progress?.tome),
     ...(L.workbook ? { drafts: [], workbookCards: cardsEarned(L, progress?.levels ?? {}) } : {}),
@@ -619,7 +690,7 @@ function makePicker(s: Session, L: LevelDef, codex: readonly string[], use: Pick
   const depth = cursor(st).scope.length;
   const haveF = have !== undefined ? st.lines[have]!.formula : undefined;
   const anchor =
-    use === 'seal' ? sealAnchor(st.lines, depth) : use === 'rebis' ? rebisAnchor(st.lines, depth) : use === 'bond' ? bondAnchor(st.lines, depth) : use === 'multiply' ? `x|depth:${depth}|line:${have}` : dissolveAnchor(haveF!, side!);
+    use === 'seal' ? sealAnchor(st.lines, depth) : use === 'rebis' ? rebisAnchor(st.lines, depth) : use === 'multiply' ? `x|depth:${depth}|line:${have}` : dissolveAnchor(haveF!, side!);
   const memoKey = `${use}|${anchor}`;
   let options = s.pickerMemo[memoKey];
   // a speech card's words (5.4): the seal picker lists them first
@@ -631,8 +702,6 @@ function makePicker(s: Session, L: LevelDef, codex: readonly string[], use: Pick
         ? sealAnswer(L.solution, st.lines, depth, L.goal, eq)
         : use === 'rebis'
           ? rebisAnswer(L.book, L.goal)
-          : use === 'bond'
-          ? bondAnswer(L.solution, st.lines, depth, L.goal, eq)
           : use === 'multiply'
           ? multiplyAnswer(L.solution, st.lines, depth, L.goal, eq)
           : dissolveAnswer(L.solution, haveF!, side!, [L.goal, ...L.book, ...sheet], eq);
@@ -697,7 +766,7 @@ const RENAMED_CARDS: Record<string, RecipeId> = { hermeticSeal: 'alembic', caput
 /** v2 → v3: a new 4.6 (Solve et Coagula) was inserted, so the old 4.6–4.8 are now 4.7–4.9 */
 const RENUMBERED_V3: Record<string, string> = { '4.6': '4.7', '4.7': '4.8', '4.8': '4.9' };
 /** the persisted save's version (a Courier scroll carries it too) */
-export const SAVE_VERSION = 11;
+export const SAVE_VERSION = 12;
 /** the one-off key of the Archivist's word on the dry way's mark (saves before v8: 'note:stone') */
 export const DRY_WAY_SEEN = 'note:dryway';
 /**
@@ -725,12 +794,8 @@ export const useStore = create<Store>()(
   persist(
     (set, get) => {
       /** push a new game state, then work out decipher / codex / win */
-      const push = (next0: GameState, extra: Partial<Session> = {}) => {
+      const push = (next: GameState, extra: Partial<Session> = {}) => {
         const s = get().session!;
-        // a mirror seal that has just reached its mark hands the work to its twin (OPUS6-DESIGN §1.1)
-        const adv = mirrorAdvance(next0);
-        const next = adv.state;
-        if (adv.switched && !extra.switched) extra = { ...extra, switched: { ...adv.switched, at: now() } };
         const L = levelById(s.levelId)!;
         const history = [...s.history.slice(0, s.index + 1), next];
         const progress = { ...get().progress };
@@ -801,7 +866,7 @@ export const useStore = create<Store>()(
           const t = progress.tutorial ?? emptyTutorial();
           if (TUTORIAL[L.id] && !t.levels.includes(L.id)) progress.tutorial = { ...t, levels: [...t.levels, L.id] };
           // the Library: the Grimoire joins the shelf (its discovery moment is owed), the aura, the route, feats
-          progress.library = discoverBooks(progress.library, progress.levels, { grimoire: grimoireFound(progress) });
+          progress.library = discoverBooks(progress.library, progress.levels);
           if (!s.won) {
             const day = today();
             const win = winRecord(next.lines, { onOffer: sessionCards(L, s), hint: s.hintTier, bookHint: s.bookHint, day });
@@ -875,6 +940,7 @@ export const useStore = create<Store>()(
             won,
             ...(won && !s.won ? { libNews } : {}),
             sealNudge: null,
+            coinNudge: null,
             fired,
             picker: null,
             switched: extra.switched ?? null,
@@ -903,7 +969,9 @@ export const useStore = create<Store>()(
           const have = t?.kind === 'line' ? t.index : undefined;
           const side = mk === 1 ? 'left' : 'right';
           const multiply = s.card === 'ashes';
-          const { picker, memo } = makePicker(s, L, get().progress.codex, multiply ? 'multiply' : 'dissolve', have, multiply ? undefined : side);
+          // Rebis (Workbench v2): the thing A of A ∨ ¬A is chosen in the picker
+          const { picker, memo } =
+            s.card === 'rebis' ? makePicker(s, L, get().progress.codex, 'rebis') : makePicker(s, L, get().progress.codex, multiply ? 'multiply' : 'dissolve', have, multiply ? undefined : side);
           set({ session: { ...s, panel: 'choose', picker, pickerMemo: memo } });
           return;
         }
@@ -912,7 +980,7 @@ export const useStore = create<Store>()(
           set({ session: { ...s, panel: 'pour' } });
           return;
         }
-        const r = applyRecipe(current(s), s.binding, { makeIndex: mk, free: s.free, ...(s.term ? { term: s.term } : {}), ...(s.term && s.bottle ? { bottle: s.bottle } : {}) });
+        const r = applyRecipe(current(s), s.binding, { makeIndex: mk, free: s.free, ...(s.term ? { term: s.term } : {}), ...(s.term && s.bottle ? { bottle: s.bottle } : {}) }, s.way);
         if (!r.ok) {
           set({ session: { ...s, feedback: { kind: 'note', text: r.reason, at: now() } } });
           return;
@@ -945,7 +1013,7 @@ export const useStore = create<Store>()(
           if (!L) return;
           const p = get().progress;
           // entering an Opus puts its old book on the Library's shelf
-          const library = discoverBooks(p.library, p.levels, { ...(L.volume ? { opened: L.volume } : {}), grimoire: grimoireFound(p) });
+          const library = discoverBooks(p.library, p.levels, { ...(L.volume ? { opened: L.volume } : {}) });
           // Opus 10.1: opening the workbook sees its new tools (the badge goes)
           const workbook = L.workbook ? { closes: p.workbook?.closes ?? 0, tools: workbookTools(L, { ...p, library }) } : p.workbook;
           set({ session: newSession(L, p.tutorial, p), screen: 'play', ...(library !== p.library || workbook !== p.workbook ? { progress: { ...p, library, ...(workbook ? { workbook } : {}) } } : {}) });
@@ -959,13 +1027,13 @@ export const useStore = create<Store>()(
           const s = get().session;
           if (!s) return;
           const fresh = newSession(levelById(s.levelId)!, undefined, get().progress);
-          // a restart keeps the screens already passed (the Forger's proof, the Three Doors) and the Grimoire of the attempt
-          set({ session: { ...fresh, hintTier: s.hintTier, bookHint: s.bookHint, forgery: s.forgery, doors: s.doors, introCard: s.introCard, grimoire: s.grimoire, fired: null, coachLive: s.coachLive } });
+          // a restart keeps the screens already passed (the Forger's proof, the Three Doors), the secrets and the way of the attempt
+          set({ session: { ...fresh, hintTier: s.hintTier, bookHint: s.bookHint, forgery: s.forgery, doors: s.doors, introCard: s.introCard, secrets: s.secrets, way: s.way, fired: null, coachLive: s.coachLive } });
         },
         undo: () => {
           const s = get().session;
           if (!s || s.index === 0) return;
-          set({ session: { ...s, index: s.index - 1, binding: s.card ? emptyBinding(s.card) : null, picked: null, makeIndex: null, free: {}, term: null, bottle: null, won: false, feedback: null, fired: null, switched: null, reuseOffer: null } });
+          set({ session: { ...s, index: s.index - 1, binding: s.card ? emptyBinding(s.card) : null, picked: null, makeIndex: null, free: {}, term: null, bottle: null, won: false, feedback: null, fired: null, switched: null, reuseOffer: null, coinNudge: null } });
         },
         redo: () => {
           const s = get().session;
@@ -1067,14 +1135,23 @@ export const useStore = create<Store>()(
           get().openLevel(id);
         },
 
-        selectCard: (id) => {
+        selectCard: (id0) => {
           const s = get().session;
           if (!s) return;
-          // seal-closing cards (Alembic, Calcination…) take the innermost open seal by themselves: no row to pick
-          // Sublimation picks no row either: its bond is chosen in the picker (from the card's MAKE)
-          const picked = id && !closesSeal(id) && id !== 'bondForge' && id !== 'rebis' ? 0 : null;
-          if (id) get().markSpot(`card:${id}`);
+          // a card in the box is used as the face it shows, on its way (a specific shape, e.g. 'bondCrossR', as it is)
+          const p = get().progress;
+          const id = id0 && (TWO_WAY[id0] || CARD_BACK[id0]) ? recipeOfCard(id0, p, s) : id0;
+          // the wet way: a card whose face is dry by itself (Rebis) is greyed and can't be picked up
+          if (id && s.way === 'wet' && dryNow(id) && !TWO_WAY[shownCard(id)]) {
+            set({ session: { ...s, feedback: { kind: 'note', text: WET_REFUSAL, at: now() } } });
+            return;
+          }
+          // seal-closing cards (Alembic, Calcination…) take the innermost open seal by themselves: no row to pick;
+          // Rebis takes no step at all (its thing is chosen in the picker)
+          const picked = id && !closesSeal(id) && RECIPES[id].have.length > 0 ? 0 : null;
+          if (id) get().markSpot(`card:${shownCard(id)}`);
           set({ session: { ...s, card: id, binding: id ? emptyBinding(id) : null, picked, makeIndex: null, free: {}, term: null, bottle: null, feedback: null, reuseOffer: null } });
+          if (id && RECIPES[id].have.length === 0) tryFire();
         },
         pickIngredient: (i) => {
           const s = get().session;
@@ -1141,6 +1218,14 @@ export const useStore = create<Store>()(
               inverted = INVERSIONS.includes(turn);
             }
           }
+          // the wet way: Inversion fitted to a jarred flask (¬(A ∧ B) ⊢ ¬A ∨ ¬B) is dry, refused at that moment
+          if (r.ok && s.way === 'wet' && isDryShape(cardNow)) {
+            set({ session: { ...s, feedback: { kind: 'note', text: WET_REFUSAL, at: now() } } });
+            return;
+          }
+          // a two-way card that fitted itself to the other way: its switch turns (and stays turned)
+          const w = wayOf(cardNow);
+          if (r.ok && w && cardNow !== card && wayOf(card)?.dir !== w.dir) get().setCardDirOnly(w.card, w.dir);
           if (r.ok && card === 'twinRetorts') {
             // 7.5: a closed seal already assumes one bulb: offer to reuse it as that retort
             const ru = reusableRetort(st, row);
@@ -1184,9 +1269,7 @@ export const useStore = create<Store>()(
           // next unbound ingredient is picked automatically
           const nextFree = r.binding.bound.findIndex((t) => t === null);
           const note = switched
-            ? isMirror(st.pairs![switched.pair]!)
-              ? `Moved to Seal ${switched.side === 0 ? 'forth' : 'back'}: the result uses its steps.`
-              : `Moved to Retort ${switched.side === 0 ? 'I' : 'II'}: the result uses its steps.`
+            ? `Moved to Retort ${switched.side === 0 ? 'I' : 'II'}: the result uses its steps.`
             : flipped
               ? CIBATION_FLIP[flipped]
               : inverted
@@ -1217,20 +1300,87 @@ export const useStore = create<Store>()(
           const s = get().session;
           if (!s || !s.picker) return;
           if (s.picker.use === 'seal') get().openSealWith(f);
-          else if (s.picker.use === 'bond') get().openMirrorWith(f);
-          else if (s.picker.use === 'rebis') get().openRebisWith(f);
-          else if (s.picker.use === 'multiply') get().chooseFree('tri', f);
+          else if (s.picker.use === 'rebis' || s.picker.use === 'multiply') get().chooseFree('tri', f);
           else get().chooseFree('sq', f);
         },
 
-        setCibationDir: (dir) => {
+        setCibationDir: (dir) => get().setCardDir('bondCrossL', dir === 'forth' ? 'fwd' : 'back'),
+        setCardDirOnly: (card, dir) => {
+          const p = get().progress;
+          if (dirOf(card, p) === dir) return;
+          const dirs = { ...(p.dirs ?? {}) };
+          if (dir === 'back') dirs[card] = 'back';
+          else delete dirs[card];
+          set({ progress: { ...p, dirs } });
+        },
+        setCardDir: (card, dir) => {
           const s = get().session;
-          if (!s || !s.card || s.won) return;
-          const now_ = cibationDir(s.card);
-          if (!now_ || now_ === dir) return;
-          const card: RecipeId = dir === 'forth' ? 'bondCrossL' : 'bondCrossR';
-          const bond = s.binding?.bound[0] ?? null;
-          set({ session: { ...s, card, binding: { recipe: card, bound: [bond, null] }, picked: bond ? 1 : 0, makeIndex: null, free: {}, term: null, bottle: null, feedback: null } });
+          if (!TWO_WAY[card]) return;
+          // the wet way: Rectification's ⊢ (lifting two jars, ¬¬E) is dry: its switch is held on ⊣
+          if (s && s.way === 'wet' && dryNow(shapeFor(card, dir))) {
+            set({ session: { ...s, feedback: { kind: 'note', text: WET_REFUSAL, at: now() } } });
+            return;
+          }
+          get().setCardDirOnly(card, dir);
+          // the card in hand follows its switch: Cibation keeps its bond bound, any other card starts again
+          if (!s || !s.card || s.won || shownCard(s.card) !== card) return;
+          const id = shapeFor(card, dir);
+          if (id === s.card) return;
+          const bond = card === 'bondCrossL' ? (s.binding?.bound[0] ?? null) : null;
+          set({ session: { ...get().session!, card: id, binding: { recipe: id, bound: RECIPES[id].have.map((_, i) => (i === 0 ? bond : null)) }, picked: bond ? 1 : 0, makeIndex: null, free: {}, term: null, bottle: null, feedback: null } });
+        },
+        turnCard: (card) => {
+          const s = get().session;
+          const p = get().progress;
+          // only a card whose secret is discovered (and usable here) turns; with no level open, any discovered back
+          const back = CARD_BACK[card];
+          if (!back || !(s ? s.secrets.includes(back) : earnedSecrets(p).includes(back))) return;
+          const faces = { ...(p.faces ?? {}) };
+          if (faces[card] === 'back') delete faces[card];
+          else faces[card] = 'back';
+          set({ progress: { ...p, faces } });
+          // the card in hand turns with it: the binding starts again on the new face
+          if (s && s.card && shownCard(s.card) === card || (s && s.card && back && shownCard(s.card) === back)) {
+            const id = recipeOfCard(card, get().progress, s!);
+            const wet = s!.way === 'wet' && dryNow(id) && !TWO_WAY[shownCard(id)];
+            set({ session: { ...get().session!, card: id, binding: emptyBinding(id), picked: RECIPES[id].have.length > 0 && !closesSeal(id) ? 0 : null, makeIndex: null, free: {}, term: null, bottle: null, feedback: wet ? { kind: 'note', text: WET_REFUSAL, at: now() } : null } });
+          }
+        },
+        seeDiscovery: (id) => get().markSeenKey(backSeenKey(id)),
+        flipCoin: () => {
+          const s = get().session;
+          if (!s || s.won) return;
+          const L = levelById(s.levelId)!;
+          if (!coinShown(L)) return;
+          if (L.way === 'wet') {
+            set({ session: { ...s, way: 'wet', coinNudge: { at: now(), steps: [], frozen: true, text: FROZEN_TEXT }, feedback: null } });
+            return;
+          }
+          const p = get().progress;
+          if (s.way === 'wet') {
+            const { coin: _c, ...rest } = p;
+            set({ progress: rest, session: { ...s, way: 'dry', coinNudge: null } });
+            return;
+          }
+          // the proof holds steps made directly by a dry rule: the coin shakes and rings only those
+          const st = current(s);
+          const block = dryBlockers(st);
+          if (block.length) {
+            const nos = block.map((i) => stepNo(st.lines, i));
+            set({ session: { ...s, coinNudge: { at: now(), steps: block, text: coinRefusalText(nos) }, feedback: null } });
+            return;
+          }
+          // wet side up: two-way cards slide to their wet-safe end (Rectification to ⊣); no card is ever turned over
+          const dirs = { ...(p.dirs ?? {}) };
+          for (const c of Object.keys(TWO_WAY) as RecipeId[]) if (dryNow(shapeFor(c, dirOf(c, p)))) dirs[c] = 'back';
+          set({ progress: { ...p, coin: 'wet', dirs } });
+          let next: Session = { ...s, way: 'wet', coinNudge: null };
+          // a card in hand on a dry way of a two-way card slides with it
+          if (s.card && TWO_WAY[shownCard(s.card)] && dryNow(s.card)) {
+            const id = shapeFor(shownCard(s.card), 'back');
+            next = { ...next, card: id, binding: emptyBinding(id), picked: 0, makeIndex: null, free: {}, term: null, bottle: null };
+          }
+          set({ session: next });
         },
         runTest: () => {
           const s = get().session;
@@ -1432,10 +1582,10 @@ export const useStore = create<Store>()(
           // a retort is closed only by Twin Retorts, together with its twin
           const inner = cur.scope[cur.scope.length - 1];
           const pairOf = inner !== undefined ? st.pairs?.find((p) => p.starts.includes(inner)) : undefined;
+          // Revivification is a secret: only once discovered (8.2), and never the wet way
+          if (id === 'philosophersStone' && !s.secrets.includes(id)) return;
           if (pairOf) {
-            const text = isMirror(pairOf)
-              ? 'A mirror seal breaks only with its twin: when both seals reach their marks, close the mirror.'
-              : 'A retort closes only with its twin: make both retorts end in the same thing, then close both.';
+            const text = 'A retort closes only with its twin: make both retorts end in the same thing, then close both.';
             set({ session: { ...s, feedback: { kind: 'note', text, at: now() } } });
             return;
           }
@@ -1447,8 +1597,11 @@ export const useStore = create<Store>()(
             set({ session: { ...s, feedback: { kind: 'mismatch', why: b.why, ingredient: 0, row, at: now() } } });
             return;
           }
-          const r = applyRecipe(st, b.binding, { makeIndex: 0, free: {} });
-          if (!r.ok) return;
+          const r = applyRecipe(st, b.binding, { makeIndex: 0, free: {} }, s.way);
+          if (!r.ok) {
+            set({ session: { ...s, feedback: { kind: 'note', text: r.reason, at: now() } } });
+            return;
+          }
           const used = get().progress.cardsUsed;
           if (!used.includes(id)) set({ progress: { ...get().progress, cardsUsed: [...used, id] } });
           // the card is put down if it was the one open; closing from the seal's close bar leaves another open card alone
@@ -1487,15 +1640,6 @@ export const useStore = create<Store>()(
           const s = get().session;
           if (s) set({ session: { ...s, introCard } });
         },
-        setGrimoireOff: (off) => {
-          const progress = { ...get().progress, grimoireOff: off };
-          const s = get().session;
-          const L = s ? levelById(s.levelId) : undefined;
-          const grimoire = L ? grimoireFor(L, progress) : [];
-          // a Grimoire card that leaves the box is put down
-          const drop = s?.card && !L!.cards.includes(shownCard(s.card)) && !grimoire.includes(shownCard(s.card));
-          set({ progress, ...(s ? { session: { ...s, grimoire, ...(drop ? { card: null, binding: null, picked: null } : {}) } } : {}) });
-        },
         markSeenKey: (k) => {
           const p = get().progress;
           if (!p.seen?.[k]) set({ progress: { ...p, seen: { ...(p.seen ?? {}), [k]: true } } });
@@ -1529,11 +1673,8 @@ export const useStore = create<Store>()(
           const p = st.pairs![pair]!;
           const [s1, e1] = retortRange(st.lines, p, 0);
           const [s2, e2] = retortRange(st.lines, p, 1);
-          // Rebis (Opus 8): a split closes as LEM, with no dumbbell line
-          const cardId: RecipeId = p.split ? 'rebis' : 'twinRetorts';
-          const binding: Binding = p.split
-            ? { recipe: 'rebis', bound: [{ kind: 'seal', start: s1, end: e1 }, { kind: 'seal', start: s2, end: e2 }] }
-            : { recipe: 'twinRetorts', bound: [{ kind: 'line', index: p.or }, { kind: 'seal', start: s1, end: e1 }, { kind: 'seal', start: s2, end: e2 }] };
+          const cardId: RecipeId = 'twinRetorts';
+          const binding: Binding = { recipe: 'twinRetorts', bound: [{ kind: 'line', index: p.or }, { kind: 'seal', start: s1, end: e1 }, { kind: 'seal', start: s2, end: e2 }] };
           const used = get().progress.cardsUsed;
           if (!used.includes(cardId)) set({ progress: { ...get().progress, cardsUsed: [...used, cardId] } });
           push(r.state, { panel: null, fired: firedOf(cardId, binding, s, r.state, false) });
@@ -1552,59 +1693,7 @@ export const useStore = create<Store>()(
           if (!used.includes('twinRetorts')) set({ progress: { ...get().progress, cardsUsed: [...used, 'twinRetorts'] } });
           push(o.state, { panel: null, card: null, reuseOffer: null });
         },
-        openBondPicker: () => {
-          const s = get().session;
-          if (!s || s.won) return;
-          const { picker, memo } = makePicker(s, levelById(s.levelId)!, get().progress.codex, 'bond');
-          set({ session: { ...s, panel: 'choose', picker, pickerMemo: memo } });
-        },
-        openRebisPicker: () => {
-          const s = get().session;
-          if (!s || s.won) return;
-          const { picker, memo } = makePicker(s, levelById(s.levelId)!, get().progress.codex, 'rebis');
-          set({ session: { ...s, panel: 'choose', picker, pickerMemo: memo } });
-        },
-        openRebisWith: (a) => {
-          const s = get().session;
-          if (!s || s.won) return;
-          const r = openRebis(current(s), a);
-          if (!r.ok) {
-            set({ session: { ...s, feedback: { kind: 'note', text: r.reason, at: now() } } });
-            return;
-          }
-          get().markSpot('card:rebis');
-          // the card is put down: the two retorts are on the sheet now (their close bar finishes the work)
-          push(r.state, { panel: null, card: null });
-        },
-        openMirrorWith: (bond) => {
-          const s = get().session;
-          if (!s || s.won) return;
-          const r = openMirror(current(s), bond);
-          if (!r.ok) {
-            set({ session: { ...s, feedback: { kind: 'note', text: r.reason, at: now() } } });
-            return;
-          }
-          get().markSpot('card:bondForge');
-          // the card is put down: the mirror pair is on the sheet now (its close bar finishes the work)
-          push(r.state, { panel: null, card: null });
-        },
-        closeMirrorPair: (pair) => {
-          const s = get().session;
-          if (!s || s.won) return;
-          const st = current(s);
-          const r = closeMirror(st, pair);
-          if (!r.ok) {
-            set({ session: { ...s, feedback: { kind: 'note', text: r.reason, at: now() } } });
-            return;
-          }
-          const p = st.pairs![pair]!;
-          const [s1, e1] = retortRange(st.lines, p, 0);
-          const [s2, e2] = retortRange(st.lines, p, 1);
-          const binding: Binding = { recipe: 'bondForge', bound: [{ kind: 'seal', start: s1, end: e1 }, { kind: 'seal', start: s2, end: e2 }] };
-          const used = get().progress.cardsUsed;
-          if (!used.includes('bondForge')) set({ progress: { ...get().progress, cardsUsed: [...used, 'bondForge'] } });
-          push(r.state, { panel: null, fired: firedOf('bondForge', binding, s, r.state, false) });
-        },
+        openRebisPicker: () => get().selectCard('rebis'),
         setMutusPlain: (on) => set({ progress: { ...get().progress, mutusPlain: on } }),
         useInstrument: (family) => {
           const p = get().progress;
@@ -1779,7 +1868,27 @@ export function migrateProgress(persisted: unknown, version: number): { progress
   }
   // v11 (Opus 9, the tome): a save that won 9.6 before the tome existed (M3) is handed its blank tome
   if (version < 11 && progress.levels['9.6'] && !progress.tome) progress.tome = emptyTome();
+  // v12 (Workbench v2): the Grimoire is gone; its earned shortcuts are discovered backs (their discovery, already
+  // announced on the old Grimoire screen, is not played again); the Grimoire switch goes; every card is front up
+  if (version < 12) {
+    Object.assign(progress, migrateBacks(progress));
+    delete (progress as Progress & { grimoireOff?: boolean }).grimoireOff;
+    // the old Grimoire book is gone: its secret recipes and Sealed Doors are in the Notebook's recipe section
+    progress.library = withoutOldBook(progress.library);
+  }
   return { progress };
+}
+
+/** v11 → v12: earned Grimoire shortcuts become discovered backs (seen); grimoireOff is dropped; faces, ways and coin start at their defaults */
+export function migrateBacks(p: Progress): Progress {
+  const out: Progress & { grimoireOff?: boolean } = { ...p, seen: { ...(p.seen ?? {}) } };
+  delete out.grimoireOff;
+  for (const g of SECRETS) {
+    if (!p.levels[g.earnedIn]) continue;
+    if (g.front) out.seen![backSeenKey(g.id)] = true;
+    else out.seen![REVIVE_SEEN] = true;
+  }
+  return out;
 }
 
 /**
@@ -1821,13 +1930,13 @@ export function migrateLibrary(p: Progress, raw: Record<string, unknown> = {}): 
     }
   // v5's books: 'vol:N' → 'vN' (seen lists dropped: the new items are counted differently)
   const oldBooks = Object.keys((raw.library as LibraryProgress | undefined)?.books ?? {}).flatMap((b) => (b.startsWith('vol:') ? [`v${b.slice(4)}` as BookId] : []));
-  let library = discoverBooks(emptyLibrary(), p.levels, { grimoire: grimoireFound(p), announce: false });
+  let library = discoverBooks(emptyLibrary(), p.levels, { announce: false });
   for (const b of oldBooks) library = discoverBooks(library, {}, { opened: Number(b.slice(1)), announce: false });
   const achievements = judgeRetro(p.achievements ?? {}, p.levels, today());
   const held = itemsOf({ ...p, auraProofs, achievements, library });
   library = markSeen({ ...p, library }, 'notebook', held.filter((i) => i.book === 'notebook').map((i) => i.id));
   // the Grimoire's shortcuts were seen on its old page: only the book itself is new (until opened)
-  if (library.books.grimoire) library = { ...library, books: { ...library.books, grimoire: held.filter((i) => i.book === 'grimoire').map((i) => i.id) } };
+  // (the Grimoire book's slips were seen on its old page: v12 drops the book itself)
   return { library, auraProofs, achievements, wins: p.wins ?? {} };
 }
 

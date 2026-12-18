@@ -164,7 +164,7 @@ export function fullyVisible(el: Element): boolean {
       bottom = Math.min(bottom, pr.bottom);
     }
   }
-  const bar = document.querySelector('.recipebar');
+  const bar = document.querySelector('.wb-dock');
   if (bar && getComputedStyle(bar).position === 'fixed') bottom = Math.min(bottom, bar.getBoundingClientRect().top);
   return r.top >= top - 0.5 && r.bottom <= bottom + 0.5;
 }

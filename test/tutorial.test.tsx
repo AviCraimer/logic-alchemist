@@ -356,7 +356,7 @@ describe('skip, replay and memory', () => {
   it('progress is persisted (version 9, Rectification)', () => {
     S().coachAck('1.1/intro');
     const raw = JSON.parse(localStorage.getItem('logic-alchemist')!);
-    expect(raw.version).toBe(11);
+    expect(raw.version).toBe(12);
     expect(raw.state.progress.tutorial.acked).toContain('1.1/intro');
   });
 
@@ -561,7 +561,7 @@ describe('on screen', () => {
       test('rub');
       S().selectCard('conjunction');
     });
-    const dock = c.querySelector('.cardsheet .card .coach.docked')!;
+    const dock = c.querySelector('.wb-hand .card .coach.docked')!;
     expect(dock).not.toBeNull();
     expect(dock.querySelector('.coach-up')!.textContent).toBe('↑ your proof');
     expect(dock.querySelector('.coach-up')!.getAttribute('aria-hidden')).toBe('true');
@@ -571,7 +571,7 @@ describe('on screen', () => {
       ['img', 'triangle'],
       ['img', 'square'],
     ]);
-    expect(c.querySelector('.cardsheet .cardhint')).toBeNull();
+    expect(c.querySelector('.wb-hand .cardhint')).toBeNull();
     // the house rule on screen: nothing on the sheet is ringed or described before it is tapped
     expect(c.querySelector('.sheet .row.coach-target, .sheet .row [aria-describedby]')).toBeNull();
   });

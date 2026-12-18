@@ -486,7 +486,7 @@ describe('spotlight and gating', () => {
     // earn it the quick way: mark 5.8 won
     useStore.setState({ progress: { ...S().progress, levels: { ...S().progress.levels, '5.5': { stars: 3, bestLines: 6 }, '5.8': { stars: 3, bestLines: 8 } } } });
     S().openLevel('7.6');
-    expect(S().session!.grimoire).toContain('precipitation');
+    expect(S().session!.secrets).toContain('precipitation');
     // the 8-line Grimoire run: under par 11
     S().takeOath('swan');
     const L = levelById('7.6')!;

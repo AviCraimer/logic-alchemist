@@ -115,18 +115,18 @@ describe('the spotlight on screen', () => {
 
   it('1.3: the Separation card in the recipe box; it stops once the card is opened, and stays stopped', () => {
     const c = open('1.3');
-    const card = c.querySelector<HTMLElement>('.railbtn.card-separation')!;
+    const card = c.querySelector<HTMLElement>('.card-separation')!;
     expect(card.classList.contains('spot')).toBe(true);
     expect(card.getAttribute('aria-label')).toBe('Separation, ∧E, new');
-    expect(c.querySelector('.railbtn.card-conjunction')!.classList.contains('spot')).toBe(false);
+    expect(c.querySelector('.card-conjunction')!.classList.contains('spot')).toBe(false);
     expect(scrolled).toContain(card);
     fireEvent.click(card);
     expect(card.classList.contains('spot')).toBe(false);
     expect(card.querySelector('.spottag')).toBeNull();
     act(() => S().selectCard(null));
     expect(card.classList.contains('spot')).toBe(false);
-    // the static dot (and ", new") stay until the card is used
-    expect(card.querySelector('.newdot')).not.toBeNull();
+    // the NEW pill (and ", new") stay until the card is used
+    expect(card.querySelector('.mc-new')).not.toBeNull();
     expect(card.getAttribute('aria-label')).toBe('Separation, ∧E, new');
     expect(S().progress.spotsDone).toContain('card:separation');
   });
@@ -135,7 +135,7 @@ describe('the spotlight on screen', () => {
     const c = open('2.1');
     expect(spots(c)).toHaveLength(2);
     expect(c.querySelector('.stonetile')!.className).toMatch(/\bspot spot-first\b/);
-    const proj = c.querySelector('.railbtn.card-projection')!;
+    const proj = c.querySelector('.card-projection')!;
     expect(proj.classList.contains('spot')).toBe(true);
     expect(proj.classList.contains('spot-first')).toBe(false);
   });
@@ -164,10 +164,15 @@ describe('the spotlight on screen', () => {
     expect(tile.getAttribute('aria-label')).toBe('Hermetic Seal: create a new seal');
   });
 
-  it('3.2: the scaffolded level lights the Alembic card, not the Hermetic Seal', () => {
+  it('3.2: the scaffolded level lights the Alembic strip on the seal’s close bar, not the Hermetic Seal', () => {
     const c = open('3.2');
-    expect(c.querySelector('.railbtn.card-alembic')!.classList.contains('spot')).toBe(true);
     expect(c.querySelector('.sealtile')!.classList.contains('spot')).toBe(false);
+    act(() => {
+      S().selectCard('separation');
+      S().clickRow(0);
+      S().chooseMake(1);
+    });
+    expect(c.querySelector('.cl[data-k="alembic"]')?.classList.contains('spot')).toBe(true);
   });
 
   it('4.7: the stone (Recall several facts) strongly and Laws of the glass gently; the law stops once opened', () => {

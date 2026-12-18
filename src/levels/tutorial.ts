@@ -454,9 +454,9 @@ export const MOVE_TIPS: Record<string, Partial<Record<SpotId, MoveTip>>> = {
     '3.1': { book: { spot: 'New: an **ancient book** of knowledge lies open on your bench. Each statement in this book is true, and they can be used in your proofs although some of the symbols are difficult to decipher. Open it.' } },
     '3.2': {
         'card:alembic': {
-            spot: 'New: a **Hermetic Seal**. There is an assumption sealed inside it. This counts as true within the seal, but the seal can only be broken with special tools. Work your proof inside, then break it with the **Alembic** card.',
+            spot: 'New: a **Hermetic Seal**. There is an assumption sealed inside it. This counts as true within the seal, but the seal can only be broken with special tools. Work your proof inside, then break it: tap **Alembic** under “Break the seal with”.',
             spotAnchor: 'seal:wax',
-            inCard: 'Tap the flask on the card to break the seal you’re working in. Everything inside is lost except what the card makes from it.',
+            inCard: 'Tap Alembic to break the seal you’re working in. Everything inside is lost except the step it makes.',
             inCardAnchor: 'card:slot:0',
         },
     },
@@ -478,7 +478,7 @@ export const MOVE_TIPS: Record<string, Partial<Record<SpotId, MoveTip>>> = {
     },
     '4.3': {
         'card:twinRetorts': {
-            spot: 'New: **Twin Retorts**. You don’t know which bulb of a dumbbell holds, so try both: one retort each. Open the card.',
+            spot: 'New: **Twin Retorts**. Not sure which bulb holds? Try both, one retort each: tap **Twin Retorts** on your Workbench, then the dumbbell.',
             inCard: 'Work in **Retort I** and **Retort II**. When both end in the same step, close both.',
             inCardAnchor: 'twin:head',
             inCardShow: (c) => (c.st.pairs?.length ?? 0) > 0,
@@ -519,9 +519,9 @@ export const MOVE_TIPS: Record<string, Partial<Record<SpotId, MoveTip>>> = {
     },
     '6.3': {
         'card:bondForge': {
-            spot: 'New card: **Sublimation** forges a bond (↔) from two seals, one each way. Open it.',
-            inCard: '**New card.** Tap the bond under **MAKE** to choose it. Both seals are created at once, each the other’s mirror.',
-            inCardAnchor: 'card:make',
+            spot: 'New card: **Sublimation** forges a bond (↔) from two alembics that run opposite ways. Open it.',
+            inCard: '**New card.** Tap the first alembic, then the one that runs the other way. Make an alembic with a Hermetic Seal and the Alembic.',
+            inCardAnchor: 'card',
         },
     },
     '7.1': {
@@ -538,7 +538,7 @@ export const MOVE_TIPS: Record<string, Partial<Record<SpotId, MoveTip>>> = {
     '9.1': {
         // (the tutorial guides 9.1 up to the Hermetic Seal inside the Alkahest seal; this tip waits for the inner seal to close)
         'card:distillation': {
-            spot: 'New card: **Distillation** breaks the Alkahest seal: what you proved of the white stone becomes a law for **every stone**.',
+            spot: 'New: **Distillation** breaks the Alkahest seal: what you proved of the white stone becomes a law for **every stone**. Tap it on the seal.',
             spotShow: (c) => c.st.lines.some((l) => l.source.kind === 'rule' && l.source.rule === 'impI' && l.depth === 1),
             inCard: '**New card.** Tap the Alkahest seal to break it. What you proved of the white stone goes under the **white jar**: true of every stone.',
             inCardAnchor: 'card:slot:0',
@@ -561,8 +561,10 @@ export const MOVE_TIPS: Record<string, Partial<Record<SpotId, MoveTip>>> = {
     },
     '5.4': {
         'card:calcination': {
-            spot: 'New card: **Calcination** breaks a seal that ends in ⊥ and jars what you sealed. Open it.',
-            inCard: 'Tap the flask to break the seal you’re working in. Its last step must be ⊥.',
+            spot: 'New: **Calcination** breaks a seal that ends in ⊥ and jars what you sealed. Tap it under “Break the seal with”.',
+            // (its strip shows only once the seal you are working in ends in ⊥)
+            spotShow: (c) => c.st.lines.length > 0 && c.st.lines[c.st.lines.length - 1]!.formula.kind === 'bot' && c.st.lines[c.st.lines.length - 1]!.depth > 0,
+            inCard: 'Tap Calcination to break the seal you’re working in. Its last step must be ⊥.',
             inCardAnchor: 'card:slot:0',
         },
     },
@@ -677,7 +679,7 @@ export const HOWTO: Partial<Record<RecipeId, HowTo>> = {
         have: ['pyr.moon > pyr.white', '~pyr.white'],
         make: '~pyr.moon',
         bindings: 'In 5.5 you proved it the long way: seal, Projection, Putrefaction, Calcination.',
-        note: 'Grimoire shortcut: par never counts it.',
+        note: 'A secret recipe, on the back of Projection: par never counts it.',
     },
     precipitation: {
         caption: 'A dumbbell with one bulb jarred: the other bulb settles out.',
@@ -685,7 +687,7 @@ export const HOWTO: Partial<Record<RecipeId, HowTo>> = {
         have: ['eme.blue + @star2', '~eme.blue'],
         make: '@star2',
         bindings: 'In 5.8 you proved it the long way, with Twin Retorts: one retort rotted, the other held.',
-        note: 'Grimoire shortcut: par never counts it.',
+        note: 'A secret recipe, on the back of Putrefaction: par never counts it.',
     },
     rectification: {
         caption: 'Two bell jars, one inside the other: Rectification lifts them both off and gives back the thing itself.',
@@ -720,25 +722,23 @@ export const HOWTO: Partial<Record<RecipeId, HowTo>> = {
         seal: { assume: '~@sulphur1', reach: '#' },
         make: '@sulphur1',
         bindings: 'In 8.2 you proved it the long way: Calcination made the double jar, Rectification took it apart.',
-        note: 'Grimoire shortcut of the dry way: par never counts it. Its step carries the dry mark.',
+        note: 'A secret way to break a seal, of the dry way: par never counts it. Its step carries the dry mark.',
     },
     rebis: {
-        caption: 'Split on a thing and its bell jar: if both seals reach the same step, it is yours.',
+        caption: 'A thing or its bell jar: one of them always holds. Choose the thing, and the dumbbell is one step.',
         from: '8.3',
         have: [],
-        seal: { assume: '@mercury1', reach: '@mercury1 + ~@mercury1' },
-        seal2: { assume: '~@mercury1', reach: '@mercury1 + ~@mercury1' },
         make: '@mercury1 + ~@mercury1',
-        bindings: 'Like Twin Retorts on the dumbbell you proved in 8.3, which you never have to write down.',
-        note: 'Grimoire shortcut of the dry way: par never counts it. Its step carries the dry mark.',
+        bindings: 'In 8.3 you proved this dumbbell the long way. Now it is one step: take it into the Twin Retorts to work each case.',
+        note: 'A secret recipe of the dry way, on the back of Separation: par never counts it. Its step carries the dry mark.',
     },
     inversion: {
         caption: 'Turn a bell jar inside out: over a conjunction it becomes a dumbbell of jars (and over a dumbbell, a conjunction of jars).',
         from: '8.6',
         have: ['~(@star4 & lod.moon)'],
         make: '~@star4 + ~lod.moon',
-        bindings: 'In 8.6 this took three seals and one step of the dry way. The card turns to fit whichever of the four shapes you tap (5.9 and 5.10 had the others).',
-        note: 'Grimoire shortcut: par never counts it. Only ¬(△ ∧ □) to ¬△ ∨ ¬□ is on the dry way, and carries its mark.',
+        bindings: 'In 8.6 this took three seals and one step of the dry way. The card fits itself to whichever of the four shapes you tap (5.9 and 5.10 had the others); its switch runs it either way.',
+        note: 'A secret recipe, on the back of Rectification: par never counts it. Only ¬(△ ∧ □) to ¬△ ∨ ¬□ is on the dry way, and carries its mark.',
     },
     bondCrossL: {
         caption: 'Feed one side of a twin alembic: the other side comes out. Forth feeds the left flask, back the right.',
@@ -748,13 +748,11 @@ export const HOWTO: Partial<Record<RecipeId, HowTo>> = {
         bindings: '[tri] was *Salamander stone is red*, [sq] was *Salamander stone is fire-aligned*: fed forth.',
     },
     bondForge: {
-        caption: 'Two seals, one each way: each reaches what the other starts from. Together they forge the bond.',
+        caption: 'Two alembics that run opposite ways forge the bond: a twin alembic.',
         from: '4.6',
-        have: [],
-        seal: { assume: 'sal.red', reach: 'sal.fire' },
-        seal2: { assume: 'sal.fire', reach: 'sal.red' },
+        have: ['sal.red > sal.fire', 'sal.fire > sal.red'],
         make: 'sal.red <> sal.fire',
-        bindings: 'Seal forth assumed *Salamander stone is red*; seal back assumed *fire-aligned*.',
+        bindings: '[tri] was *Salamander stone is red*, [sq] was *Salamander stone is fire-aligned*: each alembic made with a Hermetic Seal and the Alembic.',
     },
     twinRetorts: {
         caption: 'Try each bulb of a dumbbell in its own retort; when both end in the same step, it is yours.',

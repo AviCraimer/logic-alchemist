@@ -1,18 +1,20 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { type CoachView, HOWTO, howtoFormulas } from '../levels/tutorial';
 import { CoachDock, CoachText } from './Coach';
 import { useStepNo } from './sheetView';
 import { eqFor, key } from '../core/formula';
 import { cursor } from '../core/game';
 import { RULE_LABEL } from '../core/proof';
-import { type Ingredient, META_NAME, type Meta, type Mismatch, type Pattern, RECIPES, type RecipeId, autoSealBind, cibationDir, closesSeal, innermostOpenSeal, envOf, freeMetas, instantiate, isComplete, metasOf, separationChoices, shownCard } from '../core/recipes';
-import { type CibationDir, cibationDirSvg, cibationSwitchSvg } from '../art/w6Tools';
+import { SECRETS, type Ingredient, META_NAME, type Meta, type Mismatch, type Pattern, RECIPES, type RecipeId, autoSealBind, cibationDir, closesSeal, frontOf, innermostOpenSeal, envOf, freeMetas, instantiate, isComplete, metasOf, separationChoices, shapeFor, shownCard } from '../core/recipes';
 import { readFormula } from '../core/world';
 import { THEME, blob, f1 } from '../art/svg';
 import { CARD, layout } from '../art/vessels';
-import { type Fired, current, useStore } from '../state/store';
+import { type Fired, backOf, current, dryNow, useStore } from '../state/store';
 import { FormulaArt, PatternArt, ShapeIcon, ToolIcon, patternNode, useDeciphered } from './Art';
-import { GrimoireFrame } from './Opus5Screens';
+import { DryChip, FoldedCorner, TURN_MS, FADE_MS, TurnstileSwitch, WAY_HINT, useCardWay } from './Workbench2';
+import { prefersReducedMotion } from './fireSequence';
+import { arrowSvg } from '../art/wb2';
+import { wetIconSvg } from '../art/w8Ways';
 import { rectificationHow } from './opus8Art';
 
 const SHAPE_CH: Record<Meta, string> = { tri: '△', sq: '□', pent: '⬠', rho: '◊' };
@@ -51,8 +53,23 @@ export function RecipeCard({ id, compact = false, onClose, done, closing = false
   // Cibation forth and back are one card: one How it works
   const howto = !done ? HOWTO[shownCard(id)] : undefined;
   const dir = cibationDir(id);
-  const setDir = useStore((s) => s.setCibationDir);
-  const openBondPicker = useStore((s) => s.openBondPicker);
+  const way = useCardWay(id);
+  const setCardDir = useStore((s) => s.setCardDir);
+  const turnCard = useStore((s) => s.turnCard);
+  // the card's front (a back is turned by its front's corner), and whether it has a back to turn to
+  const front = frontOf(shownCard(id)) ?? shownCard(id);
+  const hasBack = useStore((s) => !!s.session && !!backOf(front, s.session));
+  const onBack = front !== shownCard(id);
+  // the turn: 460 ms around the vertical axis when the face changes (reduced motion: a 220 ms crossfade)
+  const [turning, setTurning] = useState(0);
+  const lastFace = useRef(shownCard(id));
+  useEffect(() => {
+    if (lastFace.current === shownCard(id)) return;
+    lastFace.current = shownCard(id);
+    setTurning(Date.now());
+    const t = window.setTimeout(() => setTurning(0), (prefersReducedMotion() ? FADE_MS : TURN_MS) + 40);
+    return () => window.clearTimeout(t);
+  }, [shownCard(id)]);
   const openRebisPicker = useStore((s) => s.openRebisPicker);
   const session = useStore((s) => s.session);
   const pick = useStore((s) => s.pickIngredient);
@@ -73,7 +90,13 @@ export function RecipeCard({ id, compact = false, onClose, done, closing = false
   const env = envRes && envRes.ok ? envRes.env : {};
   const complete = active ? isComplete(active) : false;
   const fb = session.feedback?.kind === 'mismatch' && session.card === id && !done ? session.feedback : null;
-  const isNew = !done && !cardsUsed.includes(id);
+  const isNew = !done && !cardsUsed.includes(shownCard(id));
+  // the wet way: a face that is dry by itself (Rebis) is greyed in hand
+  const wetOff = session.way === 'wet' && dryNow(id) && !way.card;
+  // the dry badge, once, beside the code: only when the way selected is dry (Inversion: once fitted to a jarred flask)
+  const dryBadge = dryNow(id) && (id !== 'inversion' || (session.card === id && !!session.binding?.bound[0]));
+  const otherDir = way.dir === 'fwd' ? 'back' : 'fwd';
+  const held = !!way.card && session.way === 'wet' && dryNow(shapeFor(way.card, otherDir));
   // order-free levels: Separation on a flask of three or more offers each of its facts
   const parts = !done && active && complete && session.card === id ? separationChoices(st.lines, active, st.orderFree) : null;
   const naryParts = parts && parts.length > 2 ? parts : null;
@@ -111,38 +134,44 @@ export function RecipeCard({ id, compact = false, onClose, done, closing = false
 
   return (
     <article
-      className={`card ${r.grimoire ? 'w5grimfluid grimoire' : ''} ${compact ? 'compact' : ''} ${isNew ? 'new' : ''} ${done ? 'done' : ''} ${closing ? 'closing' : ''}`}
-      aria-label={`Recipe card: ${r.name}, ${RULE_LABEL[r.rule]}`}
+      className={`card rcard ${onBack ? 'rcback' : ''} ${hasBack && !done ? 'turnable' : ''} ${turning ? 'rcturning' : ''} ${wetOff ? 'wetoff' : ''} ${compact ? 'compact' : ''} ${isNew ? 'new' : ''} ${done ? 'done' : ''} ${closing ? 'closing' : ''}`}
+      aria-label={`Recipe card: ${r.name}, ${RULE_LABEL[r.rule]}${onBack ? ', secret recipe' : ''}`}
       data-coach={done ? undefined : 'card'}
       {...(done ? { 'aria-hidden': true, inert: true } : {})}
     >
-      {r.grimoire ? <GrimoireFrame /> : isNew && <span className="ribbon">NEW</span>}
       <header>
-        <ToolIcon k={r.tool} size={24} color={THEME.INKC} />
+        <span className="ic">
+          <ToolIcon k={r.tool} size={26} color={onBack ? '#F2C46D' : THEME.INKC} />
+        </span>
         <span className="name">{r.name}</span>
+        {way.card && <TurnstileSwitch card={way.card} dir={way.dir} held={held} disabled={!!done || session.card !== id || session.won} onToggle={() => setCardDir(way.card!, otherDir)} />}
+        {dryBadge && <DryChip />}
         <span className="tag">{RULE_LABEL[r.rule]}</span>
         {onClose && (
-          <button type="button" className="cardclose" data-coach="card:close" onClick={onClose} aria-label={`Close the ${r.name} card`}>
+          <button type="button" className="cardclose rc-x" data-coach="card:close" onClick={onClose} aria-label={`Close the ${r.name} card`}>
             ×
           </button>
         )}
       </header>
-      {howto && !flipped && (
-        <div className="cardtools">
-          <button type="button" className="howto-link" data-coach="card:howto" onClick={() => {
-              tipSeen('howto');
-              setFlipped(true);
-            }}>
-            How it works
-          </button>
-        </div>
-      )}
       {flipped && howto ? (
         <HowToSide id={shownCard(id)} onBack={() => setFlipped(false)} />
       ) : (
       <>
-      {dir && <CibationSwitch dir={dir} compact={compact} disabled={!!done || session.card !== id || session.won} onSet={setDir} />}
-      <div className="have">
+      {onBack && (
+        <div className="rc-kick">
+          {/* as in p-mid-hand: ✦ SECRET RECIPE · its law */}
+          <span aria-hidden="true">✦</span>
+          <span>Secret recipe{SECRETS.find((x) => x.id === id) ? ` · ${SECRETS.find((x) => x.id === id)!.law}` : ''}</span>
+        </div>
+      )}
+      {wetOff && (
+        <div className="wetbar">
+          <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: wetIconSvg(14, '#1B2F96') }} />
+          <span>Not on the wet way</span>
+        </div>
+      )}
+      <div className={`rc-body${r.have.length > 1 ? ' two' : ''}`}>
+      <div className="have pn">
         <span className="lbl">HAVE</span>
         <div className="items">
           {r.have.map((ing, i) => (
@@ -156,7 +185,7 @@ export function RecipeCard({ id, compact = false, onClose, done, closing = false
                 data-coach={`card:slot:${i}`}
                 aria-label={ingredientLabel(ing, i)}
                 onClick={() => (sealCard ? tapSealCard(id) : pick(i))}
-                disabled={session.card !== id || session.won || (id === 'twinRetorts' && i > 0) || id === 'bondForge' || id === 'rebis'}
+                disabled={session.card !== id || session.won || (id === 'twinRetorts' && i > 0) || id === 'rebis'}
               >
                 {ing.kind === 'line' ? (
                   <PatternArt p={ing.pattern} env={env} maxW={compact ? 150 : 190} maxH={110} />
@@ -175,13 +204,8 @@ export function RecipeCard({ id, compact = false, onClose, done, closing = false
           ))}
         </div>
       </div>
-      <div className="bar" aria-hidden="true">
-        <span />
-        <svg width="16" height="12" viewBox="0 0 16 12">
-          <path d="M1 1L8 10L15 1" fill="none" stroke={THEME.INKC} strokeWidth="2" />
-        </svg>
-      </div>
-      <div className="make" data-coach="card:make">
+      <span className="arr" aria-hidden="true" dangerouslySetInnerHTML={{ __html: arrowSvg(22) }} />
+      <div className="make pn" data-coach="card:make">
         <span className="lbl">MAKE</span>
         <div className="items">
           {made ? (
@@ -211,17 +235,10 @@ export function RecipeCard({ id, compact = false, onClose, done, closing = false
                 )}
               </span>
             ))
-          ) : id === 'bondForge' && session.card === id && !done ? (
-            // Sublimation: the bond is chosen in the picker; both seals then open at once
-            <span className="item">
-              <button type="button" className="slot choose-me" onClick={openBondPicker} disabled={session.won} aria-label="Choose the bond to forge: both seals are created at once">
-                <PatternArt p={r.make[0]!} env={env} maxW={150} maxH={100} />
-              </button>
-            </span>
           ) : id === 'rebis' && session.card === id && !done ? (
-            // Rebis (Opus 8): choose what to split on; both retorts then open at once, on it and on its bell jar
+            // Rebis (Workbench v2): choose the thing; the step A ∨ ¬A is written at once
             <span className="item">
-              <button type="button" className="slot choose-me" onClick={openRebisPicker} disabled={session.won} aria-label="Choose what to split on: both retorts open at once">
+              <button type="button" className="slot choose-me" onClick={openRebisPicker} disabled={session.won} aria-label="Choose the thing: the step is the thing or its bell jar">
                 <PatternArt p={r.make[0]!} env={env} maxW={150} maxH={100} />
               </button>
             </span>
@@ -266,9 +283,9 @@ export function RecipeCard({ id, compact = false, onClose, done, closing = false
           {!made && r.make.length > 1 && id === 'separation' && <span className="redink">you choose which</span>}
         </div>
       </div>
-      {!compact && <p className={`explain ${r.grimoire ? 'w5note' : ''}`}>{r.explain}</p>}
+      </div>
+      <div className="rc-sayrow">
       {made && <p className="cardhint madehint">Written in your proof as step {sn(done!.row)}.</p>}
-      {!compact && r.note && <p className="redink">{r.note}</p>}
       {sealCard && session.card === id && !session.won && !coach && (
         <p className="cardhint" aria-live="polite">
           {id === 'distillation'
@@ -280,14 +297,9 @@ export function RecipeCard({ id, compact = false, onClose, done, closing = false
               : 'Tap the flask to break the seal you are working in.'}
         </p>
       )}
-      {id === 'bondForge' && session.card === id && !session.won && !coach && (
+      {id === 'rebis' && session.card === id && !session.won && !coach && !wetOff && (
         <p className="cardhint" aria-live="polite">
-          Tap the bond under MAKE to choose it. Both seals are created at once: forth from its left side, back from its right. Each must reach the other’s start.
-        </p>
-      )}
-      {id === 'rebis' && session.card === id && !session.won && !coach && (
-        <p className="cardhint" aria-live="polite">
-          Tap MAKE and choose what to split on. Two retorts open at once: one on it, one on its bell jar. When both end in the same thing, close both.
+          Tap MAKE and choose the thing: the step written is the thing or its bell jar. Take it into the Twin Retorts to work each case.
         </p>
       )}
       {id === 'twinRetorts' && session.card === id && !session.won && !coach && (
@@ -295,14 +307,17 @@ export function RecipeCard({ id, compact = false, onClose, done, closing = false
           Tap the dumbbell&nbsp;(∨) step: each of its bulbs starts a retort. Work in both; when their gold seals match, close both.
         </p>
       )}
-      {!sealCard && id !== 'twinRetorts' && id !== 'bondForge' && id !== 'rebis' && session.card === id && !complete && fb && !coach && (
+      {!sealCard && id !== 'twinRetorts' && id !== 'rebis' && session.card === id && !complete && fb && !coach && (
         <p className="cardhint mismatch" aria-live="polite">
           {mismatchText(fb.why, r.have[fb.ingredient])}
         </p>
       )}
-      {!sealCard && id !== 'twinRetorts' && id !== 'bondForge' && id !== 'rebis' && session.card === id && !complete && session.picked !== null && !fb && !coach && (
+      {!sealCard && id !== 'twinRetorts' && id !== 'rebis' && session.card === id && !complete && session.picked !== null && !fb && !coach && (
         <p className="cardhint" aria-live="polite">
-          {dir && session.picked === 1 ? (
+          {way.card && WAY_HINT[way.card] && !active?.bound.some(Boolean) ? (
+            // a two-way card: its line changes with the way
+            <>{WAY_HINT[way.card]![way.dir]}</>
+          ) : dir && session.picked === 1 ? (
             <>
               {dir === 'forth' ? 'Forth' : 'Back'}: now tap the step that fits <ShapeIcon m={dir === 'forth' ? 'tri' : 'sq'} size={14} ink={THEME.INKC} />,{' '}
               the {dir === 'forth' ? 'left' : 'right'}-hand side.
@@ -327,9 +342,25 @@ export function RecipeCard({ id, compact = false, onClose, done, closing = false
           Every blank is filled. Tap the dumbbell with your free choice on the side you want.
         </p>
       )}
+      {/* How it works: a small link at the end of the instruction line (no big button over the card) */}
+      {howto && (
+        <button
+          type="button"
+          className="howto-link rc-howto"
+          data-coach="card:howto"
+          onClick={() => {
+            tipSeen('howto');
+            setFlipped(true);
+          }}
+        >
+          How it works
+        </button>
+      )}
+      </div>
       </>
       )}
       {coach && <CoachDock view={coach} />}
+      {hasBack && !done && <FoldedCorner card={front} onBack={onBack} size="full" onTurn={() => turnCard(front)} />}
     </article>
   );
 }
@@ -382,44 +413,6 @@ export function HowToSide({ id, onBack }: { id: RecipeId; onBack: () => void }) 
         </button>
       </div>
     </div>
-  );
-}
-
-/**
- * Cibation's forth / back switch (OPUS6-DESIGN §2): a radiogroup under the card's header, and on wide cards the
- * direction picture (the fed flask with its drop and gold ring, the made flask with ∴). The switch only changes
- * which way the card runs; it also flips by itself when the line tapped fits only the other side.
- */
-function CibationSwitch({ dir, compact, disabled, onSet }: { dir: CibationDir; compact: boolean; disabled: boolean; onSet: (d: CibationDir) => void }) {
-  const opt = (d: CibationDir) => (
-    <button
-      key={d}
-      type="button"
-      role="radio"
-      aria-checked={dir === d}
-      tabIndex={dir === d ? 0 : -1}
-      disabled={disabled}
-      onClick={() => onSet(d)}
-      onKeyDown={(e) => {
-        if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) {
-          e.preventDefault();
-          onSet(d === 'forth' ? 'back' : 'forth');
-        }
-      }}
-      aria-label={d === 'forth' ? 'Forth: feed the left flask' : 'Back: feed the right flask'}
-    >
-      <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: cibationSwitchSvg(d, 18, dir === d ? '#F2C46D' : THEME.INKM) }} />
-      {d}
-    </button>
-  );
-  return (
-    <>
-      <div className="w6switch" role="radiogroup" aria-label="Which side do you feed?" data-coach="card:switch">
-        {opt('forth')}
-        {opt('back')}
-      </div>
-      {!compact && <div className="w6cibart" dangerouslySetInnerHTML={{ __html: cibationDirSvg(dir, 160) }} />}
-    </>
   );
 }
 

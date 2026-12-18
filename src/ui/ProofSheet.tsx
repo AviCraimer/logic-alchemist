@@ -22,12 +22,10 @@ import { BookJust } from './Library';
 import { useRowGrid } from './rowGrid';
 import { Quill, WorkbookBar } from './WorkbookScreens';
 import { activeSpots, spotAnnouncement } from '../levels/whatsNew';
-import { current, sessionCards, useStore } from '../state/store';
+import { REVIVE_SEEN, coinShown, current, sessionCards, useStore } from '../state/store';
+import { CloseBar, CloseStrip, Coin, CoinNote, closerMakes } from './Workbench2';
 import { FormulaArt, Lock, ToolIcon, useDeciphered, useRead } from './Art';
 import { SourceChip, SourceConnectors, SourceNote, StartTag, TaggedOrArt, TwinPairClosed, TwinPairOpen, closedPairs, openPairAt, retortRowInfo } from './TwinRetorts';
-import { MirrorPairClosed, MirrorPairOpen, MirrorStartTag, closedMirrors, mirrorRowInfo } from './MirrorPair';
-import { isMirror } from '../core/game';
-import type { MirrorSide } from '../art/w6Mirror';
 
 /** the recipe name shown beside each rule's justification (e.g. "→I · Alembic"); the first card for a rule names it */
 const RULE_NAME: Partial<Record<string, string>> = Object.fromEntries(
@@ -171,22 +169,12 @@ export function ProofSheet({
   const goalAt = goalLineIndex(lines, L.goal, session.won, L.orderFree);
   const lastRow = goalAt ?? lines.length;
   const closed = closedPairs(lines);
-  const closedM = closedMirrors(lines);
   const rowInfo = retortRowInfo(st);
-  for (const [k, v] of mirrorRowInfo(st)) rowInfo.set(k, v);
-  const twins = (st.pairs ?? []).filter((p) => !isMirror(p));
+  const twins = st.pairs ?? [];
   const orLines = new Map(twins.map((p) => [p.or, (p.active + 1) as 1 | 2]));
   const startOf = new Map<number, { n: 1 | 2; or: number }>();
   // (7.5: a reused retort keeps the label of the pair it was made for)
   for (const p of twins) p.starts.forEach((x, k) => p.reused !== k && startOf.set(x, { n: (k + 1) as 1 | 2, or: p.or }));
-  // Rebis (Opus 8): a split's retorts start with the thing and its bell jar, not with bulbs of a line
-  // a mirror seal's starting line: "Seal forth starts here" (open or closed pair)
-  const mirrorStart = new Map<number, MirrorSide>();
-  for (const p of st.pairs ?? []) if (isMirror(p)) p.starts.forEach((x, k) => mirrorStart.set(x, k === 0 ? 'forth' : 'back'));
-  for (const c of closedM.values()) {
-    mirrorStart.set(c.r1[0], 'forth');
-    mirrorStart.set(c.r2[0], 'back');
-  }
   for (const c of closed.values()) {
     startOf.set(c.r1[0], { n: 1, or: c.or });
     startOf.set(c.r2[0], { n: 2, or: c.or });
@@ -204,20 +192,8 @@ export function ProofSheet({
         if (pi >= 0) {
           const p = st.pairs![pi]!;
           const end2 = subproofEnd(structureInfo, p.starts[1]);
-          out.push(
-            isMirror(p) ? (
-              <MirrorPairOpen key={`m${i}`} pair={p} index={pi} depth={depth} renderRange={renderRange} />
-            ) : (
-              <TwinPairOpen key={`t${i}`} pair={p} index={pi} depth={depth} renderRange={renderRange} />
-            ),
-          );
+          out.push(<TwinPairOpen key={`t${i}`} pair={p} index={pi} depth={depth} renderRange={renderRange} />);
           i = end2 + 1;
-          continue;
-        }
-        const cm = closedM.get(i);
-        if (cm) {
-          out.push(<MirrorPairClosed key={`cm${i}`} pair={cm} depth={depth} renderRange={renderRange} />);
-          i = cm.r2[1] + 1;
           continue;
         }
         if (cp) {
@@ -246,7 +222,6 @@ export function ProofSheet({
             extra={rowInfo.get(i)}
             orActive={orLines.get(i)}
             startOf={startOf.get(i)}
-            mirrorSide={mirrorStart.get(i)}
             wet={wet.has(i) ? (l.source.kind === 'claim' ? 'source' : 'smear') : null}
             blotting={phase === 'blotting' && wet.has(i) ? wetOrder.indexOf(i) : null}
             fitW={fitW}
@@ -275,7 +250,7 @@ export function ProofSheet({
 
   return (
     <SheetCtx.Provider value={{ st, was }}>
-    <div className={`sheet ${pairsOpen || closed.size || closedM.size ? 'w4ctx' : ''} ${L.world === 1 ? 'words' : ''} ${isMutus(L) && plainMutus ? 'plain' : ''}`} role="list" aria-label="Proof" ref={sheetRef} data-coach="sheet">
+    <div className={`sheet ${pairsOpen || closed.size ? 'w4ctx' : ''} ${L.world === 1 ? 'words' : ''} ${isMutus(L) && plainMutus ? 'plain' : ''}`} role="list" aria-label="Proof" ref={sheetRef} data-coach="sheet">
       {(pairsOpen || closed.size > 0) && <SourceConnectors sheet={sheetRef} version={`${session.index}|${lines.length}|${JSON.stringify(st.pairs ?? [])}`} />}
       {quant && <QuantOverlay sheet={sheetRef} q={quant} lines={lines} />}
       {renderRange(0, lastRow - 1, 0)}
@@ -296,7 +271,8 @@ export function ProofSheet({
         <WorkbookBar />
       ) : (
         <>
-          <GoalDivider solved={goalAt !== null && goal !== 'pending'} />
+          <GoalDivider solved={goalAt !== null && goal !== 'pending'} coin={coinShown(L)} />
+          <CoinNote />
           <GoalRow at={goalAt} show={goal} still={still} rowMaxW={rowMaxW} />
         </>
       )}
@@ -366,7 +342,6 @@ function Row({
   extra,
   orActive,
   startOf,
-  mirrorSide,
   wet = null,
   blotting = null,
   was = null,
@@ -396,8 +371,6 @@ function Row({
   orActive?: 1 | 2;
   /** a retort's starting line: which retort, and its ∨ line */
   startOf?: { n: 1 | 2; or: number };
-  /** a mirror seal's starting line (Sublimation): which seal */
-  mirrorSide?: MirrorSide;
 }) {
   const session = useStore((s) => s.session)!;
   const clickRow = useStore((s) => s.clickRow);
@@ -475,7 +448,7 @@ function Row({
         className="rowbtn"
         onClick={act}
         disabled={!picking}
-        aria-label={`${unnumbered ? 'Not a step' : `Step ${no}`}${extra?.say ? `, ${extra.say}` : ''}${wet ? ', wet ink' : ''}${dryWay ? `, ${WAYS_COPY.markLabel[dryWay]}` : ''}: ${reading}. ${just}, ${startOf ? `${startOf.or < 0 ? `starts Retort ${startOf.n === 1 ? 'I' : 'II'} of the Rebis split` : `starts with bulb ${startOf.n === 1 ? 'I' : 'II'} of step ${stepNo(lines, startOf.or)}`}` : mirrorSide ? `seal ${mirrorSide} starts here` : sourceName(line, session.levelId)}.${orActive ? ' Open in Twin Retorts below.' : ''}${picking ? ' Press to put this step in the picked blank.' : ''}`}
+        aria-label={`${unnumbered ? 'Not a step' : `Step ${no}`}${extra?.say ? `, ${extra.say}` : ''}${wet ? ', wet ink' : ''}${dryWay ? `, ${WAYS_COPY.markLabel[dryWay]}` : ''}: ${reading}. ${just}, ${startOf ? `starts with bulb ${startOf.n === 1 ? 'I' : 'II'} of step ${stepNo(lines, startOf.or)}` : sourceName(line, session.levelId)}.${orActive ? ' Open in Twin Retorts below.' : ''}${picking ? ' Press to put this step in the picked blank.' : ''}`}
       >
         {wet ? (
           <span className="num">
@@ -517,12 +490,7 @@ function Row({
             {startOf ? (
               <>
                 <StartTag n={startOf.n} />
-                {startOf.or < 0 ? `Retort ${startOf.n === 1 ? 'I' : 'II'} of the Rebis split` : `starts with bulb ${startOf.n === 1 ? 'I' : 'II'} of step ${stepNo(lines, startOf.or)}`}
-              </>
-            ) : mirrorSide ? (
-              <>
-                <MirrorStartTag side={mirrorSide} />
-                Seal {mirrorSide} starts here
+                {`starts with bulb ${startOf.n === 1 ? 'I' : 'II'} of step ${stepNo(lines, startOf.or)}`}
               </>
             ) : (
               <>
@@ -540,6 +508,8 @@ function Row({
       {(isQuantified(line.formula) || [...termsOf(line.formula)].some(isWhiteStone)) && <QBinds formula={line.formula} />}
       {/* a page from the level's book: "Tria Prima · p. 7" reopens the book at that page (LIBRARY-DESIGN §4.4) */}
       {line.source.kind === 'book' && !mutusRow && <BookJust levelId={session.levelId} f={line.formula} book={line.source.book} />}
+      {/* the coin refused to go wet: each step made directly by a dry rule is ringed (two pulses) */}
+      {session.coinNudge?.steps.includes(index) && <span key={session.coinNudge.at} className="wy-ring pulse" aria-hidden="true" />}
       {closed && fb && (
         <span className="waxlock" aria-hidden="true">
           <Lock size={14} color="#F6E7C8" />
@@ -568,8 +538,10 @@ function SealBox({ start, end, depth, open, innermost, locked, children }: { sta
   // (Revivification is a Grimoire shortcut from 8.2: in the recipe box when earned)
   // Opus 9: an Alkahest seal (around a White Stone) closes with Distillation alone; Distillation closes nothing else
   const white = whiteOf(st.lines, start);
+  // Workbench v2: every way that fits this seal, each with the step it makes. Revivification only once discovered (and
+  // when the seal assumes a bell jar); greyed with the coin wet side up
   const closers: RecipeId[] = (white ? (['distillation'] as RecipeId[]) : (['alembic', 'calcination', 'philosophersStone'] as RecipeId[])).filter((id) => {
-    if (!sessionCards(L, session).includes(id)) return false;
+    if (id === 'philosophersStone' ? !session.secrets.includes(id) : !sessionCards(L, session).includes(id)) return false;
     if (id === 'distillation') return true;
     if (id === 'alembic') return true;
     if (id === 'calcination') return last.kind === 'bot';
@@ -618,18 +590,29 @@ function SealBox({ start, end, depth, open, innermost, locked, children }: { sta
           )}
         </div>
       )}
-      {canClose && !reusePair && closers.length > 0 && (
-        <div className="closebar">
-          <span>Break this seal with…</span>
-          {closers.map((id) => (
-            <button key={id} type="button" className="btn small closer" onClick={() => closeWith(id)}>
-              <ToolIcon k={RECIPES[id].tool} size={20} color="#F2C46D" />
-              {RECIPES[id].name} <span className="mono">{RULE_LABEL[RECIPES[id].rule]}</span>
-            </button>
-          ))}
-        </div>
-      )}
+      {canClose && !reusePair && closers.length > 0 && <SealCloseBar closers={closers} onClose={closeWith} />}
     </section>
+  );
+}
+
+/** the close bar of an open seal: one strip per way that fits; Revivification glints in the first time it is offered */
+function SealCloseBar({ closers, onClose }: { closers: RecipeId[]; onClose: (id: RecipeId) => void }) {
+  const session = useStore((s) => s.session)!;
+  const markSeenKey = useStore((s) => s.markSeenKey);
+  const reviveNew = useStore((s) => closers.includes('philosophersStone') && !s.progress.seen?.[REVIVE_SEEN]);
+  // the spotlight: a closer this level introduces (3.2's Alembic, 5.4's Calcination) pulses on its strip until used
+  const progress = useStore((s) => s.progress);
+  const spots = activeSpots(levelById(session.levelId)!, progress, session.won);
+  const [isNew] = useState(reviveNew);
+  useEffect(() => {
+    if (reviveNew) markSeenKey(REVIVE_SEEN);
+  }, [reviveNew]);
+  return (
+    <CloseBar note={isNew ? <>A secret recipe: <b>Revivification</b> gives back the thing itself.</> : undefined}>
+      {closers.map((id) => (
+        <CloseStrip key={id} kind={id} spot={spots.some((sp) => sp.id === `card:${id}`) ? ' spot' : ''} make={closerMakes(session, id)} off={session.way === 'wet' && id === 'philosophersStone'} isNew={isNew && id === 'philosophersStone'} onClose={() => onClose(id)} />
+      ))}
+    </CloseBar>
   );
 }
 
@@ -680,20 +663,31 @@ function GhostRow({ line, n, twin = false, mirror = false }: { line: Line; n: nu
   );
 }
 
-/** A ruled line in ink between the proof and the goal still to be made ("∴": therefore). Decorative. */
-function GoalDivider({ solved }: { solved: boolean }) {
+/**
+ * A ruled line in ink between the proof and the goal still to be made ("∴": therefore). From Opus 8 the dry/wet coin is
+ * a bead threaded on it near its right end (the line itself stays decorative).
+ */
+function GoalDivider({ solved, coin }: { solved: boolean; coin?: boolean }) {
   const rule = (
     <svg className="inkrule" viewBox="0 0 200 8" preserveAspectRatio="none" aria-hidden="true" focusable="false">
       <path d="M1 4.6C18 3.2 34 5.4 52 4.2S88 3 106 4.5S146 5.6 164 3.9S190 4.1 199 4.4" vectorEffect="non-scaling-stroke" />
     </svg>
   );
   return (
-    <div className={`goaldivider ${solved ? 'solved' : ''}`} aria-hidden="true" data-testid="goal-divider">
+    <div className={`goaldivider ${solved ? 'solved' : ''}`} aria-hidden={coin ? undefined : true} data-testid="goal-divider">
       {rule}
-      <span className="dlbl">
+      <span className="dlbl" aria-hidden="true">
         <span className="therefore">∴</span> {solved ? 'proved' : 'still to prove'}
       </span>
       {rule}
+      {coin && (
+        <>
+          <Coin />
+          <svg className="inkrule wy-tail" viewBox="0 0 20 8" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+            <path d="M1 4.4C7 3.9 13 4.8 19 4.3" vectorEffect="non-scaling-stroke" />
+          </svg>
+        </>
+      )}
     </div>
   );
 }

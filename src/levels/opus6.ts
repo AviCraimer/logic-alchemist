@@ -34,7 +34,8 @@ export const LEVEL_INTRO: Record<string, LevelIntroCard> = {
     kicker: 'Opus 6 · the last work',
     title: 'The Great Work',
     body: 'The bond of all bonds: two recipes into one goal are one recipe from the dumbbell. Forge it both ways.',
-    chips: ['par 21', 'seals 3 deep', 'a mirror pair', '★ no hints'],
+    // (Workbench v2: par 23 is provisional, until the curriculum's v2 export)
+    chips: ['par 23', 'seals 3 deep', 'two alembics, one bond', '★ no hints'],
     go: 'Begin the Work',
     back: 'Not yet',
   },
