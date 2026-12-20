@@ -209,7 +209,7 @@ gol.sun & ~hon.s9.dragon ; &I ; 22,10`);
     expect(feat('full-roll').judge(ctx('7.12', model('7.12')))).toBe(false);
   });
 
-  it('One Drop: 8.8 with one Rectification, on the last line (Glivenko); the model proof goes further on the dry way', () => {
+  it('One Drop: 8.9 with one Rectification, on the last line (Glivenko); the model proof goes further on the dry way', () => {
     const route = listing(`~(lod.black > lod.moon) ; GIVEN
 |~(lod.black & ~lod.moon) ; AS
 ||lod.moon ; AS
@@ -229,12 +229,12 @@ gol.sun & ~hon.s9.dragon ; &I ; 22,10`);
 |# ; ~E ; 16,1
 ~~(lod.black & ~lod.moon) ; ~I ; 2-17
 lod.black & ~lod.moon ; DNE ; 18`);
-    expect(feat('one-drop').judge(ctx('8.8', route))).toBe(true);
-    expect(feat('one-drop').judge(ctx('8.8', model('8.8')))).toBe(false);
+    expect(feat('one-drop').judge(ctx('8.9', route))).toBe(true);
+    expect(feat('one-drop').judge(ctx('8.9', model('8.9')))).toBe(false);
   });
 
-  it('Two Ways: 8.5 once with Rectification and no Grimoire (its model), once with Rebis', () => {
-    const a = ctx('8.5', model('8.5'));
+  it('Two Ways: 8.6 once with Rectification and no Grimoire (its model), once with Rebis', () => {
+    const a = ctx('8.6', model('8.6'));
     expect(a.marks.has('ways:dne')).toBe(true);
     expect(feat('two-ways').judge(a)).toBe(false);
     expect(feat('two-ways').judge({ ...a, marks: new Set([...a.marks, 'ways:rebis']) })).toBe(true);
@@ -245,7 +245,7 @@ lod.black & ~lod.moon ; DNE ; 18`);
     expect(feat('whole-grimoire').judge({ ...c, marks: new Set(GRIM.map((g) => `grim:${g}`)) })).toBe(true);
     const under = Object.fromEntries(ECONOMY_LEVELS.map((id) => [id, { stars: 3, bestLines: levelById(id)!.par - 1 }]));
     expect(feat('economy-of-the-stone').judge({ ...c, levels: under })).toBe(true);
-    expect(feat('economy-of-the-stone').judge({ ...c, levels: { ...under, '8.9': { stars: 3, bestLines: levelById('8.9')!.par } } })).toBe(false);
+    expect(feat('economy-of-the-stone').judge({ ...c, levels: { ...under, '8.10': { stars: 3, bestLines: levelById('8.10')!.par } } })).toBe(false);
     const pages = VOLUMES.filter((v) => v.opus <= 8).flatMap((v) => v.pages.map((p) => `page:${p.id}`));
     expect(pages).toHaveLength(51);
     expect(feat('ex-libris').judge({ ...c, marks: new Set(pages) })).toBe(true);

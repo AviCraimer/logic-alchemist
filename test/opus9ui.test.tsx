@@ -341,7 +341,7 @@ describe('Opus 9 content (M3)', () => {
 
   it('the save is v12 (v10: the Canon starts empty and stray aura keys go)', async () => {
     const { migrateProgress, SAVE_VERSION } = await import('../src/state/store');
-    expect(SAVE_VERSION).toBe(12);
+    expect(SAVE_VERSION).toBe(14);
     const { progress } = migrateProgress({ progress: { levels: {}, codex: [], deciphered: [], cardsUsed: [], auraProofs: { rub: ['3.1#a'], ws1: ['9.1#b'], x: ['9.1#b'] } } }, 9);
     expect(progress.canon).toEqual([]);
     expect(Object.keys(progress.auraProofs!)).toEqual(['rub']);

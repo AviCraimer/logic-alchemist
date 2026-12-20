@@ -522,7 +522,7 @@ export function Play() {
                   {WAYS_COPY.legendDust}
                 </span>
               )}
-              {/* 8.2, 8.8: the wet-way challenge, in view while you work */}
+              {/* 8.3, 8.9: the wet-way challenge, in view while you work */}
               {WET_WAY_CHALLENGE[L.id] && (
                 <span className="wywetchip w8chippure">
                   <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: wetWayIcon(13) }} />
@@ -727,7 +727,7 @@ export function LevelSelect() {
               const p = progress.levels[L.id];
               const isNext = L.id === nextId;
               // Opus 8: the level that opens a Sealed Door glows until it is won (once the door has been found)
-              const door = L.id === '8.1' ? 1 : L.id === '8.4' ? 2 : 0;
+              const door = L.id === '8.1' ? 1 : L.id === '8.5' ? 2 : 0;
               const doorFound = door === 1 ? !!progress.levels['5.6'] : door === 2 ? !!progress.levels['7.8'] : false;
               // B.1 found (every Opus 8 level at par) but not yet won: the bookcase with a seam of light, not a level tile
               if (L.id === SECRET_LEVEL && !p) return <SecretTile key={L.id} isNext={isNext} current={L.id === fromLevel} onOpen={() => open(L.id)} />;

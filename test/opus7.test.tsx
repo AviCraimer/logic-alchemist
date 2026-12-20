@@ -436,7 +436,7 @@ describe('screens', () => {
     expect(div!.querySelector('.w7goalmsg')!.textContent).toContain('only in wet ink');
     expect(DISCUSSION['7.3']!.title).toContain('The Lion said so');
     expect(afterWinKeys(levelById('7.3')!)).toEqual(['talk:7.3']);
-    expect(SEALED_DOORS.find((d) => d.after === '7.8')).toMatchObject({ id: 'door2', opensIn: '8.4' });
+    expect(SEALED_DOORS.find((d) => d.after === '7.8')).toMatchObject({ id: 'door2', opensIn: '8.5' });
     expect(afterWinKeys(levelById('7.8')!)).toEqual(['door:door2']);
   });
 

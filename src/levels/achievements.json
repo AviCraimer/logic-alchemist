@@ -124,8 +124,8 @@
   "name": "One Drop",
   "group": "Opus 8 · The Scorching Way",
   "hidden": true,
-  "text": "Win The Recipe Unmasked (8.8) with a single Rectification, on the very last step.",
-  "condition": "WinRecord(level='8.8', dne=1, dryWay=[last line], grimoire=[])",
+  "text": "Win The Recipe Unmasked (8.9) with a single Rectification, on the very last step.",
+  "condition": "WinRecord(level='8.9', dne=1, dryWay=[last line], grimoire=[])",
   "route": "19 lines (par 12): seal the jar of the goal, refute the Moon, then the black, rebuild the recipe from the dead head; Calcination, Rectification. Glivenko: one dry step is always enough",
   "verified": "feats.py one-drop",
   "records": "Rectification lines and dry-way marks per win"
@@ -134,10 +134,10 @@
   "name": "Two Ways",
   "group": "Opus 8 · The Scorching Way",
   "hidden": false,
-  "text": "Win Cases on the Middle (8.5) twice: once with Rectification and no secret recipe, once with Rebis.",
-  "condition": "WinRecord(level='8.5', grimoire=[], dne>=1) and WinRecord(level='8.5', 'rebis' in grimoire)",
+  "text": "Win Cases on the Middle (8.6) twice: once with Rectification and no secret recipe, once with Rebis.",
+  "condition": "WinRecord(level='8.6', grimoire=[], dne>=1) and WinRecord(level='8.6', 'rebis' in grimoire)",
   "route": "11 lines (par) and 8 lines (Rebis)",
-  "verified": "model proof + stars.py 8.5",
+  "verified": "model proof + stars.py 8.6",
   "records": "grimoire cards per win"
  },
  "whole-grimoire": {
@@ -146,7 +146,7 @@
   "hidden": false,
   "text": "Use each of the five secret recipes in a winning proof: Descension, Precipitation, Revivification, Rebis, Inversion.",
   "condition": "union of grimoire over all WinRecords ⊇ {descension, precipitation, philosophersStone, rebis, inversion}",
-  "route": "e.g. 5.7, 5.8, 8.7, 8.4, 5.9 replay",
+  "route": "e.g. 5.7, 5.8, 8.8, 8.5, 5.9 replay",
   "verified": "stars.py",
   "records": "grimoire cards per win"
  },
@@ -155,7 +155,7 @@
   "group": "Secrets",
   "hidden": false,
   "text": "Win every level that has a secret-recipe run under par.",
-  "condition": "for each L in [5.7, 5.8, 7.6, 7.7, 7.9, 7.12, 8.3, 8.4, 8.5, 8.6, 8.7, 8.8, 8.9, B.1]: exists WinRecord(level=L, solidLines<par)",
+  "condition": "for each L in [5.7, 5.8, 7.6, 7.7, 7.9, 7.12, 8.4, 8.5, 8.6, 8.7, 8.8, 8.9, 8.10, B.1]: exists WinRecord(level=L, solidLines<par)",
   "route": "stars.py: 4, 3, 8, 11, 11, 16, 8, 8, 8, 11, 5, 10, 9, 12 lines (Rebis is one step since Workbench v2; B.1 by Revivification)",
   "verified": "stars.py",
   "records": "under-par wins (already recorded)"
@@ -185,7 +185,7 @@
   "group": "Secrets",
   "hidden": true,
   "text": "Find the book with no title on the Opus 8 shelf.",
-  "condition": "B.1 unlocked (all of 8.1–8.9 at par or under)",
+  "condition": "B.1 unlocked (all of 8.1–8.10 at par or under)",
   "route": "—",
   "verified": "existing unlock rule",
   "records": "existing"
@@ -205,7 +205,7 @@
   "group": "Completion",
   "hidden": false,
   "text": "Three stars on every level of the eight Opera.",
-  "condition": "stars=3 on every level 1.1–8.9",
+  "condition": "stars=3 on every level 1.1–8.10",
   "route": "—",
   "verified": "—",
   "records": "existing"

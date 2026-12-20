@@ -54,6 +54,8 @@ export interface GameState {
  */
 export type Way = 'dry' | 'wet';
 export const WET_REFUSAL = 'The wet way never takes this step: flip the coin to its dry side to take it.';
+/** the same refusal on a wet-only level (8.2 Three Jars), where the coin can't be flipped */
+export const FROZEN_REFUSAL = 'The wet way never takes this step, and here the coin is frozen wet side up.';
 
 export interface LevelSetup {
   givens: readonly Formula[];

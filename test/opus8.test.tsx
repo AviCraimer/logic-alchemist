@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 /**
  * Opus 8 (The Philosopher's Stone): Purification (DNE, the one basic classical card), the Stone mark and the Pure
- * challenges, the Grimoire shortcuts Revivification (IP, 8.2), Rebis (LEM, 8.3) and Inversion (De Morgan, 8.6:
- * earn, use, under par), the Sealed Doors opening (8.1, 8.4), the Liber Mutus, the ✶Ⅳ decipher (8.7), the finale
- * after 8.9 and the secret level B.1 (its gate).
+ * challenges, the Grimoire shortcuts Revivification (IP, 8.3), Rebis (LEM, 8.4) and Inversion (De Morgan, 8.7:
+ * earn, use, under par), the Sealed Doors opening (8.1, 8.5), the Liber Mutus, the ✶Ⅳ decipher (8.8), the finale
+ * after 8.10 and the secret level B.1 (its gate).
  */
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -117,11 +117,11 @@ function playSteps(id: string, from: number, to = Infinity) {
 
 // ---------------------------------------------------------------- data
 describe('Opus 8 in the game', () => {
-  it('is playable: 8.1–8.9 and B.1 in order, The Philosopher’s Stone, each with an intro', () => {
+  it('is playable: 8.1–8.10 and B.1 in order, The Philosopher’s Stone, each with an intro', () => {
     expect(LEVELS.filter((l) => l.world === 8).map((l) => l.id)).toEqual([...OPUS8_MAIN, 'B.1']);
-    expect(levelById('8.7')!.title).toBe('The Ouroboros');
-    expect(levelById('8.8')!.title).toBe('The Recipe Unmasked');
-    expect(levelById('8.9')!.par).toBe(10);
+    expect(levelById('8.8')!.title).toBe('The Ouroboros');
+    expect(levelById('8.9')!.title).toBe('The Recipe Unmasked');
+    expect(levelById('8.10')!.par).toBe(10);
     for (const id of [...OPUS8_MAIN, 'B.1']) expect(INTROS[id], id).toBeTruthy();
   });
 
@@ -136,9 +136,9 @@ describe('Opus 8 in the game', () => {
     expect(GRIMOIRE.map((g) => [g.id, g.earnedIn])).toEqual([
       ['descension', '5.5'],
       ['precipitation', '5.8'],
-      ['philosophersStone', '8.2'],
-      ['rebis', '8.3'],
-      ['inversion', '8.6'],
+      ['philosophersStone', '8.3'],
+      ['rebis', '8.4'],
+      ['inversion', '8.7'],
     ]);
     // the spotlight: Purification pulses in 8.1, with its How it works and in-card tip
     expect(whatsNew(levelById('8.1')!).map((s) => s.id)).toContain('card:rectification');
@@ -165,9 +165,9 @@ describe('the checker: DNE, LEM, DeM', () => {
 
   it('the Grimoire routes of the curriculum (stars.py) check, prove their goals and are under par', () => {
     const routes: [string, string, number][] = [
-      // the Library (Dec 11): 8.4's page is about the lodestone's element now (curriculum stars.py)
+      // the Library (Dec 11): 8.5's page is about the lodestone's element now (curriculum stars.py)
       // Workbench v2: Rebis is the single step A ∨ ¬A, taken into the Twin Retorts
-      ['8.4', `lod.earth > lod.lustrous ; BOOK
+      ['8.5', `lod.earth > lod.lustrous ; BOOK
 lod.earth + ~lod.earth ; LEM
 |lod.earth ; AS
 |lod.lustrous ; >E ; 1,3
@@ -175,7 +175,7 @@ lod.earth + ~lod.earth ; LEM
 |~lod.earth ; AS
 |~lod.earth + lod.lustrous ; +I ; 6
 ~lod.earth + lod.lustrous ; +E ; 2,3-5,6-7`, 8],
-      ['8.7', `~@star4 > @star4 ; BOOK
+      ['8.8', `~@star4 > @star4 ; BOOK
 |~@star4 ; AS
 |@star4 ; >E ; 1,2
 |# ; ~E ; 3,2
@@ -206,10 +206,10 @@ lod.earth + ~lod.earth ; LEM
   });
 
   it('the Stone mark spreads like wet ink: a drop, what cites it, a seal through its last line only', () => {
-    // 8.8's par route: lines 8–12 are touched (curriculum §5)
-    expect([...dryWayLines(levelById('8.8')!.solution)].map((i) => i + 1).sort((a, b) => a - b)).toEqual([8, 9, 10, 11, 12]);
+    // 8.9's par route: lines 8–12 are touched (curriculum §5)
+    expect([...dryWayLines(levelById('8.9')!.solution)].map((i) => i + 1).sort((a, b) => a - b)).toEqual([8, 9, 10, 11, 12]);
     // the one-drop pattern: only the last line
-    for (const id of ['8.1', '8.2', '8.3', '8.4', '8.5', '8.6', '8.7', '8.9', 'B.1']) {
+    for (const id of ['8.1', '8.3', '8.4', '8.5', '8.6', '8.7', '8.8', '8.10', 'B.1']) {
       const sol = levelById(id)!.solution;
       expect([...dryWayLines(sol)], id).toEqual([sol.length - 1]);
     }
@@ -218,7 +218,7 @@ lod.earth + ~lod.earth ; LEM
 ~sel.lustrous & ~sel.glows ; DEM ; 1`)).size).toBe(0);
     expect([...dryWayLines(listing(`~(@star4 & lod.moon) ; BOOK
 ~@star4 + ~lod.moon ; DEM ; 1`))]).toEqual([1]);
-    const m = dryWayMarks(levelById('8.8')!.solution);
+    const m = dryWayMarks(levelById('8.9')!.solution);
     expect([...m.steps].sort((a, b) => a - b)).toEqual([7, 11]);
   });
 });
@@ -281,17 +281,17 @@ describe('8.1 The Philosopher’s Stone', () => {
   });
 });
 
-// ---------------------------------------------------------------- 8.2, the Stone's pattern; Revivification earned
-describe('8.2 What Burns and Revivification', () => {
+// ---------------------------------------------------------------- 8.3, the Stone's pattern; Revivification earned
+describe('8.3 What Burns and Revivification', () => {
   it('the model route meets the Pure challenge and earns Revivification', () => {
     won(['8.1']);
-    playModel('8.2');
-    expect(S().progress.levels['8.2']!.bestLines).toBe(7);
-    expect(WET_WAY_CHALLENGE['8.2']!.met(lines())).toBe(true);
-    expect(S().progress.wetWay).toContain('8.2');
+    playModel('8.3');
+    expect(S().progress.levels['8.3']!.bestLines).toBe(7);
+    expect(WET_WAY_CHALLENGE['8.3']!.met(lines())).toBe(true);
+    expect(S().progress.wetWay).toContain('8.3');
     expect(S().progress.deciphered).toContain('sulphur1');
     // Workbench v2: Revivification is no card: it glints in on the seal's close bar the first time it is offered
-    expect(owedScreen(levelById('8.2')!, S().progress)).toBeNull();
+    expect(owedScreen(levelById('8.3')!, S().progress)).toBeNull();
     expect(earnedSecrets(S().progress)).toContain('philosophersStone');
   });
 
@@ -300,25 +300,25 @@ describe('8.2 What Burns and Revivification', () => {
     const pr = listing(`~~@salt1 ; BOOK
 @salt1 ; DNE ; 1
 @salt1 + pyr.fire ; +I ; 2`);
-    expect(WET_WAY_CHALLENGE['8.2']!.met(pr)).toBe(false);
+    expect(WET_WAY_CHALLENGE['8.3']!.met(pr)).toBe(false);
   });
 
   it('the seal picker in Opus 8 suggests the bell jar of the goal first, labelled', () => {
     won(['8.1']);
-    S().openLevel('8.2');
+    S().openLevel('8.3');
     S().setPanel('seal');
     const pk = S().session!.picker!;
     expect(equals(pk.options[0]!, P('~@sulphur1'))).toBe(true);
     expect(pk.speech).toEqual({ index: 0, label: GOAL_JAR_LABEL });
   });
 
-  it('once earned it closes a seal on a bell jar in one step: 8.7 in five lines, under par, deciphering ✶Ⅳ', () => {
-    expect(secretsFor(levelById('8.3')!, S().progress)).toEqual([]);
-    won(['8.2']);
+  it('once earned it closes a seal on a bell jar in one step: 8.8 in five lines, under par, deciphering ✶Ⅳ', () => {
+    expect(secretsFor(levelById('8.4')!, S().progress)).toEqual([]);
+    won(['8.3']);
     expect(earnedSecrets(S().progress)).toEqual(['philosophersStone']);
-    S().openLevel('8.7');
+    S().openLevel('8.8');
     expect(S().session!.secrets).toEqual(['philosophersStone']);
-    S().addBookPage(levelById('8.7')!.book[0]!);
+    S().addBookPage(levelById('8.8')!.book[0]!);
     S().setPanel('seal');
     S().confirmPick(P('~@star4'));
     S().selectCard('projection');
@@ -333,28 +333,28 @@ describe('8.2 What Burns and Revivification', () => {
     act(() => S().closeSealWith('philosophersStone'));
     expect(lines()[4]!.source).toMatchObject({ kind: 'rule', rule: 'IP' });
     expect(S().session!.won).toBe(true);
-    expect(S().progress.levels['8.7']).toEqual({ stars: 3, bestLines: 5 });
+    expect(S().progress.levels['8.8']).toEqual({ stars: 3, bestLines: 5 });
     expect(S().progress.deciphered).toContain('star4');
     act(() => useStore.setState({ session: { ...S().session!, fired: null } }));
     expect(div!.querySelector('.winbar .underparstamp')).not.toBeNull();
   });
 });
 
-// ---------------------------------------------------------------- Rebis (8.3) and Inversion (8.6)
+// ---------------------------------------------------------------- Rebis (8.4) and Inversion (8.7)
 describe('Rebis: split on a thing and its bell jar', () => {
-  it('8.3’s win brings the two-schools card, then Rebis', () => {
-    won(['8.2']);
-    playModel('8.3');
-    expect(owedScreen(levelById('8.3')!, S().progress)).toBe('talk:8.3');
-    S().markSeenKey('talk:8.3');
-    expect(owedScreen(levelById('8.3')!, S().progress)).toBe('back:rebis');
+  it('8.4’s win brings the two-schools card, then Rebis', () => {
+    won(['8.3']);
+    playModel('8.4');
+    expect(owedScreen(levelById('8.4')!, S().progress)).toBe('talk:8.4');
+    S().markSeenKey('talk:8.4');
+    expect(owedScreen(levelById('8.4')!, S().progress)).toBe('back:rebis');
   });
 
-  it('8.5 in eight lines: Rebis writes A ∨ ¬A as one step, taken into the Twin Retorts, deciphering ☽Ⅳ', () => {
-    won(['8.2', '8.3']);
-    S().openLevel('8.5');
+  it('8.6 in eight lines: Rebis writes A ∨ ¬A as one step, taken into the Twin Retorts, deciphering ☽Ⅳ', () => {
+    won(['8.3', '8.4']);
+    S().openLevel('8.6');
     expect(S().session!.secrets).toEqual(['philosophersStone', 'rebis']);
-    const L = levelById('8.5')!;
+    const L = levelById('8.6')!;
     S().addBookPage(L.book[0]!);
     S().addBookPage(L.book[1]!);
     S().selectCard('rebis');
@@ -377,7 +377,7 @@ describe('Rebis: split on a thing and its bell jar', () => {
     const last = lines()[lines().length - 1]!;
     expect(last.source).toMatchObject({ kind: 'rule', rule: 'orE', lines: [2] });
     expect(S().session!.won).toBe(true);
-    expect(S().progress.levels['8.5']).toEqual({ stars: 3, bestLines: 8 });
+    expect(S().progress.levels['8.6']).toEqual({ stars: 3, bestLines: 8 });
     expect(S().progress.deciphered).toContain('moon3');
     expect(checkProof(lines(), { orderFree: true })).toEqual([]);
   });
@@ -385,9 +385,9 @@ describe('Rebis: split on a thing and its bell jar', () => {
 
 describe('Rebis in the store', () => {
   it('picking Rebis up opens the picker at once; confirming writes the thing or its bell jar as one step', () => {
-    won(['8.3']);
-    S().openLevel('8.4');
-    S().addBookPage(levelById('8.4')!.book[0]!);
+    won(['8.4']);
+    S().openLevel('8.5');
+    S().addBookPage(levelById('8.5')!.book[0]!);
     S().openRebisPicker();
     expect(S().session!.panel).toBe('choose');
     S().confirmPick(P('lod.earth'));
@@ -398,9 +398,9 @@ describe('Rebis in the store', () => {
 });
 
 describe('Inversion: one card, four shapes', () => {
-  it('earned in 8.6; on a replay of 5.9 it turns to fit the jarred dumbbell and wins in two lines', () => {
-    won(['8.6']);
-    expect(owedScreen(levelById('8.6')!, S().progress)).toBe('back:inversion');
+  it('earned in 8.7; on a replay of 5.9 it turns to fit the jarred dumbbell and wins in two lines', () => {
+    won(['8.7']);
+    expect(owedScreen(levelById('8.7')!, S().progress)).toBe('back:inversion');
     S().openLevel('5.9');
     expect(S().session!.secrets).toContain('inversion');
     S().selectCard('inversion');
@@ -421,12 +421,12 @@ describe('Inversion: one card, four shapes', () => {
   });
 });
 
-// ---------------------------------------------------------------- 8.4 Door II, the margin card, the Liber Mutus
-describe('8.4 Material Implication', () => {
+// ---------------------------------------------------------------- 8.5 Door II, the margin card, the Liber Mutus
+describe('8.5 Material Implication', () => {
   it('opens Door II, then the Archivist’s margin: one drop is enough', () => {
     won(['8.1', '7.8']);
-    playModel('8.4');
-    expect(owedScreen(levelById('8.4')!, S().progress)).toBe('dooropen:door2');
+    playModel('8.5');
+    expect(owedScreen(levelById('8.5')!, S().progress)).toBe('dooropen:door2');
     mount();
     act(() => useStore.setState({ session: { ...S().session!, fired: null } }));
     expect(text()).toContain('The second door opens');
@@ -435,15 +435,15 @@ describe('8.4 Material Implication', () => {
   });
 
   it('the Liber Mutus: the plate is a picture, its words only on request', () => {
-    S().openLevel('8.4');
+    S().openLevel('8.5');
     S().setPanel('book');
-    act(() => S().openLibrary({ book: 'v8', page: leafIndexOf(volumeOf(8)!, levelById('8.4')!.book[0]!) }));
+    act(() => S().openLibrary({ book: 'v8', page: leafIndexOf(volumeOf(8)!, levelById('8.5')!.book[0]!) }));
     mount();
     // the level's book opens in the Library: the Liber Mutus, words hidden under its plates
     expect(div!.querySelector('.libbook.lib-v8')?.getAttribute('aria-label')).toMatch(/^Liber Mutus/);
     const item = div!.querySelector('.libpassage')!;
     expect(item.querySelector('.sr-only')).not.toBeNull();
-    click([...div!.querySelectorAll<HTMLButtonElement>('.libaddbtn')].find((b) => b.closest('.libpassage')?.getAttribute('aria-label') === readFormulaW(levelById('8.4')!.book[0]!, new Set(decipheredNow(S().progress, S().session)))));
+    click([...div!.querySelectorAll<HTMLButtonElement>('.libaddbtn')].find((b) => b.closest('.libpassage')?.getAttribute('aria-label') === readFormulaW(levelById('8.5')!.book[0]!, new Set(decipheredNow(S().progress, S().session)))));
     act(() => S().closeLibrary());
     const row = div!.querySelector('.sheet .row[data-line="0"]')!;
     expect(row.classList.contains('w8plate')).toBe(true);
@@ -456,33 +456,33 @@ describe('8.4 Material Implication', () => {
 });
 
 describe('the Liber Mutus: plates and blank plates', () => {
-  it('plates are numbered through the book; 8.3 and B.1 are blank plates', () => {
-    S().openLevel('8.3');
+  it('plates are numbered through the book; 8.4 and B.1 are blank plates', () => {
+    S().openLevel('8.4');
     mount();
-    expect(div!.querySelector('.w8blankplate')?.textContent).toContain('Plate III is blank');
+    expect(div!.querySelector('.w8blankplate')?.textContent).toContain('Plate IV is blank');
     act(() => root!.unmount());
     root = undefined;
     div!.remove();
-    S().openLevel('8.7');
-    S().addBookPage(levelById('8.7')!.book[0]!);
+    S().openLevel('8.8');
+    S().addBookPage(levelById('8.8')!.book[0]!);
     mount();
     expect(div!.querySelector('.sheet .row[data-line="0"]')!.textContent).toContain('Liber Mutus · plate VII');
   });
 
   it('the first line on the dry way brings the Archivist’s word on its mark, once', () => {
-    won(['8.2']);
-    playModel('8.3');
+    won(['8.3']);
+    playModel('8.4');
     expect(S().session!.feedback).toMatchObject({ kind: 'archivist' });
     expect((S().session!.feedback as { text: string }).text).toBe(WAYS_COPY.firstTime);
     expect(S().progress.seen?.[DRY_WAY_SEEN]).toBe(true);
   });
 });
 
-// ---------------------------------------------------------------- 8.8 Pure
-describe('8.8 The Recipe Unmasked: the Pure challenge', () => {
+// ---------------------------------------------------------------- 8.9 Pure
+describe('8.9 The Recipe Unmasked: the Pure challenge', () => {
   it('the par route touches the Moon half; the 16-line route keeps it free of the Stone', () => {
-    const L = levelById('8.8')!;
-    expect(WET_WAY_CHALLENGE['8.8']!.met(L.solution)).toBe(false);
+    const L = levelById('8.9')!;
+    expect(WET_WAY_CHALLENGE['8.9']!.met(L.solution)).toBe(false);
     const pure = listing(`~(lod.black > lod.moon) ; BOOK
 |lod.moon ; AS
 ||lod.black ; AS
@@ -502,18 +502,18 @@ lod.black & ~lod.moon ; &I ; 15,7`);
     expect(checkProof(pure, { orderFree: true })).toEqual([]);
     expect(proves(pure, L.goal, { orderFree: true })).toBe(true);
     expect(pure).toHaveLength(16);
-    expect(WET_WAY_CHALLENGE['8.8']!.met(pure)).toBe(true);
+    expect(WET_WAY_CHALLENGE['8.9']!.met(pure)).toBe(true);
     expect(proofWetWay(pure, L.goal, true)).toBe(false); // the goal itself still rests on the Stone
   });
 });
 
-// ---------------------------------------------------------------- 8.9, the finale; B.1
+// ---------------------------------------------------------------- 8.10, the finale; B.1
 describe('the finale and the secret level', () => {
-  it('8.9 reads ☿Ⅱ; its first win brings the Philosopher’s Stone', () => {
-    won(['8.8']);
-    playModel('8.9');
+  it('8.10 reads ☿Ⅱ; its first win brings the Philosopher’s Stone', () => {
+    won(['8.9']);
+    playModel('8.10');
     expect(S().progress.deciphered).toContain('mercury1');
-    expect(owedScreen(levelById('8.9')!, S().progress)).toBe('finale:8.9');
+    expect(owedScreen(levelById('8.10')!, S().progress)).toBe('finale:8.10');
     mount();
     act(() => useStore.setState({ session: { ...S().session!, fired: null } }));
     expect(div!.querySelector('.w8finale')).not.toBeNull();
@@ -521,43 +521,43 @@ describe('the finale and the secret level', () => {
     expect(text()).not.toContain('Philosopher’s Stone');
     expect(text()).toContain('One book on the Opus 8 shelf has no title.');
     click(button('Got it'));
-    expect(S().progress.seen?.['finale:8.9']).toBe(true);
+    expect(S().progress.seen?.['finale:8.10']).toBe(true);
   });
 
   it('B.1 is hidden until every Opus 8 level is at par or under', () => {
     const parOf = (id: string) => levelById(id)?.par;
-    won(['8.1', '8.2', '8.3', '8.4', '8.5', '8.6', '8.7', '8.8'], {});
-    won(['8.9'], { '8.9': 11 });
+    won(['8.1', '8.2', '8.3', '8.4', '8.5', '8.6', '8.7', '8.8', '8.9'], {});
+    won(['8.10'], { '8.10': 11 });
     expect(secretUnlocked(S().progress.levels, parOf)).toBe(false);
-    expect(atParCount(S().progress.levels, parOf)).toBe(8);
+    expect(atParCount(S().progress.levels, parOf)).toBe(9);
     expect(secretShown(S().progress)).toBe(false);
     mount('select');
     expect(div!.querySelector(`.levelbtn[data-level="${SECRET_LEVEL}"]`)).toBeNull();
-    expect(div!.querySelector('.w8shelf')?.textContent).toContain('8/9');
+    expect(div!.querySelector('.w8shelf')?.textContent).toContain('9/10');
     act(() => root!.unmount());
     root = undefined;
     div!.remove();
     // under par counts too
-    won(['8.9'], { '8.9': 9 });
+    won(['8.10'], { '8.10': 9 });
     expect(secretUnlocked(S().progress.levels, parOf)).toBe(true);
     mount('select');
     expect(div!.querySelector(`.levelbtn[data-level="${SECRET_LEVEL}"]`)).not.toBeNull();
     expect(div!.querySelector('.w8shelf')).toBeNull();
   });
 
-  it('the win bar of 8.9 offers B.1 as next only once it is found (Opus 9 until then)', () => {
-    won(['8.1', '8.2', '8.3', '8.4', '8.5', '8.6', '8.7']);
-    won(['8.8'], { '8.8': 13 });
-    playModel('8.9');
-    useStore.setState({ progress: { ...S().progress, seen: { ...S().progress.seen, 'finale:8.9': true } } });
+  it('the win bar of 8.10 offers B.1 as next only once it is found (Opus 9 until then)', () => {
+    won(['8.1', '8.2', '8.3', '8.4', '8.5', '8.6', '8.7', '8.8']);
+    won(['8.9'], { '8.9': 13 });
+    playModel('8.10');
+    useStore.setState({ progress: { ...S().progress, seen: { ...S().progress.seen, 'finale:8.10': true } } });
     mount();
     act(() => useStore.setState({ session: { ...S().session!, fired: null } }));
-    // (Opus 9 follows: 8.9's win bar leads on into it until B.1 is found)
+    // (Opus 9 follows: 8.10's win bar leads on into it until B.1 is found)
     expect(div!.querySelector('.winbar')!.textContent).toContain('Next: 9.1 The White Stone');
     act(() => root!.unmount());
     root = undefined;
     div!.remove();
-    won(['8.8']);
+    won(['8.9']);
     mount();
     act(() => useStore.setState({ session: { ...S().session!, fired: null } }));
     expect(div!.querySelector('.winbar')!.textContent).toContain('Next: B.1');
@@ -592,10 +592,10 @@ describe('saves', () => {
 });
 
 // ---------------------------------------------------------------- Opus 8 polish (the open items of the build)
-/** 8.5 with Rebis in seven lines (under par 11), the split closed as LEM */
+/** 8.6 with Rebis in seven lines (under par 11), the split closed as LEM */
 function rebis85() {
-  S().openLevel('8.5');
-  const L = levelById('8.5')!;
+  S().openLevel('8.6');
+  const L = levelById('8.6')!;
   S().addBookPage(L.book[0]!);
   S().addBookPage(L.book[1]!);
   S().selectCard('rebis');
@@ -643,24 +643,24 @@ describe('Opus 8 polish: the secret recipes and Sealed Doors in the Notebook', (
     expect(div!.querySelector('.libdoors .w8fresh')).toBeNull();
   });
 
-  it('an under-par stamp shows only under the shortcut the run used (8.5 with Rebis: not under Revivification)', () => {
-    won(['8.2', '8.3']);
+  it('an under-par stamp shows only under the shortcut the run used (8.6 with Rebis: not under Revivification)', () => {
+    won(['8.3', '8.4']);
     rebis85();
     expect(S().session!.won).toBe(true);
-    expect(S().progress.underParBy?.['8.5']).toEqual({ rebis: 8 });
+    expect(S().progress.underParBy?.['8.6']).toEqual({ rebis: 8 });
     act(() => useStore.setState({ session: null }));
     mount('select');
     openGrimoire('rebis');
-    expect(runRow('rebis', '8.5')!.querySelector('.libstamp')).not.toBeNull();
-    expect(runRow('rebis', '8.5')!.textContent).toContain('8 steps');
+    expect(runRow('rebis', '8.6')!.querySelector('.libstamp')).not.toBeNull();
+    expect(runRow('rebis', '8.6')!.textContent).toContain('8 steps');
     openGrimoire('philosophersStone'); // (phones show one page at a time)
-    const revive = runRow('philosophersStone', '8.5')!;
+    const revive = runRow('philosophersStone', '8.6')!;
     expect(revive.querySelector('.libstamp')).toBeNull();
     expect(revive.textContent).toContain('Play it');
   });
 
   it('the shortcuts a sheet used are read from its dry lines', () => {
-    won(['8.2', '8.3']);
+    won(['8.3', '8.4']);
     rebis85();
     expect(grimoireUsed(lines())).toEqual(['rebis']);
     expect(grimoireUsed(listing('~~sal.red ; GIVEN\nsal.red ; DNE ; 1'))).toEqual([]);
@@ -671,41 +671,41 @@ describe('Opus 8 polish: the secret recipes and Sealed Doors in the Notebook', (
       { id: 'philosophersStone' as RecipeId, lines: 10 },
       { id: 'rebis' as RecipeId, lines: 7 },
     ];
-    const at = (best: number) => ({ levels: { '8.5': { stars: 3, bestLines: best } } });
-    expect(underParVia(at(7), 'rebis', '8.5', 11, runs)).toBe(7);
-    expect(underParVia(at(7), 'philosophersStone', '8.5', 11, runs)).toBeNull();
-    expect(underParVia(at(9), 'rebis', '8.5', 11, runs)).toBe(9);
-    expect(underParVia(at(9), 'philosophersStone', '8.5', 11, runs)).toBe(9);
-    expect(underParVia(at(11), 'rebis', '8.5', 11, runs)).toBeNull();
+    const at = (best: number) => ({ levels: { '8.6': { stars: 3, bestLines: best } } });
+    expect(underParVia(at(7), 'rebis', '8.6', 11, runs)).toBe(7);
+    expect(underParVia(at(7), 'philosophersStone', '8.6', 11, runs)).toBeNull();
+    expect(underParVia(at(9), 'rebis', '8.6', 11, runs)).toBe(9);
+    expect(underParVia(at(9), 'philosophersStone', '8.6', 11, runs)).toBe(9);
+    expect(underParVia(at(11), 'rebis', '8.6', 11, runs)).toBeNull();
     // a v4 save loads as it is (no store version bump): the field is simply absent
     const { progress } = migrateProgress({ progress: { v: 1, ...at(9), codex: [], deciphered: [], cardsUsed: [] } }, 4);
     expect(progress.underParBy).toBeUndefined();
   });
 
   it('a new under-par win keeps an older save’s best (shortcut unknown) beside the new shortcut', () => {
-    won(['8.2', '8.3']);
-    won(['8.5'], { '8.5': 9 });
+    won(['8.3', '8.4']);
+    won(['8.6'], { '8.6': 9 });
     rebis85();
-    expect(S().progress.underParBy?.['8.5']).toEqual({ '?': 9, rebis: 8 });
+    expect(S().progress.underParBy?.['8.6']).toEqual({ '?': 9, rebis: 8 });
     const runs = [
       { id: 'philosophersStone' as RecipeId, lines: 10 },
       { id: 'rebis' as RecipeId, lines: 8 },
     ];
-    expect(underParVia(S().progress, 'rebis', '8.5', 11, runs)).toBe(8);
-    expect(underParVia(S().progress, 'philosophersStone', '8.5', 11, runs)).toBe(9);
-    expect(underParVia(S().progress, 'inversion', '8.5', 11, runs)).toBe(9);
+    expect(underParVia(S().progress, 'rebis', '8.6', 11, runs)).toBe(8);
+    expect(underParVia(S().progress, 'philosophersStone', '8.6', 11, runs)).toBe(9);
+    expect(underParVia(S().progress, 'inversion', '8.6', 11, runs)).toBe(9);
   });
 });
 
 describe('Opus 8 polish: the sheet', () => {
   it('a Stone mark pops in once when it first appears on a line (w8spread); never on a sheet drawn with it', async () => {
-    S().openLevel('8.8');
+    S().openLevel('8.9');
     useStore.setState({ session: { ...S().session!, introCard: 'done' } });
-    playSteps('8.8', 0, 7);
+    playSteps('8.9', 0, 7);
     mount();
     expect(div!.querySelector('.sheet .w8stoned')).toBeNull();
     // Purification (DNE) inside the seal: a drop
-    act(() => playSteps('8.8', 7, 8));
+    act(() => playSteps('8.9', 7, 8));
     const r7 = () => div!.querySelector('.sheet .row[data-line="7"]')!;
     expect(r7().classList.contains('w8stoned')).toBe(true);
     expect(r7().classList.contains('w8spread')).toBe(true);
@@ -713,7 +713,7 @@ describe('Opus 8 polish: the sheet', () => {
     expect(r7().classList.contains('w8spread')).toBe(false);
     expect(r7().classList.contains('w8stoned')).toBe(true);
     // the seal closes through its last line: the new line rests on the drop and pops in; the drop does not again
-    act(() => playSteps('8.8', 8, 9));
+    act(() => playSteps('8.9', 8, 9));
     const r8 = div!.querySelector('.sheet .row[data-line="8"]')!;
     expect(r8.classList.contains('w8stoned')).toBe(true);
     expect(r8.classList.contains('w8spread')).toBe(true);
@@ -733,7 +733,7 @@ describe('Opus 8 polish: the sheet', () => {
 
 describe('Opus 8 polish: B.1 found', () => {
   it('once found, B.1 is the bookcase tile with a seam of light; it rises in once; it opens B.1', () => {
-    won(['8.1', '8.2', '8.3', '8.4', '8.5', '8.6', '8.7', '8.8', '8.9']);
+    won(['8.1', '8.2', '8.3', '8.4', '8.5', '8.6', '8.7', '8.8', '8.9', '8.10']);
     mount('select');
     const tile = () => div!.querySelector(`.levelbtn[data-level="${SECRET_LEVEL}"]`)!;
     expect(tile().classList.contains('w8secretbtn')).toBe(true);
@@ -750,7 +750,7 @@ describe('Opus 8 polish: B.1 found', () => {
   });
 
   it('once won, B.1 is a level tile again, with the bookcase ajar as its badge', () => {
-    won(['8.1', '8.2', '8.3', '8.4', '8.5', '8.6', '8.7', '8.8', '8.9', 'B.1']);
+    won(['8.1', '8.2', '8.3', '8.4', '8.5', '8.6', '8.7', '8.8', '8.9', '8.10', 'B.1']);
     mount('select');
     const tile = div!.querySelector(`.levelbtn[data-level="${SECRET_LEVEL}"]`)!;
     expect(tile.classList.contains('w8secretbtn')).toBe(false);
@@ -778,8 +778,8 @@ function remount(what: 'play' | 'select' = 'play') {
   mount(what);
 }
 describe('the two Ways: the dry way (via sicca) spreads, the wet way (via humida) is what it never reaches', () => {
-  it('8.8’s model: the inner Rectification is a dry step; the seal that ends on it, and everything after, rests on it', () => {
-    const L = levelById('8.8')!;
+  it('8.9’s model: the inner Rectification is a dry step; the seal that ends on it, and everything after, rests on it', () => {
+    const L = levelById('8.9')!;
     const proof = L.solution;
     const { steps, onWay } = dryWayMarks(proof);
     expect([...steps].sort((a, b) => a - b)).toEqual([7, 11]);
@@ -787,19 +787,19 @@ describe('the two Ways: the dry way (via sicca) spreads, the wet way (via humida
     // the wet way: nothing before the first Rectification carries the mark
     for (let i = 0; i < 7; i++) expect(onWay.has(i)).toBe(false);
   });
-  it('8.4: one dry step at the very end (Glivenko); 8.2’s challenge is met by its model, 8.8’s is not', () => {
+  it('8.5: one dry step at the very end (Glivenko); 8.3’s challenge is met by its model, 8.9’s is not', () => {
     const at = (id: string) => levelById(id)!.solution;
-    expect([...dryWayMarks(at('8.4')).onWay]).toEqual([10]);
-    expect(WET_WAY_CHALLENGE['8.2']!.met(at('8.2'))).toBe(true);
-    expect(WET_WAY_CHALLENGE['8.8']!.met(at('8.8'))).toBe(false);
-    expect(WET_WAY_CHALLENGE['8.2']!.text).toBe(WAYS_COPY.challenge82);
+    expect([...dryWayMarks(at('8.5')).onWay]).toEqual([10]);
+    expect(WET_WAY_CHALLENGE['8.3']!.met(at('8.3'))).toBe(true);
+    expect(WET_WAY_CHALLENGE['8.9']!.met(at('8.9'))).toBe(false);
+    expect(WET_WAY_CHALLENGE['8.3']!.text).toBe(WAYS_COPY.challenge82);
   });
-  it('8.2 on screen: the challenge chip while you work; at the win the wet-way stamp, its chip, the dry-way count', () => {
+  it('8.3 on screen: the challenge chip while you work; at the win the wet-way stamp, its chip, the dry-way count', () => {
     won(['8.1']);
-    S().openLevel('8.2');
+    S().openLevel('8.3');
     remount();
     expect(div!.querySelector('.w8mutusbar .wywetchip')?.textContent).toContain(WAYS_COPY.challenge82);
-    playModel('8.2');
+    playModel('8.3');
     useStore.setState({ progress: { ...S().progress, seen: { ...S().progress.seen, 'grimoire:philosophersStone': true } } });
     remount();
     act(() => useStore.setState({ session: { ...S().session!, fired: null } }));
@@ -809,17 +809,17 @@ describe('the two Ways: the dry way (via sicca) spreads, the wet way (via humida
     // the legend names the marks; no red speck anywhere
     expect(text()).toContain(WAYS_COPY.legendStep);
     expect(div!.querySelector('.w8chipstone, .w8chippure .w8purestamp')).toBeNull();
-    // the level list: the wet-way stamp on 8.2
+    // the level list: the wet-way stamp on 8.3
     remount('select');
     act(() => S().toLevelSelect());
-    const tile = div!.querySelector('.levelbtn[data-level="8.2"]')!;
+    const tile = div!.querySelector('.levelbtn[data-level="8.3"]')!;
     expect(tile.querySelector('.w8wetlist')?.getAttribute('aria-label')).toBe(WAYS_COPY.wetChip);
     // and the Opus 8 heading: Via Sicca, with the Alkahest's emblem
     expect(text()).toContain('Opus 8 · The Scorching Way');
   });
-  it('8.3’s card: the two Ways side by side, the wet (Brouwer) and the dry (Hilbert)', () => {
-    won(['8.2']);
-    playModel('8.3');
+  it('8.4’s card: the two Ways side by side, the wet (Brouwer) and the dry (Hilbert)', () => {
+    won(['8.3']);
+    playModel('8.4');
     remount();
     act(() => useStore.setState({ session: { ...S().session!, fired: null } }));
     if (!text().includes(WAYS_COPY.card83.title)) click(button('Got it'));

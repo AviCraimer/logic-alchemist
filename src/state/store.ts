@@ -80,7 +80,7 @@ import { WORKBOOK_NOTES } from '../levels/opus10';
 import { DOORS, SPEECH } from '../levels/opus5';
 import { LEVEL_INTRO } from '../levels/opus6';
 import { hasIntro7 } from '../levels/opus7';
-import { WET_WAY_CHALLENGE, hasIntro8, proofWetWay } from '../levels/opus8';
+import { SECRET_KEPT, WET_WAY_CHALLENGE, hasIntro8, proofWetWay } from '../levels/opus8';
 import { WAYS_COPY } from '../levels/waysCopy';
 import { type LibraryProgress, type NotebookTabId, withoutOldBook, type AuraProofs, type WinRecord, type BookId, addAuraProof, addWin, announced, brightestStone, discoverBooks, emptyLibrary, itemsOf, markSeen, openBook, openTab, shelf, today, volumeBook, winRecord } from '../levels/library';
 import { ACHIEVEMENTS, judgeRetro, judgeTome, judgeWin, marksOfWin } from '../levels/achievements';
@@ -138,7 +138,7 @@ export interface Progress {
   roll?: Record<string, boolean>;
   /**
    * Opus 8: levels with a win on the wet way (via humida): no dry step reached the goal line, or the level's
-   * wet-way challenge was met (8.2, 8.8). Written only on a win. (Saves before v8: `pure`.)
+   * wet-way challenge was met (8.3, 8.9). Written only on a win. (Saves before v8: `pure`.)
    */
   wetWay?: string[];
   /** Opus 8: the Liber Mutus shows its words under the plates (the plain-reading toggle) */
@@ -618,6 +618,14 @@ export const dryNow = (id: RecipeId): boolean => isDryShape(id) && id !== 'inver
 export const coinShown = (L: Pick<LevelDef, 'world'>): boolean => L.world >= 8;
 /** the way a new proof starts on: wet on a wet-only level, else the coin as the player left it (Opus 8 on) */
 export const startWay = (L: Pick<LevelDef, 'world' | 'way'>, p: Pick<Progress, 'coin'>): Way => (L.way === 'wet' ? 'wet' : coinShown(L) && p.coin === 'wet' ? 'wet' : 'dry');
+/** the two-way cards' ways with every dry end slid to its wet-safe end (the same object when nothing moves) */
+export function wetSafeDirs(p: Pick<Progress, 'dirs'>): Progress['dirs'] {
+  const moves = (Object.keys(TWO_WAY) as RecipeId[]).filter((c) => dryNow(shapeFor(c, dirOf(c, p))));
+  if (!moves.length) return p.dirs;
+  const dirs = { ...(p.dirs ?? {}) };
+  for (const c of moves) dirs[c] = 'back';
+  return dirs;
+}
 /** the words a refusal gives when the coin can't go wet */
 export function coinRefusalText(stepNos: readonly number[]): string {
   if (stepNos.length === 1) return `Step ${stepNos[0]} was made by a dry rule. Undo back past it to work the wet way.`;
@@ -766,7 +774,7 @@ const RENAMED_CARDS: Record<string, RecipeId> = { hermeticSeal: 'alembic', caput
 /** v2 → v3: a new 4.6 (Solve et Coagula) was inserted, so the old 4.6–4.8 are now 4.7–4.9 */
 const RENUMBERED_V3: Record<string, string> = { '4.6': '4.7', '4.7': '4.8', '4.8': '4.9' };
 /** the persisted save's version (a Courier scroll carries it too) */
-export const SAVE_VERSION = 12;
+export const SAVE_VERSION = 14;
 /** the one-off key of the Archivist's word on the dry way's mark (saves before v8: 'note:stone') */
 export const DRY_WAY_SEEN = 'note:dryway';
 /**
@@ -789,6 +797,24 @@ const RENAMED_V8: [RegExp, string][] = [
 const RENAMED_V9: [RegExp, string][] = [[/\breduction\b/g, 'rectification']];
 /** levels whose par changed with the curriculum's Library (Dec 11): the old par, the new */
 export const PAR_CHANGED_V7: Record<string, { from: number; to: number }> = { '3.6': { from: 3, to: 5 } };
+/**
+ * v14: 8.2 Three Jars (wet only) goes in after 8.1; the old 8.2–8.9 move up one (curriculum RENUMBER-8.md).
+ * Highest first, so no old 8.2 lands on the new 8.2: Three Jars starts unplayed for everyone. Page ids (8.a–8.h) keep.
+ */
+export const RENUMBERED_V14: Record<string, string> = { '8.9': '8.10', '8.8': '8.9', '8.7': '8.8', '8.6': '8.7', '8.5': '8.6', '8.4': '8.5', '8.3': '8.4', '8.2': '8.3' };
+/** the old Opus 8 main levels (8.1–8.9, before 8.2 Three Jars); defined before the store, which migrates as it is made */
+const OLD_OPUS8_MAIN = ['8.1', '8.2', '8.3', '8.4', '8.5', '8.6', '8.7', '8.8', '8.9'];
+/** an old Opus 8 id in any string of the save (a whole id: not 18.2, 8.25 or 8.2.1), highest first */
+const RENUMBER_V14_TABLE: [RegExp, string][] = Object.entries(RENUMBERED_V14).map(([from, to]) => [new RegExp(`(?<![\\w.])${from.replace('.', '\\.')}(?![\\w.])`, 'g'), to]);
+/** v13 (Workbench v2): Sublimation takes two alembics, so every level whose model proof forged a bond went up by 2 */
+export const PAR_CHANGED_V13: Record<string, { from: number; to: number }> = {
+  '6.7': { from: 12, to: 14 },
+  '6.9': { from: 21, to: 23 },
+  '7.9': { from: 14, to: 16 },
+  '10.2': { from: 11, to: 13 },
+  '10.6': { from: 9, to: 11 },
+  '10.8': { from: 26, to: 28 },
+};
 
 export const useStore = create<Store>()(
   persist(
@@ -1016,7 +1042,11 @@ export const useStore = create<Store>()(
           const library = discoverBooks(p.library, p.levels, { ...(L.volume ? { opened: L.volume } : {}) });
           // Opus 10.1: opening the workbook sees its new tools (the badge goes)
           const workbook = L.workbook ? { closes: p.workbook?.closes ?? 0, tools: workbookTools(L, { ...p, library }) } : p.workbook;
-          set({ session: newSession(L, p.tutorial, p), screen: 'play', ...(library !== p.library || workbook !== p.workbook ? { progress: { ...p, library, ...(workbook ? { workbook } : {}) } } : {}) });
+          // a wet-only level (8.2 Three Jars): the coin is frozen wet, so two-way cards slide to their wet-safe end
+          // (Rectification to ⊣, ¬¬I), as they do when the coin is flipped wet
+          const dirs = L.way === 'wet' ? wetSafeDirs(p) : p.dirs;
+          const changed = library !== p.library || workbook !== p.workbook || dirs !== p.dirs;
+          set({ session: newSession(L, p.tutorial, p), screen: 'play', ...(changed ? { progress: { ...p, library, ...(workbook ? { workbook } : {}), ...(dirs ? { dirs } : {}) } } : {}) });
           rememberOpenLevel(id);
         },
         toLevelSelect: () => {
@@ -1371,9 +1401,7 @@ export const useStore = create<Store>()(
             return;
           }
           // wet side up: two-way cards slide to their wet-safe end (Rectification to ⊣); no card is ever turned over
-          const dirs = { ...(p.dirs ?? {}) };
-          for (const c of Object.keys(TWO_WAY) as RecipeId[]) if (dryNow(shapeFor(c, dirOf(c, p)))) dirs[c] = 'back';
-          set({ progress: { ...p, coin: 'wet', dirs } });
+          set({ progress: { ...p, coin: 'wet', dirs: wetSafeDirs(p) } });
           let next: Session = { ...s, way: 'wet', coinNudge: null };
           // a card in hand on a dry way of a two-way card slides with it
           if (s.card && TWO_WAY[shownCard(s.card)] && dryNow(s.card)) {
@@ -1582,7 +1610,7 @@ export const useStore = create<Store>()(
           // a retort is closed only by Twin Retorts, together with its twin
           const inner = cur.scope[cur.scope.length - 1];
           const pairOf = inner !== undefined ? st.pairs?.find((p) => p.starts.includes(inner)) : undefined;
-          // Revivification is a secret: only once discovered (8.2), and never the wet way
+          // Revivification is a secret: only once discovered (8.3), and never the wet way
           if (id === 'philosophersStone' && !s.secrets.includes(id)) return;
           if (pairOf) {
             const text = 'A retort closes only with its twin: make both retorts end in the same thing, then close both.';
@@ -1786,7 +1814,7 @@ export const useStore = create<Store>()(
 const OPEN_LEVEL_KEY = 'logic-alchemist.open-level';
 export function rememberOpenLevel(id: string | null) {
   try {
-    if (id) sessionStorage.setItem(OPEN_LEVEL_KEY, id);
+    if (id) sessionStorage.setItem(OPEN_LEVEL_KEY, `${id}@14`);
     else sessionStorage.removeItem(OPEN_LEVEL_KEY);
   } catch {
     /* storage unavailable: nothing to remember */
@@ -1794,7 +1822,9 @@ export function rememberOpenLevel(id: string | null) {
 }
 export function openLevelToResume(): string | null {
   try {
-    const id = sessionStorage.getItem(OPEN_LEVEL_KEY);
+    const raw = sessionStorage.getItem(OPEN_LEVEL_KEY);
+    // an untagged id was written before v14 (Opus 8 renumbered around 8.2 Three Jars): read it under the new ids
+    const id = raw === null ? null : raw.endsWith('@14') ? raw.slice(0, -3) : (RENUMBERED_V14[raw] ?? raw);
     return id && levelById(id) ? id : null;
   } catch {
     return null;
@@ -1851,6 +1881,9 @@ export function migrateProgress(persisted: unknown, version: number): { progress
     for (const [id, lp] of Object.entries(progress.levels)) levels[RENUMBERED_V3[id] ?? id] = lp;
     progress.levels = levels;
   }
+  // v14: Opus 8 renumbered around 8.2 Three Jars (by id, highest first; B.1 stays open where it was open). It runs
+  // first, so every later step (the backs' earnedIn, the feats' levels) reads the new ids
+  if (version < 14) Object.assign(progress, renumberOpus8(progress));
   if (version < 4) progress.tutorial = migrateTutorial(progress);
   else progress.tutorial = { ...emptyTutorial(), ...(p.tutorial ?? {}) };
   if (version < 6) Object.assign(progress, migrateLibrary(progress, p as Record<string, unknown>));
@@ -1876,7 +1909,51 @@ export function migrateProgress(persisted: unknown, version: number): { progress
     // the old Grimoire book is gone: its secret recipes and Sealed Doors are in the Notebook's recipe section
     progress.library = withoutOldBook(progress.library);
   }
+  // v13 (Workbench v2 pars): a best under a raised par came from the old rules; it becomes the new par (stars kept)
+  if (version < 13) Object.assign(progress, raiseOldBests(progress, PAR_CHANGED_V13));
   return { progress };
+}
+
+/**
+ * v13 → v14: every Opus 8 id from 8.2 up moves up one, everywhere in the save: level records, bests and stars, win
+ * records, under-par runs, stamps, seen and tip keys, wet-way list, canon and tome sources. The codex (facts) is
+ * kept as it is. A save that had already opened B.1 keeps it open (SECRET_KEPT), though it has not played 8.2.
+ */
+export function renumberOpus8(p: Progress): Progress {
+  const wasOpen = oldSecretUnlocked(p.levels);
+  const out = renameIds(p, RENUMBER_V14_TABLE);
+  const levels: Progress['levels'] = {};
+  for (const [id, lp] of Object.entries(p.levels)) levels[RENUMBERED_V14[id] ?? id] = lp;
+  out.levels = levels;
+  if (wasOpen) out.seen = { ...(out.seen ?? {}), [SECRET_KEPT]: true };
+  return out;
+}
+function oldSecretUnlocked(levels: Progress['levels']): boolean {
+  return OLD_OPUS8_MAIN.every((id) => {
+    const lp = levels[id];
+    const par = levelById(RENUMBERED_V14[id] ?? id)?.par;
+    return !!lp && par !== undefined && lp.bestLines <= par;
+  });
+}
+
+/**
+ * v12 → v13: for each level whose par rose, a saved best under the new par came from the old rules and is raised to
+ * the new par. Stars are kept. Its under-par records (underParBy) and the Master's stamp go too, unless the best still
+ * beats the new par (after the raise it never does; a best at or over the new par never had a stamp to keep).
+ */
+export function raiseOldBests(p: Progress, table: Record<string, { from: number; to: number }>): Pick<Progress, 'levels'> & Partial<Pick<Progress, 'underParBy' | 'masterStamp'>> {
+  const levels = { ...p.levels };
+  const underParBy = p.underParBy ? { ...p.underParBy } : undefined;
+  let stamps = p.masterStamp;
+  for (const [id, { to }] of Object.entries(table)) {
+    const lp = levels[id];
+    if (lp && lp.bestLines < to) levels[id] = { ...lp, bestLines: to };
+    const beats = !!levels[id] && levels[id]!.bestLines < to;
+    if (beats) continue;
+    if (underParBy) delete underParBy[id];
+    if (stamps) stamps = stamps.filter((x) => x !== id);
+  }
+  return { levels, ...(underParBy ? { underParBy } : {}), ...(stamps ? { masterStamp: stamps } : {}) };
 }
 
 /** v11 → v12: earned Grimoire shortcuts become discovered backs (seen); grimoireOff is dropped; faces, ways and coin start at their defaults */

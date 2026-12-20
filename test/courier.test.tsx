@@ -11,7 +11,7 @@ import { COURIER_COPY } from '../src/art/libCourier';
 import { LEVELS, levelById } from '../src/levels';
 import { COURIER_COPIED, COURIER_REVEAL_SEEN, crc32, decodeScroll, deflate, encodeScroll, fromBase64Url, inflate, scrollInHash, scrollLink, slimForScroll, summarize, toBase64Url } from '../src/state/courier';
 import { inflateRaw } from '../src/state/inflate';
-import { type Progress, SAVE_VERSION, rememberOpenLevel, useStore } from '../src/state/store';
+import { type Progress, SAVE_VERSION, openLevelToResume, rememberOpenLevel, useStore } from '../src/state/store';
 import { App } from '../src/ui/App';
 import { WELCOME_BEGIN, arriveFromUrl } from '../src/ui/Courier';
 import { LevelSelect } from '../src/ui/Play';
@@ -157,6 +157,14 @@ describe('writing and reading a scroll', () => {
 
 // ---------------------------------------------------------------- arriving
 describe('a scroll arriving by link', () => {
+  it('an open level remembered before v14 (Opus 8 renumbered around 8.2 Three Jars) is read under the new ids', () => {
+    sessionStorage.setItem('logic-alchemist.open-level', '8.4');
+    expect(openLevelToResume()).toBe('8.5');
+    rememberOpenLevel('8.2');
+    expect(openLevelToResume()).toBe('8.2');
+    rememberOpenLevel(null);
+  });
+
   it('the fragment is stripped at once (path kept; a reload reads nothing); while the prompt waits, the tab’s open level is kept', async () => {
     useStore.setState({ progress: save(upTo('1.3')) });
     rememberOpenLevel('2.1');
@@ -164,7 +172,7 @@ describe('a scroll arriving by link', () => {
     await withHash(code);
     expect(location.hash).toBe('');
     expect(location.pathname).toBe('/logic-alchemist/');
-    expect(sessionStorage.getItem('logic-alchemist.open-level')).toBe('2.1');
+    expect(sessionStorage.getItem('logic-alchemist.open-level')).toBe('2.1@14');
     S().setCourier(null);
     await act(async () => await arriveFromUrl());
     expect(S().courier).toBeNull();

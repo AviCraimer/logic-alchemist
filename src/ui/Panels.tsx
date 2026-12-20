@@ -1,6 +1,6 @@
 import { type KeyboardEvent as ReactKeyboardEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { type Formula, equals, key } from '../core/formula';
-import { cursor } from '../core/game';
+import { FROZEN_REFUSAL, WET_REFUSAL, cursor } from '../core/game';
 import { pickTickSvg, pickerHeadSvg } from '../art/w4Picker';
 import { bundleIconSvg } from '../art/w4Instruments';
 import { caputMortuumSvg } from '../art/caputMortuum';
@@ -709,7 +709,7 @@ export function WinOverlay() {
   const idx = LEVELS.findIndex((l) => l.id === L.id);
   // B.1 (the secret level) is next only once it has been found
   const next = LEVELS.slice(idx + 1).find((l) => l.id !== SECRET_LEVEL || secretShown(progress));
-  // Opus 8: the dry way's mark on the finished sheet, and the wet-way challenges (8.2, 8.8)
+  // Opus 8: the dry way's mark on the finished sheet, and the wet-way challenges (8.3, 8.9)
   const marks = L.world >= 8 ? dryWayMarks(current(session).lines) : null;
   const wetWayNow = L.world === 8 && (proofWetWay(current(session).lines, L.goal, current(session).orderFree) || !!WET_WAY_CHALLENGE[L.id]?.met(current(session).lines));
   const deciphered = useDeciphered();
@@ -858,6 +858,8 @@ export function Toast() {
   const toastRef = useRef<HTMLDivElement>(null);
   useToastPlace(toastRef, fb);
   const sessionCard = useStore((s) => s.session?.card);
+  // a wet-only level: the coin can't be flipped, so the wet way's refusal does not tell the player to flip it
+  const frozen = useStore((s) => !!s.session && levelById(s.session.levelId)?.way === 'wet');
   const dismiss = useStore((s) => s.dismissFeedback);
   const notebook = useStore((s) => decipheredNow(s.progress, s.session ?? null).filter((k) => k in SIGNS).length);
   useEffect(() => {
@@ -891,7 +893,7 @@ export function Toast() {
     <div className={`toast ${fb.kind === 'archivist' ? 'archivist' : ''}`} role="status" aria-live="polite" ref={toastRef} onKeyDown={onEscClose(dismiss)}>
       <CloseTip onClose={dismiss} className="toast-close" />
       {fb.kind === 'archivist' && <b>The Archivist: </b>}
-      {fb.text}
+      {frozen && fb.text === WET_REFUSAL ? FROZEN_REFUSAL : fb.text}
       <button type="button" className="btn small" onClick={dismiss}>
         OK
       </button>

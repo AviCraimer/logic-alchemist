@@ -414,7 +414,8 @@ describe('migration to v7 (the curriculum’s Library: 3.6 par 3 → 5, the 21 f
     const { progress } = migrateProgress(old, 6);
     expect(progress.levels['3.6']).toEqual({ stars: 3, bestLines: 5 });
     expect(progress.levels['5.7']).toEqual({ stars: 3, bestLines: 7 });
-    expect(progress.levels['8.4']).toEqual({ stars: 2, bestLines: 9 });
+    // (v14: the old 8.4 is 8.5 now, after 8.2 Three Jars)
+    expect(progress.levels['8.5']).toEqual({ stars: 2, bestLines: 9 });
     expect(progress.levels['4.5']).toEqual(old.progress.levels!['4.5']);
     expect(progress.wins!['3.6']).toHaveLength(1);
     expect(progress.underParBy).toEqual({ '5.5': { descension: 4 } }); // 3.6’s under-par note was under the old par

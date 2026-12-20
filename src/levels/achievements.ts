@@ -74,10 +74,10 @@ export interface AchievementDef {
 // ---------------------------------------------------------------- helpers
 const parOf = (id: string) => ALL_LEVELS.find((l) => l.id === id)?.par;
 const order = (id: string) => ALL_LEVELS.findIndex((l) => l.id === id);
-// the eight Opera (1.1–8.9, the feat's condition): Opus 9 on has feats of its own
+// the eight Opera (1.1–8.10, the feat's condition): Opus 9 on has feats of its own
 const MAIN_LEVELS = ALL_LEVELS.filter((l) => l.id !== SECRET_LEVEL && l.world <= 8).map((l) => l.id);
 /** the levels that list a Grimoire shortcut's under-par run (curriculum stars.py) */
-export const ECONOMY_LEVELS = ['5.7', '5.8', '7.6', '7.7', '7.9', '7.12', '8.3', '8.4', '8.5', '8.6', '8.7', '8.8', '8.9', 'B.1'];
+export const ECONOMY_LEVELS = ['5.7', '5.8', '7.6', '7.7', '7.9', '7.12', '8.4', '8.5', '8.6', '8.7', '8.8', '8.9', '8.10', 'B.1'];
 const GRIMOIRE_FIVE: RecipeId[] = ['descension', 'precipitation', 'philosophersStone', 'rebis', 'inversion'];
 export const GLASS_COLOURS = ['yellow', 'red', 'blue', 'green', 'violet', 'white', 'black'];
 const TABULA = ['2.5', '3.1', '6.2'];
@@ -112,7 +112,7 @@ export function marksOfWin(L: Pick<LevelDef, 'id' | 'world' | 'par'>, win: WinRe
   if (TABULA.includes(L.id) && win.recalls === 0) out.push(`tabula:${L.id}`);
   for (const g of o.glasses ?? []) out.push(`glass:${g}`);
   if ((L.id === '5.9' || L.id === '5.10') && win.n <= 2 && win.cards.includes('inversion')) out.push(`raven:${L.id}`);
-  if (L.id === '8.5') {
+  if (L.id === '8.6') {
     const grim = win.cards.filter((c) => GRIMOIRE_FIVE.includes(c));
     if (grim.length === 0 && (win.dne ?? 0) >= 1) out.push('ways:dne');
     if (win.cards.includes('rebis')) out.push('ways:rebis');
@@ -175,7 +175,7 @@ const JUDGES: Record<string, Judge> = {
     kind: 'hidden',
     icon: 'stone',
     judge: (c) => {
-      if (c.level.id !== '8.8' || !c.lines) return false;
+      if (c.level.id !== '8.9' || !c.lines) return false;
       if ((c.win.dne ?? 0) !== 1 || c.win.cards.some((x) => GRIMOIRE_FIVE.includes(x))) return false;
       const { onWay } = dryWayMarks(c.lines);
       return onWay.size === 1 && onWay.has(c.lines.length - 1);

@@ -535,7 +535,7 @@ function SealBox({ start, end, depth, open, innermost, locked, children }: { sta
   const reusePair = reuseIdx >= 0 ? st.pairs![reuseIdx]! : null;
   const reusedRange = reusePair ? [reusePair.starts[reusePair.reused!], subproofEnd(structure(st.lines), reusePair.starts[reusePair.reused!])] : null;
   // the close menu offers only cards that fit the seal's first and last lines (A2)
-  // (Revivification is a Grimoire shortcut from 8.2: in the recipe box when earned)
+  // (Revivification is a Grimoire shortcut from 8.3: in the recipe box when earned)
   // Opus 9: an Alkahest seal (around a White Stone) closes with Distillation alone; Distillation closes nothing else
   const white = whiteOf(st.lines, start);
   // Workbench v2: every way that fits this seal, each with the step it makes. Revivification only once discovered (and

@@ -4,11 +4,11 @@
  *  - shortcutEmblemSvg(k, size): the shortcut's emblem, a tooled-leather roundel (the Grimoire's own
  *    leather and gold, w5Grimoire) with a coloured picture. Used on the "earned" screen (96 px, in place of
  *    the Grimoire book), on the Grimoire page entry (40 px) and in the card head (28 px, lod).
- *        revive   Revivification (IP, earned 8.2): a green sprig rising out of the dead head, a gold bloom;
+ *        revive   Revivification (IP, earned 8.3): a green sprig rising out of the dead head, a gold bloom;
  *                 the broken ¬ seal lies beside it. "When the seal on a bell jar rots, the thing comes back."
- *        rebis    Rebis (LEM, earned 8.3): the two-headed figure, one robe, the Sun's red half and the Moon's
+ *        rebis    Rebis (LEM, earned 8.4): the two-headed figure, one robe, the Sun's red half and the Moon's
  *                 white half, crowned and crescent-capped, on gilt wings. "The double thing."
- *        invert   Inversion (De Morgan, earned 8.6): a bell jar over one flask, turned over (gold arrow) into
+ *        invert   Inversion (De Morgan, earned 8.7): a bell jar over one flask, turned over (gold arrow) into
  *                 a dumbbell of two jars.
  *  - W8_GRIMOIRE: the data the earned screen and the Grimoire page need (name, law, rule, earned in, copy).
  *
@@ -44,7 +44,7 @@ export const W8_GRIMOIRE: readonly ShortcutInfo[] = [
     name: 'Revivification',
     law: 'Indirect proof',
     abbr: 'IP',
-    earnedIn: '8.2',
+    earnedIn: '8.3',
     rule: 'seal ¬△ … ⊥  ⟹  △',
     earned: 'Steps 3–7 are a pattern you can now use in one step: when the seal on a bell jar rots, the thing itself comes back.',
     motto: ['EX MORTE VITA', 'Out of death, life'],
@@ -55,7 +55,7 @@ export const W8_GRIMOIRE: readonly ShortcutInfo[] = [
     name: 'Rebis',
     law: 'Excluded middle',
     abbr: 'LEM',
-    earnedIn: '8.3',
+    earnedIn: '8.4',
     rule: '⟹  △ ∨ ¬△',
     earned: 'A thing or its bell jar: one of them always holds. So you may write that dumbbell in one step, and take it into the Twin Retorts to work each case.',
     motto: ['RES BINA', 'The double thing'],
@@ -66,7 +66,7 @@ export const W8_GRIMOIRE: readonly ShortcutInfo[] = [
     name: 'Inversion',
     law: "De Morgan's laws",
     abbr: 'DeM',
-    earnedIn: '8.6',
+    earnedIn: '8.7',
     rule: '¬(△ ∧ □)  ⟺  ¬△ ∨ ¬□   ·   ¬(△ ∨ □)  ⟺  ¬△ ∧ ¬□',
     earned: 'Turn a bell jar inside out: over a conjunction it becomes a dumbbell of jars, over a dumbbell a conjunction of jars, and back again. You have now proved all four shapes (5.9, 5.10, 7.6 and here).',
     motto: ['VERTE ET INVENIES', 'Turn it, and you will find'],

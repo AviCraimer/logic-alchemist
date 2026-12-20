@@ -259,7 +259,7 @@ function CounterExample({ n, values, page, door, deciphered, onAgain }: { n: num
 /** the one-off screens a win of this level brings, in order, as `seen` keys */
 export function afterWinKeys(L: LevelDef): string[] {
   const out: string[] = [];
-  // Opus 8: a Sealed Door opens first (8.1, 8.4); the finale comes last (8.9)
+  // Opus 8: a Sealed Door opens first (8.1, 8.5); the finale comes last (8.10)
   const k8 = afterWinKeys8(L);
   out.push(...k8.filter((k) => k.startsWith('dooropen:')));
   if (DISCUSSION[L.id]) out.push(`talk:${L.id}`);
@@ -385,7 +385,7 @@ function DiscussionCard({ id, onDone }: { id: string; onDone: () => void }) {
             {(d.ways ? d.paras.slice(0, 1) : d.paras).map((p, i) => (
               <p key={i}>{p}</p>
             ))}
-            {/* 8.3: the two Ways, the wet (Brouwer's) and the dry (Hilbert's) */}
+            {/* 8.4: the two Ways, the wet (Brouwer's) and the dry (Hilbert's) */}
             {d.ways && (
               <div className="wyways">
                 {d.ways.map((w) => (

@@ -284,7 +284,7 @@ export const RECIPES: Record<RecipeId, Recipe> = {
     have: [seal(pNot(T), pBot)],
     make: [T],
     explain: 'If sealing the bell jar of a thing leaves only the Caput Mortuum (⊥), the thing itself comes back.',
-    note: 'A secret recipe you proved in 8.2. It breaks a seal that holds a bell jar and ends in the Caput Mortuum.',
+    note: 'A secret recipe you proved in 8.3. It breaks a seal that holds a bell jar and ends in the Caput Mortuum.',
     grimoire: true,
   },
   rectification: {
@@ -318,7 +318,7 @@ export const RECIPES: Record<RecipeId, Recipe> = {
     have: [],
     make: [pOr(T, pNot(T))],
     explain: 'A thing or its bell jar: one of them always holds. Choose the thing, and the dumbbell is yours.',
-    note: 'A secret recipe you proved in 8.3. Take the dumbbell into the Twin Retorts to work each case.',
+    note: 'A secret recipe you proved in 8.4. Take the dumbbell into the Twin Retorts to work each case.',
     grimoire: true,
   },
   inversion: {
@@ -329,7 +329,7 @@ export const RECIPES: Record<RecipeId, Recipe> = {
     have: [line(pNot(pAnd(T, Q)))],
     make: [pOr(pNot(T), pNot(Q))],
     explain: 'Turn a bell jar inside out: over a conjunction it becomes a dumbbell of jars, over a dumbbell a conjunction of jars, and back.',
-    note: 'A secret recipe you proved in 8.6. The card fits itself to the step you tap.',
+    note: 'A secret recipe you proved in 8.7. The card fits itself to the step you tap.',
     grimoire: true,
   },
   inversionOr: {
@@ -340,7 +340,7 @@ export const RECIPES: Record<RecipeId, Recipe> = {
     have: [line(pNot(pOr(T, Q)))],
     make: [pAnd(pNot(T), pNot(Q))],
     explain: 'Turn a bell jar inside out: over a conjunction it becomes a dumbbell of jars, over a dumbbell a conjunction of jars, and back.',
-    note: 'A secret recipe you proved in 8.6. The card fits itself to the step you tap.',
+    note: 'A secret recipe you proved in 8.7. The card fits itself to the step you tap.',
     grimoire: true,
     shownAs: 'inversion',
   },
@@ -352,7 +352,7 @@ export const RECIPES: Record<RecipeId, Recipe> = {
     have: [line(pOr(pNot(T), pNot(Q)))],
     make: [pNot(pAnd(T, Q))],
     explain: 'Turn a bell jar inside out: over a conjunction it becomes a dumbbell of jars, over a dumbbell a conjunction of jars, and back.',
-    note: 'A secret recipe you proved in 8.6. The card fits itself to the step you tap.',
+    note: 'A secret recipe you proved in 8.7. The card fits itself to the step you tap.',
     grimoire: true,
     shownAs: 'inversion',
   },
@@ -364,7 +364,7 @@ export const RECIPES: Record<RecipeId, Recipe> = {
     have: [line(pAnd(pNot(T), pNot(Q)))],
     make: [pNot(pOr(T, Q))],
     explain: 'Turn a bell jar inside out: over a conjunction it becomes a dumbbell of jars, over a dumbbell a conjunction of jars, and back.',
-    note: 'A secret recipe you proved in 8.6. The card fits itself to the step you tap.',
+    note: 'A secret recipe you proved in 8.7. The card fits itself to the step you tap.',
     grimoire: true,
     shownAs: 'inversion',
   },
@@ -440,9 +440,9 @@ export const SECRETS: readonly SecretRecipe[] = [
   { id: 'descension', earnedIn: '5.5', law: 'Modus tollens', rule: 'A → B, ¬B ⊢ ¬A', front: 'projection' },
   { id: 'precipitation', earnedIn: '5.8', law: 'Disjunctive syllogism', rule: 'A ∨ B, ¬A ⊢ B', front: 'annihilation' },
   // Opus 8: the dry way's secrets (Rectification itself is a basic card)
-  { id: 'philosophersStone', earnedIn: '8.2', law: 'Indirect proof', rule: '¬A … ⊥ ⊢ A' },
-  { id: 'rebis', earnedIn: '8.3', law: 'Excluded middle', rule: '⊢ A ∨ ¬A', front: 'separation' },
-  { id: 'inversion', earnedIn: '8.6', law: 'De Morgan’s laws', rule: '¬(A ∧ B) ⊣⊢ ¬A ∨ ¬B, ¬(A ∨ B) ⊣⊢ ¬A ∧ ¬B', front: 'rectification' },
+  { id: 'philosophersStone', earnedIn: '8.3', law: 'Indirect proof', rule: '¬A … ⊥ ⊢ A' },
+  { id: 'rebis', earnedIn: '8.4', law: 'Excluded middle', rule: '⊢ A ∨ ¬A', front: 'separation' },
+  { id: 'inversion', earnedIn: '8.7', law: 'De Morgan’s laws', rule: '¬(A ∧ B) ⊣⊢ ¬A ∨ ¬B, ¬(A ∨ B) ⊣⊢ ¬A ∧ ¬B', front: 'rectification' },
 ];
 /** @deprecated the old name of SECRETS (internal only: no player-facing Grimoire) */
 export const GRIMOIRE = SECRETS;

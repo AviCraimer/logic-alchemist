@@ -422,7 +422,7 @@
   "abbr": "IP",
   "kind": "grimoire",
   "classical": true,
-  "earnedIn": "8.2",
+  "earnedIn": "8.3",
   "schema": [
    "m  │ ¬A         assumption",
    "   │ …",
@@ -431,14 +431,14 @@
   ],
   "explain": "To prove A, suppose \"not A\" and reach a contradiction. Then A must be true. This is proof by contradiction in its full, classical form, the one mathematicians use to prove that there is no largest prime or that √2 is not a fraction of whole numbers. Compare it with Calcination: supposing A and reaching ⊥ gives ¬A, and both ways accept that. Supposing ¬A and reaching ⊥ gives A only by the dry way, because the honest result of that seal is ¬¬A. Revivification is the Calcination step and the Rectification step taken together; its step carries the mark of the dry way.",
   "alchemy": "Revivification brings a \"dead\" substance back to life: the jar over a thing rots, and the thing itself comes back.",
-  "example": "8.2 · ¬🜍Ⅱ → Pyrite is not fire-aligned; Pyrite is fire-aligned ⊢ 🜍Ⅱ.",
+  "example": "8.3 · ¬🜍Ⅱ → Pyrite is not fire-aligned; Pyrite is fire-aligned ⊢ 🜍Ⅱ.",
   "derived": [
    "   │ ¬A           assumption",
    "   │ …",
    "   │ ⊥",
    "   ¬¬A           ¬I",
    "   A             DNE",
-   "(8.2: one step more than the shortcut)"
+   "(8.3: one step more than the shortcut)"
   ],
   "explainWords": 102
  },
@@ -454,15 +454,15 @@
   "abbr": "LEM",
   "kind": "grimoire",
   "classical": true,
-  "earnedIn": "8.3",
+  "earnedIn": "8.4",
   "schema": [
    "   A ∨ ¬A        LEM"
   ],
-  "explain": "Every statement is true or not true: A ∨ ¬A, with no third possibility (\"tertium non datur\"). Rebis writes that dumbbell in one step, for any A you choose; take it into the Twin Retorts to work the two cases, A and not A. This is classical logic's most famous law. Constructive logicians (Brouwer's school, the wet way) reject it for statements nobody can settle: they want to know WHICH side holds. The game proves A ∨ ¬A once, in 8.3, and from then on it is the back of Separation.",
+  "explain": "Every statement is true or not true: A ∨ ¬A, with no third possibility (\"tertium non datur\"). Rebis writes that dumbbell in one step, for any A you choose; take it into the Twin Retorts to work the two cases, A and not A. This is classical logic's most famous law. Constructive logicians (Brouwer's school, the wet way) reject it for statements nobody can settle: they want to know WHICH side holds. The game proves A ∨ ¬A once, in 8.4, and from then on it is the back of Separation.",
   "alchemy": "The Rebis (\"double thing\") is the two-headed figure of the alchemical books: a thing and its opposite held in one body.",
-  "example": "8.5 · ⊢ Silver is lustrous ∨ Silver is not lustrous; Twin Retorts on it reach ☽Ⅳ both ways.",
+  "example": "8.6 · ⊢ Silver is lustrous ∨ Silver is not lustrous; Twin Retorts on it reach ☽Ⅳ both ways.",
   "derived": [
-   "   A ∨ ¬A        (8.3: nine steps, ending with Rectification)"
+   "   A ∨ ¬A        (8.4: nine steps, ending with Rectification)"
   ],
   "explainWords": 90
  },
@@ -479,7 +479,7 @@
   ],
   "abbr": "DeM",
   "kind": "grimoire",
-  "earnedIn": "8.6",
+  "earnedIn": "8.7",
   "classicalShape": "¬(A ∧ B) ⊢ ¬A ∨ ¬B",
   "schema": [
    "¬(A ∨ B)  ⊢  ¬A ∧ ¬B",
@@ -487,14 +487,14 @@
    "¬A ∨ ¬B   ⊢  ¬(A ∧ B)",
    "¬(A ∧ B)  ⊢  ¬A ∨ ¬B   (classical)"
   ],
-  "explain": "Augustus De Morgan's laws say how \"not\" moves through \"and\" and \"or\": not (A or B) means not A and not B; not (A and B) means not A or not B. A jar over an \"or\" turns into an \"and\" of jars, and the other way round. Three of the four directions are constructive; the game proved them in 5.9, 5.10 and 7.6. The fourth, from ¬(A ∧ B) to ¬A ∨ ¬B, is classical: knowing two things are not both true does not tell you which one fails. It needs the dry way (8.6), and the step it writes carries the mark of the dry way.",
+  "explain": "Augustus De Morgan's laws say how \"not\" moves through \"and\" and \"or\": not (A or B) means not A and not B; not (A and B) means not A or not B. A jar over an \"or\" turns into an \"and\" of jars, and the other way round. Three of the four directions are constructive; the game proved them in 5.9, 5.10 and 7.6. The fourth, from ¬(A ∧ B) to ¬A ∨ ¬B, is classical: knowing two things are not both true does not tell you which one fails. It needs the dry way (8.7), and the step it writes carries the mark of the dry way.",
   "alchemy": "Inversion turns a vessel inside out: the bell jar slips inside, a conjunction becomes a dumbbell of jars, a dumbbell a conjunction of jars.",
   "example": "5.9 · ¬(Selenite is lustrous ∨ Selenite shines in the dark) ⊢ Selenite is not lustrous ∧ does not shine.",
   "derived": [
    "5.9 (10 steps): ¬(A ∨ B) ⊢ ¬A ∧ ¬B",
    "5.10 (10 steps): ¬A ∨ ¬B ⊢ ¬(A ∧ B)",
    "7.6, inside an unmasking: ¬A ∧ ¬B ⊢ ¬(A ∨ B)",
-   "8.6 (14 steps, one Rectification): ¬(A ∧ B) ⊢ ¬A ∨ ¬B"
+   "8.7 (14 steps, one Rectification): ¬(A ∧ B) ⊢ ¬A ∨ ¬B"
   ],
   "explainWords": 110
  }

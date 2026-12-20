@@ -117,9 +117,9 @@ describe('w8Doors', () => {
 });
 
 describe('w8Grimoire', () => {
-  it('three shortcuts, earned in 8.2, 8.3 and 8.6', () => {
+  it('three shortcuts, earned in 8.3, 8.4 and 8.7', () => {
     expect(W8_SHORTCUTS).toEqual(['revive', 'rebis', 'invert']);
-    expect(W8_GRIMOIRE.map((g) => g.earnedIn)).toEqual(['8.2', '8.3', '8.6']);
+    expect(W8_GRIMOIRE.map((g) => g.earnedIn)).toEqual(['8.3', '8.4', '8.7']);
     expect(shortcutOf('philosophersStone')?.name).toBe('Revivification');
     expect(shortcutOf('rebis')?.abbr).toBe('LEM');
     expect(shortcutOf('nope')).toBeNull();
@@ -137,15 +137,15 @@ describe('w8Grimoire', () => {
 });
 
 describe('w8Stone: the Stone mark', () => {
-  // 8.2's par proof: 1 book, 2 recall, 3–5 seal, 6 Calcination 3–5, 7 Purification 6
+  // 8.3's par proof: 1 book, 2 recall, 3–5 seal, 6 Calcination 3–5, 7 Purification 6
   const p82: StoneLine[] = [{ n: 1 }, { n: 2 }, { n: 3 }, { n: 4, cites: [1, 3] }, { n: 5, cites: [4, 2] }, { n: 6, rule: 'notI', seals: [[3, 5]] }, { n: 7, rule: 'DNE', cites: [6] }];
-  it('8.2: only the last line is touched (the Pure challenge holds)', () => {
+  it('8.3: only the last line is touched (the Pure challenge holds)', () => {
     const { drops, touched } = stoneLines(p82);
     expect([...drops]).toEqual([7]);
     expect([...touched]).toEqual([7]);
     expect(touched.size).toBe(1);
   });
-  it('8.8: the drop inside the seal touches 8–12, as the curriculum says', () => {
+  it('8.9: the drop inside the seal touches 8–12, as the curriculum says', () => {
     const p88: StoneLine[] = [
       { n: 1 }, { n: 2 }, { n: 3 }, { n: 4 }, { n: 5, cites: [3, 4] }, { n: 6, cites: [5, 2] },
       { n: 7, rule: 'notI', seals: [[4, 6]] }, { n: 8, rule: 'DNE', cites: [7] }, { n: 9, rule: 'impI', seals: [[3, 8]] },
@@ -192,7 +192,7 @@ describe('w8Stone: the Liber Mutus, the finale, B.1', () => {
       det(() => mutusPlateSvg(k, 240));
     }
     expect(new Set(MUTUS_PLATES.map((k) => mutusPlateSvg(k))).size).toBe(MUTUS_PLATES.length);
-    expect(MUTUS_PLATE_OF['8.7']).toBe('ouroboros');
+    expect(MUTUS_PLATE_OF['8.8']).toBe('ouroboros');
     expect(MUTUS_PLATE_OF['B.1']).toBe('blank');
     pathOk(MUTUS_ICON_PATH);
     wellFormed(mutusIconSvg(16));

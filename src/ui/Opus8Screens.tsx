@@ -1,13 +1,13 @@
 /**
- * Opus 8 (Via Sicca) screens: the Sealed Doors opening (after 8.1 and 8.4), the Grimoire shortcut
- * earned (8.2 Revivification, 8.3 Rebis, 8.6 Inversion), the finale after 8.9, the intro cards of 8.1 (the door
+ * Opus 8 (Via Sicca) screens: the Sealed Doors opening (after 8.1 and 8.5), the Grimoire shortcut
+ * earned (8.3 Revivification, 8.4 Rebis, 8.7 Inversion), the finale after 8.10, the intro cards of 8.1 (the door
  * is the level) and B.1 (the secret door), the Liber Mutus toggle, and the secret shelf in the level list.
  * Every screen is skippable and has a reduced-motion path (its animations are CSS only; assets/w8.css).
  */
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { GRIMOIRE, RECIPES } from '../core/recipes';
 import { LEVELS, type LevelDef, WORLD_TITLE, levelById } from '../levels';
-import { DOOR_OPENS, FINALE_LEVEL, MUTUS_COPY, SECRET_LEVEL, atParCount, hasIntro8, secretUnlocked } from '../levels/opus8';
+import { DOOR_OPENS, FINALE_LEVEL, MUTUS_COPY, OPUS8_MAIN, SECRET_KEPT, SECRET_LEVEL, atParCount, hasIntro8, secretUnlocked } from '../levels/opus8';
 import { HOWTO } from '../levels/tutorial';
 import { type Progress, useStore } from '../state/store';
 import { SIGNS } from '../core/world';
@@ -106,7 +106,7 @@ function DoorOpens({ n, onDone }: { n: 1 | 2; onDone: () => void }) {
   );
 }
 
-/** the finale after 8.9: the Alkahest, the universal solvent (lead, Dec 12; art and copy behind FINALE_COPY / finaleSvg), with the tally of the whole Work */
+/** the finale after 8.10: the Alkahest, the universal solvent (lead, Dec 12; art and copy behind FINALE_COPY / finaleSvg), with the tally of the whole Work */
 function Finale({ onDone }: { onDone: () => void }) {
   const progress = useStore((s) => s.progress);
   const ref = useFocus(onDone);
@@ -281,7 +281,7 @@ export function MutusToggle() {
 
 // ---------------------------------------------------------------- the level list
 /** whether the secret level shows in the level list */
-export const secretShown = (p: Pick<Progress, 'levels'>) => secretUnlocked(p.levels, (id) => levelById(id)?.par) || !!p.levels[SECRET_LEVEL];
+export const secretShown = (p: Pick<Progress, 'levels'> & Partial<Pick<Progress, 'seen'>>) => secretUnlocked(p.levels, (id) => levelById(id)?.par) || !!p.levels[SECRET_LEVEL] || !!p.seen?.[SECRET_KEPT];
 
 /**
  * B.1 in the level list once found and until won: the bookcase with a seam of light down it (the designer's
@@ -320,10 +320,10 @@ export function SecretShelf() {
   const progress = useStore((s) => s.progress);
   const n = atParCount(progress.levels, (id) => levelById(id)?.par);
   return (
-    <div className="w8shelf" role="note" aria-label={`${SECRET_COPY.hiddenHint} ${n} of 9 Opus 8 levels at par or under.`}>
+    <div className="w8shelf" role="note" aria-label={`${SECRET_COPY.hiddenHint} ${n} of ${OPUS8_MAIN.length} Opus 8 levels at par or under.`}>
       <Html html={secretDoor(46, 'hidden')} />
       <span className="muted small">
-        {SECRET_COPY.hiddenHint} <b>{n}/9</b> at par.
+        {SECRET_COPY.hiddenHint} <b>{n}/{OPUS8_MAIN.length}</b> at par.
       </span>
     </div>
   );

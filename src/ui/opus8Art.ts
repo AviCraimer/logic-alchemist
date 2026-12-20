@@ -33,18 +33,18 @@ export const DOOR_OPEN_COPY = {
   2: {
     ...W8_DOOR_COPY[2],
     gift: 'Material implication: (A → B) ↔ (¬A ∨ B). The wet way can only walk this bond one way.',
-    entryOpen: 'Opened in 8.4. A recipe and its dumbbell are one thing, said two ways; the wet way walks it one way only.',
+    entryOpen: 'Opened in 8.5. A recipe and its dumbbell are one thing, said two ways; the wet way walks it one way only.',
   },
 } as const;
 
-/** the finale after 8.9 (lead, Dec 12): the Alkahest, the universal solvent (the designer's w8Alkahest.ts) */
+/** the finale after 8.10 (lead, Dec 12): the Alkahest, the universal solvent (the designer's w8Alkahest.ts) */
 export const FINALE_COPY = ALKAHEST_COPY;
 
 /** the mark of the dry way in a row's margin: 'step' (a Rectification or dry shortcut) or 'dust' (rests on one) */
 export const dryWayMarkSvg = (size: number, kind: 'step' | 'dust' = 'dust') => dryMarkSvg(size, { kind });
 /** the wet way's stamp (droplets in a round stamp) */
 export const wetWayMarkSvg = (size: number, label?: string) => wetMarkSvg(size, label ? { label } : {});
-/** the two ways' small icons (chips, lists, the 8.3 card) and the 8.3 emblem */
+/** the two ways' small icons (chips, lists, the 8.4 card) and the 8.4 emblem */
 export const wetWayIcon = (size: number, color?: string) => wetIconSvg(size, color);
 export const dryWayIcon = (size: number, color?: string) => dryIconSvg(size, color);
 export const twoWaysEmblem = (size: number) => twoWaysEmblemSvg(size);
@@ -59,7 +59,7 @@ export const SHORTCUT_KEY: Record<string, W8Shortcut> = { philosophersStone: 're
 /** the Rectification card's emblem and its How it works picture (the designer keeps the two-jars drawing for it) */
 export const rectificationEmblem = (size: number) => purificationEmblemSvg(size);
 export const rectificationHow = (size: number) => purifyHowSvg(size);
-/** a Liber Mutus plate for a level (8.1 the double jar, 8.3 / B.1 blank, 8.7 the serpent, 8.8 crossed; else the title plate) */
+/** a Liber Mutus plate for a level (8.1 the double jar, 8.4 / B.1 blank, 8.8 the serpent, 8.9 crossed; else the title plate) */
 export const mutusPlate = (levelId: string, width: number, label?: string) => mutusPlateSvg(MUTUS_PLATE_OF[levelId] ?? 'title', width, label ? { label } : {});
 export const mutusIcon = (size: number) => mutusIconSvg(size);
 /** the finale: the Alkahest in its sealed egg */

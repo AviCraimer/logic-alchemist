@@ -5589,6 +5589,77 @@
  {
   "id": "8.2",
   "world": 8,
+  "title": "Three Jars",
+  "role": "I",
+  "goal": "~sil.fire",
+  "par": 5,
+  "tests": [],
+  "supply": 0,
+  "new": "The wet way only: the coin is frozen wet side up, so the dry way's steps are refused. Rectification's other way (¬¬I) covers a thing with two jars, and the wet way may always do that",
+  "novelty": "Three bell jars over Silver's fire. On the dry way, Rectification would lift two of them in one step and leave the one jar you want. Here that lift is refused. Seal the fire instead, cover it with two jars, and let the three jars rot it: three jars are worth one, on either way (Brouwer)",
+  "star": "No hints",
+  "hint": "Seal \"Silver is fire-aligned\". Cover it with two jars, then let it rot.",
+  "keep": [],
+  "given": [
+   "~~~sil.fire"
+  ],
+  "book": [],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [],
+  "materials": [
+   "sil"
+  ],
+  "proof": [
+   {
+    "d": 0,
+    "f": "~~~sil.fire",
+    "rule": "GIVEN",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "sil.fire",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "~~sil.fire",
+    "rule": "DNI",
+    "cites": [
+     2
+    ]
+   },
+   {
+    "d": 1,
+    "f": "#",
+    "rule": "~E",
+    "cites": [
+     1,
+     3
+    ]
+   },
+   {
+    "d": 0,
+    "f": "~sil.fire",
+    "rule": "~I",
+    "cites": [
+     [
+      2,
+      4
+     ]
+    ]
+   }
+  ],
+  "volume": 8,
+  "hintPages": [],
+  "way": "wet"
+ },
+ {
+  "id": "8.3",
+  "world": 8,
   "title": "What Burns",
   "role": "P",
   "goal": "@sulphur1",
@@ -5676,7 +5747,7 @@
   ]
  },
  {
-  "id": "8.3",
+  "id": "8.4",
   "world": 8,
   "title": "Rebis",
   "role": "P",
@@ -5780,7 +5851,7 @@
   "hintPages": []
  },
  {
-  "id": "8.4",
+  "id": "8.5",
   "world": 8,
   "title": "Material Implication",
   "role": "P",
@@ -5903,7 +5974,7 @@
   ]
  },
  {
-  "id": "8.5",
+  "id": "8.6",
   "world": 8,
   "title": "Cases on the Middle",
   "role": "T",
@@ -6029,7 +6100,7 @@
   ]
  },
  {
-  "id": "8.6",
+  "id": "8.7",
   "world": 8,
   "title": "De Morgan's Hidden Gate",
   "role": "P",
@@ -6178,7 +6249,7 @@
   ]
  },
  {
-  "id": "8.7",
+  "id": "8.8",
   "world": 8,
   "title": "The Ouroboros",
   "role": "T",
@@ -6187,7 +6258,7 @@
   "tests": [],
   "supply": 0,
   "new": "A page made only of one sign: the serpent that eats its tail (consequentia mirabilis)",
-  "novelty": "Decipher ✶Ⅳ = Lodestone is ruled by the fixed stars, first seen on this plate (Library: 8.4 and 8.6 no longer carry it)",
+  "novelty": "Decipher ✶Ⅳ = Lodestone is ruled by the fixed stars, first seen on this plate (Library: 8.5 and 8.7 no longer carry it)",
   "star": "Secret-recipe run in 5 steps (Revivification)",
   "hint": "Feed the serpent its own tail.",
   "keep": [],
@@ -6261,7 +6332,7 @@
   ]
  },
  {
-  "id": "8.8",
+  "id": "8.9",
   "world": 8,
   "title": "The Recipe Unmasked",
   "role": "T",
@@ -6391,7 +6462,7 @@
   "hintPages": []
  },
  {
-  "id": "8.9",
+  "id": "8.10",
   "world": 8,
   "title": "Alkahest the Universal Solvent",
   "role": "B",
@@ -6400,7 +6471,7 @@
   "tests": [],
   "supply": 0,
   "new": "Finale: Peirce's law ((A → B) → A) → A, proved from the dead head. Its win brings the Alkahest",
-  "novelty": "The last sign: ☿Ⅱ = Quicksilver's principle is mercury, seen in 7.11 and 8.3. Notebook 16/16",
+  "novelty": "The last sign: ☿Ⅱ = Quicksilver's principle is mercury, seen in 7.11 and 8.4. Notebook 16/16",
   "star": "No hints",
   "hint": "Seal \"not ☿Ⅱ\". Build the alembic from the dead head.",
   "keep": [],
@@ -6722,7 +6793,7 @@
   "tests": [],
   "supply": 0,
   "new": "Decantation (∀E): pour a law from the book onto a real stone. The law's bottle becomes that stone",
-  "novelty": "The first law of the Opus 9 book, poured onto Quicksilver (whose principle ☿Ⅱ read in 8.9): a fact no instrument has given you",
+  "novelty": "The first law of the Opus 9 book, poured onto Quicksilver (whose principle ☿Ⅱ read in 8.10): a fact no instrument has given you",
   "star": "Use no hints",
   "hint": "Open the new book and add its law about mercury. Decant it onto Quicksilver, then project.",
   "keep": [],

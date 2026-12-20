@@ -39,12 +39,13 @@ describe('the save, v7 → v8', () => {
   }
   it('every renamed id is renamed wherever the save keeps it; stars, facts and earned feats are kept', () => {
     const { progress } = migrateProgress(v7(), 7);
-    expect(SAVE_VERSION).toBe(12);
-    expect(progress.levels).toEqual(v7().progress.levels);
+    expect(SAVE_VERSION).toBe(14);
+    // (v14: Opus 8 renumbered around 8.2 Three Jars: the old 8.2 and 8.5 are 8.3 and 8.6)
+    expect(progress.levels).toEqual({ '8.1': { stars: 3, bestLines: 2 }, '8.3': { stars: 3, bestLines: 7 }, '8.6': { stars: 3, bestLines: 7 } });
     expect(progress.codex).toEqual(['colour(cit, yellow)']);
     expect(progress.cardsUsed).toEqual(['conjunction', 'rectification', 'rebis']);
     expect(progress.spotsDone).toEqual(['card:rectification', 'seal']);
-    // (v12: 8.2 won before Workbench v2: Revivification's first glint is not played again)
+    // (v12: 8.3 won before Workbench v2: Revivification's first glint is not played again)
     expect(progress.seen).toEqual({ [DRY_WAY_SEEN]: true, 'dooropen:door1': true, 'closer:philosophersStone': true });
     expect(progress.tutorial!.tipsSeen).toEqual(['card:rectification']);
     expect(progress.tutorial!.acked).toEqual(['8.1/card:rectification']);
@@ -52,7 +53,7 @@ describe('the save, v7 → v8', () => {
     expect(progress.achievements).toEqual({ 'two-ways': '2026-12-11', 'one-drop': '2026-12-11' });
     expect(progress.featMarks).toEqual(['ways:dne', 'ways:rebis', 'grim:rebis']);
     expect(progress.wins!['8.1']![0]!.cards).toEqual(['rectification']);
-    expect(progress.wetWay).toEqual(['8.2']);
+    expect(progress.wetWay).toEqual(['8.3']);
     expect((progress as { pure?: unknown }).pure).toBeUndefined();
   });
   it('v8 → v9: Reduction is Rectification wherever the save keeps its id', () => {
@@ -78,11 +79,11 @@ describe('the save, v7 → v8', () => {
     expect(progress.library!.books.notebook).toEqual(['@open', 'r:rectification', 'a:one-drop']);
     expect(progress.wins!['8.1']![0]!.cards).toEqual(['rectification']);
     expect(progress.achievements).toEqual({ 'one-drop': '2026-12-12' });
-    expect(progress.wetWay).toEqual(['8.2']);
+    expect(progress.wetWay).toEqual(['8.3']);
     expect(progress.levels).toEqual({ '8.1': { stars: 3, bestLines: 2 } });
   });
   it('a v9 save is left alone', () => {
-    const p = { progress: { v: 1, levels: {}, codex: [], deciphered: [], cardsUsed: ['rectification'], wetWay: ['8.2'] } as never };
+    const p = { progress: { v: 1, levels: {}, codex: [], deciphered: [], cardsUsed: ['rectification'], wetWay: ['8.3'] } as never };
     expect(migrateProgress(p, 9).progress.cardsUsed).toEqual(['rectification']);
   });
 });
@@ -106,10 +107,10 @@ describe('the player text: no Purification, no Stone mark, no Pure, no schools',
     expect(RECIPES.rectification.name).toBe('Rectification');
     expect(DOOR_OPEN_COPY[1].gift).toContain('Rectification');
   });
-  it('Opus 8 is The Scorching Way; 8.9 is the Alkahest and still names Peirce’s law; the finale is the Alkahest, not the Stone', () => {
+  it('Opus 8 is The Scorching Way; 8.10 is the Alkahest and still names Peirce’s law; the finale is the Alkahest, not the Stone', () => {
     expect(WORLD_TITLE[8]).toBe('The Scorching Way');
-    expect(levelById('8.9')!.title).toBe('Alkahest the Universal Solvent');
-    expect(INTROS['8.9']).toContain('Peirce’s law');
+    expect(levelById('8.10')!.title).toBe('Alkahest the Universal Solvent');
+    expect(INTROS['8.10']).toContain('Peirce’s law');
     expect(FINALE_COPY.title).toBe('The Alkahest');
     expect(JSON.stringify({ ...FINALE_COPY, tally: FINALE_COPY.tally(1, 1, 1) })).not.toMatch(/Philosopher/);
     expect(FINALE_COPY.tally(16, 3, 2)[2]).toBe('2 by the wet way');
@@ -122,7 +123,7 @@ describe('the red Stone is gone outside 8.1 (lead, Dec 12)', () => {
     const red = /#C0392B|#6E1410|#FF8A6B/i;
     const pics = [
       ...(['hidden', 'found', 'ajar', 'open'] as const).map((st) => A.secretDoor(100, st as never)),
-      ...['8.1', '8.2', '8.3', '8.7', '8.8', '8.9', 'B.1'].map((id) => A.mutusPlate(id, 200)),
+      ...['8.1', '8.3', '8.4', '8.8', '8.9', '8.10', 'B.1'].map((id) => A.mutusPlate(id, 200)),
       A.opus8Emblem(40),
       A.finaleSvg(200),
       A.twoWaysEmblem(60),

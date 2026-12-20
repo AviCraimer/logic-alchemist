@@ -22,7 +22,7 @@ import { ALL_LEVELS, type LevelDef } from './index';
 import { cardRules, closesSeal } from '../core/recipes';
 
 /** Opus 7: 'speech' the masks' cards (7.1), 'oath' Take the oath and 'copy' Copy the words (7.4) */
-export type SpotId = `card:${RecipeId}` | 'test' | 'recall' | 'book' | 'seal' | 'multiRecall' | 'laws' | 'value' | 'speech' | 'oath' | 'copy' | 'alkahest';
+export type SpotId = `card:${RecipeId}` | 'test' | 'recall' | 'book' | 'seal' | 'multiRecall' | 'laws' | 'value' | 'speech' | 'oath' | 'copy' | 'alkahest' | 'frozen';
 
 export interface Spot {
   id: SpotId;
@@ -74,6 +74,7 @@ const LABEL: Record<Exclude<SpotId, `card:${string}` | 'test'>, string> = {
   oath: 'Take the oath',
   copy: 'Copy the words',
   alkahest: 'the Alkahest',
+  frozen: 'the frozen coin (the wet way only)',
 };
 
 function spotLabel(id: SpotId, L: LevelDef, instruments: Family[]): string {
@@ -131,6 +132,8 @@ export function whatsNew(L: LevelDef): Spot[] {
   if (firstIndex((l) => l.book.length > 0) === i) ids.push('book');
   if (firstIndex((l) => l.cards.some(closesSeal)) === i) ids.push('seal');
   if (firstIndex((l) => l.cards.includes('distillation')) === i) ids.push('alkahest');
+  // Workbench v2: the first wet-only level (8.2 Three Jars): the coin is frozen wet side up
+  if (firstIndex((l) => l.way === 'wet') === i) ids.push('frozen');
   if (firstIndex((l) => l.multiRecall) === i) ids.push('multiRecall');
   if (firstIndex((l) => !!l.orderFree) === i) ids.push('laws');
   if (firstIndex((l) => l.valueTests) === i) ids.push('value');

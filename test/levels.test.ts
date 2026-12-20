@@ -21,8 +21,8 @@ const RECIPES_FOR_RULE = (rule: string): RecipeId[] =>
   (Object.keys(RECIPES) as RecipeId[]).filter((id) => RECIPES[id].rule === rule);
 
 describe('curriculum data', () => {
-  it('has 92 levels, all loadable (the Opus 7 Turba sessions too); the game plays the playable worlds', () => {
-    expect(RAW_LEVELS).toHaveLength(92);
+  it('has 93 levels, all loadable (the Opus 7 Turba sessions too); the game plays the playable worlds', () => {
+    expect(RAW_LEVELS).toHaveLength(93);
     expect(UNSUPPORTED_LEVELS).toEqual([]);
     expect(ALL_LEVELS).toHaveLength(RAW_LEVELS.length);
     expect(UNSUPPORTED_LEVELS.every((u) => !PLAYABLE_WORLDS.has(Number(u.id.split('.')[0])))).toBe(true);
@@ -179,7 +179,8 @@ describe('player-facing intros', () => {
     for (const L of LEVELS) {
       const t = INTROS[L.id];
       expect(t, L.id).toBeTruthy();
-      expect(t!.length, L.id).toBeLessThan(160);
+      // (8.2 Three Jars: the lead's own words, 165 characters)
+      expect(t!.length, L.id).toBeLessThan(L.id === '8.2' ? 170 : 160);
       expect(t, L.id).not.toMatch(/\bplayer\b|\bthe level\b|par\b/i);
     }
   });

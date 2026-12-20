@@ -53,6 +53,8 @@ export type CoachAnchor =
     | 'speech'
     | 'oath'
     | 'copy'
+    /** Workbench v2: the dry/wet coin on the proof's "still to prove" line */
+    | 'coin'
     /** a line on the sheet (by its index): the swapped-flask tip points at the line just made */
     | `line:${number}`;
 
@@ -427,6 +429,8 @@ export function spotAnchor(id: SpotId): CoachAnchor {
             return 'oath';
         case 'copy':
             return 'copy';
+        case 'frozen':
+            return 'coin';
     }
     return 'bench:stone';
 }
@@ -550,6 +554,12 @@ export const MOVE_TIPS: Record<string, Partial<Record<SpotId, MoveTip>>> = {
             spot: 'New card: **Decantation** pours a law onto one stone. Open it.',
             inCard: '**New card.** Bring a step in the **white jar**, then choose the stone to pour it onto. Every bottle the lid binds becomes that stone.',
             inCardAnchor: 'card',
+        },
+    },
+    // 8.2 Three Jars: the first wet-only level (the frozen coin's first real level)
+    '8.2': {
+        frozen: {
+            spot: 'The coin has **frozen** wet side up: only the wet way here. Rectification still runs its other way, **¬¬I**.',
         },
     },
     '8.1': {
@@ -717,27 +727,27 @@ export const HOWTO: Partial<Record<RecipeId, HowTo>> = {
     },
     philosophersStone: {
         caption: 'Break a seal on a bell jar that rots to ⊥: the thing itself comes back, in one step.',
-        from: '8.2',
+        from: '8.3',
         have: [],
         seal: { assume: '~@sulphur1', reach: '#' },
         make: '@sulphur1',
-        bindings: 'In 8.2 you proved it the long way: Calcination made the double jar, Rectification took it apart.',
+        bindings: 'In 8.3 you proved it the long way: Calcination made the double jar, Rectification took it apart.',
         note: 'A secret way to break a seal, of the dry way: par never counts it. Its step carries the dry mark.',
     },
     rebis: {
         caption: 'A thing or its bell jar: one of them always holds. Choose the thing, and the dumbbell is one step.',
-        from: '8.3',
+        from: '8.4',
         have: [],
         make: '@mercury1 + ~@mercury1',
-        bindings: 'In 8.3 you proved this dumbbell the long way. Now it is one step: take it into the Twin Retorts to work each case.',
+        bindings: 'In 8.4 you proved this dumbbell the long way. Now it is one step: take it into the Twin Retorts to work each case.',
         note: 'A secret recipe of the dry way, on the back of Separation: par never counts it. Its step carries the dry mark.',
     },
     inversion: {
         caption: 'Turn a bell jar inside out: over a conjunction it becomes a dumbbell of jars (and over a dumbbell, a conjunction of jars).',
-        from: '8.6',
+        from: '8.7',
         have: ['~(@star4 & lod.moon)'],
         make: '~@star4 + ~lod.moon',
-        bindings: 'In 8.6 this took three seals and one step of the dry way. The card fits itself to whichever of the four shapes you tap (5.9 and 5.10 had the others); its switch runs it either way.',
+        bindings: 'In 8.7 this took three seals and one step of the dry way. The card fits itself to whichever of the four shapes you tap (5.9 and 5.10 had the others); its switch runs it either way.',
         note: 'A secret recipe, on the back of Rectification: par never counts it. Only ¬(△ ∧ □) to ¬△ ∨ ¬□ is on the dry way, and carries its mark.',
     },
     bondCrossL: {

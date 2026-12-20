@@ -14,12 +14,12 @@
  *      light diamond like the tag, for comparison only).
  *  - wetMarkSvg(size, { tilt }): the Wet-way mark (replaces pureMarkSvg): three indigo droplets in a pale-blue
  *      round stamp with a dashed ring. wetIconSvg(size, color): the droplets alone, for chips and lists.
- *  - twoWaysEmblemSvg(size): the 8.3 card / Opus 8 intro emblem: a roundel split dry (ochre, crack) and wet
+ *  - twoWaysEmblemSvg(size): the 8.4 card / Opus 8 intro emblem: a roundel split dry (ochre, crack) and wet
  *      (indigo, drops), the two paths meeting at the Alkahest's egg (with its knot) at the foot.
  *  - REDUCTION_ICON_PATH / reductionIconSvg: an optional rail icon for Reduction (two jars lifted, an arrow down
  *      to the thing). The existing Purification picture (w8Tools.purifyHowSvg) is kept for the card.
  *  - DRY_RULES, dryLines (= the old stone propagation), isWet (= the old isPure): renamed entry points.
- *  - WAYS_COPY: legend, chips, notes, win lines, challenges, the 8.3 and 8.4 cards reframed.
+ *  - WAYS_COPY: legend, chips, notes, win lines, challenges, the 8.4 and 8.5 cards reframed.
  *
  * Deterministic, no ids, gradients, <text> or images; aria-hidden unless labelled.
  */
@@ -144,7 +144,7 @@ export const WAYS_COPY = {
   ruleCaption: 'Two jars, one inside the other: lift them off together, and the thing itself is left.',
   intro81: 'Alchemists reach the Stone by two ways. The dry way trusts a double “not”; the wet way does not. Tonight, you walk the dry way.',
   card83: {
-    kicker: 'The two ways · 8.3',
+    kicker: 'The two ways · 8.4',
     title: 'Your proof shows “☿Ⅱ or not ☿Ⅱ”. Which bulb holds?',
     prompts: ['Which bulb of your dumbbell holds?', 'Does your proof tell you?'],
     paras: [
@@ -155,7 +155,7 @@ export const WAYS_COPY = {
     ],
   },
   card84: {
-    kicker: 'From the Archivist’s margin · 8.4',
+    kicker: 'From the Archivist’s margin · 8.5',
     title: 'One dry step is enough',
     prompts: ['Look at your proof: which steps carry the dry mark?', 'Could the work inside the seal have been done on the wet way?'],
     paras: [

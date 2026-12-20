@@ -183,6 +183,8 @@ const CARD_FOR: Record<string, RecipeId> = {
   iffE: 'bondCrossL',
   iffI: 'bondForge',
   DNE: 'rectification',
+  // 8.2 Three Jars (wet only): Rectification's other way, ¬¬I
+  DNI: 'rectification',
 };
 
 /** model lines that start the second retort of a Twin Retorts pair (the game writes them with the first) */
@@ -300,6 +302,8 @@ function playModelLine(L: (typeof LEVELS)[number], target: Line, i: number) {
         expect(equals(lines()[current(S().session!).lastAdded!]!.formula, target.formula), `${L.id}: ${id} at ${i + 1}`).toBe(true);
         return;
       }
+      // Rectification runs the way the model step goes (8.2, wet only, leaves it on ⊣, ¬¬I, as the switch shows)
+      if (id === 'rectification') S().setCardDirOnly('rectification', src.rule === 'DNI' ? 'back' : 'fwd');
       const n = lines().length;
       const orders = src.lines.length === 2 ? [src.lines, [src.lines[1]!, src.lines[0]!]] : [src.lines];
       // order-free levels: Separation offers every fact of the flask

@@ -67,13 +67,13 @@ export const DISCUSSION_7 = {
   },
 };
 
-/** Sealed Door II, seen in 7.8 (opens in 8.4) */
+/** Sealed Door II, seen in 7.8 (opens in 8.5) */
 export const SEALED_DOOR_II = {
   id: 'door2',
   after: '7.8',
   law: 'A → B ⊢ ¬A ∨ B',
   says: 'You have just turned a dumbbell into a recipe. The way back, from the recipe to “not this, or that”, is locked: no seal you can create yet will reach it.',
-  opensIn: '8.4',
+  opensIn: '8.5',
 };
 
 /** a line said when a session is won, beside the stars (the chair, Ottilia) */

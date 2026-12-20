@@ -17,9 +17,9 @@
  *  - MUTUS_ICON_PATH / mutusIconSvg: the justification icon of a book premise in Opus 8 ("Liber Mutus").
  *  - mutusPlateSvg(key, width): the Liber Mutus engravings (copperplate, as w7Plates; no words at all):
  *    'title' (the ladder to the stars over a sleeper: the book's frontispiece), 'doubleJar' (8.1's lock),
- *    'ouroboros' (8.7), 'blank' (8.3 and B.1: only the plate mark), 'crossed' (8.8: a recipe struck out).
+ *    'ouroboros' (8.8), 'blank' (8.4 and B.1: only the plate mark), 'crossed' (8.9: a recipe struck out).
  *  - ouroborosMarkup(cx, cy, r, o): the serpent eating its tail (for the plate, the emblem and the finale).
- *  - philosophersStoneSvg(size, o): the finale after 8.9 (200 grid): the red Stone on its gold stand
+ *  - philosophersStoneSvg(size, o): the finale after 8.10 (200 grid): the red Stone on its gold stand
  *    inside the Ouroboros, with rays. Classed groups (w8rays, w8glow, w8serpent) for assets/w8.css.
  *  - opus8EmblemSvg(size): the Opus 8 node emblem for the level list (the Ouroboros round the Stone).
  *  - secretDoorSvg(width, state): B.1's entrance, a bookcase that is a door. 'hidden' (a stranger book on
@@ -237,7 +237,7 @@ export function ouroborosMarkup(cx: number, cy: number, r: number, o: { ink?: st
 export type MutusPlate = 'title' | 'doubleJar' | 'ouroboros' | 'blank' | 'crossed';
 export const MUTUS_PLATES: readonly MutusPlate[] = ['title', 'doubleJar', 'ouroboros', 'blank', 'crossed'];
 /** which plate heads which level's book (for the Book dialog and the intro card) */
-export const MUTUS_PLATE_OF: Record<string, MutusPlate> = { '8.1': 'doubleJar', '8.3': 'blank', '8.7': 'ouroboros', '8.8': 'crossed', 'B.1': 'blank' };
+export const MUTUS_PLATE_OF: Record<string, MutusPlate> = { '8.1': 'doubleJar', '8.2': 'doubleJar', '8.4': 'blank', '8.8': 'ouroboros', '8.9': 'crossed', 'B.1': 'blank' };
 
 function jarInk(cx: number, by: number, w: number, h: number): string {
   const x0 = cx - w / 2;

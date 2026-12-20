@@ -12,7 +12,7 @@ import { LEVELS, RAW_LEVELS, levelById, parseC, rowToLine } from '../src/levels'
 import { dryWayMarks } from '../src/levels/opus8';
 import { searchShortest, setupLevel } from '../src/verify/search';
 import { unlocksByLevel } from '../src/verify/validity';
-import { SAVE_VERSION, boxCards, coinRefusalText, current, discoveryOwed, migrateProgress, recipeOfCard, useStore } from '../src/state/store';
+import { PAR_CHANGED_V13, SAVE_VERSION, boxCards, coinRefusalText, current, discoveryOwed, migrateProgress, recipeOfCard, useStore } from '../src/state/store';
 
 const P = parseC;
 const S = () => useStore.getState();
@@ -83,7 +83,7 @@ describe('cards, backs and two ways (data)', () => {
     expect(CARD_BACK).toEqual({ projection: 'descension', annihilation: 'precipitation', separation: 'rebis', rectification: 'inversion' });
     expect(frontOf('rebis')).toBe('separation');
     expect(frontOf('philosophersStone')).toBeNull();
-    expect(SECRETS.map((g) => g.earnedIn)).toEqual(['5.5', '5.8', '8.2', '8.3', '8.6']);
+    expect(SECRETS.map((g) => g.earnedIn)).toEqual(['5.5', '5.8', '8.3', '8.4', '8.7']);
   });
 
   it('Sublimation is a plain recipe; Rebis takes nothing and makes A ∨ ¬A', () => {
@@ -161,7 +161,7 @@ describe('the store: the Recipe box, turning cards, the switch and the coin', ()
   });
 
   it('a first discovery is owed for each back earned, until seen', () => {
-    won('5.5', '8.2');
+    won('5.5', '8.3');
     expect(discoveryOwed(S().progress)).toEqual(['descension']);
     S().seeDiscovery('descension');
     expect(discoveryOwed(S().progress)).toEqual([]);
@@ -179,8 +179,8 @@ describe('the store: the Recipe box, turning cards, the switch and the coin', ()
   });
 
   it('Rebis on the back of Separation: picking the card up asks for the thing, then writes A ∨ ¬A', () => {
-    won('8.3');
-    S().openLevel('8.5');
+    won('8.4');
+    S().openLevel('8.6');
     S().turnCard('separation');
     S().selectCard('separation');
     expect(S().session!.picker?.use).toBe('rebis');
@@ -189,7 +189,7 @@ describe('the store: the Recipe box, turning cards, the switch and the coin', ()
   });
 
   it('the coin: wet side up slides Rectification to ⊣ and refuses Rebis; it refuses to go wet over a dry step', () => {
-    won('8.3');
+    won('8.4');
     S().openLevel('8.1');
     expect(S().session!.way).toBe('dry');
     S().flipCoin();
@@ -212,8 +212,8 @@ describe('the store: the Recipe box, turning cards, the switch and the coin', ()
   });
 
   it('the coin refuses with the steps ringed', () => {
-    S().openLevel('8.2');
-    const L = levelById('8.2')!;
+    S().openLevel('8.3');
+    const L = levelById('8.3')!;
     S().addBookPage(L.book[0]!);
     // a dry step written by hand, then the coin
     const st = current(S().session!);
@@ -245,8 +245,8 @@ describe('the store: the Recipe box, turning cards, the switch and the coin', ()
   });
 
   it('Revivification breaks a seal only once discovered, and never the wet way', () => {
-    S().openLevel('8.7');
-    const L = levelById('8.7')!;
+    S().openLevel('8.8');
+    const L = levelById('8.8')!;
     const play = () => {
       S().addBookPage(L.book[0]!);
       S().setPanel('seal');
@@ -257,8 +257,8 @@ describe('the store: the Recipe box, turning cards, the switch and the coin', ()
     play();
     S().closeSealWith('philosophersStone');
     expect(lines()).toHaveLength(4);
-    won('8.2');
-    S().openLevel('8.7');
+    won('8.3');
+    S().openLevel('8.8');
     S().flipCoin();
     play();
     S().closeSealWith('philosophersStone');
@@ -271,7 +271,7 @@ describe('the store: the Recipe box, turning cards, the switch and the coin', ()
   });
 
   it('Inversion with the coin wet: a jarred flask is refused at the tap, a jarred dumbbell is fitted', () => {
-    won('8.6');
+    won('8.7');
     S().openLevel('5.9');
     const st = current(S().session!);
     const extra: GameState = { ...st, lines: [...st.lines, prem('~(sel.lustrous & sel.glows)')] };
@@ -318,18 +318,18 @@ describe('the Workbench v2 curriculum export', () => {
     expect(levelById('6.3')!.title).toBe('Forge a Bond');
   });
 
-  it('Sublimation cites two steps; no level is wet-only yet', () => {
+  it('Sublimation cites two steps; 8.2 Three Jars is the one wet-only level', () => {
     const iffI = RAW_LEVELS.flatMap((R) => R.proof).filter((r) => (r as { rule?: string }).rule === '<>I');
     expect(iffI.length).toBeGreaterThan(0);
     for (const r of iffI) expect((r as { cites: unknown[] }).cites.every((c) => typeof c === 'number')).toBe(true);
-    expect(RAW_LEVELS.filter((R) => R.way === 'wet')).toEqual([]);
+    expect(RAW_LEVELS.filter((R) => R.way === 'wet').map((R) => R.id)).toEqual(['8.2']);
     expect(LEVELS.length).toBeGreaterThan(0);
   });
 });
 
 describe('the save, v11 → v12', () => {
   it('earned Grimoire shortcuts become discovered backs (no discovery replayed); the Grimoire switch goes; stars are kept', () => {
-    expect(SAVE_VERSION).toBe(12);
+    expect(SAVE_VERSION).toBe(14);
     const v11 = {
       progress: {
         v: 1,
@@ -344,7 +344,8 @@ describe('the save, v11 → v12', () => {
       },
     };
     const { progress } = migrateProgress(v11, 11);
-    expect(progress.levels).toEqual(v11.progress.levels);
+    // (v14: the old 8.2 and 8.3 are 8.3 and 8.4, after 8.2 Three Jars)
+    expect(progress.levels).toEqual({ '5.5': { stars: 3, bestLines: 9 }, '8.3': { stars: 2, bestLines: 8 }, '8.4': { stars: 3, bestLines: 9 } });
     expect(progress.codex).toEqual(['colour(cit, yellow)']);
     expect((progress as { grimoireOff?: boolean }).grimoireOff).toBeUndefined();
     expect(progress.seen).toMatchObject({ 'grimoire:descension': true, 'back:descension': true, 'back:rebis': true, 'closer:philosophersStone': true });
@@ -355,5 +356,140 @@ describe('the save, v11 → v12', () => {
     expect(progress.library!.books).toEqual({ notebook: ['@open'], v5: ['@open'] });
     expect(progress.library!.last).toEqual({ v5: 1 });
     expect(progress.library!.announce).toEqual([]);
+  });
+});
+
+describe('the save, v12 → v13: old bests rise to the new pars', () => {
+  const base = { v: 1, codex: [], deciphered: [], cardsUsed: [] };
+  it('the table is every level whose par rose, and matches the curriculum', () => {
+    expect(Object.keys(PAR_CHANGED_V13).sort()).toEqual(['10.2', '10.6', '10.8', '6.7', '6.9', '7.9']);
+    for (const [id, { from, to }] of Object.entries(PAR_CHANGED_V13)) {
+      expect(levelById(id)!.par, id).toBe(to);
+      expect(to - from, id).toBe(2);
+    }
+  });
+
+  it('a best under the new par becomes the new par; stars are kept; its stamps go', () => {
+    const v12 = {
+      progress: {
+        ...base,
+        levels: { '6.7': { stars: 3, bestLines: 12 }, '7.9': { stars: 2, bestLines: 11 }, '10.6': { stars: 3, bestLines: 9 }, '6.9': { stars: 1, bestLines: 30 }, '5.5': { stars: 3, bestLines: 7 } },
+        underParBy: { '7.9': { descension: 11 }, '5.5': { descension: 7 } },
+        masterStamp: ['10.6', '9.9'],
+      },
+    };
+    const { progress } = migrateProgress(v12, 12);
+    expect(progress.levels['6.7']).toEqual({ stars: 3, bestLines: 14 });
+    expect(progress.levels['7.9']).toEqual({ stars: 2, bestLines: 16 });
+    expect(progress.levels['10.6']).toEqual({ stars: 3, bestLines: 11 });
+    // a best over the new par is untouched, and so is a level whose par did not change
+    expect(progress.levels['6.9']).toEqual({ stars: 1, bestLines: 30 });
+    expect(progress.levels['5.5']).toEqual({ stars: 3, bestLines: 7 });
+    expect(progress.underParBy).toEqual({ '5.5': { descension: 7 } });
+    expect(progress.masterStamp).toEqual(['9.9']);
+    // unplayed levels stay unplayed
+    expect(progress.levels['10.8']).toBeUndefined();
+  });
+
+  it('a v13 save is left alone', () => {
+    const v13 = { progress: { ...base, levels: { '6.7': { stars: 3, bestLines: 13 } }, underParBy: { '6.7': { descension: 13 } } } };
+    const { progress } = migrateProgress(v13, 13);
+    expect(progress.levels['6.7']).toEqual({ stars: 3, bestLines: 13 });
+    expect(progress.underParBy).toEqual({ '6.7': { descension: 13 } });
+  });
+});
+
+describe('8.2 Three Jars: the frozen coin’s first level (wet only)', () => {
+  it('opens wet, frozen; Rectification on ⊣ (¬¬I); the dry lift and Revivification are refused; the wet way wins at par 5', () => {
+    S().openLevel('8.2');
+    const L = levelById('8.2')!;
+    expect(L.title).toBe('Three Jars');
+    expect(L.par).toBe(5);
+    expect(S().session!.way).toBe('wet');
+    expect(S().progress.dirs?.rectification).toBe('back');
+    // the coin will not flip: it shivers, frozen
+    S().flipCoin();
+    expect(S().session!.way).toBe('wet');
+    expect(S().session!.coinNudge).toMatchObject({ frozen: true });
+    // the dry way's quick lift (¬¬E on the three jars) is refused
+    S().setCardDirOnly('rectification', 'fwd');
+    pick('rectification', 0);
+    expect(lines()).toHaveLength(1);
+    expect(S().session!.feedback).toMatchObject({ text: WET_REFUSAL });
+    S().setCardDirOnly('rectification', 'back');
+    // seal the fire; Revivification (discovered or not) never breaks a seal here
+    S().setPanel('seal');
+    S().confirmPick(P('sil.fire'));
+    S().closeSealWith('philosophersStone');
+    expect(lines()).toHaveLength(2);
+    // cover it with two jars (¬¬I), let the three jars rot it, then Calcination
+    pick('rectification', 1);
+    expect(lines()[2]!.source).toMatchObject({ rule: 'DNI', lines: [1] });
+    pick('annihilation', 0, 2);
+    S().closeSealWith('calcination');
+    expect(S().session!.won).toBe(true);
+    expect(lines()).toHaveLength(5);
+    expect(checkProof(lines())).toEqual([]);
+  });
+
+  it('a short tip the first time the frozen coin appears, pointing at the coin', async () => {
+    const { coachFor } = await import('../src/levels/tutorial');
+    const { whatsNew } = await import('../src/levels/whatsNew');
+    expect(whatsNew(levelById('8.2')!).map((s) => s.id)).toContain('frozen');
+    expect(LEVELS.filter((l) => whatsNew(l).some((s) => s.id === 'frozen')).map((l) => l.id)).toEqual(['8.2']);
+    useStore.setState({ progress: { ...S().progress, tutorial: { ...S().progress.tutorial!, off: false, tips: true } } });
+    S().openLevel('8.2');
+    const v = coachFor(levelById('8.2')!, S().session!, S().progress);
+    expect(v).toMatchObject({ kind: 'tip', anchor: 'coin' });
+    expect((v as { text: string }).text).toMatch(/frozen/);
+  });
+});
+
+describe('the save, v13 → v14: Opus 8 renumbered around 8.2 Three Jars', () => {
+  const old = () => ({
+    progress: {
+      v: 1,
+      codex: ['colour(cit, yellow)'],
+      deciphered: [],
+      cardsUsed: ['rectification'],
+      levels: { '8.1': { stars: 3, bestLines: 2 }, '8.2': { stars: 3, bestLines: 7 }, '8.4': { stars: 2, bestLines: 12 }, '8.9': { stars: 3, bestLines: 9 }, '7.8': { stars: 3, bestLines: 8 } },
+      wetWay: ['8.2', '8.8'],
+      underParBy: { '8.5': { rebis: 8 } },
+      wins: { '8.2': [{ n: 7, cards: ['rectification'], rules: ['DNE'], tests: 0, recalls: 0, pages: 1, seals: 1, hint: 0, day: '2026-12-12' }] },
+      seen: { 'dooropen:door2': true, 'incard:8.4': true, 'back:rebis': true },
+      achievements: { 'one-drop': '2026-12-12' },
+    } as never,
+  });
+
+  it('every old 8.2–8.9 id moves up one, highest first; the new 8.2 starts unplayed; other levels and facts keep', () => {
+    const { progress } = migrateProgress(old(), 13);
+    expect(progress.levels).toEqual({ '8.1': { stars: 3, bestLines: 2 }, '8.3': { stars: 3, bestLines: 7 }, '8.5': { stars: 2, bestLines: 12 }, '8.10': { stars: 3, bestLines: 9 }, '7.8': { stars: 3, bestLines: 8 } });
+    expect(progress.levels['8.2']).toBeUndefined();
+    expect(progress.wetWay).toEqual(['8.3', '8.9']);
+    expect(progress.underParBy).toEqual({ '8.6': { rebis: 8 } });
+    expect(Object.keys(progress.wins!)).toEqual(['8.3']);
+    expect(progress.seen).toMatchObject({ 'dooropen:door2': true, 'incard:8.5': true, 'back:rebis': true });
+    expect(progress.seen?.['incard:8.4']).toBeUndefined();
+    expect(progress.achievements).toEqual({ 'one-drop': '2026-12-12' });
+    expect(progress.codex).toEqual(['colour(cit, yellow)']);
+    expect(progress.seen?.['secret:B.1']).toBeUndefined();
+  });
+
+  it('a save that had opened B.1 keeps it open, though it has not played the new 8.2', async () => {
+    const levels: Record<string, { stars: number; bestLines: number }> = {};
+    ['8.1', '8.2', '8.3', '8.4', '8.5', '8.6', '8.7', '8.8', '8.9'].forEach((id, k) => (levels[id] = { stars: 3, bestLines: levelById(['8.1', '8.3', '8.4', '8.5', '8.6', '8.7', '8.8', '8.9', '8.10'][k]!)!.par }));
+    const { progress } = migrateProgress({ progress: { v: 1, codex: [], deciphered: [], cardsUsed: [], levels } as never }, 13);
+    expect(progress.levels['8.2']).toBeUndefined();
+    expect(progress.seen?.['secret:B.1']).toBe(true);
+    const { secretShown } = await import('../src/ui/Opus8Screens');
+    expect(secretShown(progress)).toBe(true);
+    // a new player still needs 8.2 at par
+    const fresh = { ...progress, seen: {} };
+    expect(secretShown(fresh)).toBe(false);
+  });
+
+  it('a v14 save is left alone', () => {
+    const { progress } = migrateProgress({ progress: { v: 1, codex: [], deciphered: [], cardsUsed: [], levels: { '8.2': { stars: 3, bestLines: 5 } } } as never }, 14);
+    expect(progress.levels).toEqual({ '8.2': { stars: 3, bestLines: 5 } });
   });
 });

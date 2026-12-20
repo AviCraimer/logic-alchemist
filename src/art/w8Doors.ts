@@ -2,7 +2,7 @@
  * Opus 8: the Sealed Doors OPEN (OPUS8-DESIGN.md §2).
  *
  * Door I (¬¬A ⊢ A, found after 5.6) opens on the win of 8.1; Door II (A → B ⊢ ¬A ∨ B, found after 7.8)
- * opens on the win of 8.4. Same oak door, stone arch and 100×130 grid as w5Grimoire.sealedDoorSvg, so the
+ * opens on the win of 8.5. Same oak door, stone arch and 100×130 grid as w5Grimoire.sealedDoorSvg, so the
  * door the player met in Opus 5 / 7 is visibly the one that opens.
  *
  *  - sealedDoorOpenSvg(width, { door, state }): state
@@ -54,7 +54,7 @@ export const DOOR_OPEN_COPY = {
     lead: 'The recipe has become a dumbbell. The plate from 7.8 slides in beside this one, and they lock.',
     payoff: 'A recipe and its dumbbell are one thing, said two ways.',
     gift: 'Material implication: (A → B) ↔ (¬A ∨ B). The Constructors can only walk this bond one way.',
-    entryOpen: 'Opened in 8.4. A recipe and its dumbbell are one thing, said two ways; the Constructors walk it one way only.',
+    entryOpen: 'Opened in 8.5. A recipe and its dumbbell are one thing, said two ways; the Constructors walk it one way only.',
     entrySealed: 'Beyond your art for now: it opens in Opus 8.',
     done: 'Lock the bond',
   },

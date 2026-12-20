@@ -69,7 +69,7 @@ export interface Discussion {
   prompts: readonly string[];
   /** the alchemist's answer (shown on request) */
   paras: readonly string[];
-  /** 8.3: the two Ways side by side (the answer then shows paras[0], the two ways, and the coda) */
+  /** 8.4: the two Ways side by side (the answer then shows paras[0], the two ways, and the coda) */
   ways?: readonly { way: 'wet' | 'dry'; title: string; latin: string; text: string }[];
   coda?: string;
   /** the closing button once the answer is shown */
@@ -112,7 +112,7 @@ export const SEALED_DOORS: SealedDoor[] = [
     says: 'Two bell jars, one inside the other, should give back the thing itself. You can build a double jar, but you cannot yet take one apart.',
     opensIn: '8.1',
   },
-  // Sealed Door II (7.8, the converse; opens in 8.4)
+  // Sealed Door II (7.8, the converse; opens in 8.5)
   SEALED_DOOR_II,
 ];
 

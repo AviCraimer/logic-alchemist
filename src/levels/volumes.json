@@ -449,7 +449,7 @@
      "reading": "¬🜍Ⅱ → Pyrite is not fire-aligned",
      "role": "level",
      "usedBy": [
-      "8.2"
+      "8.3"
      ]
     },
     {
@@ -459,7 +459,7 @@
      "reading": "Lodestone is earth-aligned → Lodestone is lustrous",
      "role": "level",
      "usedBy": [
-      "8.4"
+      "8.5"
      ]
     },
     {
@@ -469,7 +469,7 @@
      "reading": "Silver is lustrous → ☽Ⅳ",
      "role": "level",
      "usedBy": [
-      "8.5"
+      "8.6"
      ]
     },
     {
@@ -479,7 +479,7 @@
      "reading": "Silver is not lustrous → ☽Ⅳ",
      "role": "level",
      "usedBy": [
-      "8.5"
+      "8.6"
      ]
     },
     {
@@ -489,7 +489,7 @@
      "reading": "¬(Lodestone is earth-aligned ∧ Lodestone is ruled by the Sun)",
      "role": "level",
      "usedBy": [
-      "8.6"
+      "8.7"
      ]
     },
     {
@@ -499,7 +499,7 @@
      "reading": "¬✶Ⅳ → ✶Ⅳ",
      "role": "level",
      "usedBy": [
-      "8.7"
+      "8.8"
      ]
     },
     {
@@ -509,7 +509,7 @@
      "reading": "(☿Ⅱ → Quicksilver is fire-aligned) → ☿Ⅱ",
      "role": "level",
      "usedBy": [
-      "8.9"
+      "8.10"
      ]
     },
     {
@@ -803,25 +803,26 @@
   "8.1": [
    "8.a"
   ],
-  "8.2": [
+  "8.2": [],
+  "8.3": [
    "8.b"
   ],
-  "8.3": [],
-  "8.4": [
+  "8.4": [],
+  "8.5": [
    "8.c"
   ],
-  "8.5": [
+  "8.6": [
    "8.d",
    "8.e"
   ],
-  "8.6": [
+  "8.7": [
    "8.f"
   ],
-  "8.7": [
+  "8.8": [
    "8.g"
   ],
-  "8.8": [],
-  "8.9": [
+  "8.9": [],
+  "8.10": [
    "8.h"
   ],
   "B.1": [],

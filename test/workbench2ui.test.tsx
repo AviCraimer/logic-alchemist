@@ -63,10 +63,10 @@ const click = (el: Element | null | undefined) => {
   act(() => (el as HTMLElement).click());
 };
 const $ = (sel: string) => div!.querySelector<HTMLElement>(sel);
-/** 8.7 up to the Caput Mortuum inside a seal on ¬✶Ⅳ (Alembic, Calcination and Revivification all fit) */
+/** 8.8 up to the Caput Mortuum inside a seal on ¬✶Ⅳ (Alembic, Calcination and Revivification all fit) */
 function seal87() {
   act(() => {
-    S().addBookPage(levelById('8.7')!.book[0]!);
+    S().addBookPage(levelById('8.8')!.book[0]!);
     S().openSealWith(P('~@star4'));
     S().selectCard('projection');
     S().clickRow(0);
@@ -183,8 +183,8 @@ describe('the two-way switch', () => {
 describe('breaking a seal: the close bar', () => {
   it('lists every way that fits, each with the step it makes; a long press shows the step in words, and does not break the seal', () => {
     vi.useFakeTimers();
-    won('8.2');
-    open('8.7');
+    won('8.3');
+    open('8.8');
     seal87();
     const kinds = [...div!.querySelectorAll('.clbar .cl')].map((e) => e.getAttribute('data-k'));
     expect(kinds).toEqual(['alembic', 'calcination', 'philosophersStone']);
@@ -207,8 +207,8 @@ describe('breaking a seal: the close bar', () => {
   });
 
   it('Revivification glints in once, with its line; greyed with the coin wet side up', () => {
-    won('8.2');
-    open('8.7');
+    won('8.3');
+    open('8.8');
     seal87();
     expect($('.cl[data-k="philosophersStone"]')!.classList.contains('isnew')).toBe(true);
     expect($('.clbar-n')!.textContent).toBe('A secret recipe: Revivification gives back the thing itself.');
@@ -222,7 +222,7 @@ describe('breaking a seal: the close bar', () => {
   });
 
   it('Revivification is offered only once discovered, and only for a seal that assumes a bell jar', () => {
-    open('8.7');
+    open('8.8');
     seal87();
     expect([...div!.querySelectorAll('.clbar .cl')].map((e) => e.getAttribute('data-k'))).toEqual(['alembic', 'calcination']);
   });
@@ -242,8 +242,8 @@ describe('the coin', () => {
   });
 
   it('refuses over a step made by a dry rule: it shakes, rings that step, and says why under the line', () => {
-    won('8.3');
-    open('8.5');
+    won('8.4');
+    open('8.6');
     act(() => {
       S().selectCard('rebis');
       S().confirmPick(P('sil.lustrous'));
@@ -259,10 +259,10 @@ describe('the coin', () => {
   });
 
   it('frozen on a wet-only level: an ice glaze; a tap shivers it and says so', () => {
-    const L = levelById('8.8')!;
+    const L = levelById('8.9')!;
     L.way = 'wet';
     try {
-      open('8.8');
+      open('8.9');
       const coin = $('.goaldivider .wy')!;
       expect(coin.classList.contains('frozen') && coin.classList.contains('wet')).toBe(true);
       expect(coin.querySelector('.wy-ice')).not.toBeNull();
