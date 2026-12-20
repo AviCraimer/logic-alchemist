@@ -504,7 +504,7 @@ export function PropositionPicker() {
   const st = current(session);
   const seal = picker.use === 'seal';
   const multiply = picker.use === 'multiply';
-  // Sublimation: the bond to forge; confirming opens the mirror pair (two seals, lines N and N+1)
+  // (Workbench v2: Sublimation opens no picker: it cites two alembics already in the proof, so there is no mirror pair)
   // Rebis (Opus 8): what to split on; confirming opens two retorts, on it and on its bell jar (lines N and N+1)
   const rebis = picker.use === 'rebis';
   const lineNo = stepNo(st.lines, cursor(st).at);

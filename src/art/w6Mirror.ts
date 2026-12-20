@@ -1,5 +1,10 @@
 /**
- * Sublimation (↔I) furniture: the MIRROR PAIR, Opus 6 "Speculum Lunae" (OPUS6-DESIGN.md §1).
+ * HISTORICAL (Workbench v2): Sublimation (↔I) now cites two alembics already in the proof (A → B and B → A, either
+ * order); there is no mirror pair of seals any more, and 6.3 "Forge a Bond" forges the missing alembic with an
+ * ordinary Hermetic Seal. Only the Moon art below (MOON_LIT, SILVER, SILVER_D, moonPhaseMarkup) is still used, by
+ * w6Lunar.ts; the rest of this file describes the old pair and is kept for reference.
+ *
+ * Old design: Sublimation (↔I) furniture, the MIRROR PAIR, Opus 6 "Speculum Lunae" (OPUS6-DESIGN.md §1).
  *
  * ↔I needs two seals: FORTH (assume A, reach B) and BACK (assume B, reach A). Unlike Twin Retorts, each
  * seal's goal is known in advance, and the two seals are reflections of each other: what one ASSUMES

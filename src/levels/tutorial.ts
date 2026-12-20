@@ -520,7 +520,7 @@ export const MOVE_TIPS: Record<string, Partial<Record<SpotId, MoveTip>>> = {
     '6.3': {
         'card:bondForge': {
             spot: 'New card: **Sublimation** forges a bond (↔) from two alembics that run opposite ways. Open it.',
-            inCard: '**New card.** Tap the first alembic, then the one that runs the other way. Make an alembic with a Hermetic Seal and the Alembic.',
+            inCard: '**New card.** Tap an alembic, then the one running the other way. Only one is given: forge the other with a Hermetic Seal.',
             inCardAnchor: 'card',
         },
     },

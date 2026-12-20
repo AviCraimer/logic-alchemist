@@ -8,7 +8,7 @@ import { equals } from '../src/core/formula';
 import { type GameState, WET_REFUSAL, applyRecipe, dryBlockers, initialState } from '../src/core/game';
 import { type Line, type RuleId, RULE_LABEL, checkProof, dryRuleSteps, dryWayLines, justificationText } from '../src/core/proof';
 import { CARD_BACK, RECIPES, SECRETS, TWO_WAY, type RecipeId, bind, cardRules, emptyBinding, frontOf, isDryShape, shapeFor, turnsOf, wayOf } from '../src/core/recipes';
-import { CURRICULUM_ROWS, LEVELS, PENDING_V2, RAW_LEVELS, levelById, parseC, rowToLine } from '../src/levels';
+import { LEVELS, RAW_LEVELS, levelById, parseC, rowToLine } from '../src/levels';
 import { dryWayMarks } from '../src/levels/opus8';
 import { searchShortest, setupLevel } from '../src/verify/search';
 import { unlocksByLevel } from '../src/verify/validity';
@@ -288,11 +288,12 @@ describe('the store: the Recipe box, turning cards, the switch and the coin', ()
 });
 
 describe('par search (Workbench v2 rules)', () => {
-  it('6.3: Sublimation from the two given alembics, three lines', () => {
+  it('6.3 Forge a Bond: nothing shorter than par 7 (the forged alembic, then Sublimation)', () => {
     const L = levelById('6.3')!;
-    const r = searchShortest(L, unlocksByLevel().get('6.3')!, 20000, undefined, { maxLines: 3 });
-    expect(r.kind).toBe('shorter');
-    if (r.kind === 'shorter') expect(r.lines[2]!.source).toMatchObject({ rule: 'iffI', lines: [0, 1] });
+    expect(L.par).toBe(7);
+    const r = searchShortest(L, unlocksByLevel().get('6.3')!, 20000, undefined, { maxLines: 6 });
+    expect(r.kind).not.toBe('shorter');
+    expect(L.solution[6]!.source).toMatchObject({ rule: 'iffI', lines: [0, 5] });
   });
 
   it('8.1: Rectification offers both ways to the search', () => {
@@ -301,27 +302,27 @@ describe('par search (Workbench v2 rules)', () => {
   });
 });
 
-describe('the provisional curriculum overlay (TODO: remove with the curriculum designer’s v2 export)', () => {
-  it('covers exactly the levels whose curriculum model proof the Workbench v2 rules refuse', () => {
-    const broken = RAW_LEVELS.filter((R) => {
-      const rows = CURRICULUM_ROWS[R.id] ?? R.proof;
-      try {
-        return checkProof(rows.map(rowToLine), { orderFree: levelById(R.id)?.orderFree }).length > 0 && !R.workbook;
-      } catch {
-        return false;
-      }
-    }).map((R) => R.id);
-    expect(broken.sort()).toEqual(Object.keys(PENDING_V2).sort());
-    expect(Object.keys(PENDING_V2).sort()).toEqual(['10.2', '10.6', '10.8', '6.3', '6.7', '6.9', '7.9']);
+describe('the Workbench v2 curriculum export', () => {
+  it('every model proof passes the Workbench v2 rules', () => {
+    const bad = RAW_LEVELS.filter((R) => !R.workbook && checkProof(R.proof.map(rowToLine), { orderFree: levelById(R.id)?.orderFree }).length > 0).map((R) => R.id);
+    expect(bad).toEqual([]);
   });
 
-  it('each overlay proof is the level’s model proof, and its par', () => {
-    for (const id of Object.keys(PENDING_V2)) {
+  it('the new pars, and 6.3 Forge a Bond', () => {
+    const pars: Record<string, number> = { '6.3': 7, '6.7': 14, '6.9': 23, '7.9': 16, '10.2': 13, '10.6': 11, '10.8': 28 };
+    for (const [id, par] of Object.entries(pars)) {
       const L = levelById(id)!;
-      expect(L.par, id).toBe(PENDING_V2[id]!.par);
-      expect(L.solution.length, id).toBe(PENDING_V2[id]!.proof.length);
+      expect(L.par, id).toBe(par);
       expect(equals(L.solution[L.solution.length - 1]!.formula, L.goal), id).toBe(true);
     }
+    expect(levelById('6.3')!.title).toBe('Forge a Bond');
+  });
+
+  it('Sublimation cites two steps; no level is wet-only yet', () => {
+    const iffI = RAW_LEVELS.flatMap((R) => R.proof).filter((r) => (r as { rule?: string }).rule === '<>I');
+    expect(iffI.length).toBeGreaterThan(0);
+    for (const r of iffI) expect((r as { cites: unknown[] }).cites.every((c) => typeof c === 'number')).toBe(true);
+    expect(RAW_LEVELS.filter((R) => R.way === 'wet')).toEqual([]);
     expect(LEVELS.length).toBeGreaterThan(0);
   });
 });

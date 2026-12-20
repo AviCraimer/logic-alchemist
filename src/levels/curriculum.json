@@ -2663,7 +2663,7 @@
    "colour"
   ],
   "supply": 1,
-  "new": "Modus tollens; earns Descension (MT) for the Grimoire",
+  "new": "Modus tollens; earns Descension (MT), a secret recipe on the back of Projection",
   "novelty": "A value test refutes a ruling light that no instrument can measure",
   "star": "—",
   "hint": "Which tinted glass can break this recipe?",
@@ -2804,7 +2804,7 @@
   "supply": 0,
   "new": "Contraposition (Calcination inside an Alembic); choose the valid goal",
   "novelty": "Doors: ✶Ⅰ → salt, ¬salt → ¬✶Ⅰ, ¬✶Ⅰ → ¬salt (Library: the page is 4.5's; no longer \"green\", which the codex knows and which would read ✶Ⅰ at once; principles have no instrument). A wrong door shows a counter-example (imagined stones). ✶Ⅰ is still unread",
-  "star": "Grimoire run in 4 steps (Descension)",
+  "star": "Secret-recipe run in 4 steps (Descension)",
   "hint": "Only one door follows from the page. Outer seal: no ✶Ⅰ.",
   "keep": [],
   "given": [],
@@ -2894,9 +2894,9 @@
    "colour"
   ],
   "supply": 1,
-  "new": "Disjunctive syllogism; earns Precipitation (DS) for the Grimoire",
+  "new": "Disjunctive syllogism; earns Precipitation (DS), a secret recipe on the back of Putrefaction",
   "novelty": "The sign behind the third door: decipher ✶Ⅰ = Emerald is ruled by the fixed stars (seen in 4.5). A value test rots one retort, which then multiplies",
-  "star": "Grimoire run in 3 steps (Precipitation), on replay",
+  "star": "Secret-recipe run in 3 steps (Precipitation), on replay",
   "hint": "Which glass shows that one side is false?",
   "keep": [],
   "given": [],
@@ -3335,14 +3335,14 @@
   "par": 7,
   "tests": [],
   "supply": 0,
-  "new": "Twin alembic (↔I): two seals running opposite ways",
-  "novelty": "Two recipes become one bond",
+  "new": "Sublimation (↔I): two alembics running opposite ways make one bond",
+  "novelty": "One alembic is given; its mirror is not (the second given runs the other way but makes too much). Forge the mirror with a Hermetic Seal, then Sublimation joins the two",
   "star": "—",
-  "hint": "A bond is two sealed flasks, one each way.",
+  "hint": "A bond needs two alembics, one each way. Forge the missing one with a Hermetic Seal.",
   "keep": [],
   "given": [
    "bol.earth > bol.cold",
-   "bol.cold > bol.earth"
+   "bol.cold > (bol.earth & bol.dry)"
   ],
   "book": [],
   "claims": [],
@@ -3361,38 +3361,42 @@
    },
    {
     "d": 0,
-    "f": "bol.cold > bol.earth",
+    "f": "bol.cold > (bol.earth & bol.dry)",
     "rule": "GIVEN",
     "cites": []
    },
    {
     "d": 1,
-    "f": "bol.earth",
+    "f": "bol.cold",
     "rule": "AS",
     "cites": []
    },
    {
     "d": 1,
-    "f": "bol.cold",
+    "f": "bol.earth & bol.dry",
     "rule": ">E",
     "cites": [
-     1,
+     2,
      3
     ]
    },
    {
     "d": 1,
-    "f": "bol.cold",
-    "rule": "AS",
-    "cites": []
+    "f": "bol.earth",
+    "rule": "&E",
+    "cites": [
+     4
+    ]
    },
    {
-    "d": 1,
-    "f": "bol.earth",
-    "rule": ">E",
+    "d": 0,
+    "f": "bol.cold > bol.earth",
+    "rule": ">I",
     "cites": [
-     2,
-     5
+     [
+      3,
+      5
+     ]
     ]
    },
    {
@@ -3400,14 +3404,8 @@
     "f": "bol.earth <> bol.cold",
     "rule": "<>I",
     "cites": [
-     [
-      3,
-      4
-     ],
-     [
-      5,
-      6
-     ]
+     1,
+     6
     ]
    }
   ],
@@ -3606,7 +3604,7 @@
   "title": "Negation Bond",
   "role": "P",
   "goal": "~gol.water <> ~gol.cold",
-  "par": 12,
+  "par": 14,
   "tests": [],
   "supply": 0,
   "new": "—",
@@ -3674,6 +3672,17 @@
     ]
    },
    {
+    "d": 0,
+    "f": "(~gol.water) > (~gol.cold)",
+    "rule": ">I",
+    "cites": [
+     [
+      2,
+      6
+     ]
+    ]
+   },
+   {
     "d": 1,
     "f": "~gol.cold",
     "rule": "AS",
@@ -3691,7 +3700,7 @@
     "rule": "<>E",
     "cites": [
      1,
-     8
+     9
     ]
    },
    {
@@ -3699,8 +3708,8 @@
     "f": "#",
     "rule": "~E",
     "cites": [
-     9,
-     7
+     10,
+     8
     ]
    },
    {
@@ -3709,8 +3718,19 @@
     "rule": "~I",
     "cites": [
      [
+      9,
+      11
+     ]
+    ]
+   },
+   {
+    "d": 0,
+    "f": "(~gol.cold) > (~gol.water)",
+    "rule": ">I",
+    "cites": [
+     [
       8,
-      10
+      12
      ]
     ]
    },
@@ -3719,14 +3739,8 @@
     "f": "~gol.water <> ~gol.cold",
     "rule": "<>I",
     "cites": [
-     [
-      2,
-      6
-     ],
-     [
-      7,
-      11
-     ]
+     7,
+     13
     ]
    }
   ],
@@ -3839,13 +3853,13 @@
   "title": "The Great Work",
   "role": "B",
   "goal": "((gol.glows > gol.sun) & (sil.glows > gol.sun)) <> ((gol.glows + sil.glows) > gol.sun)",
-  "par": 21,
+  "par": 23,
   "tests": [],
   "supply": 0,
   "new": "—",
-  "novelty": "21 steps, seals 3 deep: a showpiece (wide layout). The bond of all bonds: two recipes into one goal are one recipe from the dumbbell",
+  "novelty": "23 steps, seals 3 deep: a showpiece (wide layout). The bond of all bonds: two recipes into one goal are one recipe from the dumbbell",
   "star": "No hints",
-  "hint": "Two big seals; each builds alembics.",
+  "hint": "Two big seals, each broken into an alembic; Sublimation joins them.",
   "keep": [],
   "given": [],
   "book": [],
@@ -3944,6 +3958,17 @@
     ]
    },
    {
+    "d": 0,
+    "f": "((gol.glows > gol.sun) & (sil.glows > gol.sun)) > ((gol.glows + sil.glows) > gol.sun)",
+    "rule": ">I",
+    "cites": [
+     [
+      1,
+      10
+     ]
+    ]
+   },
+   {
     "d": 1,
     "f": "(gol.glows + sil.glows) > gol.sun",
     "rule": "AS",
@@ -3960,7 +3985,7 @@
     "f": "gol.glows + sil.glows",
     "rule": "+I",
     "cites": [
-     12
+     13
     ]
    },
    {
@@ -3968,8 +3993,8 @@
     "f": "gol.sun",
     "rule": ">E",
     "cites": [
-     11,
-     13
+     12,
+     14
     ]
    },
    {
@@ -3978,8 +4003,8 @@
     "rule": ">I",
     "cites": [
      [
-      12,
-      14
+      13,
+      15
      ]
     ]
    },
@@ -3994,7 +4019,7 @@
     "f": "gol.glows + sil.glows",
     "rule": "+I",
     "cites": [
-     16
+     17
     ]
    },
    {
@@ -4002,8 +4027,8 @@
     "f": "gol.sun",
     "rule": ">E",
     "cites": [
-     11,
-     17
+     12,
+     18
     ]
    },
    {
@@ -4012,8 +4037,8 @@
     "rule": ">I",
     "cites": [
      [
-      16,
-      18
+      17,
+      19
      ]
     ]
    },
@@ -4022,8 +4047,19 @@
     "f": "(gol.glows > gol.sun) & (sil.glows > gol.sun)",
     "rule": "&I",
     "cites": [
-     15,
-     19
+     16,
+     20
+    ]
+   },
+   {
+    "d": 0,
+    "f": "((gol.glows + sil.glows) > gol.sun) > ((gol.glows > gol.sun) & (sil.glows > gol.sun))",
+    "rule": ">I",
+    "cites": [
+     [
+      12,
+      21
+     ]
     ]
    },
    {
@@ -4031,14 +4067,8 @@
     "f": "((gol.glows > gol.sun) & (sil.glows > gol.sun)) <> ((gol.glows + sil.glows) > gol.sun)",
     "rule": "<>I",
     "cites": [
-     [
-      1,
-      10
-     ],
-     [
-      11,
-      20
-     ]
+     11,
+     22
     ]
    }
   ],
@@ -4559,7 +4589,7 @@
   "supply": 0,
   "new": "De Morgan (3rd form) inside an unmasking; the Toad is honest, but its oath is no help",
   "novelty": "Your two bell jars from 5.9 break the Swan's dumbbell. Twin Retorts inside a Calcination seal",
-  "star": "Grimoire run in 8 steps (Precipitation)",
+  "star": "Secret-recipe run in 8 steps (Precipitation)",
   "hint": "Seal the Swan's honesty; both of its retorts must rot.",
   "keep": [],
   "given": [],
@@ -4688,7 +4718,7 @@
   "supply": 1,
   "new": "One glass, two blows: the same bell jar unmasks the Toad and rots a retort",
   "novelty": "Decipher ✶Ⅲ = Sapphire is ruled by the fixed stars (the old Session III, now with masks). The honest Stag is a red herring",
-  "star": "Grimoire run in 11 steps (Precipitation)",
+  "star": "Secret-recipe run in 11 steps (Precipitation)",
   "hint": "Which mask can your glass unmask? The ruling then vouches for another.",
   "keep": [],
   "given": [
@@ -4964,13 +4994,13 @@
   "title": "Session VII · Stand or Fall Together",
   "role": "P",
   "goal": "hon.s7.swan <> hon.s7.stag",
-  "par": 14,
+  "par": 16,
   "tests": [],
   "supply": 0,
   "new": "A mask that speaks about another mask; Sublimation (↔I) on honesty",
   "novelty": "Nobody can tell whether the Stag is honest (its ☽Ⅳ is unread), yet the Swan and the Stag must be the same kind",
-  "star": "Grimoire run in 9 steps (Precipitation)",
-  "hint": "A bond is two seals. In the first, settle the Swan's dumbbell.",
+  "star": "Secret-recipe run in 11 steps (Precipitation)",
+  "hint": "A bond is two alembics, each forged with a seal. In the first, settle the Swan's dumbbell.",
   "keep": [],
   "given": [],
   "book": [],
@@ -5064,6 +5094,17 @@
     ]
    },
    {
+    "d": 0,
+    "f": "(hon.s7.swan) > (hon.s7.stag)",
+    "rule": ">I",
+    "cites": [
+     [
+      3,
+      10
+     ]
+    ]
+   },
+   {
     "d": 1,
     "f": "hon.s7.stag",
     "rule": "AS",
@@ -5074,7 +5115,7 @@
     "f": "sap.red + hon.s7.stag",
     "rule": "+I",
     "cites": [
-     11
+     12
     ]
    },
    {
@@ -5083,7 +5124,18 @@
     "rule": "<>E",
     "cites": [
      1,
-     12
+     13
+    ]
+   },
+   {
+    "d": 0,
+    "f": "(hon.s7.stag) > (hon.s7.swan)",
+    "rule": ">I",
+    "cites": [
+     [
+      12,
+      14
+     ]
     ]
    },
    {
@@ -5091,14 +5143,8 @@
     "f": "hon.s7.swan <> hon.s7.stag",
     "rule": "<>I",
     "cites": [
-     [
-      3,
-      10
-     ],
-     [
-      11,
-      13
-     ]
+     11,
+     15
     ]
    }
   ],
@@ -5314,7 +5360,7 @@
   "supply": 1,
   "new": "Two Forgers: the Forger has brought an apprentice. The ruling: the Unicorn and the Stag are not both forgers. Goal: read the Sun and name the Forger",
   "novelty": "Three voices in a chain (the emblem book's three-voice fugue). Unmask the Dragon; then, in the Unicorn's retort, the Unicorn vouches for a proven liar and rots. The ruling leaves the Stag: Gold is ruled by the Sun, a deduce-only fact no instrument can give. The honest Lion is a red herring",
-  "star": "Grimoire run in 16 steps (Precipitation)",
+  "star": "Secret-recipe run in 16 steps (Precipitation)",
   "hint": "Start with the mask your glass can catch.",
   "keep": [],
   "given": [
@@ -5501,7 +5547,7 @@
   "par": 2,
   "tests": [],
   "supply": 0,
-  "new": "Rectification (DNE): the one classical rule, the first step of the dry way. Sealed Door I (5.6) opens: this level is its law",
+  "new": "Rectification, a two-way card: ¬¬E (from ¬¬A, A) is the one classical rule, the first step of the dry way; its other way, ¬¬I (from A, ¬¬A), is wet-safe. Sealed Door I (5.6) opens: this level is its law",
   "novelty": "The first plate of the Liber Mutus. Decipher 🜔 = Sapphire's principle is salt",
   "star": "—",
   "hint": "Two jars, one inside the other. Rectify.",
@@ -5549,7 +5595,7 @@
   "par": 7,
   "tests": [],
   "supply": 0,
-  "new": "The dry way's pattern: seal the bell jar of the goal, let it rot, Calcination makes a double jar, Rectification finishes. Earns Revivification (IP) for the Grimoire",
+  "new": "The dry way's pattern: seal the bell jar of the goal, let it rot, Calcination makes a double jar, Rectification finishes. Earns Revivification (IP), a secret way to break a seal",
   "novelty": "Decipher 🜍Ⅱ = Pyrite's principle is sulphur, first seen in Opus 4",
   "star": "Wet way: finish with only one step on the dry way",
   "hint": "Seal \"not 🜍Ⅱ\" and let it rot.",
@@ -5638,9 +5684,9 @@
   "par": 9,
   "tests": [],
   "supply": 0,
-  "new": "Excluded middle; earns Rebis (LEM). Discussion card: the two Ways (Brouwer's wet way, Hilbert's dry way)",
+  "new": "Excluded middle; earns Rebis (LEM), the secret back of Separation: A ∨ ¬A in one step. Discussion card: the two Ways (Brouwer's wet way, Hilbert's dry way)",
   "novelty": "Session VIII's seal (7.11), lifted out of the Peacock's oath: the same seven steps, then two more",
-  "star": "Grimoire run in 8 steps (Revivification)",
+  "star": "Secret-recipe run in 8 steps (Revivification)",
   "hint": "You have done this before… almost.",
   "keep": [],
   "given": [],
@@ -5744,7 +5790,7 @@
   "supply": 0,
   "new": "First Lodestone. Sealed Door II (7.8) opens. Archivist's margin: one drop is enough (Glivenko)",
   "novelty": "All the work inside the seal is the wet way's own; the dry way is needed only on the last step",
-  "star": "Grimoire run in 7 steps (Rebis)",
+  "star": "Secret-recipe run in 8 steps (Rebis)",
   "hint": "Seal the bell jar of the goal. Inside, seal \"Lodestone is earth-aligned\".",
   "keep": [],
   "given": [],
@@ -5867,7 +5913,7 @@
   "supply": 0,
   "new": "—",
   "novelty": "Decipher ☽Ⅳ = Silver is ruled by the Moon without ever burnishing it (no instruments in the library)",
-  "star": "Grimoire run in 7 steps (Rebis)",
+  "star": "Secret-recipe run in 8 steps (Rebis)",
   "hint": "Either it is lustrous or it is not. Both give ☽.",
   "keep": [],
   "given": [],
@@ -5991,9 +6037,9 @@
   "par": 14,
   "tests": [],
   "supply": 0,
-  "new": "De Morgan (4th, classical form); earns Inversion (all four De Morgan shapes)",
+  "new": "De Morgan (4th, classical form); earns Inversion, the secret back of Rectification (both De Morgan laws, either way)",
   "novelty": "Three seals deep, and still one step of the dry way, at the end",
-  "star": "Grimoire run in 10 steps (Rebis)",
+  "star": "Secret-recipe run in 11 steps (Rebis)",
   "hint": "Seal the bell jar of the goal. Then seal the earth, then the Sun.",
   "keep": [],
   "given": [],
@@ -6142,7 +6188,7 @@
   "supply": 0,
   "new": "A page made only of one sign: the serpent that eats its tail (consequentia mirabilis)",
   "novelty": "Decipher ✶Ⅳ = Lodestone is ruled by the fixed stars, first seen on this plate (Library: 8.4 and 8.6 no longer carry it)",
-  "star": "Grimoire run in 5 steps (Revivification)",
+  "star": "Secret-recipe run in 5 steps (Revivification)",
   "hint": "Feed the serpent its own tail.",
   "keep": [],
   "given": [],
@@ -7781,7 +7827,7 @@
   "title": "The Two Bottles",
   "role": "I",
   "goal": "(A x A y (x.fire & y.hot)) <> (A y A x (x.fire & y.hot))",
-  "par": 11,
+  "par": 13,
   "tests": [],
   "supply": 0,
   "new": "The exchange law: two white jars, one inside the other, may change places. On the win: orderless binding. From now on one white jar can carry two or three bottles on its lid, in any order",
@@ -7856,6 +7902,17 @@
     ]
    },
    {
+    "d": 0,
+    "f": "(A x A y (x.fire & y.hot)) > (A y A x (x.fire & y.hot))",
+    "rule": ">I",
+    "cites": [
+     [
+      1,
+      7
+     ]
+    ]
+   },
+   {
     "d": 1,
     "f": "A y A x (x.fire & y.hot)",
     "rule": "AS",
@@ -7878,7 +7935,7 @@
     "f": "A x (x.fire & ws4.hot)",
     "rule": "AE",
     "cites": [
-     8
+     9
     ]
    },
    {
@@ -7886,7 +7943,7 @@
     "f": "ws3.fire & ws4.hot",
     "rule": "AE",
     "cites": [
-     11
+     12
     ]
    },
    {
@@ -7895,8 +7952,8 @@
     "rule": "AI",
     "cites": [
      [
-      10,
-      12
+      11,
+      13
      ]
     ]
    },
@@ -7906,8 +7963,19 @@
     "rule": "AI",
     "cites": [
      [
+      10,
+      14
+     ]
+    ]
+   },
+   {
+    "d": 0,
+    "f": "(A y A x (x.fire & y.hot)) > (A x A y (x.fire & y.hot))",
+    "rule": ">I",
+    "cites": [
+     [
       9,
-      13
+      15
      ]
     ]
    },
@@ -7916,14 +7984,8 @@
     "f": "(A x A y (x.fire & y.hot)) <> (A y A x (x.fire & y.hot))",
     "rule": "<>I",
     "cites": [
-     [
-      1,
-      7
-     ],
-     [
-      8,
-      14
-     ]
+     8,
+     16
     ]
    }
   ],
@@ -8165,7 +8227,7 @@
   "supply": 0,
   "new": "Twin Retorts on a White Stone: a law over \"or\"",
   "novelty": "Every stone is ruled by one of three lights. If not the Sun, then the Moon or the stars",
-  "star": "Grimoire run (Precipitation)",
+  "star": "Secret-recipe run (Precipitation)",
   "hint": "Pour the three lights onto the White Stone, then open Twin Retorts: twice, one inside the other.",
   "keep": [],
   "given": [],
@@ -8327,7 +8389,7 @@
   "title": "The Solar Glow",
   "role": "P",
   "goal": "A x (x.glows <> (x.glows & x.sun))",
-  "par": 9,
+  "par": 11,
   "tests": [],
   "supply": 0,
   "new": "Sublimation (the twin alembic) on a White Stone: a law with \"exactly when\"",
@@ -8390,6 +8452,17 @@
     ]
    },
    {
+    "d": 1,
+    "f": "(ws1.glows) > (ws1.glows & ws1.sun)",
+    "rule": ">I",
+    "cites": [
+     [
+      4,
+      6
+     ]
+    ]
+   },
+   {
     "d": 2,
     "f": "ws1.glows & ws1.sun",
     "rule": "AS",
@@ -8400,7 +8473,18 @@
     "f": "ws1.glows",
     "rule": "&E",
     "cites": [
-     7
+     8
+    ]
+   },
+   {
+    "d": 1,
+    "f": "(ws1.glows & ws1.sun) > (ws1.glows)",
+    "rule": ">I",
+    "cites": [
+     [
+      8,
+      9
+     ]
     ]
    },
    {
@@ -8408,14 +8492,8 @@
     "f": "ws1.glows <> (ws1.glows & ws1.sun)",
     "rule": "<>I",
     "cites": [
-     [
-      4,
-      6
-     ],
-     [
-      7,
-      8
-     ]
+     7,
+     10
     ]
    },
    {
@@ -8425,7 +8503,7 @@
     "cites": [
      [
       2,
-      9
+      11
      ]
     ]
    }
@@ -8561,7 +8639,7 @@
   "title": "The Tablet of Mercury",
   "role": "B",
   "goal": "(A x (x.mercury > x.water) & A x (x.mercury > x.moon)) <> A x (x.mercury > (x.water & x.moon))",
-  "par": 26,
+  "par": 28,
   "tests": [],
   "supply": 0,
   "new": "Boss: the white tincture shares out over a conjunction, both ways",
@@ -8677,6 +8755,17 @@
     ]
    },
    {
+    "d": 0,
+    "f": "(A x (x.mercury > x.water) & A x (x.mercury > x.moon)) > (A x (x.mercury > (x.water & x.moon)))",
+    "rule": ">I",
+    "cites": [
+     [
+      1,
+      12
+     ]
+    ]
+   },
+   {
     "d": 1,
     "f": "A x (x.mercury > (x.water & x.moon))",
     "rule": "AS",
@@ -8693,7 +8782,7 @@
     "f": "ws2.mercury > (ws2.water & ws2.moon)",
     "rule": "AE",
     "cites": [
-     13
+     14
     ]
    },
    {
@@ -8707,8 +8796,8 @@
     "f": "ws2.water & ws2.moon",
     "rule": ">E",
     "cites": [
-     15,
-     16
+     16,
+     17
     ]
    },
    {
@@ -8716,7 +8805,7 @@
     "f": "ws2.water",
     "rule": "&E",
     "cites": [
-     17
+     18
     ]
    },
    {
@@ -8725,8 +8814,8 @@
     "rule": ">I",
     "cites": [
      [
-      16,
-      18
+      17,
+      19
      ]
     ]
    },
@@ -8736,8 +8825,8 @@
     "rule": "AI",
     "cites": [
      [
-      14,
-      19
+      15,
+      20
      ]
     ]
    },
@@ -8752,7 +8841,7 @@
     "f": "ws3.mercury > (ws3.water & ws3.moon)",
     "rule": "AE",
     "cites": [
-     13
+     14
     ]
    },
    {
@@ -8766,8 +8855,8 @@
     "f": "ws3.water & ws3.moon",
     "rule": ">E",
     "cites": [
-     22,
-     23
+     23,
+     24
     ]
    },
    {
@@ -8775,7 +8864,7 @@
     "f": "ws3.moon",
     "rule": "&E",
     "cites": [
-     24
+     25
     ]
    },
    {
@@ -8784,8 +8873,8 @@
     "rule": ">I",
     "cites": [
      [
-      23,
-      25
+      24,
+      26
      ]
     ]
    },
@@ -8795,8 +8884,8 @@
     "rule": "AI",
     "cites": [
      [
-      21,
-      26
+      22,
+      27
      ]
     ]
    },
@@ -8805,8 +8894,19 @@
     "f": "A x (x.mercury > x.water) & A x (x.mercury > x.moon)",
     "rule": "&I",
     "cites": [
-     20,
-     27
+     21,
+     28
+    ]
+   },
+   {
+    "d": 0,
+    "f": "(A x (x.mercury > (x.water & x.moon))) > (A x (x.mercury > x.water) & A x (x.mercury > x.moon))",
+    "rule": ">I",
+    "cites": [
+     [
+      14,
+      29
+     ]
     ]
    },
    {
@@ -8814,14 +8914,8 @@
     "f": "(A x (x.mercury > x.water) & A x (x.mercury > x.moon)) <> A x (x.mercury > (x.water & x.moon))",
     "rule": "<>I",
     "cites": [
-     [
-      1,
-      12
-     ],
-     [
-      13,
-      28
-     ]
+     13,
+     30
     ]
    }
   ],

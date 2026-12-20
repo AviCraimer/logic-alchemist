@@ -55,7 +55,7 @@ export const INTROS: Record<string, string> = {
   '5.10': 'Either jar will do, says the page. Show that the two facts never stand together.',
   '6.1': 'The Emerald Tablet binds an element to its Qualities. A twin alembic (↔) runs both ways: feed it one side and the other comes out.',
   '6.2': 'The book binds a sign to a colour. A bond can be read from either side.',
-  '6.3': 'Two recipes, one each way. Forge them into one bond.',
+  '6.3': 'One recipe runs from earth to cold. Forge its mirror, then join the two into one bond.',
   '6.4': 'A new instrument: the dark chamber. Some stones drink in the sunlight and shine in the dark.',
   '6.5': 'A sign hides the Salamander stone’s principle. The page wants two facts in one conjunction before it will answer.',
   '6.6': 'The page binds something you have already learned to a sign you have not read yet.',

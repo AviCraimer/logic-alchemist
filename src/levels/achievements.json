@@ -95,8 +95,8 @@
   "group": "Opus 6 · Speculum Lunae",
   "hidden": false,
   "text": "Win Negation Bond (6.7) at par without Calcination: let Descension do the work in both halves.",
-  "condition": "WinRecord(level='6.7', solidLines<=12, 'calcination' not in rules)",
-  "route": "12 lines = par: in each seal, build the converse recipe with an Alembic, then Descension",
+  "condition": "WinRecord(level='6.7', solidLines<=14, 'calcination' not in rules)",
+  "route": "14 lines = par: in each seal, build the converse recipe with an Alembic, then Descension; break it into an alembic; Sublimation joins the two",
   "verified": "feats.py descent-without-fire",
   "records": "rules per win"
  },
@@ -136,7 +136,7 @@
   "hidden": false,
   "text": "Win Cases on the Middle (8.5) twice: once with Rectification and no secret recipe, once with Rebis.",
   "condition": "WinRecord(level='8.5', grimoire=[], dne>=1) and WinRecord(level='8.5', 'rebis' in grimoire)",
-  "route": "11 lines (par) and 7 lines (Rebis)",
+  "route": "11 lines (par) and 8 lines (Rebis)",
   "verified": "model proof + stars.py 8.5",
   "records": "grimoire cards per win"
  },
@@ -156,7 +156,7 @@
   "hidden": false,
   "text": "Win every level that has a secret-recipe run under par.",
   "condition": "for each L in [5.7, 5.8, 7.6, 7.7, 7.9, 7.12, 8.3, 8.4, 8.5, 8.6, 8.7, 8.8, 8.9, B.1]: exists WinRecord(level=L, solidLines<par)",
-  "route": "stars.py: 4, 3, 8, 11, 9, 16, 8, 7, 7, 10, 5, 10, 9, 12 lines",
+  "route": "stars.py: 4, 3, 8, 11, 11, 16, 8, 8, 8, 11, 5, 10, 9, 12 lines (Rebis is one step since Workbench v2; B.1 by Revivification)",
   "verified": "stars.py",
   "records": "under-par wins (already recorded)"
  },

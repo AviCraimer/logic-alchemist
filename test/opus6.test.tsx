@@ -215,21 +215,35 @@ describe('Cibation: one card, forth and back', () => {
 });
 
 describe('Sublimation: a plain recipe from two opposite alembics (Workbench v2)', () => {
-  it('6.3: tap the two alembics; the bond is written at once and wins', () => {
+  // 6.3 "Forge a Bond" (Workbench v2): earth → cold is given; forge cold → earth with a seal, then Sublimation
+  const forge63 = () => {
     S().openLevel('6.3');
+    S().openSealWith(P('bol.cold'));
+    pickCard('projection', 1, 2);
+    S().selectCard('separation');
+    S().pickIngredient(0);
+    S().clickRow(3);
+    if (!lines()[4]) S().chooseMake(0);
+    S().closeSealWith('alembic');
+  };
+
+  it('6.3: forge the missing alembic, then tap the two alembics; the bond is written at once and wins', () => {
+    forge63();
+    expect(equals(lines()[5]!.formula, P('bol.cold > bol.earth'))).toBe(true);
     S().selectCard('bondForge');
     expect(S().session!.picked).toBe(0);
-    pickCard('bondForge', 0, 1);
-    expect(lines()[2]!.source).toEqual({ kind: 'rule', rule: 'iffI', lines: [0, 1], subproofs: [] });
-    expect(equals(lines()[2]!.formula, P('bol.earth <> bol.cold'))).toBe(true);
+    pickCard('bondForge', 0, 5);
+    expect(lines()[6]!.source).toEqual({ kind: 'rule', rule: 'iffI', lines: [0, 5], subproofs: [] });
+    expect(equals(lines()[6]!.formula, P('bol.earth <> bol.cold'))).toBe(true);
     expect(S().session!.won).toBe(true);
+    expect(lines()).toHaveLength(levelById('6.3')!.par);
     expect(S().progress.cardsUsed).toContain('bondForge');
   });
 
   it('the first alembic’s left flask is the bond’s left side; a second alembic that is not its opposite will not seat', () => {
-    S().openLevel('6.3');
-    pickCard('bondForge', 1, 0);
-    expect(equals(lines()[2]!.formula, P('bol.cold <> bol.earth'))).toBe(true);
+    forge63();
+    pickCard('bondForge', 5, 0);
+    expect(equals(lines()[6]!.formula, P('bol.cold <> bol.earth'))).toBe(true);
     S().openLevel('6.3');
     S().selectCard('bondForge');
     S().pickIngredient(0);
