@@ -290,3 +290,6 @@ The lead wants to come back to this. Design: /home/claude/outputs/claude/design/
   - **Can't switch:** if the proof already holds dry steps, tapping toward wet makes the coin shake. Only the steps made directly by a dry rule are highlighted; steps that rest on them keep their normal dry mark.
   - **Levels that must be done the wet way:** the coin flips to its wet side as the level opens and freezes in ice. It can't be flipped there.
   - **Marks and par:** dry marks stay. Par is worked out per way where a level allows both.
+
+### Decided 20 Dec: recalled facts on replays
+- Recall offers every fact the player has learned, including facts from levels won later (for example 4.8 gives "Gold is lustrous", which shortens a replay of 3.11 to 6 steps against par 8). The lead chose to leave this as it is: later knowledge is a legitimate edge on replays. Pars are still computed from what the level and earlier levels offer.
