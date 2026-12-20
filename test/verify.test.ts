@@ -15,6 +15,17 @@ const SMALL = ALL_LEVELS.filter((l) => l.par <= 8 && !l.workbook);
 // Opus 9: the quantifier levels' closure is larger (a law's instances on every stone): a longer budget and timeout
 const BUDGET = (L: { world: number }) => (L.world >= 9 ? 60000 : 20000);
 const SLOW = 90000;
+/**
+ * "Finds a proof up to par" is budgeted in search nodes, not wall time, so a loaded machine (the full suite) can't
+ * turn it inconclusive: the search reads its clock every 2048 nodes, and this clock counts those reads. 9.3, the
+ * largest, needs about 17M nodes (~8,300 reads); the budget allows 64M. Its timeout is generous for the same reason.
+ */
+const NODE_BUDGET = 64_000_000 / 2048;
+const nodeClock = () => {
+  let reads = 0;
+  return () => reads++;
+};
+const FIND_TIMEOUT = 400000;
 
 describe('par search', () => {
   it.each(SMALL.map((l) => [l.id, l] as const))('%s: pruned and unpruned search agree', (_, L) => {
@@ -27,13 +38,13 @@ describe('par search', () => {
   }, SLOW);
 
   it.each(SMALL.map((l) => [l.id, l] as const))('%s: searching up to par finds a proof of at most par lines', (_, L) => {
-    const r = searchShortest(L, U.get(L.id)!, BUDGET(L), undefined, { maxLines: L.par, book: L.book });
+    const r = searchShortest(L, U.get(L.id)!, NODE_BUDGET, nodeClock(), { maxLines: L.par, book: L.book });
     expect(r.kind).toBe('shorter');
     if (r.kind === 'shorter') {
       expect(dryLineCount(r.lines)).toBeLessThanOrEqual(L.par);
       expect(checkProof(r.lines, { orderFree: L.orderFree })).toEqual([]);
     }
-  }, SLOW);
+  }, FIND_TIMEOUT);
 });
 
 describe('par search reads the whole Opus volume', () => {
