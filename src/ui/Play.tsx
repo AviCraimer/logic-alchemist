@@ -4,7 +4,7 @@ import { type RecipeId, cardRules, closesSeal } from '../core/recipes';
 import { MATERIAL_NAME, type MaterialKey } from '../core/world';
 import { LEVELS, WORLD_TITLE, levelById, worldHeading } from '../levels';
 import { INTROS } from '../levels/intros';
-import { boxCards, current, foundVolumes, useStore, workbookNew } from '../state/store';
+import { current, foundVolumes, useStore, workbookNew } from '../state/store';
 import { WORKBOOK_TILE_LABEL } from '../levels/opus10';
 import { DOORS, SPEECH } from '../levels/opus5';
 import { AfterWinScreen, SpeechCard, ThreeDoors, UnderParStamp, owedScreen } from './Opus5Screens';
@@ -33,7 +33,6 @@ import { retortSvg } from '../art/w4Retorts';
 import { Dock, RecipeBox, ToolColumn } from './Workbench2';
 
 /** the dock's tab last chosen in each level (phones; remembered per level, for this visit) */
-const TAB_MEMORY = new Map<string, 'bench' | 'box'>();
 
 /** the discovery moment owed (a book just joined the shelf), when nothing else is on screen */
 function useAnnounce(blocked: boolean): ReactNode {
@@ -171,11 +170,11 @@ export function Play() {
   const dry = lineCount(st);
   const wet = wetCount(st);
   const speech = SPEECH[L.id];
-  // phones: the dock's two tabs. The Recipe box opens first when the level has cards; picking a card up shows it there
-  const firstTab = (): 'bench' | 'box' => TAB_MEMORY.get(L.id) ?? (boxCards(L, session).length ? 'box' : 'bench');
+  // phones: the dock's two tabs. A level always opens on the Workbench, since most proofs begin by adding a premise
+  // (lead, 20 Dec); picking a card up shows it in the Recipe box
+  const firstTab = (): 'bench' | 'box' => 'bench';
   const [tab, setTabRaw] = useState<'bench' | 'box'>(firstTab);
   const setTab = (t: 'bench' | 'box') => {
-    TAB_MEMORY.set(L.id, t);
     setTabRaw(t);
   };
   useEffect(() => setTabRaw(firstTab()), [L.id]);

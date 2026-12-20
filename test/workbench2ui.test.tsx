@@ -78,21 +78,22 @@ function seal87() {
 }
 
 describe('phones: the dock', () => {
-  it('two tabs at the bottom; the Recipe box opens first when the level has cards; tests left only on the Workbench tab', () => {
-    won(); // (the Archivist quiet: a note about the stone would open the Workbench tab)
+  it('two tabs at the bottom; a level opens on the Workbench (lead, 20 Dec); tests left only on the Workbench tab', () => {
+    won();
     const c = open('2.1');
     const tabs = [...c.querySelectorAll('.wb-tab')].map((t) => [t.getAttribute('data-tab'), t.getAttribute('aria-selected')]);
     expect(tabs).toEqual([
-      ['bench', 'false'],
-      ['box', 'true'],
+      ['bench', 'true'],
+      ['box', 'false'],
     ]);
     expect(c.querySelectorAll('.wb-tests')).toHaveLength(1);
     expect($('.wb-tab[data-tab="bench"] .wb-tests')).not.toBeNull();
     // both trays are in the document; the closed one is hidden
-    expect($('.wb-pane[data-coach="bench"]')!.hidden).toBe(true);
-    click($('.wb-tab[data-tab="bench"]'));
     expect($('.wb-pane[data-coach="bench"]')!.hidden).toBe(false);
     expect($('.wb-box')!.closest('.wb-pane')!.hasAttribute('hidden')).toBe(true);
+    click($('.wb-tab[data-tab="box"]'));
+    expect($('.wb-pane[data-coach="bench"]')!.hidden).toBe(true);
+    expect($('.wb-box')!.closest('.wb-pane')!.hasAttribute('hidden')).toBe(false);
   });
 
   it('a card in hand takes the box’s place; the tabs stay live (the Workbench can be opened without putting it down)', () => {
