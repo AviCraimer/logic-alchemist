@@ -22,7 +22,11 @@ capped wide goals to the row, which took 6.9's to 5 px. Restored 21 Dec.)
 
 ## Nested jars
 
-Jars may nest tightly, as long as nothing overlaps.
+Jars may nest tightly, as long as nothing overlaps or touches.
+
+## Wide pictures show that they continue
+
+Where a proof picture is cut off and scrolls sideways, a soft fade marks the side that has more.
 
 ## Hidden Stones
 
