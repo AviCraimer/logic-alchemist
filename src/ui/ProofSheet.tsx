@@ -19,7 +19,7 @@ import { FAMILY_NAME, type Family, MASK_READ, honestyOf, mentionsHonesty, readFo
 import { levelById } from '../levels';
 import { GIVEN_SOURCE } from '../levels/opus5';
 import { BookJust } from './Library';
-import { useRowGrid } from './rowGrid';
+import { PIC_FLOOR, useRowGrid } from './rowGrid';
 import { Quill, WorkbookBar } from './WorkbookScreens';
 import { activeSpots, spotAnnouncement } from '../levels/whatsNew';
 import { REVIVE_SEEN, coinShown, current, sessionCards, useStore } from '../state/store';
@@ -273,7 +273,7 @@ export function ProofSheet({
         <>
           <GoalDivider solved={goalAt !== null && goal !== 'pending'} coin={coinShown(L)} />
           <CoinNote />
-          <GoalRow at={goalAt} show={goal} still={still} rowMaxW={rowMaxW} />
+          <GoalRow at={goalAt} show={goal} still={still} />
         </>
       )}
     </div>
@@ -387,9 +387,9 @@ function Row({
   // Opus 9 (lead, 14 Dec): the Alkahest row is not a step: no number, an Alkahest mark in its gutter
   const unnumbered = isUncounted(line);
   const no = stepNo(lines, index);
-  // Opus 9 on phones: a wide line shrinks to its row, but its facts never below 55% (then the row pans instead)
+  // Opus 9 on phones: a wide line keeps its size and scrolls sideways in its row (rowGrid PIC_FLOOR)
   const gridRef = useRowGrid<HTMLDivElement>(`${key(line.formula)}|${line.source.kind}|${index}`);
-  const qMin = useMemo(() => (levelById(session.levelId)!.world >= 9 ? Math.round(svgFor(nodeOf(line.formula), SHEET).w * 0.55) : 0), [key(line.formula), session.levelId]);
+  const qMin = useMemo(() => (levelById(session.levelId)!.world >= 9 ? Math.ceil(svgFor(nodeOf(line.formula, levelById(session.levelId)!.orderFree), SHEET).w * PIC_FLOOR) : 0), [key(line.formula), session.levelId]);
   const turba = levelById(session.levelId)!.world === 7;
   const mutusRow = line.source.kind === 'book' && isMutus(levelById(session.levelId)!);
   // Opus 7: testimonies and rulings are givens (OPUS7-DESIGN §7); the copied words read "wet ink · the Lion"
@@ -710,23 +710,9 @@ function GoalCheck() {
  * says so. A solved level seen again (redo, review) shows it solved, without the celebration.
  */
 /**
- * The goal's picture never runs wider than the sheet's formula column (decision 3, provisional: 6.9's goal is
- * 1720 px at sheet size; the wide layout B13 comes later). Wide sheets keep room for the reading beside it.
- */
-export function goalArtMax(rowMaxW: number | undefined): number | undefined {
-  if (!rowMaxW) return undefined;
-  return Math.max(200, rowMaxW - 110);
-}
-
-/**
- * A goal more than twice as wide as the sheet (only 6.9's, 1720 px): its picture is scaled to the row and takes
- * the whole row, the reading goes under it. Every other goal keeps its size and scrolls in its row, as all
- * formulas do (the leaf minimum is waived for this goal only: decision 3, provisional).
- */
-/**
  * Phones: a testimony line ("the Lion speaks truly exactly when …") whose picture is wider than its row (7.4's
- * Lion, 7.11's Peacock) is scaled to the row's width with its reading under it, as 6.9's goal is, instead of
- * scrolling inside the row. Other wide lines keep their size and scroll in their row.
+ * Lion, 7.11's Peacock) takes its row with its reading under it. It keeps its size and scrolls
+ * in its row, like every wide line (rowGrid PIC_FLOOR).
  */
 export const FIT_ROW_GUTTER = 60;
 export function fitsRow(f: Formula, artW: number, fitW: number | undefined): boolean {
@@ -743,22 +729,11 @@ function useFitRow(f: Formula, fitW: number | undefined): boolean {
   }, [key(f), fitW, deciphered, flat]);
 }
 
-function useWideGoal(goal: Line['formula'], rowMaxW: number | undefined): boolean {
-  const deciphered = useDeciphered();
-  return useMemo(() => {
-    if (!rowMaxW) return false;
-    // (hotfix 13 Dec: a goal wider than its row is capped to it, rather than scrolling inside the goal box)
-    return svgFor(nodeOf(goal, true), { ...SHEET, deciphered }).w > (goalArtMax(rowMaxW) ?? Infinity);
-  }, [key(goal), rowMaxW, deciphered]);
-}
-
-function GoalRow({ at, show, still, rowMaxW }: { at: number | null; show: GoalShow; still: boolean; rowMaxW?: number }) {
+function GoalRow({ at, show, still }: { at: number | null; show: GoalShow; still: boolean }) {
   const session = useStore((s) => s.session)!;
   const deciphered = useDeciphered();
   const L = levelById(session.levelId)!;
-  const wide = useWideGoal(L.goal, rowMaxW);
-  const gridRef = useRowGrid<HTMLDivElement>(`${key(L.goal)}|${at}|${show}|${wide}`);
-  const maxW = wide ? goalArtMax(rowMaxW) : undefined;
+  const gridRef = useRowGrid<HTMLDivElement>(`${key(L.goal)}|${at}|${show}`);
   const view = useSheet(session);
   const lines = view.lines;
   const reading = readFormula(L.goal, deciphered);
@@ -767,16 +742,16 @@ function GoalRow({ at, show, still, rowMaxW }: { at: number | null; show: GoalSh
   const dry = lineCount(view);
   const wet = wetCount(view);
   const solved = at !== null && show !== 'pending';
-  // Opus 9: the goal box fits its law like a sheet row (never squeezed by its reading; shrinks no lower than 55%)
+  // Opus 9: the goal box fits its law like a sheet row (never squeezed by its reading, never shrunk)
   const q9 = L.world >= 9 || isQuantified(L.goal);
-  const qStyle = q9 ? ({ ['--qmin' as string]: `${Math.round(svgFor(nodeOf(L.goal), SHEET).w * 0.55)}px` } as React.CSSProperties) : undefined;
+  const qStyle = q9 ? ({ ['--qmin' as string]: `${Math.ceil(svgFor(nodeOf(L.goal, L.orderFree), SHEET).w * PIC_FLOOR)}px` } as React.CSSProperties) : undefined;
   if (solved) {
     const line = lines[at]!;
     const just = justificationText(lines, at);
     // Opus 8: the goal line carries the dry way's mark too (or stays on the wet way)
     const marks = L.world >= 8 ? dryWayMarks(lines) : null;
     const dryWay = marks?.steps.has(at) ? 'step' : marks?.onWay.has(at) ? 'dust' : null;
-    const cls = ['row', 'goalrow', 'reached', wide ? 'widegoal' : '', q9 ? 'qfit' : '', show === 'celebrate' ? (still ? 'still' : 'celebrate') : show === 'distil' ? 'qdistil' : '', dryWay ? 'w8stoned wydry' : '', dryWay === 'step' ? 'w8drop' : '']
+    const cls = ['row', 'goalrow', 'reached', q9 ? 'qfit' : '', show === 'celebrate' ? (still ? 'still' : 'celebrate') : show === 'distil' ? 'qdistil' : '', dryWay ? 'w8stoned wydry' : '', dryWay === 'step' ? 'w8drop' : '']
       .filter(Boolean)
       .join(' ');
     return (
@@ -789,7 +764,7 @@ function GoalRow({ at, show, still, rowMaxW }: { at: number | null; show: GoalSh
             <span className="goallbl">Goal</span>
           </span>
           <span className="formula" style={qStyle}>
-            <FormulaArt f={L.goal} labelled={false} maxW={maxW} />
+            <FormulaArt f={L.goal} labelled={false} />
           </span>
           <span className="say">{reading}</span>
           <span className="just">
@@ -811,7 +786,7 @@ function GoalRow({ at, show, still, rowMaxW }: { at: number | null; show: GoalSh
   const n = at !== null ? at : dry;
   return (
     <>
-    <div ref={gridRef} className={`row goalrow unsolved${wide ? ' widegoal' : ''}${wetAt !== null ? ' w7wetgoal' : ''}${q9 ? ' qfit' : ''}`} role="listitem" data-coach="goal" aria-label={`Goal, not reached yet: ${reading}. ${n} ${n === 1 ? 'step' : 'steps'} so far${wet ? `, and ${wet} wet` : ''}, par ${L.par}.`}>
+    <div ref={gridRef} className={`row goalrow unsolved${wetAt !== null ? ' w7wetgoal' : ''}${q9 ? ' qfit' : ''}`} role="listitem" data-coach="goal" aria-label={`Goal, not reached yet: ${reading}. ${n} ${n === 1 ? 'step' : 'steps'} so far${wet ? `, and ${wet} wet` : ''}, par ${L.par}.`}>
       <div className="rowbtn">
         <span className="num goalgutter">
           <span className="goallbl">Goal</span>
@@ -822,7 +797,7 @@ function GoalRow({ at, show, still, rowMaxW }: { at: number | null; show: GoalSh
           </span>
         </span>
         <span className="formula" style={qStyle}>
-          <FormulaArt f={L.goal} labelled={false} maxW={maxW} />
+          <FormulaArt f={L.goal} labelled={false} />
         </span>
         <span className="say">{reading}</span>
       </div>

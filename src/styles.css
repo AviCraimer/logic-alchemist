@@ -1150,8 +1150,7 @@ path[stroke="#D9CBA8"], circle[fill="#D9CBA8"] { filter: drop-shadow(0 0 1px #2A
 @media (max-width: 1099px) {
   .row.goalrow .say, .sheet.words .row .say { display: block; font-size: 13px; color: var(--muted); }
   /* a testimony too wide for its row (7.4's Lion, 7.11's Peacock): the picture is scaled to the row, its words under it */
-  .row.fitrow .formula { overflow: visible; }
-  .row.fitrow .formula svg { max-width: 100%; height: auto; }
+  .row.fitrow .formula svg { max-width: 100%; min-width: var(--qmin, 0); height: auto; }
   .row.fitrow .say { display: block; font-size: 13px; color: var(--muted); }
 }
 /* the level list: a pitch, How to play, and a Start here / Continue tag */
@@ -1460,7 +1459,6 @@ path[stroke="#D9CBA8"], circle[fill="#D9CBA8"] { filter: drop-shadow(0 0 1px #2A
 .card .w6switch { margin: 2px 0 6px; }
 .card .w6switch .art { display: inline-flex; }
 .card.compact .w6switch button { min-height: 36px; }
-/* a goal wider than the room beside its reading (6.9): its picture is capped to the row (maxW); the row grid puts the reading under it */
 /* the boss's node in the level list carries the Great Work emblem in its corner */
 .levelbtn .w6bossnode { position: absolute; top: 8px; right: 10px; }
 /* 6.8's foreshadowing card: one short row, the button under it */
@@ -2433,8 +2431,8 @@ section.w4retort .row .formula svg { max-width: 100%; height: auto; }
 .q9pourname { font-size: 13px; }
 .q9pourprev { opacity: .9; }
 /* an Opus 9 line (a law in its jar is wide) at every width: its art is never squeezed by the reading beside it (the
-   reading wraps under it instead); it shrinks to the row only when the row is narrower than the art, never below 55%
-   of its size (--qmin), and only then does the row scroll sideways (hotfix 13 Dec: the goal box was squeezed to 18 px) */
+   reading wraps under it instead); it keeps its size, its innermost stones 28 px
+   (--qmin; docs/design-rules.md), and a row narrower than its art scrolls sideways */
 .row.qfit .formula { overflow-x: auto; }
 .row.qfit .formula svg { max-width: 100%; min-width: var(--qmin, 0); height: auto; }
 /* the Opus 9 cut scene (before 9.1; WAYS-DESIGN §7; developer port of design/ways/scripts/cutscene.mts) */
@@ -2641,8 +2639,8 @@ section.w4retort .row .formula svg { max-width: 100%; height: auto; }
    gutter | pictorial proposition | reading | justification: four sibling cells, the reading never inside the
    picture's cell. The picture's column never goes below its natural width beside a reading ('side'); when the
    row is too narrow for that, rowGrid.ts sets data-grid on the .row: 'stack' puts the reading under the picture,
-   'tall' puts the justification under it too. Only in those does a picture meet its row's edge: an Opus 9 jar
-   shrinks to no less than 55% (--qmin on its svg), a testimony or a mirror-seal line scales, anything else scrolls. */
+   'tall' puts the justification under it too. Only in those does a picture meet its row's edge: it keeps its size
+   (--qmin on its svg; docs/design-rules.md) and scrolls sideways in its row. */
 .rowbtn, .row.ghost {
   display: grid; align-items: center; column-gap: 14px; row-gap: 4px;
   grid-template-columns: auto minmax(min-content, max-content) minmax(0, 1fr) auto;

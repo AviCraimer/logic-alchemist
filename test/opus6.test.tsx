@@ -417,20 +417,13 @@ describe('6.8 The Liar’s Crystal and 6.9 The Great Work', () => {
     expect(S().screen).toBe('select');
   });
 
-  it('6.9’s goal is scaled to the sheet (its reading under it), every other goal keeps its size', () => {
+  it('every goal keeps its size, 6.9’s too: it scrolls in its row, its facts never under 28 px (docs/design-rules.md)', () => {
     S().openLevel('6.9');
     S().setIntroCard('done');
     mount();
-    const g = div!.querySelector('.goalrow')!;
-    expect(g.className).toMatch(/\bwidegoal\b/);
-    const svg = g.querySelector('.formula svg')!;
-    expect(Number(svg.getAttribute('width'))).toBeLessThanOrEqual(390);
-    act(() => root!.unmount());
-    root = undefined;
-    // (hotfix 13 Dec: a goal is capped whenever it is wider than its row; one that fits keeps its size)
-    S().openLevel('6.4');
-    root = createRoot(div!);
-    act(() => root!.render(<Play />));
-    expect(div!.querySelector('.goalrow')!.className).not.toMatch(/\bwidegoal\b/);
+    const f = div!.querySelector<HTMLElement>('.goalrow .formula')!;
+    const svg = f.querySelector('svg')!;
+    const natural = Number(svg.getAttribute('viewBox')!.split(' ')[2]);
+    expect(Number(svg.getAttribute('width'))).toBeCloseTo(natural, 0);
   });
 });

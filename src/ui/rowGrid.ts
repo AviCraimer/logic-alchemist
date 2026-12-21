@@ -12,6 +12,14 @@
 import { type ReactNode, createElement, useLayoutEffect, useRef } from 'react';
 
 export type RowGrid = 'side' | 'stack' | 'tall';
+/**
+ * THE SIZE RULE (lead): the innermost stone, sign or bottle of a formula in a proof step or the goal is never drawn under
+ * 28 px, however deep it is nested. That is its size at the sheet's full scale (a stone is 28 px of its 34 px fact), so a
+ * proof picture never shrinks: a wide one scrolls sideways in its row. Exceptions are the small summaries: the "break the
+ * seal with" previews, Twin Retorts summaries, and the arguments on a recipe card.
+ * docs/design-rules.md; test/sizes.test.tsx; tools/measure-sizes.py measures what a browser really draws.
+ */
+export const PIC_FLOOR = 1;
 /** the least room a reading needs beside its picture before it goes under it */
 export const SAY_MIN = 180;
 
@@ -62,12 +70,11 @@ export function useRowGrid<T extends HTMLElement>(dep: unknown) {
     const row = ref.current;
     if (!row) return;
     const apply = () => {
-      // every picture may shrink to its cell when the row is stacked, never below 55% of its natural size
-      // (an Opus 9 row brings its own --qmin; the others get theirs here)
+      // no picture is squeezed to its cell: its innermost stones stay 28 px and it scrolls (PIC_FLOOR)
       const f = row.querySelector<HTMLElement>('.formula');
       const svg = f?.querySelector('svg');
       const nat = svg ? px(svg.getAttribute('width')) : 0;
-      if (f && nat && !f.style.getPropertyValue('--qmin')) f.style.setProperty('--qmin', `${Math.round(nat * 0.55)}px`);
+      if (f && nat && !f.style.getPropertyValue('--qmin')) f.style.setProperty('--qmin', `${Math.ceil(nat * PIC_FLOOR)}px`);
       const g = measureRow(row);
       if (g && row.dataset.grid !== g) row.dataset.grid = g;
     };

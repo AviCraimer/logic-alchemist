@@ -4,6 +4,7 @@
  * Alkahest tile and its seal; Distillation from the seal's close bar; Decantation's stone picker; the pour and
  * distillation arrivals; the seal picker offering instances on the white stone (never an open bottle).
  */
+import { PIC_FLOOR } from '../src/ui/rowGrid';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -390,7 +391,7 @@ describe('tap targets (M4)', () => {
 });
 
 describe('hotfix 13 Dec: a law in the goal box is never squeezed by its reading', () => {
-  it('the goal box and the rows of an Opus 9 level carry qfit and their 55% floor (--qmin); the CSS lets the reading wrap', async () => {
+  it('the goal box and the rows of an Opus 9 level carry qfit and their 28 px floor (--qmin); the CSS lets the reading wrap', async () => {
     S().openLevel('9.1');
     act(() => S().setIntroCard('done'));
     mount();
@@ -398,13 +399,13 @@ describe('hotfix 13 Dec: a law in the goal box is never squeezed by its reading'
     expect(goal.className).toMatch(/\bqfit\b/);
     const art = goal.querySelector<HTMLElement>('.formula')!;
     const natural = Number(art.querySelector('svg')!.getAttribute('viewBox')!.split(' ')[2]);
-    expect(parseInt(art.style.getPropertyValue('--qmin'), 10)).toBe(Math.round(natural * 0.55));
+    expect(parseInt(art.style.getPropertyValue('--qmin'), 10)).toBe(Math.ceil(natural * PIC_FLOOR));
     // (the stylesheet is read from disk: vitest gives CSS imports no text)
     const fsName = 'node:fs';
     const fs = (await import(/* @vite-ignore */ fsName)) as { readFileSync: (p: string, e: string) => string };
     const css = fs.readFileSync('src/styles.css', 'utf8');
     // the art cell keeps at least its floor at every width, the reading wraps under it rather than squeezing it
-    // (row grid, hotfix 13 Dec: the reading goes under the picture by data-grid; the picture's svg keeps its 55% floor)
+    // (row grid, hotfix 13 Dec: the reading goes under the picture by data-grid; the picture's svg keeps its 28 px floor)
     expect(css).toMatch(/\.row\.qfit \.formula svg \{[^}]*min-width: var\(--qmin, 0\)/);
     expect(css).toMatch(/grid-template-columns: auto minmax\(min-content, max-content\) minmax\(0, 1fr\) auto/);
     expect(css).not.toMatch(/@media \(max-width: 640px\) \{\s*\/\* a wide law/);
