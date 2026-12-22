@@ -59,8 +59,32 @@ export function layoutAndN(items: readonly Box[], st: Style): Box {
   const sealR = Math.min(u * 1.1, Math.max(u * 0.42, 0.16 * Math.min(cw, ch)));
   // binary: rx = cw/2 * 1.38 + pad. n-ary: a flatter, wider bulb, so the factor eases toward 1.18
   const k = items.length > 2 ? 1.18 : 1.38;
-  const rx = (cw / 2) * k + pad;
-  const ry = Math.max((ch / 2) * 1.6 + pad, ch / 2 + sealR + pad * 0.6);
+  let rx = (cw / 2) * k + pad;
+  let ry = Math.max((ch / 2) * 1.6 + pad, ch / 2 + sealR + pad * 0.6);
+  // the half-width that holds the corners of what stands in it, with room to spare
+  let lift = 0.12;
+  const need = (half: number): number => {
+    let left = -cw / 2;
+    let out = 0;
+    items.forEach((b, i) => {
+      const t = (i / (items.length - 1)) * 2 - 1;
+      const low = ch / 2 - (items.length > 2 ? t * t * ch * lift : 0);
+      for (const y of [low, low - b.h]) for (const x of [left, left + b.w]) out = Math.max(out, Math.abs(x) / Math.sqrt(Math.max(0.02, 1 - (y / (half - pad)) ** 2)) + pad);
+      left += b.w + gap;
+    });
+    return out;
+  };
+  // (tall things at both ends, as 9.4's three bell jars: the smallest bulb that clears them; facts never come near it)
+  if (ch > u * 1.3 && need(ry) > rx) {
+    lift = 0; // no smile: the end jars' tops would meet the glass first
+    const from = ry;
+    let area = Infinity;
+    for (let q = from; q <= from * 1.3; q += 2) {
+      const p = Math.max(rx, need(q));
+      if (p * q < area) (area = p * q), (ry = q);
+    }
+    rx = Math.max(rx, need(ry));
+  }
   const nw = Math.min(rx * 0.22, u * 0.42);
   const neckH = u * 0.42;
   const w = 2 * rx + 2 * sw;
@@ -82,8 +106,8 @@ export function layoutAndN(items: readonly Box[], st: Style): Box {
       const n = items.length;
       items.forEach((b, i) => {
         const t = n === 1 ? 0 : (i / (n - 1)) * 2 - 1; // -1 … 1
-        const lift = n > 2 ? t * t * ch * 0.12 : 0;
-        out += b.draw(xi, cy - ch / 2 + (ch - b.h) - lift);
+        const up = n > 2 ? t * t * ch * lift : 0;
+        out += b.draw(xi, cy - ch / 2 + (ch - b.h) - up);
         xi += b.w + gap;
       });
       out += wallGlint(cx, cy, rx * 0.93, ry * 0.93, 162, 128, Math.max(1, u * 0.07));

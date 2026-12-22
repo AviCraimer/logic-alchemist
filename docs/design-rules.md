@@ -24,9 +24,14 @@ capped wide goals to the row, which took 6.9's to 5 px. Restored 21 Dec.)
 
 Jars may nest tightly, as long as nothing overlaps or touches.
 
+In the code: `src/art/nest.ts`. `tools/check-overlap.py` measures every statement of the curriculum in a browser; run it after
+any change to a vessel's drawing or to the statements.
+
 ## Wide pictures show that they continue
 
 Where a proof picture is cut off and scrolls sideways, a soft fade marks the side that has more.
+
+In the code: `markFade` in `src/ui/rowGrid.ts`. `tools/check-fade.py` scrolls every wide picture in a browser.
 
 ## Hidden Stones
 

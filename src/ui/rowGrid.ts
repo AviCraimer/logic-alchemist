@@ -63,7 +63,32 @@ export function measureRow(row: HTMLElement): RowGrid | null {
   });
 }
 
-/** a ref for a row's root (.row): keeps its data-grid right as the row, its picture or the window change size */
+/** how wide the soft fade at a cut edge is, in px (styles.css "a picture that continues sideways") */
+export const FADE = 24;
+/**
+ * The fade at each edge of a scrolling picture: on a side with nothing more to scroll to it is 0, and over the last FADE px
+ * it narrows with what is left, so the picture's own end is never dimmed. (scrollLeft runs past its ends on a phone's bounce.)
+ */
+export function edgeFade(m: { left: number; view: number; full: number }): { l: number; r: number } {
+  const end = m.full - m.view;
+  const fade = (more: number) => (end <= 1 || more <= 1 ? 0 : Math.min(FADE, Math.round(more)));
+  return { l: fade(m.left), r: fade(end - m.left) };
+}
+
+/** writes a picture cell's fade as data-more ("l", "r" or "l r") and the two widths; CSS draws it as a mask */
+export function markFade(f: HTMLElement): void {
+  const { l, r } = edgeFade({ left: f.scrollLeft, view: f.clientWidth, full: f.scrollWidth });
+  const more = [l && 'l', r && 'r'].filter(Boolean).join(' ');
+  if (!more) {
+    if (f.dataset.more !== undefined) delete f.dataset.more;
+    return;
+  }
+  f.style.setProperty('--fl', `${l}px`);
+  f.style.setProperty('--fr', `${r}px`);
+  if (f.dataset.more !== more) f.dataset.more = more;
+}
+
+/** a ref for a row's root (.row): keeps its data-grid and its picture's edge fade right as the row, its picture or the window change size */
 export function useRowGrid<T extends HTMLElement>(dep: unknown) {
   const ref = useRef<T>(null);
   useLayoutEffect(() => {
@@ -77,16 +102,22 @@ export function useRowGrid<T extends HTMLElement>(dep: unknown) {
       if (f && nat && !f.style.getPropertyValue('--qmin')) f.style.setProperty('--qmin', `${Math.ceil(nat * PIC_FLOOR)}px`);
       const g = measureRow(row);
       if (g && row.dataset.grid !== g) row.dataset.grid = g;
+      if (f) markFade(f);
     };
     apply();
-    if (typeof ResizeObserver === 'undefined') return;
+    const cell = row.querySelector<HTMLElement>('.formula');
+    const scrolled = () => cell && markFade(cell);
+    cell?.addEventListener('scroll', scrolled, { passive: true });
+    if (typeof ResizeObserver === 'undefined') return () => cell?.removeEventListener('scroll', scrolled);
     const ro = new ResizeObserver(apply);
     ro.observe(row);
+    if (cell) ro.observe(cell);
     const art = row.querySelector('.formula svg');
     if (art) ro.observe(art);
     window.addEventListener('resize', apply);
     return () => {
       ro.disconnect();
+      cell?.removeEventListener('scroll', scrolled);
       window.removeEventListener('resize', apply);
     };
   }, [dep]);

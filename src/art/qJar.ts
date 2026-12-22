@@ -11,6 +11,7 @@
  * Deterministic markup; no ids, gradients or <text>.
  */
 import { THEME, f1, type Pt } from './svg';
+import { type Edge, NEST_GAP, curvePts, offCircle, rectPts, rise, silhouette } from './nest';
 import { type Quant, type BottleShape, TINCTURE, VAR_SHAPE, bottleMarkup, quantBadge } from './qTincture';
 
 /** a layout box (vessels.ts Box) */
@@ -18,6 +19,9 @@ export interface QBox {
   w: number;
   h: number;
   draw: (x: number, y: number) => string;
+  /** nest.ts: the real outline, and whether a jar stands in the drawing */
+  outline?: readonly Edge[];
+  jar?: boolean;
 }
 /** the sheet style the jar needs (vessels.ts Style) */
 export interface QStyle {
@@ -84,7 +88,8 @@ export function quantJar(a: QBox, q: Quant, vars: readonly string[], st: QStyle,
   // a glass apothecary jar (JAR_STYLE): lid with a knob seat for the binding bottle, a rolled lip, a neck,
   // rounded shoulders, a bellied body around the (rectangular) contents box, a curved base and a thick foot.
   const V = JAR_STYLES[n.q === 'all' ? 'apothecary' : 'footed']!;
-  const side = pad + u * 0.12;
+  // (a jar in a jar: its round belly needs less room at the side than a fact's corners)
+  const side = a.outline && a.jar ? u * 0.24 : pad + u * 0.12;
   const sealR = Math.max(u * 0.3, Math.min(u * 0.46, sealFor(a.w, a.h) * 0.75));
   const wall = Math.max(2, u * 0.09);
   const bottleH = u * 1.05;
@@ -111,19 +116,70 @@ export function quantJar(a: QBox, q: Quant, vars: readonly string[], st: QStyle,
   const lidH = u * V.lid;
   const halfW = Math.max(R + Math.max(0, bulge), lw + flare, R * V.foot) + sw;
   const w = 2 * halfW;
-  const h = bottleH + lidH + lipH + neckH + sh + bodyH + baseH + stemH + footH + sw;
+  // what stands in the jar rises into its shoulder, which is empty but for the wax seal: up to the glass, never touching it
+  const gap = u * NEST_GAP;
+  const shoulder = curvePts([nw, 0], [nw + (R - nw) * 0.08, sh * 0.62], [V.stem ? R * 0.88 : R, sh * 0.3], [R, sh]);
+  const glassAt = (y: number): number => {
+    if (y <= 0) return nw;
+    let i = shoulder.findIndex((p) => p[1] >= y);
+    if (i < 0) return R;
+    i = Math.max(1, i);
+    const [p, q] = [shoulder[i - 1]!, shoulder[i]!];
+    return p[0] + ((q[0] - p[0]) * (y - p[1])) / Math.max(0.01, q[1] - p[1]);
+  };
+  const tuck = !a.outline
+    ? 0
+    : rise(a.outline, sh + neckH, (l, r, y0) => {
+        const y = y0 + sh + pad * 0.45; // from the shoulder's top
+        if (y < -neckH * 0.4) return false;
+        // the glass is slanted here: look a gap's height above and below as well
+        const wall = Math.min(glassAt(y - gap * 0.7), glassAt(y), glassAt(y + gap * 0.7));
+        return Math.max(-l, r) + gap <= Math.max(wall, 0) && offCircle(l, r, y, -R * 0.6, sh - sealR, sealR + gap);
+      });
+  const h = bottleH + lidH + lipH + neckH + sh + bodyH - tuck + baseH + stemH + footH + sw;
   const rim = n.q === 'all' ? '#F4F6FB' : TINCTURE.rose;
   const tint = n.q === 'all' ? TINCTURE.whiteGlass : TINCTURE.roseGlass;
+  // the outline: bottles, lid, lip, neck, shoulder, belly, base, stem and foot
+  const edges = (): Edge[] => {
+    const c = w / 2;
+    const y1 = bottleH + lidH;
+    const y2 = y1 + lipH + neckH;
+    const y3 = y2 + sh;
+    const y4 = y3 + bodyH - tuck;
+    const b = Math.max(0, bulge) * 1.05;
+    const half = (d: number, y0: number, yy: number) => rectPts(c - d, y0, c + d, yy);
+    return silhouette(
+      [
+        ...half(span0 / 2 + bottleH * 0.16, 0, bottleH * 0.42),
+        ...half(span0 / 2 + bottleH * 0.5, bottleH * 0.36, bottleH),
+        ...half(lw * 0.96, bottleH, y1),
+        ...half(lw + flare, y1, y1 + lipH),
+        ...half(nw + sw, y1 + lipH, y2),
+        ...shoulder.flatMap(([x, y]) => [[c - x - sw, y2 + y], [c + x + sw, y2 + y]] as Pt[]),
+        ...half(R + b, y3, y4),
+        ...half(R + b * 0.5, y4, y4 + baseH * 0.6),
+        ...half(R * 0.9, y4 + baseH * 0.6, y4 + baseH),
+        ...half(R * V.foot + sw, y4 + baseH, h),
+      ],
+      w,
+      h,
+    );
+  };
+  let known: Edge[] | undefined;
   return {
     w,
     h,
+    jar: true,
+    get outline() {
+      return (known ??= edges());
+    },
     draw: (x, y) => {
       const cx = x + w / 2;
       const yLip = y + bottleH + lidH;
       const yN0 = yLip + lipH;
       const yN1 = yN0 + neckH;
       const yS = yN1 + sh;
-      const yB = yS + bodyH;
+      const yB = yS + bodyH - tuck;
       const yBase = yB + baseH;
       const yStem = yBase + stemH;
       const yBot = yStem + footH;
@@ -137,15 +193,17 @@ export function quantJar(a: QBox, q: Quant, vars: readonly string[], st: QStyle,
         const n2 = nw - (1 - k) * wall * 4;
         const bw = R * (V.stem ? V.stemW : V.baseW);
         const fw = R * V.foot;
+        // Opus 11: on the footed jar the shoulder and the base run on into the belly's curve (the ∀ jar is unchanged)
+        const soft = (dy: number, bb: number) => (V.stem ? Math.min(r * 0.12, (bb * 1.33 * dy) / Math.max(1, (bodyH - tuck) * 0.3)) : 0);
         const segs: C[] = [];
         const P0: Pt = [cx + lw, yLip];
         const P1: Pt = [cx + n2, yN0];
         if (k === 1) segs.push([P0, [cx + lw + flare, yLip], [cx + lw + flare, yN0], P1]);
         else segs.push(L([cx + n2, yN0 + 2], P1));
         segs.push(L(segs[segs.length - 1]![3], [cx + n2, yN1]));
-        segs.push([[cx + n2, yN1], [cx + n2 + (r - n2) * 0.08, yN1 + sh * 0.62], [cx + r, yN1 + sh * 0.3], [cx + r, yS]]);
-        segs.push([[cx + r, yS], [cx + r + b * 1.33, yS + bodyH * 0.3], [cx + r + b * 1.33, yS + bodyH * 0.7], [cx + r, yB]]);
-        segs.push([[cx + r, yB], [cx + r, yB + baseH * 0.75], [cx + bw + (r - bw) * 0.35, yBase], [cx + bw, yBase]]);
+        segs.push([[cx + n2, yN1], [cx + n2 + (r - n2) * 0.08, yN1 + sh * 0.62], [cx + r - soft(sh * 0.7, b), yN1 + sh * 0.3], [cx + r, yS]]);
+        segs.push([[cx + r, yS], [cx + r + b * 1.33, yS + (bodyH - tuck) * 0.3], [cx + r + b * 1.33, yS + (bodyH - tuck) * 0.7], [cx + r, yB]]);
+        segs.push([[cx + r, yB], [cx + r - soft(baseH * 0.75, b), yB + baseH * 0.75], [cx + bw + (r - bw) * 0.35, yBase], [cx + bw, yBase]]);
         if (k < 1) return segs;
         if (stemH > 0) segs.push(L([cx + bw, yBase], [cx + bw, yStem]));
         segs.push([[cx + bw, yStem], [cx + fw * 0.9, yStem], [cx + fw, yStem + footH * 0.2], [cx + fw, yStem + footH * 0.55]]);
@@ -180,7 +238,7 @@ export function quantJar(a: QBox, q: Quant, vars: readonly string[], st: QStyle,
       const fw = R * V.foot;
       out += `<path d="M${P([cx - fw, yStem + footH * 0.5])}Q${P([cx, yStem - footH * 0.2])} ${P([cx + fw, yStem + footH * 0.5])}V${f1(yBot - 1)}H${f1(cx - fw)}Z" fill="${rim}" opacity=".18"/></g>`;
       // 2. the contents, crisp
-      out += a.draw(cx - a.w / 2, yS + pad * 0.45);
+      out += a.draw(cx - a.w / 2, yS + pad * 0.45 - tuck);
       out += '<g class="qjar">';
       // 3. the glass: ink edge on cards, the rim colour, the inner wall line (its thickness)
       if (card) out += `<path d="${d}" fill="none" stroke="${st.glass}" stroke-width="${f1(sw * 2.8)}" stroke-linejoin="round"/>`;
@@ -192,8 +250,8 @@ export function quantJar(a: QBox, q: Quant, vars: readonly string[], st: QStyle,
       // highlights running down the curve: a long one on the left belly, a short one on the right shoulder
       const hb = bulge;
       const hx = cx - R - hb + wall * 2.2;
-      out += `<path d="M${P([cx - R + wall * 2.2, yS + bodyH * 0.08])}C${P([hx - hb * 0.33, yS + bodyH * 0.35])} ${P([hx - hb * 0.33, yS + bodyH * 0.6])} ${P([cx - R + wall * 2.6, yS + bodyH * 0.86])}" fill="none" stroke="#FFFFFF" stroke-width="${f1(Math.max(1.4, u * 0.07))}" stroke-linecap="round" opacity=".5"/>`;
-      out += `<path d="M${P([cx + nw + (R - nw) * 0.45, yN1 + sh * 0.35])}Q${P([cx + R * 0.92, yN1 + sh * 0.45])} ${P([cx + R - wall * 1.6, yS + bodyH * 0.12])}" fill="none" stroke="#FFFFFF" stroke-width="${f1(Math.max(1, u * 0.05))}" stroke-linecap="round" opacity=".45"/>`;
+      out += `<path d="M${P([cx - R + wall * 2.2, yS + (bodyH - tuck) * 0.08])}C${P([hx - hb * 0.33, yS + (bodyH - tuck) * 0.35])} ${P([hx - hb * 0.33, yS + (bodyH - tuck) * 0.6])} ${P([cx - R + wall * 2.6, yS + (bodyH - tuck) * 0.86])}" fill="none" stroke="#FFFFFF" stroke-width="${f1(Math.max(1.4, u * 0.07))}" stroke-linecap="round" opacity=".5"/>`;
+      out += `<path d="M${P([cx + nw + (R - nw) * 0.45, yN1 + sh * 0.35])}Q${P([cx + R * 0.92, yN1 + sh * 0.45])} ${P([cx + R - wall * 1.6, yS + (bodyH - tuck) * 0.12])}" fill="none" stroke="#FFFFFF" stroke-width="${f1(Math.max(1, u * 0.05))}" stroke-linecap="round" opacity=".45"/>`;
       out += `<path d="M${P([cx - lw + 2, yLip + lipH * 0.3])}H${f1(cx - lw * 0.2)}" stroke="#FFFFFF" stroke-width="${f1(Math.max(0.8, u * 0.03))}" opacity=".7" stroke-linecap="round"/>`;
       // 4. the lid on the lip: a stepped or domed glass lid, and a bronze seat ring for the bottle
       const lidW = lw * 0.96;

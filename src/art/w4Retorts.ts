@@ -29,7 +29,7 @@
  * Deterministic, THEME colours only, no fonts (numerals are strokes).
  */
 import { THEME, blob, circle, f1, glyphPath } from './svg';
-import { type Node, type Style, layout } from './vessels';
+import { type Node, type Style, bulb, layout } from './vessels';
 
 /** formula art as returned by vessels.svgFor() */
 export interface FormulaArt {
@@ -529,8 +529,7 @@ export function dumbbellBulbs(n: Node, st: Style): Bulbs {
   const b = layout(n.b, st);
   const mw = Math.max(a.w, b.w);
   const mh = Math.max(a.h, b.h);
-  const rx = (mw / 2) * 1.35 + pad;
-  const ry = (mh / 2) * 1.5 + pad;
+  const { rx, ry } = bulb(a, b, pad);
   const sealR = Math.min(u * 1.1, Math.max(u * 0.42, 0.16 * Math.min(mw, mh)));
   const tube = sealR * 2 + u * 0.3;
   const w = 4 * rx + tube + 2 * sw;

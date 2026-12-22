@@ -1644,7 +1644,7 @@ path[stroke="#D9CBA8"], circle[fill="#D9CBA8"] { filter: drop-shadow(0 0 1px #2A
 .row .rname .w7nameicon { display: inline-block; vertical-align: -2px; margin-right: 4px; }
 /* no clipping in a retort either: a line wider than its column is scaled to it (7.5's dumbbells; only then) */
 section.w4retort .row .formula { min-width: 0; }
-section.w4retort .row .formula svg { max-width: 100%; height: auto; }
+section.w4retort .row .formula svg { max-width: 100%; min-width: var(--qmin, 0); height: auto; }
 .w5page.w7rollpage { background: var(--panel); color: var(--txt); border: 1px solid #5a4468; border-radius: 20px; padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; width: min(820px, calc(100vw - 24px)); max-height: calc(100vh - 32px); overflow: auto; }
 .w7rollpage .w7rollhead h2 { color: var(--txt); }
 .w7rollpage .w7rollhead h2 { line-height: 1.1; }
@@ -2198,7 +2198,9 @@ section.w4retort .row .formula svg { max-width: 100%; height: auto; }
 .librecchip.libgrim { border-color: #6b4a8a; background: rgba(107,74,138,.08); }
 .librecchip[aria-current="true"] { background: #efe3c8; font-weight: 700; }
 .librecchip.libgrim[aria-current="true"] { background: rgba(107,74,138,.22); }
-.libschemarows { display: flex; flex-direction: column; gap: 2px; white-space: pre; }
+.libschemarows { display: flex; flex-direction: column; gap: 2px; white-space: pre; min-width: 0; max-width: 100%; overflow-x: auto; }
+/* a rule's schema fits its box on a phone (Decantation's is the widest); a wider one scrolls inside the box, never the page */
+@media (max-width: 640px) { .libschema:has(.libschemarows) { padding-inline: 12px; font-size: 12.5px; } }
 .libschemarows .libconcl { border-bottom: 2px solid #d2a03c; align-self: flex-start; }
 .libroll .w7roll { color: #2e2a3a; }
 /* the Grimoire book's pages */
@@ -2662,6 +2664,13 @@ section.w4retort .row .formula svg { max-width: 100%; height: auto; }
 .row[data-grid='tall'] > .rowbtn > .just { flex-direction: row; align-items: baseline; gap: 8px; }
 .row[data-grid='stack'] > .rowbtn > .formula svg, .row[data-grid='tall'] > .rowbtn > .formula svg,
 .row.ghost[data-grid='stack'] > .formula svg, .row.ghost[data-grid='tall'] > .formula svg { max-width: 100%; min-width: var(--qmin, 0); height: auto; }
+
+/* a picture that continues sideways: a soft fade on each side with more to scroll to (lead, 21 Dec; docs/design-rules.md).
+   rowGrid.ts markFade sets data-more and the widths --fl / --fr. The cell's own 2px rule on its left stays solid. */
+.row .formula[data-more='r'] { --edge: linear-gradient(to right, #000 calc(100% - var(--fr)), transparent); }
+.row .formula[data-more='l'] { --edge: linear-gradient(to right, #000 2px, transparent 2px, #000 calc(2px + var(--fl))); }
+.row .formula[data-more='l r'] { --edge: linear-gradient(to right, #000 2px, transparent 2px, #000 calc(2px + var(--fl)), #000 calc(100% - var(--fr)), transparent); }
+.row .formula[data-more] { -webkit-mask-image: var(--edge); mask-image: var(--edge); }
 
 
 /* the Alkahest row has no step number (lead, 14 Dec): its gutter carries a small Alkahest mark instead */

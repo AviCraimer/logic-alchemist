@@ -7,7 +7,7 @@ import { act, cleanup, render } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { useStore } from '../src/state/store';
 import { Play } from '../src/ui/Play';
-import { SAY_MIN, rowLayout } from '../src/ui/rowGrid';
+import { FADE, SAY_MIN, edgeFade, rowLayout } from '../src/ui/rowGrid';
 
 const S = () => useStore.getState();
 beforeAll(() => {
@@ -66,6 +66,23 @@ describe('rowLayout: which arrangement a row takes', () => {
   });
   it('the 1.2 bug: an 800 px row keeps 1.2’s goal at its natural size beside its reading', () => {
     expect(rowLayout({ num: 49, art: 164, just: 0, gap: 14, say: true, width: 800 })).toBe('side');
+  });
+});
+
+describe('edgeFade: a picture that continues sideways (what a browser draws: tools/check-fade.py)', () => {
+  const m = { view: 300, full: 500 };
+  it('fades only on a side with more to scroll to', () => {
+    expect(edgeFade({ left: 0, view: 300, full: 300 })).toEqual({ l: 0, r: 0 });
+    expect(edgeFade({ ...m, left: 0 })).toEqual({ l: 0, r: FADE });
+    expect(edgeFade({ ...m, left: 100 })).toEqual({ l: FADE, r: FADE });
+    expect(edgeFade({ ...m, left: 200 })).toEqual({ l: FADE, r: 0 });
+  });
+  it('narrows toward the end, and ignores a rounding pixel and a bounce past the ends', () => {
+    expect(edgeFade({ ...m, left: 190 })).toEqual({ l: FADE, r: 10 });
+    expect(edgeFade({ ...m, left: 199.4 }).r).toBe(0);
+    expect(edgeFade({ left: 0, view: 300, full: 301 })).toEqual({ l: 0, r: 0 });
+    expect(edgeFade({ ...m, left: -40 }).l).toBe(0);
+    expect(edgeFade({ ...m, left: 240 }).r).toBe(0);
   });
 });
 

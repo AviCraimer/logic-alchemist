@@ -16,7 +16,7 @@
    "n  B",
    "   A ∧ B        ∧I m, n"
   ],
-  "explain": "If you have shown A, and you have shown B, you may write \"A and B\". An \"and\" statement is true exactly when both of its parts are true, so this step can never lead you astray: both parts are already proved in your proof. You choose the order, so A ∧ B and B ∧ A are both allowed. Logicians call this an introduction rule, because it tells you what you must have before you may build a new \"and\". Every connective in the game has rules like this: one way to build it, and one way to use it.",
+  "explain": "If you have shown A, and you have shown B, you may write “A and B”. An “and” statement is true exactly when both of its parts are true, so this step can never lead you astray: both parts are already proved in your proof. You choose the order, so A ∧ B and B ∧ A are both allowed. Logicians call this an introduction rule, because it tells you what you must have before you may build a new “and”. Every connective in the game has rules like this: one way to build it, and one way to use it.",
   "alchemy": "Two steps you have are poured into one conjunction, the flask marked ∧: whatever sits inside it holds, all of it at once.",
   "example": "1.2 · Sapphire is blue; Ruby is red ⊢ Sapphire is blue ∧ Ruby is red.",
   "explainWords": 99
@@ -39,7 +39,7 @@
    "   A             ∧E m",
    "   (or B         ∧E m)"
   ],
-  "explain": "From \"A and B\" you may write A on its own, or B on its own. If both parts are true together, each one is true by itself. This is an elimination rule: it tells you how to use an \"and\" you already have. Together with Conjunction it shows that ∧ means exactly \"both\": you can only build it from both parts, and you can always get both parts back. From Opus 4, a conjunction may hold three or more facts, and Separation may take out any one of them, or any smaller group.",
+  "explain": "From “A and B” you may write A on its own, or B on its own. If both parts are true together, each one is true by itself. This is an elimination rule: it tells you how to use an “and” you already have. Together with Conjunction it shows that ∧ means exactly “both”: you can only build it from both parts, and you can always get both parts back. From Opus 4, a conjunction may hold three or more facts, and Separation may take out any one of them, or any smaller group.",
   "alchemy": "A conjunction is emptied: you take one of its contents and leave the rest. The conjunction is not used up; you may separate it again.",
   "example": "1.3 · Pyrite is lustrous ∧ Pyrite is yellow ⊢ Pyrite is lustrous.",
   "explainWords": 93
@@ -62,7 +62,7 @@
    "n  A",
    "   B             →E m, n"
   ],
-  "explain": "If you know \"if A then B\", and you know A, you may write B. This is the oldest named rule of logic, modus ponens (\"the way that affirms\"). The arrow promises that whenever A holds, B holds too, so once A is in your proof the promise is kept. Beware the backwards step: from A → B and B you may NOT conclude A. Pyrite being yellow does not make it fine-grade; that mistake is called affirming the consequent, and it is how fool's gold fools people.",
+  "explain": "If you know “if A then B”, and you know A, you may write B. This is the oldest named rule of logic, modus ponens (“the way that affirms”). The arrow promises that whenever A holds, B holds too, so once A is in your proof the promise is kept. Beware the backwards step: from A → B and B you may NOT conclude A. Pyrite being yellow does not make it fine-grade; that mistake is called affirming the consequent, and it is how fool's gold fools people.",
   "alchemy": "An alembic distils its left flask into its right one. Feed it what its heated flask asks for, and the distillate comes out.",
   "example": "2.1 · Citrine is fire-aligned → Citrine is fine-grade; Citrine is fire-aligned ⊢ Citrine is fine-grade.",
   "explainWords": 88
@@ -84,9 +84,9 @@
    "│ …",
    "│ (steps that may use A)"
   ],
-  "explain": "Creating a seal means saying \"suppose A, just for the sake of argument\". Inside the seal you may use A as if it were proved, and every step outside the seal above you as well. Nothing proved inside counts outside, because it might depend on a supposition that is false. A seal is useful only when you break it with a card that turns the whole sealed argument into one honest step: Alembic (→I), Calcination (¬I), Twin Retorts (∨E) or Sublimation (↔I). When you break a seal, everything inside is lost except what the card makes from it. Logicians call this closing the subproof, or discharging the assumption. Fitch-style proofs draw the seal as an indented bar; the game draws a sealed flask.",
+  "explain": "Creating a seal means saying “suppose A, just for the sake of argument”. Inside the seal you may use A as if it were proved, and every step outside the seal above you as well. Nothing proved inside counts outside, because it might depend on a supposition that is false. A seal is useful only when you break it with a card that turns the whole sealed argument into one honest step: Alembic (→I), Calcination (¬I), Twin Retorts (∨E) or Sublimation (↔I). When you break a seal, everything inside is lost except what the card makes from it. Logicians call this closing the subproof, or discharging the assumption. Fitch-style proofs draw the seal as an indented bar; the game draws a sealed flask.",
   "alchemy": "The Hermetic Seal, named after Hermes Trismegistus, closes a vessel airtight: what happens inside stays inside until the work is finished.",
-  "example": "3.2 · create a seal on \"Citrine is yellow ∧ Citrine is lustrous\" and work inside it.",
+  "example": "3.2 · create a seal on “Citrine is yellow ∧ Citrine is lustrous” and work inside it.",
   "explainWords": 124
  },
  "alembic": {
@@ -108,7 +108,7 @@
    "n  │ B",
    "   A → B         →I m–n"
   ],
-  "explain": "To prove \"if A then B\", suppose A in a seal and reach B inside it. Then break the seal and write A → B. The sealed work is a method that turns any A into B, and that is exactly what the arrow promises. The rule does not claim A is true; the step A → B is true even when A is false. That surprises many people (3.7 is about it): \"if pyrite is lustrous, citrine is ruled by the Sun\" is true simply because citrine is ruled by the Sun. Logicians call this the material conditional.",
+  "explain": "To prove “if A then B”, suppose A in a seal and reach B inside it. Then break the seal and write A → B. The sealed work is a method that turns any A into B, and that is exactly what the arrow promises. The rule does not claim A is true; the step A → B is true even when A is false. That surprises many people (3.7 is about it): “if pyrite is lustrous, citrine is ruled by the Sun” is true simply because citrine is ruled by the Sun. Logicians call this the material conditional.",
   "alchemy": "Break a seal to make an alembic: its sealed supposition becomes the heated flask on the left, and what you reached inside becomes the receiver on the right.",
   "example": "3.3 · Gold is fire-aligned → Gold is fine-grade ⊢ (Gold is lustrous ∧ Gold is fire-aligned) → Gold is fine-grade.",
   "explainWords": 98
@@ -153,7 +153,7 @@
    "   A ∨ B         ∨I m",
    "   (or B ∨ A     ∨I m)"
   ],
-  "explain": "If you have A, you may write \"A or B\", with anything at all as B. An \"or\" statement (in logic, the inclusive or) is true when at least one side is true, and you already have one true side. The other side is never checked, so it may even be false: \"Emerald resists the file or Emerald is blue\" is true, although emerald is not blue. This is a strange rule at first, because it seems to throw information away. It earns its keep later, when a goal asks for an \"or\" and you can only reach one side.",
+  "explain": "If you have A, you may write “A or B”, with anything at all as B. An “or” statement (in logic, the inclusive or) is true when at least one side is true, and you already have one true side. The other side is never checked, so it may even be false: “Emerald resists the file or Emerald is blue” is true, although emerald is not blue. This is a strange rule at first, because it seems to throw information away. It earns its keep later, when a goal asks for an “or” and you can only reach one side.",
   "alchemy": "Dissolve a thing into a dumbbell: one bulb holds what you had, the other is filled with anything you like.",
   "example": "4.2 · Emerald resists the file ⊢ Emerald resists the file ∨ Emerald is blue.",
   "explainWords": 100
@@ -181,7 +181,7 @@
    "q  │ C",
    "   C             ∨E k, m–n, p–q"
   ],
-  "explain": "An \"or\" tells you that one side holds, but not which. So you plan for both: in one seal suppose A and reach C, in a second seal suppose B and reach the same C. Whichever side is really true, C follows, so you may write C. This is proof by cases, and it is how you use an \"or\" you already have. Both seals must end in exactly the same step. If one case is impossible, it may end in the Caput Mortuum and then multiply into C (Opus 5).",
+  "explain": "An “or” tells you that one side holds, but not which. So you plan for both: in one seal suppose A and reach C, in a second seal suppose B and reach the same C. Whichever side is really true, C follows, so you may write C. This is proof by cases, and it is how you use an “or” you already have. Both seals must end in exactly the same step. If one case is impossible, it may end in the Caput Mortuum and then multiply into C (Opus 5).",
   "alchemy": "Two retorts heated side by side, one for each bulb of the dumbbell. If both distil the same thing, you have it, whichever bulb was real.",
   "example": "4.3 · 🜍Ⅰ ∨ Salamander stone shines in the dark; 🜍Ⅰ → ☉Ⅱ; Salamander stone shines → ☉Ⅱ ⊢ ☉Ⅱ.",
   "explainWords": 91
@@ -204,9 +204,9 @@
    "n  ¬A",
    "   ⊥             ¬E m, n"
   ],
-  "explain": "If you have both A and \"not A\", you have reached a contradiction, written ⊥. Nothing in the real world is both true and false, so two such steps can only meet inside a seal whose supposition was wrong, or in a proof whose premises were lies. Putrefaction does not prove anything useful by itself; it is the signal that something was impossible. Calcination and Multiplication then turn that signal into a result. Some textbooks call this rule ⊥-introduction, because it is the way to build ⊥.",
+  "explain": "If you have both A and “not A”, you have reached a contradiction, written ⊥. Nothing in the real world is both true and false, so two such steps can only meet inside a seal whose supposition was wrong, or in a proof whose premises were lies. Putrefaction does not prove anything useful by itself; it is the signal that something was impossible. Calcination and Multiplication then turn that signal into a result. Some textbooks call this rule ⊥-introduction, because it is the way to build ⊥.",
   "alchemy": "A thing and its jarred opposite rot together in the black stage of the Work (nigredo), leaving only the Caput Mortuum, the dead head.",
-  "example": "5.2 · inside a seal on \"Amethyst is blue\": Amethyst is blue; Amethyst is not blue ⊢ ⊥.",
+  "example": "5.2 · inside a seal on “Amethyst is blue”: Amethyst is blue; Amethyst is not blue ⊢ ⊥.",
   "explainWords": 85
  },
  "caputMortuum": {
@@ -224,8 +224,8 @@
   "schema": [
    "⊥   (a step that can never be true)"
   ],
-  "explain": "⊥, read \"bottom\" or \"falsum\", is a statement that is always false. It appears in a proof only as the result of Putrefaction, when a step and its denial meet. A seal that reaches ⊥ has shown that its supposition is impossible. That is the heart of proof by contradiction. In logic, \"not A\" means the same as \"A → ⊥\": 5.2 shows one direction, since the Alembic card turns a seal on A that ends in ⊥ into A → ⊥. Calcination is that same seal-breaking step, written with the bell jar instead.",
-  "alchemy": "The Caput Mortuum (\"dead head\") is the useless residue left in the retort after distillation. Alchemists drew it as a skull, or as a cross with a ring.",
+  "explain": "⊥, read “bottom” or “falsum”, is a statement that is always false. It appears in a proof only as the result of Putrefaction, when a step and its denial meet. A seal that reaches ⊥ has shown that its supposition is impossible. That is the heart of proof by contradiction. In logic, “not A” means the same as “A → ⊥”: 5.2 shows one direction, since the Alembic card turns a seal on A that ends in ⊥ into A → ⊥. Calcination is that same seal-breaking step, written with the bell jar instead.",
+  "alchemy": "The Caput Mortuum (“dead head”) is the useless residue left in the retort after distillation. Alchemists drew it as a skull, or as a cross with a ring.",
   "example": "5.2 · ¬(Amethyst is blue) ⊢ Amethyst is blue → ⊥.",
   "explainWords": 89
  },
@@ -246,9 +246,9 @@
    "m  ⊥",
    "   B             ⊥E m"
   ],
-  "explain": "From a contradiction you may write anything at all. Why is that allowed? An \"if\" statement is only false when its left side is true and its right side false, and a contradiction is never true, so \"if ⊥ then B\" can never fail. Another way to see it: a proof that holds ⊥ describes a situation that cannot happen, and about an impossible situation every claim is equally safe. The rule is safe because ⊥ only appears where something has already gone impossible, usually inside a seal you are about to break.",
+  "explain": "From a contradiction you may write anything at all. Why is that allowed? An “if” statement is only false when its left side is true and its right side false, and a contradiction is never true, so “if ⊥ then B” can never fail. Another way to see it: a proof that holds ⊥ describes a situation that cannot happen, and about an impossible situation every claim is equally safe. The rule is safe because ⊥ only appears where something has already gone impossible, usually inside a seal you are about to break.",
   "alchemy": "In alchemy, multiplication is the stage where the Stone increases without limit. From the Caput Mortuum, anything at all may be drawn.",
-  "example": "5.3 · inside a seal on \"Amethyst is blue\": ⊥ ⊢ Amethyst is ruled by the Sun.",
+  "example": "5.3 · inside a seal on “Amethyst is blue”: ⊥ ⊢ Amethyst is ruled by the Sun.",
   "explainWords": 90
  },
  "calcination": {
@@ -270,7 +270,7 @@
    "n  │ ⊥",
    "   ¬A            ¬I m–n"
   ],
-  "explain": "To prove \"not A\", suppose A in a seal and reach the contradiction ⊥. Then break the seal and write ¬A. If A leads to something impossible, A cannot be true. This is the honest half of proof by contradiction, and both ways of logic accept it, the wet and the dry. Notice what it proves: always a \"not\" statement. Supposing ¬A and reaching ⊥ gives you ¬¬A, not A itself. Getting from ¬¬A back to A needs a further card, Rectification, which waits behind the Sealed Door until Opus 8.",
+  "explain": "To prove “not A”, suppose A in a seal and reach the contradiction ⊥. Then break the seal and write ¬A. If A leads to something impossible, A cannot be true. This is the honest half of proof by contradiction, and both ways of logic accept it, the wet and the dry. Notice what it proves: always a “not” statement. Supposing ¬A and reaching ⊥ gives you ¬¬A, not A itself. Getting from ¬¬A back to A needs a further card, Rectification, which waits behind the Sealed Door until Opus 8.",
   "alchemy": "Calcining a substance burns it to a white ash: the supposition goes into the fire and comes out under the bell jar.",
   "example": "5.4 · ¬(Amethyst is ruled by the Moon ∧ by the Sun); Amethyst is ruled by the Moon ⊢ ¬(Amethyst is ruled by the Sun).",
   "explainWords": 89
@@ -292,7 +292,7 @@
    "n  B → A",
    "   A ↔ B         ↔I m, n"
   ],
-  "explain": "\"A if and only if B\" means the two always go together: each one brings the other. So you prove both directions: an alembic from A to B, and one from B to A (each made with a Hermetic Seal and the Alembic, unless your proof already has it). With both in your proof you may write A ↔ B. Mathematicians use this all the time; \"a number is even if and only if its last digit is even\" is proved in two directions. A biconditional says nothing about whether A is true, only that A and B stand or fall together.",
+  "explain": "“A if and only if B” means the two always go together: each one brings the other. So you prove both directions: an alembic from A to B, and one from B to A (each made with a Hermetic Seal and the Alembic, unless your proof already has it). With both in your proof you may write A ↔ B. Mathematicians use this all the time; “a number is even if and only if its last digit is even” is proved in two directions. A biconditional says nothing about whether A is true, only that A and B stand or fall together.",
   "alchemy": "Sublimation drives a substance up as vapour and lets it settle again: the work runs upward and back down, both ways.",
   "example": "6.3 · Bologna stone is earth-aligned → it is cold; it is cold → it is earth-aligned (forged in a seal) ⊢ earth-aligned ↔ cold.",
   "explainWords": 101
@@ -316,7 +316,7 @@
    "   B             ↔E m, n",
    "   (with B in step n: A   ↔E m, n)"
   ],
-  "explain": "If you have A ↔ B and either side, you may write the other side. A biconditional is two arrows at once, so it runs in both directions: feed it A and get B, or feed it B and get A. That is the difference from an ordinary arrow, which runs only forwards. In Opus 7 every testimony is a biconditional, \"the Lion speaks truly ↔ Ruby is red\": prove the words, and the speaker is honest; prove the speaker honest, and the words dry into a fact.",
+  "explain": "If you have A ↔ B and either side, you may write the other side. A biconditional is two arrows at once, so it runs in both directions: feed it A and get B, or feed it B and get A. That is the difference from an ordinary arrow, which runs only forwards. In Opus 7 every testimony is a biconditional, “the Lion speaks truly ↔ Ruby is red”: prove the words, and the speaker is honest; prove the speaker honest, and the words dry into a fact.",
   "alchemy": "Cibation is feeding the Work: a twin alembic is fed through either flask and gives back the other. The card has a switch, forth and back.",
   "example": "6.1 · Rock crystal is water-aligned ↔ (it is cold ∧ wet); it is water-aligned ⊢ it is cold ∧ wet.",
   "explainWords": 86
@@ -340,10 +340,99 @@
    "m  A",
    "   ¬¬A           ¬¬I m"
   ],
-  "explain": "Rectification works both ways. One way, from \"it is not the case that A is not true\" you may write A (¬¬E). Everyday reasoning takes this for granted, and classical logic accepts it: every statement is either true or false, so if A is not false, it is true. But it is a real extra rule. Constructive (intuitionistic) logicians reject it, because knowing that \"not A\" is impossible does not hand you a way to prove A. Opus 8 adds it as the one classical card, the first step of the dry way. Every step that depends on it carries the mark of the dry way; a proof without that mark is of the wet way. The other way, from A you may write ¬¬A (¬¬I): if A is true, \"not A\" is impossible. Both ways of logic accept that direction, so it is safe on the wet way.",
+  "explain": "Rectification works both ways. One way, from “it is not the case that A is not true” you may write A (¬¬E). Everyday reasoning takes this for granted, and classical logic accepts it: every statement is either true or false, so if A is not false, it is true. But it is a real extra rule. Constructive (intuitionistic) logicians reject it, because knowing that “not A” is impossible does not hand you a way to prove A. Opus 8 adds it as the one classical card, the first step of the dry way. Every step that depends on it carries the mark of the dry way; a proof without that mark is of the wet way. The other way, from A you may write ¬¬A (¬¬I): if A is true, “not A” is impossible. Both ways of logic accept that direction, so it is safe on the wet way.",
   "alchemy": "The alchemists knew two ways to the Stone: the long wet way (via humida) and the short dry way (via sicca), by fire alone. Rectification is the dry way's step: two bell jars, one inside the other, are lifted off together, and the thing itself comes back.",
   "example": "8.1 · ¬¬🜔 ⊢ 🜔 (Sapphire has salt as its principle).",
   "explainWords": 149
+ },
+ "distillation": {
+  "recipeIds": [
+   "distillation"
+  ],
+  "alchemical": "Distillation",
+  "standard": [
+   "Universal introduction",
+   "Universal generalisation",
+   "Every-introduction"
+  ],
+  "abbr": "∀I",
+  "kind": "basic",
+  "firstIn": "9.1",
+  "schema": [
+   "   │ [white stone]      (not a step)",
+   "m  │ …",
+   "n  │ A(white stone)",
+   "   ∀x A(x)              ∀I m–n"
+  ],
+  "explain": "How can you prove something of every stone, even stones nobody has met? Not by testing them one by one. Take a stone about which you know nothing at all, the white stone, and prove it of that one. Your proof used nothing special about it, so the same proof would work for any stone. The Alkahest creates a seal on a new white stone. That opening row only names the stone, so it is not a step and does not count. Reach the fact you want inside, then break the seal with Distillation. The white stone may not leave its seal, and it may not stay in the law. A proof about gold will not do, because gold is not just any stone. One proof can use at most five white stones. Geometry works this way too: “let ABC be any triangle”.",
+  "alchemy": "The white stone gives up its spirit, which rises into the white tincture bottle. A bottle can become any stone, so what the white jar says holds of every stone.",
+  "example": "9.1 · inside a seal on the white stone: (it is fire-aligned ∧ hot) → it is hot ⊢ ∀x ((x is fire-aligned ∧ x is hot) → x is hot).",
+  "explainWords": 143
+ },
+ "decantation": {
+  "recipeIds": [
+   "decantation"
+  ],
+  "alchemical": "Decantation",
+  "standard": [
+   "Universal elimination",
+   "Universal instantiation",
+   "Every-elimination"
+  ],
+  "abbr": "∀E",
+  "kind": "basic",
+  "firstIn": "9.2",
+  "schema": [
+   "m  ∀x A(x)",
+   "   A(t)          ∀E m      (t: a stone)"
+  ],
+  "explain": "A law about every stone holds of each stone, so you may write what it says about any one you choose. “Every stone with mercury as its principle is water-aligned” gives “if Quicksilver has mercury as its principle, Quicksilver is water-aligned”. The stone may be one on your bench, or a white stone while you are inside its seal. The same stone must fill every place where the bottle stood. A law can have more than one bottle; each step fills one of them. Notice what you get: often an “if”, not a plain fact. You still have to show that the “if” part is true of your stone, and then use Projection. The law is not used up, so you can pour it again onto another stone.",
+  "alchemy": "To decant is to pour off gently. The white tincture is poured onto one stone, and the bottle in the law becomes that stone.",
+  "example": "9.2 · ∀x (x has mercury as its principle → x is water-aligned) ⊢ Quicksilver has mercury as its principle → Quicksilver is water-aligned.",
+  "explainWords": 130
+ },
+ "volatilisation": {
+  "recipeIds": [
+   "volatilisation"
+  ],
+  "alchemical": "Volatilisation",
+  "standard": [
+   "Existential introduction",
+   "Existential generalisation",
+   "Some-introduction"
+  ],
+  "abbr": "∃I",
+  "kind": "basic",
+  "firstIn": "11.1",
+  "schema": [
+   "m  A(t)",
+   "   ∃x A(x)       ∃I m"
+  ],
+  "explain": "If you know that one particular stone is so, you may write that some stone is so. “Lodestone is black” gives “some stone is black”. You know less afterwards than before, because the name is gone, but what is left is certainly true: one example is all that “some” asks for. If the name stands in several places of the step, you choose which of them to replace. From “Sapphire does not scratch Sapphire” you may get “Sapphire does not scratch some stone” or “some stone does not scratch Sapphire”. Two different names can never be replaced by the same letter in one step. If Sapphire scratches Citrine, that does not mean some stone scratches itself.",
+  "alchemy": "Heat makes the fixed volatile: a stone melts into the red tincture and its name goes up in vapour. What stays in the red jar is that some stone is so.",
+  "example": "11.1 · Lodestone is black ⊢ ∃x (x is black).",
+  "explainWords": 116
+ },
+ "fixation": {
+  "recipeIds": [
+   "fixation"
+  ],
+  "alchemical": "Fixation",
+  "standard": [
+   "Existential instantiation",
+   "Existential elimination"
+  ],
+  "abbr": "∃E",
+  "kind": "basic",
+  "firstIn": "11.3",
+  "schema": [
+   "m  ∃x A(x)",
+   "   A(Ⅰ)          ∃E m      (Ⅰ new to the proof)"
+  ],
+  "explain": "If some stone is so, you may give that stone a temporary name and reason about it. Here the name is a numbered velvet pouch. Detectives do the same: “somebody broke the window; call him X”. The name must be new, because you know nothing else about the stone. So each “some” gets a pouch of its own: if some stone is yellow and some stone is blue, nothing says it is the same stone. A pouch may not appear in your goal, and it may not leave the seal where its “some” stands. Most textbooks put the temporary name inside a sealed subproof and call the rule existential elimination. This shorter form is called existential instantiation, and it proves the same things.",
+  "alchemy": "Fixation makes the volatile solid again. The red tincture settles into a stone, but the stone stays hidden in its pouch: you may work with it and never learn which one it is.",
+  "example": "11.4 · ∃x (x is air-aligned) ⊢ Ⅰ is air-aligned; the law of the air then says that Ⅰ is hot and wet.",
+  "explainWords": 123
  },
  "descension": {
   "recipeIds": [
@@ -361,7 +450,7 @@
    "n  ¬B",
    "   ¬A            MT m, n"
   ],
-  "explain": "If \"if A then B\" holds, and B is false, then A is false too. Modus tollens (\"the way that denies\") is the partner of modus ponens. If A were true, the arrow would make B true, but B is not: so A cannot be. Scientists use it to reject a theory: if the theory predicts a result and the result does not appear, the theory is wrong. Be careful with the backwards version: from A → B and ¬A you may NOT conclude ¬B (denying the antecedent).",
+  "explain": "If “if A then B” holds, and B is false, then A is false too. Modus tollens (“the way that denies”) is the partner of modus ponens. If A were true, the arrow would make B true, but B is not: so A cannot be. Scientists use it to reject a theory: if the theory predicts a result and the result does not appear, the theory is wrong. Be careful with the backwards version: from A → B and ¬A you may NOT conclude ¬B (denying the antecedent).",
   "alchemy": "Descension distils downwards: the jar over the receiver sinks back through the alembic into its heated flask.",
   "example": "5.5 · Pyrite is ruled by the Moon → Pyrite is white; Pyrite is not white ⊢ Pyrite is not ruled by the Moon.",
   "derived": [
@@ -393,7 +482,7 @@
    "   B             DS m, n",
    "   (with ¬B in step n: A   DS m, n)"
   ],
-  "explain": "If \"A or B\" holds and A is false, then B must hold. This is reasoning by elimination: of two possibilities, one is ruled out, so the other remains. Detectives and doctors use it constantly (\"it was the butler or the gardener, and the gardener was away\"). It works on either side of the \"or\". It only works if the \"or\" really covers every possibility; if a third option exists, the conclusion can be false. You earn the card in 5.8 by doing the long version once: Twin Retorts, with the jarred side rotting away.",
+  "explain": "If “A or B” holds and A is false, then B must hold. This is reasoning by elimination: of two possibilities, one is ruled out, so the other remains. Detectives and doctors use it constantly (“it was the butler or the gardener, and the gardener was away”). It works on either side of the “or”. It only works if the “or” really covers every possibility; if a third option exists, the conclusion can be false. You earn the card in 5.8 by doing the long version once: Twin Retorts, with the jarred side rotting away.",
   "alchemy": "Precipitation: a dumbbell with one bulb jarred; the other bulb settles out of the solution as a solid.",
   "example": "5.8 · Emerald is blue ∨ ✶Ⅰ; Emerald is not blue ⊢ ✶Ⅰ.",
   "derived": [
@@ -429,8 +518,8 @@
    "n  │ ⊥",
    "   A             IP m–n"
   ],
-  "explain": "To prove A, suppose \"not A\" and reach a contradiction. Then A must be true. This is proof by contradiction in its full, classical form, the one mathematicians use to prove that there is no largest prime or that √2 is not a fraction of whole numbers. Compare it with Calcination: supposing A and reaching ⊥ gives ¬A, and both ways accept that. Supposing ¬A and reaching ⊥ gives A only by the dry way, because the honest result of that seal is ¬¬A. Revivification is the Calcination step and the Rectification step taken together; its step carries the mark of the dry way.",
-  "alchemy": "Revivification brings a \"dead\" substance back to life: the jar over a thing rots, and the thing itself comes back.",
+  "explain": "To prove A, suppose “not A” and reach a contradiction. Then A must be true. This is proof by contradiction in its full, classical form, the one mathematicians use to prove that there is no largest prime or that √2 is not a fraction of whole numbers. Compare it with Calcination: supposing A and reaching ⊥ gives ¬A, and both ways accept that. Supposing ¬A and reaching ⊥ gives A only by the dry way, because the honest result of that seal is ¬¬A. Revivification is the Calcination step and the Rectification step taken together; its step carries the mark of the dry way.",
+  "alchemy": "Revivification brings a “dead” substance back to life: the jar over a thing rots, and the thing itself comes back.",
   "example": "8.3 · ¬🜍Ⅱ → Pyrite is not fire-aligned; Pyrite is fire-aligned ⊢ 🜍Ⅱ.",
   "derived": [
    "   │ ¬A           assumption",
@@ -458,8 +547,8 @@
   "schema": [
    "   A ∨ ¬A        LEM"
   ],
-  "explain": "Every statement is true or not true: A ∨ ¬A, with no third possibility (\"tertium non datur\"). Rebis writes that dumbbell in one step, for any A you choose; take it into the Twin Retorts to work the two cases, A and not A. This is classical logic's most famous law. Constructive logicians (Brouwer's school, the wet way) reject it for statements nobody can settle: they want to know WHICH side holds. The game proves A ∨ ¬A once, in 8.4, and from then on it is the back of Separation.",
-  "alchemy": "The Rebis (\"double thing\") is the two-headed figure of the alchemical books: a thing and its opposite held in one body.",
+  "explain": "Every statement is true or not true: A ∨ ¬A, with no third possibility (“tertium non datur”). Rebis writes that dumbbell in one step, for any A you choose; take it into the Twin Retorts to work the two cases, A and not A. This is classical logic's most famous law. Constructive logicians (Brouwer's school, the wet way) reject it for statements nobody can settle: they want to know WHICH side holds. The game proves A ∨ ¬A once, in 8.4, and from then on it is the back of Separation.",
+  "alchemy": "The Rebis (“double thing”) is the two-headed figure of the alchemical books: a thing and its opposite held in one body.",
   "example": "8.6 · ⊢ Silver is lustrous ∨ Silver is not lustrous; Twin Retorts on it reach ☽Ⅳ both ways.",
   "derived": [
    "   A ∨ ¬A        (8.4: nine steps, ending with Rectification)"
@@ -487,7 +576,7 @@
    "¬A ∨ ¬B   ⊢  ¬(A ∧ B)",
    "¬(A ∧ B)  ⊢  ¬A ∨ ¬B   (classical)"
   ],
-  "explain": "Augustus De Morgan's laws say how \"not\" moves through \"and\" and \"or\": not (A or B) means not A and not B; not (A and B) means not A or not B. A jar over an \"or\" turns into an \"and\" of jars, and the other way round. Three of the four directions are constructive; the game proved them in 5.9, 5.10 and 7.6. The fourth, from ¬(A ∧ B) to ¬A ∨ ¬B, is classical: knowing two things are not both true does not tell you which one fails. It needs the dry way (8.7), and the step it writes carries the mark of the dry way.",
+  "explain": "Augustus De Morgan's laws say how “not” moves through “and” and “or”: not (A or B) means not A and not B; not (A and B) means not A or not B. A jar over an “or” turns into an “and” of jars, and the other way round. Three of the four directions are constructive; the game proved them in 5.9, 5.10 and 7.6. The fourth, from ¬(A ∧ B) to ¬A ∨ ¬B, is classical: knowing two things are not both true does not tell you which one fails. It needs the dry way (8.7), and the step it writes carries the mark of the dry way.",
   "alchemy": "Inversion turns a vessel inside out: the bell jar slips inside, a conjunction becomes a dumbbell of jars, a dumbbell a conjunction of jars.",
   "example": "5.9 · ¬(Selenite is lustrous ∨ Selenite shines in the dark) ⊢ Selenite is not lustrous ∧ does not shine.",
   "derived": [

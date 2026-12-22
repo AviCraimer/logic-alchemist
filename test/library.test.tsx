@@ -448,6 +448,13 @@ describe('the Notebook’s recipes', () => {
     expect(d.grimoire).toEqual(['descension']);
     expect(recipeEntry('descension')).toMatchObject({ standard: 'Modus tollens', grimoire: true });
   });
+  it('Distillation and Decantation have the curriculum’s pages; the file’s two ∃ pages show nowhere until their cards exist', () => {
+    expect(recipeEntry('distillation').schema.at(-1)).toMatch(/∀I m–n$/);
+    expect(recipeEntry('decantation').schema.at(-1)).toMatch(/∀E m/);
+    expect(recipeEntry('distillation').mapping).not.toBe('');
+    // (M1 adds the two cards: then this must become "hidden until Opus 11 is playable")
+    expect(JSON.stringify(NOTEBOOK_CARDS.map(recipeEntry))).not.toMatch(/∃|Volatilisation|Fixation/);
+  });
   it('the curriculum’s recipes.json shape adapts to entries (folding Cibation’s two cards, leaving out non-cards)', () => {
     const json = {
       cibation: { recipeIds: ['bondCrossL', 'bondCrossR'], alchemical: 'Cibation', standard: ['Biconditional elimination', '↔E'], kind: 'basic', schema: ['m  A ↔ B', 'n  A', '   B   ↔E m, n'], explain: 'Long text.', alchemy: 'Feeding.', example: '6.1 · …' },

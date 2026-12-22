@@ -11,6 +11,7 @@
 import { type Formula, LID_MAX, WHITE_PRED, conjunctsOf, isVar, isWhiteStone } from '../core/formula';
 import { type Slot, bottleFact, bottleRelation, pearlStoneMarkup } from './qTincture';
 import { halo, hit, quantJar, varShape, whiteShape } from './qJar';
+import { type Edge, type Ell, NEST_GAP, type Nested, clearSeal, edgePts, ellipsePts, fitEllipse, linePts, offCircle, rectPts, rise, silhouette } from './nest';
 import { layoutAndN } from './w4Nary';
 import { SIGNS, factParts } from '../core/world';
 import type { Meta } from '../core/recipes';
@@ -90,11 +91,14 @@ export function nodeOf(f: Formula, flat: boolean | 'bind' = false, scope: Readon
   }
 }
 
-export interface Box {
-  w: number;
-  h: number;
+export interface Box extends Nested {
   draw: (x: number, y: number) => string;
 }
+/** a box that works its outline out only when something fits it */
+const outlined = (b: Omit<Box, 'outline'>, pts: () => Pt[]): Box => {
+  let known: readonly Edge[] | undefined;
+  return Object.defineProperty({ ...b }, 'outline', { enumerable: false, get: () => (known ??= silhouette(pts(), b.w, b.h)) }) as Box;
+};
 
 // ---------------------------------------------------------------- leaves
 const SHAPE_PTS = (kind: Meta, cx: number, cy: number, s: number): Pt[] => {
@@ -263,12 +267,9 @@ const vapour = (cx: number, cy: number, r: number) =>
     )
     .join('');
 
-interface Ell {
-  rx: number;
-  ry: number;
-}
 /** an elliptical bulb that encloses both boxes (corners inside), plus the wall band */
-const bulb = (a: Box, b: Box, pad: number): Ell => {
+export const bulb = (a: Box, b: Box, pad: number): Ell => {
+  if (a.jar || b.jar) return fitEllipse([...edgePts(a), ...(a === b ? [] : edgePts(b))], pad);
   const w = Math.max(a.w, b.w);
   const h = Math.max(a.h, b.h);
   return { rx: (w / 2) * 1.35 + pad, ry: (h / 2) * 1.5 + pad };
@@ -317,10 +318,11 @@ export function layout(n: Node, st: Style): Box {
     }
 
     case 'andN':
-      return layoutAndN(
-        n.items.map((c) => layout(c, st)),
-        st,
-      );
+      {
+        const items = n.items.map((c) => layout(c, st));
+        const box = layoutAndN(items, st);
+        return items.some((c) => c.jar) ? { ...box, jar: true } : box;
+      }
 
     case 'and': {
       // round-bottomed flask: contents side by side in the bulb, seal on the shoulder
@@ -330,15 +332,24 @@ export function layout(n: Node, st: Style): Box {
       const cw = a.w + gap + b.w;
       const ch = Math.max(a.h, b.h);
       sealR = sealFor(cw, ch);
-      const rx = (cw / 2) * 1.38 + pad;
-      const ry = Math.max((ch / 2) * 1.6 + pad, ch / 2 + sealR + pad * 0.6);
+      let rx = (cw / 2) * 1.38 + pad;
+      let ry = Math.max((ch / 2) * 1.6 + pad, ch / 2 + sealR + pad * 0.6);
+      let [dx, dy] = [0, 0];
+      const jar = a.jar || b.jar;
+      if (jar) {
+        // the bulb fits its jars' outlines, and its seal hangs down between their lids where there is room
+        const ps = [...edgePts(a, (a.w - cw) / 2, (ch - a.h) / 2), ...edgePts(b, (cw - b.w) / 2, (ch - b.h) / 2)];
+        ({ rx, ry, dx, dy } = clearSeal(ps, fitEllipse(ps, pad), pad, sealR, u * NEST_GAP));
+      }
       const nw = Math.min(rx * 0.22, u * 0.42);
-      const neckH = u * 0.42;
+      // (a big seal on a flask of jars stands above a short neck, and the row would cut it off)
+      const neckH = jar ? Math.max(u * 0.42, sealR * 0.98) : u * 0.42;
       const w = 2 * rx + 2 * sw;
       const h = neckH + 2 * ry + sw;
-      return {
+      return outlined({
         w,
         h,
+        jar,
         draw: (x, y) => {
           const cx = x + w / 2;
           const cy = y + neckH + ry;
@@ -348,15 +359,15 @@ export function layout(n: Node, st: Style): Box {
             `M${f1(cx - nw * 1.4)} ${f1(ytop)}H${f1(cx + nw * 1.4)}V${f1(ytop + u * 0.1)}H${f1(cx + nw)}V${f1(yj)}` +
             `A${f1(rx)} ${f1(ry)} 0 1 1 ${f1(cx - nw)} ${f1(yj)}V${f1(ytop + u * 0.1)}H${f1(cx - nw * 1.4)}Z`;
           let out = glass(d, st, sw);
-          const x0 = cx - cw / 2;
+          const x0 = cx - cw / 2 + dx;
           const cyc = cy;
-          out += a.draw(x0, cyc - ch / 2 + (ch - a.h));
-          out += b.draw(x0 + a.w + gap, cyc - ch / 2 + (ch - b.h));
+          out += a.draw(x0, cyc - ch / 2 + (ch - a.h) + dy);
+          out += b.draw(x0 + a.w + gap, cyc - ch / 2 + (ch - b.h) + dy);
           out += wallGlint(cx, cy, rx * 0.93, ry * 0.93, 162, 128, Math.max(1, u * 0.07));
           out += seal('and', cx, yj, sealR);
           return out;
         },
-      };
+      }, () => [...rectPts(w / 2 - nw * 1.4 - sw, 0, w / 2 + nw * 1.4 + sw, u * 0.14), ...rectPts(w / 2 - nw - sw, 0, w / 2 + nw + sw, neckH + ry * 0.2), ...ellipsePts(w / 2, neckH + ry, rx + sw, ry + sw), ...ellipsePts(w / 2, neckH + ry * (1 - Math.sqrt(Math.max(0, 1 - (nw / rx) ** 2))), sealR * 1.05, sealR * 1.05)]);
     }
 
     case 'or': {
@@ -368,9 +379,10 @@ export function layout(n: Node, st: Style): Box {
       const tube = sealR * 2 + u * 0.3;
       const w = 4 * E.rx + tube + 2 * sw;
       const h = 2 * E.ry + 2 * sw;
-      return {
+      return outlined({
         w,
         h,
+        jar: a.jar || b.jar,
         draw: (x, y) => {
           const cy = y + h / 2;
           const c1 = x + sw + E.rx;
@@ -381,13 +393,13 @@ export function layout(n: Node, st: Style): Box {
             `M${f1(c1 + dx)} ${f1(cy - t)}H${f1(c2 - dx)}A${f1(E.rx)} ${f1(E.ry)} 0 1 1 ${f1(c2 - dx)} ${f1(cy + t)}` +
             `H${f1(c1 + dx)}A${f1(E.rx)} ${f1(E.ry)} 0 1 1 ${f1(c1 + dx)} ${f1(cy - t)}Z`;
           let out = glass(d, st, sw);
-          out += a.draw(c1 - a.w / 2, cy - a.h / 2) + b.draw(c2 - b.w / 2, cy - b.h / 2);
+          out += a.draw(c1 - a.w / 2 + (E.dx ?? 0), cy - a.h / 2 + (E.dy ?? 0)) + b.draw(c2 - b.w / 2 + (E.dx ?? 0), cy - b.h / 2 + (E.dy ?? 0));
           out += wallGlint(c1, cy, E.rx - pad * 0.45, E.ry - pad * 0.45, 165, 110, Math.max(1, u * 0.06));
           out += wallGlint(c2, cy, E.rx - pad * 0.45, E.ry - pad * 0.45, 165, 110, Math.max(1, u * 0.06));
           out += seal('or', (c1 + c2) / 2, cy, sealR);
           return out;
         },
-      };
+      }, () => [...ellipsePts(sw + E.rx, h / 2, E.rx + sw, E.ry + sw), ...ellipsePts(w - sw - E.rx, h / 2, E.rx + sw, E.ry + sw), ...ellipsePts(w / 2, h / 2, sealR, sealR)]);
     }
 
     case 'imp':
@@ -421,9 +433,33 @@ export function layout(n: Node, st: Style): Box {
       const shift = Math.max(0, -Math.min(0, rec2Top));
       const w = c2x + E2.rx + sw;
       const h = shift + Math.max(bottom + flameH + sw, c2y + E2.ry + (twin ? flameH : 0) + sw);
-      return {
+      const pts = (): Pt[] => {
+        // both flasks, the first one's head (both heads of a twin alembic), the beak or arch, the seal and the flames
+        const still = (cx: number, cy: number, e: Ell, hh: number): Pt[] => {
+          const hw = Math.max(Math.min(e.rx * 0.26, u * 0.38) * 2.2, Math.min(e.rx * 0.55, u * 1.6)) * 1.05 + sw;
+          const top = cy - e.ry - neck;
+          return [...ellipsePts(cx, cy, e.rx + sw, e.ry + sw), ...rectPts(cx - hw, top - hh, cx + hw, top + 2), ...rectPts(cx - hw / 2, top, cx + hw / 2, cy - e.ry * 0.9)];
+        };
+        const fire = (cx: number, by: number, k: number): Pt[] => rectPts(cx - k, by - flameH, cx + k, by + sw);
+        const hw1 = Math.max(Math.min(E1.rx * 0.26, u * 0.38) * 2.2, Math.min(E1.rx * 0.55, u * 1.6));
+        const y1 = c1y - E1.ry - neck - headH * 0.55;
+        const out = [...still(c1x, c1y, E1, headH), ...fire(c1x, bottom + flameH, flameH)];
+        if (twin) {
+          const top = sealR * 0.2;
+          out.push(...still(c2x, c2y, E2, headH2), ...fire(c2x, c2y + E2.ry + flameH, flameH), ...linePts([c1x, y1 - 4], [(c1x + c2x) / 2, top - 4]), ...linePts([(c1x + c2x) / 2, top - 4], [c2x, y1 - 4]), ...ellipsePts((c1x + c2x) / 2, (top + y1) / 2 + sealR * 0.3, sealR, sealR));
+        } else {
+          const nw = Math.min(E2.rx * 0.24, u * 0.34) + sw;
+          const mouth = c2y - E2.ry - Math.max(E2.ry * 0.5, u * 0.5);
+          const from: Pt = [c1x + hw1 * 0.8, y1];
+          const to: Pt = [c2x - nw * 0.3, mouth + u * 0.12];
+          out.push(...ellipsePts(c2x, c2y, E2.rx + sw, E2.ry + sw), ...rectPts(c2x - nw, mouth - sw, c2x + nw, c2y - E2.ry * 0.9), ...linePts([from[0], from[1] - 5], [to[0], to[1] - 5]), ...linePts([from[0], from[1] + 5], [to[0], to[1] + 5]), ...ellipsePts((from[0] + to[0]) / 2, (from[1] + to[1]) / 2 - sealR * 0.15, sealR, sealR));
+        }
+        return out.map(([px, py]) => [px, py + shift]);
+      };
+      return outlined({
         w,
         h,
+        jar: a.jar || b.jar,
         draw: (x, y) => {
           const X = (v: number) => x + v;
           const Y = (v: number) => y + shift + v;
@@ -475,8 +511,8 @@ export function layout(n: Node, st: Style): Box {
             out += glass(`M${f1(bs[0])} ${f1(bs[1] - bt)}L${f1(mx)} ${f1(my - bt)}L${f1(mx)} ${f1(my + bt)}L${f1(bs[0])} ${f1(bs[1] + bt)}Z`, st, sws);
             sealAt = [(bs[0] + mx) / 2, (bs[1] + my) / 2 - sealR * 0.15];
           }
-          out += a.draw(X(c1x) - a.w / 2, Y(c1y) - a.h / 2);
-          out += b.draw(X(c2x) - b.w / 2, Y(c2y) - b.h / 2);
+          out += a.draw(X(c1x) - a.w / 2 + (E1.dx ?? 0), Y(c1y) - a.h / 2 + (E1.dy ?? 0));
+          out += b.draw(X(c2x) - b.w / 2 + (E2.dx ?? 0), Y(c2y) - b.h / 2 + (E2.dy ?? 0));
           out += vapour(X(c1x), L.headY + headH * 0.3, Math.min(E1.rx, u * 1.5) * 0.6);
           out += wallGlint(X(c1x), Y(c1y), E1.rx - pad * 0.45, E1.ry - pad * 0.45, 170, 120, Math.max(1, u * 0.06));
           out += wallGlint(X(c2x), Y(c2y), E2.rx - pad * 0.45, E2.ry - pad * 0.45, 170, 120, Math.max(1, u * 0.06));
@@ -484,7 +520,7 @@ export function layout(n: Node, st: Style): Box {
           out += seal(twin ? 'iff' : 'imp', sealAt[0], sealAt[1], sealR);
           return out;
         },
-      };
+      }, pts);
     }
 
     case 'not': {
@@ -496,10 +532,21 @@ export function layout(n: Node, st: Style): Box {
       const band = sealR * 2 + pad * 0.6;
       const base = u * 0.22;
       const w = a.w + 2 * side + 2 * sw;
-      const h = knob + band + a.h + pad * 0.6 + base;
-      return {
+      // a jar's bottle and lid (or anything that holds a jar) rise into the band beside the seal, up to the dome
+      const W = w - 2 * sw;
+      const dome = Math.min(band * 0.8, W * 0.3);
+      // the dome's half-width at height y (its quadratic curve)
+      const domeAt = (y: number) => (y >= dome ? W / 2 : y <= 0 ? 0 : (W / 2) * (1 - (1 - Math.sqrt(y / dome)) ** 2));
+      const g = u * NEST_GAP;
+      const tuck = !a.jar || !a.outline ? 0 : rise(a.outline, band, (l, r, y0) => {
+        const y = y0 + band;
+        return y >= g && Math.max(-l, r) + g <= domeAt(y - g * 0.7) && offCircle(l, r, y, -W / 2 + side + sealR, band * 0.55, sealR + g);
+      });
+      const h = knob + band - tuck + a.h + pad * 0.6 + base;
+      return outlined({
         w,
         h,
+        jar: a.jar,
         draw: (x, y) => {
           const jx0 = x + sw;
           const jx1 = x + w - sw;
@@ -517,7 +564,7 @@ export function layout(n: Node, st: Style): Box {
           out += seal('not', jx0 + side + sealR, jtop + band * 0.55, sealR);
           return out;
         },
-      };
+      }, () => [...rectPts(w / 2 - knob * 0.5 - sw, 0, w / 2 + knob * 0.5 + sw, knob), ...Array.from({ length: 41 }, (_, i) => (i / 40) * dome).flatMap((y) => [[w / 2 - domeAt(y) - sw, knob + y], [w / 2 + domeAt(y) + sw, knob + y]] as Pt[]), ...rectPts(0, knob + dome, w, h)]);
     }
   }
 }
