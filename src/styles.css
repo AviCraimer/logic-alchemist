@@ -2948,6 +2948,9 @@ section.w4retort .row .formula svg { max-width: 100%; min-width: var(--qmin, 0);
 }
 /* a win bar taller than the screen (long statements to inscribe, a small phone): what it says scrolls in itself, beside the stars, so the
    stars and the buttons (two rows of them at most) always stay in view */
+/* the win bar stands above the Workbench dock wherever the dock shows (under 1100 px), not only on phones: between
+   641 and 1099 px it sat behind the dock, so a win on a narrow desktop window showed no "Next" (lead, 22 Dec) */
+@media (max-width: 1099px) { .w4dock { bottom: calc(var(--bar-h, 0px) + 8px); } }
 .w4dock > .winbar { max-height: calc(100dvh - var(--bar-h, 0px) - 26px); overflow-y: auto; }
 @media (max-width: 1099px) { .w4dock > .winbar .grow { max-height: calc(100dvh - var(--bar-h, 0px) - 150px); overflow-y: auto; } }
 
