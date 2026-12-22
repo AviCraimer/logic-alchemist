@@ -794,17 +794,17 @@ describe('the two Ways: the dry way (via sicca) spreads, the wet way (via humida
     expect(WET_WAY_CHALLENGE['8.9']!.met(at('8.9'))).toBe(false);
     expect(WET_WAY_CHALLENGE['8.3']!.text).toBe(WAYS_COPY.challenge82);
   });
-  it('8.3 on screen: the challenge chip while you work; at the win the wet-way stamp, its chip, the dry-way count', () => {
+  it('8.3 on screen: no challenge (every proof at par does it); at the win the wet-way stamp and the dry-way count', () => {
     won(['8.1']);
     S().openLevel('8.3');
     remount();
-    expect(div!.querySelector('.w8mutusbar .wywetchip')?.textContent).toContain(WAYS_COPY.challenge82);
+    expect(div!.querySelector('.w8mutusbar .wywetchip')).toBeNull();
     playModel('8.3');
     useStore.setState({ progress: { ...S().progress, seen: { ...S().progress.seen, 'grimoire:philosophersStone': true } } });
     remount();
     act(() => useStore.setState({ session: { ...S().session!, fired: null } }));
     expect(div!.querySelector('.winbar .wywetstamp svg.w8wet')).not.toBeNull();
-    expect(div!.querySelector('.winbar .wywetchip')?.textContent).toContain('Wet way: challenge met');
+    expect(div!.querySelector('.winbar .wywetchip, .winbar .challenge')).toBeNull();
     expect(div!.querySelector('.winbar .wydrychip')?.textContent).toContain('one step on the dry way');
     // the legend names the marks; no red speck anywhere
     expect(text()).toContain(WAYS_COPY.legendStep);

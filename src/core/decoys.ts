@@ -7,7 +7,7 @@
  * computes the options once, when the picker opens, and keeps them in the session, so re-renders
  * and re-opening the same picker in the same attempt never reshuffle.
  */
-import { type Formula, type Sameness, atomsOf, eqFor, equals, isHidden, isQ, isVar, isWhiteStone, key, subformulas, subst, termsOf } from './formula';
+import { type Formula, type Sameness, atomsOf, eqFor, equals, isHidden, isNoGoal, isQ, isVar, isWhiteStone, key, subformulas, subst, termsOf } from './formula';
 import type { Proof } from './proof';
 import { FAMILY_VALUES, type Family, UNARY, atomFromKey, factParts } from './world';
 
@@ -139,12 +139,15 @@ export interface PickResult {
 }
 
 export function pickOptions(ctx: PickContext): PickResult {
+  if (ctx.answer && atomsOf(ctx.answer).some(isNoGoal)) return pickOptions({ ...ctx, answer: null });
   const r = rng(hash(`${ctx.levelId}|${ctx.attempt}|${ctx.use}|${ctx.anchor}`));
   const A = ctx.answer;
   const seen: Formula[] = A ? [A] : [];
   const fits = (c: Formula, strictSize: boolean): boolean => {
     if (seen.some((s) => eqFor(ctx.orderFree)(s, c))) return false;
     if (c.kind === 'bot') return false;
+    // the workbook (10.1) has no goal: its placeholder is no statement (it was once offered, and could not be drawn)
+    if (atomsOf(c).some(isNoGoal)) return false;
     // Opus 9: never a bottle left open, and a White Stone only inside its own seal
     if ([...termsOf(c)].some((t) => isVar(t) || (isWhiteStone(t) && !(ctx.whites ?? []).includes(t)) || (isHidden(t) && !(ctx.hiddens ?? []).includes(t)))) return false;
     // Sublimation forges a bond: only twin alembics are offered

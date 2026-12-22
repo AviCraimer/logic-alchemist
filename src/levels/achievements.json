@@ -212,7 +212,7 @@
  },
  "there-and-back": {
   "name": "There and Back Again",
-  "group": "Opus 11 · The Hidden Stone",
+  "group": "Opus 11 · The Rubedo",
   "hidden": false,
   "text": "In Two Red Bottles (11.9), prove the exchange in both directions in one proof.",
   "condition": "WinRecord(level='11.9') whose topLevel contains (∃y∃x φ) → (∃x∃y φ), with φ = x shines in the dark ∧ y scratches x (the goal turned round), compared under the level's own sameness (red jars still ordered)",
@@ -222,7 +222,7 @@
  },
  "jewellers-answer": {
   "name": "The Jeweller's Answer",
-  "group": "Opus 11 · The Hidden Stone",
+  "group": "Opus 11 · The Rubedo",
   "hidden": false,
   "text": "Win What Sapphire Cannot Scratch (11.2) without the law that no stone scratches itself. Another law answers too.",
   "condition": "WinRecord(level='11.2', pages contains '9.m' and not '9.l')",
@@ -232,7 +232,7 @@
  },
  "full-purse": {
   "name": "The Full Purse",
-  "group": "Opus 11 · The Hidden Stone",
+  "group": "Opus 11 · The Rubedo",
   "hidden": true,
   "text": "Win with all ten velvet pouches in use.",
   "condition": "any WinRecord whose dry lines hold 10 different pouches",

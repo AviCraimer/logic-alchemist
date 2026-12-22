@@ -59,6 +59,8 @@ import { Cutscene9, LeavesReveal, PourPicker } from './Opus9Screens';
 import { LEAVES_LEVEL, leavesRestored } from '../levels/opus10';
 import { Cutscene11, LetterStrip, WeddingReveal } from './Opus11Story';
 import { WEDDING_LEVEL, hasIntro11 } from '../levels/opus11';
+import { CHALLENGES, challengeMet } from '../levels/challenges';
+import { challengeMarkSvg } from '../art/challengeMark';
 import { PlacePicker, RED_LIDS_SEEN, RedBottlePicker, RedLidUnlockCard } from './Opus11Screens';
 import { LIDS_SEEN, LidUnlockCard, isBindUnlock } from './Opus10Screens';
 import { CloseWorkbook, DraftTray, LeaveWorkbook, inscribedLabel } from './WorkbookScreens';
@@ -166,6 +168,7 @@ export function Play() {
           return null;
         })()
       : null;
+  const wetChallenge = !!WET_WAY_CHALLENGE[L.id] && !!CHALLENGES[L.id];
   const [lawOpen, setLawOpen] = useState(false);
   // Opus 7: the masks' speech cards (Take the oath / Copy the words); the tier-2 hint points at an oath to take
   const turba = L.world === 7 && L.speech.length > 0;
@@ -524,7 +527,7 @@ export function Play() {
               {MUTUS_COPY.blank(plateNumeral(L.id))}
             </p>
           )}
-          {isMutus(L) && (st.lines.some((l) => l.source.kind === 'book') || dryWayMarks(st.lines).onWay.size > 0 || !!WET_WAY_CHALLENGE[L.id]) && (
+          {isMutus(L) && (st.lines.some((l) => l.source.kind === 'book') || dryWayMarks(st.lines).onWay.size > 0 || wetChallenge) && (
             <div className="w8mutusbar">
               {dryWayMarks(st.lines).onWay.size > 0 && (
                 <span className="w8stonelegend">
@@ -534,11 +537,11 @@ export function Play() {
                   {WAYS_COPY.legendDust}
                 </span>
               )}
-              {/* 8.3, 8.9: the wet-way challenge, in view while you work */}
-              {WET_WAY_CHALLENGE[L.id] && (
+              {/* 8.9: its star challenge is about how the proof is marked, so it is in view while you work */}
+              {wetChallenge && (
                 <span className="wywetchip w8chippure">
                   <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: wetWayIcon(13) }} />
-                  {WET_WAY_CHALLENGE[L.id]!.text}
+                  Challenge: {CHALLENGES[L.id]!.text}
                 </span>
               )}
               {st.lines.some((l) => l.source.kind === 'book') && <MutusToggle />}
@@ -812,7 +815,8 @@ export function LevelSelect() {
                     <span className="muted small"> par {L.par}</span>
                     {p && p.bestLines < L.par && <UnderParStamp size={34} />}
                     {(progress.masterStamp ?? []).includes(L.id) && <MasterStamp size={26} />}
-                    {(progress.wetWay ?? []).includes(L.id) && <span className="art w8wetlist" role="img" aria-label={WAYS_COPY.wetChip} dangerouslySetInnerHTML={{ __html: wetWayMarkSvg(26) }} />}
+                    {challengeMet(progress, L.id) && <span className="art challengelist" dangerouslySetInnerHTML={{ __html: challengeMarkSvg(20, true, 'Challenge met') }} />}
+                    {(progress.wetWay ?? []).includes(L.id) && !CHALLENGES[L.id] && <span className="art w8wetlist" role="img" aria-label={WAYS_COPY.wetChip} dangerouslySetInnerHTML={{ __html: wetWayMarkSvg(26) }} />}
                   </span>
                   )}
                 </button>

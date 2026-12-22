@@ -1,6 +1,9 @@
 import { type KeyboardEvent as ReactKeyboardEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { type Formula, equals, key } from '../core/formula';
-import { FROZEN_REFUSAL, WET_REFUSAL, cursor } from '../core/game';
+import { FROZEN_REFUSAL, WET_REFUSAL, cursor, hiddensInReach, whiteOf } from '../core/game';
+import { CHALLENGES, challengeOf } from '../levels/challenges';
+import { challengeMarkSvg } from '../art/challengeMark';
+import { SealBuilder } from './SealBuilder';
 import { pickTickSvg, pickerHeadSvg } from '../art/w4Picker';
 import { bundleIconSvg } from '../art/w4Instruments';
 import { caputMortuumSvg } from '../art/caputMortuum';
@@ -33,7 +36,7 @@ import { recallShown } from '../levels/whatsNew';
 import { prefersReducedMotion } from './fireSequence';
 import { CloseTip, CoachDock, onEscClose } from './Coach';
 import { GridRowDiv } from './rowGrid';
-import { WET_WAY_CHALLENGE, SECRET_LEVEL, proofWetWay, dryWayMarks } from '../levels/opus8';
+import { SECRET_LEVEL, WET_WAY_CHALLENGE, proofWetWay, dryWayMarks } from '../levels/opus8';
 import { secretShown } from './Opus8Screens';
 import { WAYS_COPY, dryWayIcon, dryWayMarkSvg, wetWayIcon, wetWayMarkSvg } from './opus8Art';
 import { courierRevealDue } from '../state/courier';
@@ -510,6 +513,10 @@ export function PropositionPicker() {
   const read = useRead();
   const picker = session.picker;
   const [sel, setSel] = useState<number | null>(null);
+  // the workbook invents laws: its seal may start with an assumption of the player's own, put together from parts
+  const canBuild = picker?.use === 'seal' && !!levelById(session.levelId)?.workbook;
+  const [building, setBuilding] = useState(false);
+  const [built, setBuilt] = useState<Formula | null>(null);
   const ref = useRef<HTMLDivElement>(null);
   const close = () => setPanel(null);
   useEffect(() => {
@@ -533,7 +540,7 @@ export function PropositionPicker() {
   const rebis = picker.use === 'rebis';
   const lineNo = stepNo(st.lines, cursor(st).at);
   const have = picker.have !== undefined ? st.lines[picker.have]!.formula : null;
-  const pick = sel !== null ? picker.options[sel]! : null;
+  const pick = building ? built : sel !== null ? picker.options[sel]! : null;
   const made: Formula | null = pick
     ? rebis
       ? { kind: 'or', left: pick, right: { kind: 'not', arg: pick } }
@@ -613,7 +620,22 @@ export function PropositionPicker() {
             </>
           )}
         </div>
-        <div className="w4opts" role="radiogroup" aria-labelledby="w4pick-title" onKeyDown={onKeyOpts}>
+        {canBuild && (
+          <div className="sbtabs" role="group" aria-label="How to choose">
+            <button type="button" className="sbchip" aria-pressed={!building} onClick={() => setBuilding(false)}>
+              Suggestions
+            </button>
+            <button type="button" className="sbchip" data-build="" aria-pressed={building} onClick={() => setBuilding(true)}>
+              Build your own
+            </button>
+          </div>
+        )}
+        {canBuild && (
+          <div hidden={!building}>
+            <SealBuilder stones={[...cursor(st).scope.map((i) => whiteOf(st.lines, i)).filter((w): w is string => !!w).reverse(), ...hiddensInReach(st), ...(st.stones ?? levelById(session.levelId)!.materials)]} onChange={setBuilt} />
+          </div>
+        )}
+        <div className="w4opts" hidden={building} role="radiogroup" aria-labelledby="w4pick-title" onKeyDown={onKeyOpts}>
           {picker.options.map((f, i) => (
             <button
               key={key(f)}
@@ -654,7 +676,7 @@ export function PropositionPicker() {
               </span>
             </>
           ) : (
-            <span className="w4say">{rebis ? 'Pick the thing.' : seal ? 'Pick what to seal.' : multiply ? 'Pick what comes out.' : 'Pick what goes in.'} Nothing is written until you confirm.</span>
+            <span className="w4say">{rebis ? 'Pick the thing.' : seal ? (building ? 'Choose a stone and what it is.' : 'Pick what to seal.') : multiply ? 'Pick what comes out.' : 'Pick what goes in.'} Nothing is written until you confirm.</span>
           )}
         </div>
         <div className="w4pick-actions">
@@ -735,7 +757,10 @@ export function WinOverlay() {
   const next = LEVELS.slice(idx + 1).find((l) => l.id !== SECRET_LEVEL || secretShown(progress));
   // Opus 8: the dry way's mark on the finished sheet, and the wet-way challenges (8.3, 8.9)
   const marks = L.world >= 8 ? dryWayMarks(current(session).lines) : null;
-  const wetWayNow = L.world === 8 && (proofWetWay(current(session).lines, L.goal, current(session).orderFree) || !!WET_WAY_CHALLENGE[L.id]?.met(current(session).lines));
+  // (8.3's goal needs one dry step: a proof with no more than that keeps its stamp, with no word of a challenge, since every proof at par does it)
+  const allWet = L.world === 8 && proofWetWay(current(session).lines, L.goal, current(session).orderFree);
+  const wetWayNow = !CHALLENGES[L.id] && (allWet || (L.world === 8 && !!WET_WAY_CHALLENGE[L.id]?.met(current(session).lines)));
+  const challenge = challengeOf(progress, L.id);
   const deciphered = useDeciphered();
   return (
     <div className="winbar" role="region" aria-label="Level complete">
@@ -780,14 +805,22 @@ export function WinOverlay() {
                 {marks.onWay.size === 1 ? 'one step' : `${marks.onWay.size} steps`} on the dry way
               </span>
             )}
-            {wetWayNow ? (
-              <span className="wywetchip w8chippure" title={WET_WAY_CHALLENGE[L.id]?.text}>
+            {wetWayNow && allWet && (
+              <span className="wywetchip w8chippure">
                 <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: wetWayIcon(13) }} />
-                {WET_WAY_CHALLENGE[L.id] ? `Wet way: challenge met. ${WET_WAY_CHALLENGE[L.id]!.text.replace(/^Wet way: (.)/, (_m, c: string) => c.toUpperCase())}` : WAYS_COPY.wetWin}
+                {WAYS_COPY.wetWin}
               </span>
-            ) : WET_WAY_CHALLENGE[L.id] ? (
-              <span className="muted small">Challenge · {WET_WAY_CHALLENGE[L.id]!.text}</span>
-            ) : null}
+            )}
+          </span>
+        )}
+        {/* the level's star challenge, if the player may see it yet: met or not, never part of the stars */}
+        {challenge && (
+          <span className={`challenge${challenge.met ? ' met' : ''}`}>
+            <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: challengeMarkSvg(15, challenge.met) }} />
+            <span>
+              <b>{challenge.met ? 'Challenge met:' : 'Challenge:'}</b> {challenge.text}
+              {!challenge.met && <i> Not yet.</i>}
+            </span>
           </span>
         )}
         {/* Opus 9: the tome: inscribe a line of this won sheet */}

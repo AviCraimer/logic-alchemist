@@ -1,0 +1,54 @@
+{
+ "5.7": [
+  "eme.salt > @star2 ; BOOK\n|~@star2 ; AS\n|~eme.salt ; MT ; 1,2\n~@star2 > ~eme.salt ; >I ; 2-3",
+  4
+ ],
+ "5.8": [
+  "eme.blue + @star2 ; BOOK\n~eme.blue ; VTEST\n@star2 ; DS ; 1,2",
+  3
+ ],
+ "7.6": [
+  "hon.s5.swan <> (sel.lustrous + sel.glows) ; OATH\n~sel.lustrous ; RECALL\n~sel.glows ; RECALL\n|hon.s5.swan ; AS\n|sel.lustrous + sel.glows ; <>E ; 1,4\n|sel.glows ; DS ; 5,2\n|# ; ~E ; 6,3\n~hon.s5.swan ; ~I ; 4-7",
+  8
+ ],
+ "7.7": [
+  "~hon.s6.toad > hon.s6.swan ; GIVEN\nhon.s6.swan <> (@star1 + sap.red) ; OATH\nhon.s6.toad <> sap.red ; OATH\n~sap.red ; VTEST\n|hon.s6.toad ; AS\n|sap.red ; <>E ; 3,5\n|# ; ~E ; 6,4\n~hon.s6.toad ; ~I ; 5-7\nhon.s6.swan ; >E ; 1,8\n@star1 + sap.red ; <>E ; 2,9\n@star1 ; DS ; 10,4",
+  11
+ ],
+ "7.9": [
+  "hon.s7.swan <> (sap.red + hon.s7.stag) ; OATH\n~sap.red ; RECALL\n|hon.s7.swan ; AS\n|sap.red + hon.s7.stag ; <>E ; 1,3\n|hon.s7.stag ; DS ; 4,2\nhon.s7.swan > hon.s7.stag ; >I ; 3-5\n|hon.s7.stag ; AS\n|sap.red + hon.s7.stag ; +I ; 7\n|hon.s7.swan ; <>E ; 1,8\nhon.s7.stag > hon.s7.swan ; >I ; 7-9\nhon.s7.swan <> hon.s7.stag ; <>I ; 6,10",
+  11
+ ],
+ "7.12": [
+  "hon.s9.unicorn + hon.s9.stag ; GIVEN\nhon.s9.dragon <> eme.red ; OATH\nhon.s9.unicorn <> hon.s9.dragon ; OATH\nhon.s9.stag <> gol.sun ; OATH\n~eme.red ; VTEST\n|hon.s9.dragon ; AS\n|eme.red ; <>E ; 2,6\n|# ; ~E ; 7,5\n~hon.s9.dragon ; ~I ; 6-8\n|hon.s9.unicorn ; AS\n|hon.s9.dragon ; <>E ; 3,10\n|# ; ~E ; 11,9\n~hon.s9.unicorn ; ~I ; 10-12\nhon.s9.stag ; DS ; 1,13\ngol.sun ; <>E ; 4,14\ngol.sun & ~hon.s9.dragon ; &I ; 15,9",
+  16
+ ],
+ "8.4": [
+  "|~(@mercury1 + ~@mercury1) ; AS\n||@mercury1 ; AS\n||@mercury1 + ~@mercury1 ; +I ; 2\n||# ; ~E ; 3,1\n|~@mercury1 ; ~I ; 2-4\n|@mercury1 + ~@mercury1 ; +I ; 5\n|# ; ~E ; 6,1\n@mercury1 + ~@mercury1 ; IP ; 1-7",
+  8
+ ],
+ "8.5": [
+  "lod.earth > lod.lustrous ; BOOK\nlod.earth + ~lod.earth ; LEM\n|lod.earth ; AS\n|lod.lustrous ; >E ; 1,3\n|~lod.earth + lod.lustrous ; +I ; 4\n|~lod.earth ; AS\n|~lod.earth + lod.lustrous ; +I ; 6\n~lod.earth + lod.lustrous ; +E ; 2,3-5,6-7",
+  8
+ ],
+ "8.6": [
+  "sil.lustrous > @moon3 ; BOOK\n~sil.lustrous > @moon3 ; BOOK\nsil.lustrous + ~sil.lustrous ; LEM\n|sil.lustrous ; AS\n|@moon3 ; >E ; 1,4\n|~sil.lustrous ; AS\n|@moon3 ; >E ; 2,6\n@moon3 ; +E ; 3,4-5,6-7",
+  8
+ ],
+ "8.7": [
+  "~(lod.earth & lod.sun) ; BOOK\nlod.earth + ~lod.earth ; LEM\n|lod.earth ; AS\n||lod.sun ; AS\n||lod.earth & lod.sun ; &I ; 3,4\n||# ; ~E ; 5,1\n|~lod.sun ; ~I ; 4-6\n|~lod.earth + ~lod.sun ; +I ; 7\n|~lod.earth ; AS\n|~lod.earth + ~lod.sun ; +I ; 9\n~lod.earth + ~lod.sun ; +E ; 2,3-8,9-10",
+  11
+ ],
+ "8.8": [
+  "~@star4 > @star4 ; BOOK\n|~@star4 ; AS\n|@star4 ; >E ; 1,2\n|# ; ~E ; 3,2\n@star4 ; IP ; 2-4",
+  5
+ ],
+ "8.9": [
+  "~(lod.black > lod.moon) ; GIVEN\n|lod.moon ; AS\n||lod.black ; AS\n||lod.moon ; R ; 2\n|lod.black > lod.moon ; >I ; 3-4\n|# ; ~E ; 5,1\n~lod.moon ; ~I ; 2-6\n|~lod.black ; AS\n||lod.black ; AS\n||# ; ~E ; 9,8\n||lod.moon ; X ; 10\n|lod.black > lod.moon ; >I ; 9-11\n|# ; ~E ; 12,1\n~~lod.black ; ~I ; 8-13\nlod.black ; DNE ; 14\nlod.black & ~lod.moon ; &I ; 15,7",
+  16
+ ],
+ "10.5": [
+  "A x (x.sun + x.moon + x.stars) ; BOOK\n|[ws1] ; WS\n|(ws1.sun + ws1.moon) + ws1.stars ; AE ; 1\n||~ws1.sun ; AS\n|||ws1.sun + ws1.moon ; AS\n|||ws1.moon ; DS ; 5,4\n|||ws1.moon + ws1.stars ; +I ; 6\n|||ws1.stars ; AS\n|||ws1.moon + ws1.stars ; +I ; 8\n||ws1.moon + ws1.stars ; +E ; 3,5-7,8-9\n|~ws1.sun > (ws1.moon + ws1.stars) ; >I ; 4-10\nA x (~x.sun > (x.moon + x.stars)) ; AI ; 2-11",
+  11
+ ]
+}

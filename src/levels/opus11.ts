@@ -1,5 +1,5 @@
 /**
- * Opus 11 (The Hidden Stone): the words and the story moments the curriculum data does not carry. The forgery of 11.5 is
+ * Opus 11 (The Rubedo): the words and the story moments the curriculum data does not carry. The forgery of 11.5 is
  * read from the data (`forgery`), so its proof, its bad step and its reason are never copied here; so are the intro lines (intros.ts).
  * Words: "step" and "proof"; "red tincture"; "Hidden Stone Ⅰ" for a pouch.
  */
@@ -10,9 +10,9 @@ export const WEDDING_LEVEL = '11.11';
 export const LETTER_SCENE_COPY = {
   label: 'Opus 11 begins: a name in the rain',
   skip: 'Skip',
-  captions: ['A letter has come, through the rain.', 'One word is still wet: the stone’s name.', 'The name runs, and is gone.', 'Which stone was it? Some stone.'],
+  captions: ['A letter has come, through the rain.', 'One word is still wet: the stone’s name.', 'The name runs, and is gone.', 'Which stone was it? In red: some stone.'],
   kick: 'Opus 11',
-  title: 'The Hidden Stone',
+  title: 'The Rubedo',
   done: 'Begin Opus 11',
 } as const;
 

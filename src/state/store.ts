@@ -84,6 +84,7 @@ import { WORKBOOK_NOTES } from '../levels/opus10';
 import { DOORS, SPEECH } from '../levels/opus5';
 import { LEVEL_INTRO } from '../levels/opus6';
 import { hasIntro7 } from '../levels/opus7';
+import { CHALLENGES, challengeMet } from '../levels/challenges';
 import { SECRET_KEPT, WET_WAY_CHALLENGE, hasIntro8, proofWetWay } from '../levels/opus8';
 import { WAYS_COPY } from '../levels/waysCopy';
 import { type LibraryProgress, type NotebookTabId, withoutOldBook, type AuraProofs, type WinRecord, type BookId, addAuraProof, addWin, announced, brightestStone, discoverBooks, emptyLibrary, itemsOf, markSeen, openBook, openTab, shelf, today, volumeBook, winRecord } from '../levels/library';
@@ -178,6 +179,8 @@ export interface Progress {
   tome?: TomeState;
   /** (v11) levels won under par with a tome page cited: the Master's stamp */
   masterStamp?: string[];
+  /** the levels whose star challenge was met (src/levels/challenges.ts); never stars or par. Absent in older saves: read with challengeMet */
+  challenges?: string[];
   /**
    * (v11) Opus 10.1, the workbook: how many times it was closed, and the tools it had when last opened (its card and
    * volume signature: a later card or volume shows "New tools in your workbook")
@@ -943,6 +946,12 @@ export const useStore = create<Store>()(
             const newlyRead = progress.deciphered.filter((k) => !get().progress.deciphered.includes(k));
             const marks = new Set([...(progress.featMarks ?? []), ...marksOfWin(L, win, next.lines, { glasses: s.glasses ?? [], newlyRead })]);
             progress.featMarks = [...marks];
+            // the level's star challenge: met by this win, or by what the save already held (kept before old records drop out)
+            const challenge = CHALLENGES[L.id];
+            if (challenge && !progress.challenges?.includes(L.id)) {
+              const slips = Object.values(s.mismatchesByCard).reduce((a, b) => a + (b ?? 0), 0);
+              if (challenge.met({ lines: next.lines, win, marks, slips }) || challengeMet(progress, L.id)) progress.challenges = [...(progress.challenges ?? []), L.id];
+            }
             const had = progress.achievements ?? {};
             progress.achievements = judgeWin(
               had,

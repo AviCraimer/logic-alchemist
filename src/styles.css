@@ -2946,7 +2946,42 @@ section.w4retort .row .formula svg { max-width: 100%; min-width: var(--qmin, 0);
   .w11stage { grid-row: 1 / 5; } .w11 { width: auto; height: calc(100vh - 92px); max-height: none; }
   .w11s.reduced .w11lines { font-size: 14px; }
 }
-/* a win bar taller than the screen (long statements to inscribe, on a phone): the list to inscribe scrolls in itself, so the stars,
-   the title and the buttons all stay in view */
+/* a win bar taller than the screen (long statements to inscribe, a small phone): what it says scrolls in itself, beside the stars, so the
+   stars and the buttons (two rows of them at most) always stay in view */
 .w4dock > .winbar { max-height: calc(100dvh - var(--bar-h, 0px) - 26px); overflow-y: auto; }
-@media (max-width: 1099px) { .winbar .q9inscribe { max-height: max(120px, calc(100dvh - var(--bar-h, 0px) - 330px)); overflow-y: auto; } }
+@media (max-width: 1099px) { .w4dock > .winbar .grow { max-height: calc(100dvh - var(--bar-h, 0px) - 150px); overflow-y: auto; } }
+
+/* ---------------------------------------------------------------- star challenges (src/levels/challenges.ts): a line on the win bar, a pennant in the list */
+.challenge { display: flex; align-items: flex-start; gap: 6px; margin-top: 4px; font-size: 13px; line-height: 1.35; color: #b9cfc8; }
+.challenge .art { flex: none; margin-top: 1px; }
+.challenge b { font-weight: 700; }
+.challenge.met { color: #bfefe2; }
+.challenge i { color: var(--muted); }
+.challengelist { display: inline-block; vertical-align: middle; margin-left: 6px; }
+/* ---------------------------------------------------------------- the workbook's seal: build your own assumption (SealBuilder) */
+.sbchip { min-height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid #5e536b; background: var(--panel); color: var(--txt); font: 500 14px/1.15 var(--sg); cursor: pointer; }
+.sbchip[aria-pressed='true'] { border-color: var(--gold); background: #2c2416; color: #f2d88a; box-shadow: inset 0 0 0 1px var(--gold); }
+.sbchip:disabled { opacity: .45; cursor: default; }
+.sbchip:focus-visible, .sbpart:focus-visible, .sbstone:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.sbtabs { display: flex; gap: 8px; }
+.sbtabs .sbchip { flex: 1; }
+.sbuild { display: flex; flex-direction: column; gap: 10px; }
+.sbline { display: flex; align-items: center; gap: 8px; position: sticky; top: -16px; z-index: 2; background: var(--panel2); padding: 6px 0; margin: -6px 0; }
+.sbpart { flex: 1 1 0; min-width: 0; min-height: 62px; display: grid; place-items: center; padding: 4px; border-radius: 12px; border: 1.5px dashed #5e536b; background: #1a1622; color: var(--muted); font: 13px/1.2 var(--sg); cursor: pointer; overflow: hidden; }
+.sbpart[aria-pressed='true'] { border: 1.5px solid var(--gold); }
+.sbpart:disabled { cursor: default; border-style: solid; }
+.sbjoins { flex: none; display: flex; flex-direction: column; gap: 4px; }
+.sbjoins .sbchip { min-height: 36px; }
+.sbstones { display: flex; flex-wrap: wrap; gap: 6px; }
+.sbstone { width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); cursor: pointer; }
+.sbstone[aria-pressed='true'] { border: 2px solid var(--gold); background: #2c2416; }
+.sbname { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0; font-size: 14.5px; }
+.sbprops { display: flex; flex-direction: column; gap: 8px; }
+.sbfam { display: flex; gap: 8px; align-items: baseline; }
+.sbfamn { flex: 0 0 74px; font-size: 12.5px; color: var(--muted); }
+.sbvals, .sbmore { display: flex; flex-wrap: wrap; gap: 6px; }
+.w4opts[hidden] { display: none; }
+.w4pick > * { flex-shrink: 0; }
+@media (max-width: 400px) { .w4preview.on { flex-wrap: wrap; } .w4preview.on .w4say { flex: 1 1 150px; } }
+/* while building, what it makes and its button stay in view */
+.w4pick:has(.sbuild:not([hidden] *)) .w4pick-actions { position: sticky; bottom: calc(-1 * var(--padb, 16px)); background: var(--panel2); padding: 8px 0; z-index: 2; }

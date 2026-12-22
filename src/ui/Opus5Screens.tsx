@@ -475,7 +475,8 @@ export const RUNS: Partial<Record<RecipeId, { level: string; lines: number; repl
     // Opus 7, where Precipitation earns its keep (curriculum challenges)
     { level: '7.6', lines: 8 },
     { level: '7.7', lines: 11 },
-    { level: '7.9', lines: 9 },
+    // (11 since Sublimation cites two alembics already in the proof)
+    { level: '7.9', lines: 11 },
     { level: '7.12', lines: 16 },
   ],
   // Opus 8: the dry way's shortcuts (curriculum §6, checked in stars.py)

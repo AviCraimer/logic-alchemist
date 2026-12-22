@@ -573,8 +573,8 @@ export const WORLD_TITLE: Record<number, string> = {
   9: 'The Albedo',
   // lead, 14 Dec: ∀ practice and the tome
   10: 'Every Stone Unturned',
-  // lead, 21 Dec: ∃
-  11: 'The Hidden Stone',
+  // lead, 22 Dec: ∃, the red tincture: the parallel to Opus 9's Albedo
+  11: 'The Rubedo',
 };
 /** "Opus 8 · The Scorching Way"; an Opus without a title yet reads just "Opus 9" */
 export const worldHeading = (w: number): string => (WORLD_TITLE[w] ? `Opus ${w} · ${WORLD_TITLE[w]}` : `Opus ${w}`);
