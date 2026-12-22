@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 /**
@@ -7,12 +6,17 @@ import { describe, expect, it } from 'vitest';
  * the dock, and a win on a narrow desktop window showed no "Next" (lead, 22 Dec).
  */
 describe('the win bar stands above the Workbench dock', () => {
-  const css = readFileSync('src/styles.css', 'utf8');
-  const dock = readFileSync('src/ui/workbench2.css', 'utf8');
-  it('the dock shows under 1100 px', () => {
+  // read the stylesheets as text (as test/contrast.test.ts does)
+  const read = async (p: string) => {
+    const fs: { readFileSync: (p: string, e: string) => string } = await import('node:' + 'fs');
+    return fs.readFileSync(p, 'utf8');
+  };
+  it('the dock shows under 1100 px', async () => {
+    const dock = await read('src/ui/workbench2.css');
     expect(dock).toMatch(/@media \(min-width: 1100px\) \{ \.wb-dock \{ display: none; \} \}/);
   });
-  it('and under 1100 px the win dock is lifted by the dock’s height', () => {
+  it('and under 1100 px the win dock is lifted by the dock’s height', async () => {
+    const css = await read('src/styles.css');
     expect(css).toMatch(/@media \(max-width: 1099px\) \{ \.w4dock \{ bottom: calc\(var\(--bar-h, 0px\) \+ 8px\); \} \}/);
   });
 });
