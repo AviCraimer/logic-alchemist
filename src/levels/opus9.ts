@@ -28,6 +28,7 @@ export const DECANT_COPY = {
   title: 'Pour onto which stone?',
   body: 'The white tincture says this holds for every stone. Choose the stone to pour it onto: one of your bench, or the white stone of a seal you are working in.',
   white: 'the white stone',
+  none: 'No stone is in reach. Create a seal around a white stone with the Alkahest, then pour onto that.',
   cancel: 'Cancel',
 } as const;
 

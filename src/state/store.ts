@@ -6,6 +6,8 @@
  */
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { fixable } from '../core/pouches';
+import { freeBottle, placesOf } from '../core/places';
 import { type Formula, WHITE_CAP, WHITE_CAP_TEXT, atomsOf, eqFor, equals, isHidden, isWhiteStone, key, subst, termsOf } from '../core/formula';
 import {
   type GameState,
@@ -235,7 +237,7 @@ export interface Fired {
   goal?: boolean;
 }
 
-export type Panel = null | 'test' | 'recall' | 'book' | 'seal' | 'hint' | 'choose' | 'pour' | 'tome' | 'workbook' | 'leave';
+export type Panel = null | 'test' | 'recall' | 'book' | 'seal' | 'hint' | 'choose' | 'pour' | 'places' | 'redbottle' | 'tome' | 'workbook' | 'leave';
 
 /** the proposition picker's five options, computed once when it opens (WORLD4-DESIGN §2.5) */
 export interface Picker {
@@ -272,6 +274,8 @@ export interface Session {
   term: string | null;
   /** Opus 10, Decantation from a shared lid (after 10.2): the bottle that pours (absent: the outermost) */
   bottle?: string | null;
+  /** Opus 11, Volatilisation: the places that go up (indices into placesOf the step) */
+  places?: readonly number[] | null;
   mismatchesByCard: Partial<Record<RecipeId, number>>;
   archivistSeen: string[];
   feedback: Feedback | null;
@@ -446,6 +450,10 @@ interface Store {
   chooseFree: (m: Meta, f: Formula) => void;
   /** Opus 9, Decantation: pour onto this stone (a stone key, or a White Stone in reach); Opus 10: from this bottle of a shared lid */
   chooseTerm: (t: string, bottle?: string) => void;
+  /** Opus 11, Volatilisation: these places of the step go up */
+  choosePlaces: (places: readonly number[]) => void;
+  /** Opus 11, Fixation from a shared red lid (after 11.9): this bottle pours */
+  chooseBottle: (bottle: string) => void;
   cancelPick: () => void;
 
   runTest: () => boolean;
@@ -652,7 +660,7 @@ function newSession(L: LevelDef, tutorial?: TutorialProgress, progress?: Pick<Pr
     picked: null,
     makeIndex: null,
     free: {},
-    term: null, bottle: null,
+    term: null, bottle: null, places: null,
     mismatchesByCard: {},
     archivistSeen: [],
     feedback: null,
@@ -971,7 +979,7 @@ export const useStore = create<Store>()(
             picked: null,
             makeIndex: null,
             free: {},
-            term: null, bottle: null,
+            term: null, bottle: null, places: null,
             feedback,
             won,
             ...(won && !s.won ? { libNews } : {}),
@@ -1016,9 +1024,22 @@ export const useStore = create<Store>()(
           set({ session: { ...s, panel: 'pour' } });
           return;
         }
-        const r = applyRecipe(current(s), s.binding, { makeIndex: mk, free: s.free, ...(s.term ? { term: s.term } : {}), ...(s.term && s.bottle ? { bottle: s.bottle } : {}) }, s.way);
+        // Opus 11. Volatilisation: a stone in one place goes up at once; otherwise the places are chosen in their picker.
+        // Fixation from a shared red lid: one bottle pours, chosen in its picker (each asks only what can be answered)
+        const about = s.binding.bound[0]?.kind === 'line' ? current(s).lines[s.binding.bound[0].index]?.formula : undefined;
+        if (recipe.make[mk]?.kind === 'vol' && !s.places && about && placesOf(about).length > 1 && freeBottle(about)) {
+          set({ session: { ...s, panel: 'places' } });
+          return;
+        }
+        if (recipe.make[mk]?.kind === 'fix' && !s.bottle && about && fixable(about, current(s).orderFree).length > 1) {
+          set({ session: { ...s, panel: 'redbottle' } });
+          return;
+        }
+        const r = applyRecipe(current(s), s.binding, { makeIndex: mk, free: s.free, ...(s.term ? { term: s.term } : {}), ...(s.bottle ? { bottle: s.bottle } : {}), ...(s.places ? { places: s.places } : {}) }, s.way);
         if (!r.ok) {
-          set({ session: { ...s, feedback: { kind: 'note', text: r.reason, at: now() } } });
+          // (Opus 11: a refused step is let go, so the next tap tries another)
+          const again = s.card === 'volatilisation' || s.card === 'fixation' ? { binding: emptyBinding(s.card), picked: 0, bottle: null, places: null } : {};
+          set({ session: { ...s, ...again, feedback: { kind: 'note', text: r.reason, at: now() } } });
           return;
         }
         const used = get().progress.cardsUsed;
@@ -1073,7 +1094,7 @@ export const useStore = create<Store>()(
         undo: () => {
           const s = get().session;
           if (!s || s.index === 0) return;
-          set({ session: { ...s, index: s.index - 1, binding: s.card ? emptyBinding(s.card) : null, picked: null, makeIndex: null, free: {}, term: null, bottle: null, won: false, feedback: null, fired: null, switched: null, reuseOffer: null, coinNudge: null } });
+          set({ session: { ...s, index: s.index - 1, binding: s.card ? emptyBinding(s.card) : null, picked: null, makeIndex: null, free: {}, term: null, bottle: null, places: null, won: false, feedback: null, fired: null, switched: null, reuseOffer: null, coinNudge: null } });
         },
         redo: () => {
           const s = get().session;
@@ -1107,9 +1128,9 @@ export const useStore = create<Store>()(
               : // Multiplication's picker closed without a choice: the ⊥ line is let go, so tapping a line starts again
                 panel === null && s.panel === 'choose' && s.card === 'ashes'
                 ? { binding: emptyBinding('ashes'), picked: 0, free: {} }
-                : // Decantation's stone picker closed without a choice: the law is let go, so tapping a line starts again
-                  panel === null && s.panel === 'pour' && s.card
-                  ? { binding: emptyBinding(s.card), picked: 0, term: null, bottle: null }
+                : // Decantation's stone picker (or Opus 11's two) closed without a choice: the step is let go, so tapping a line starts again
+                  panel === null && (s.panel === 'pour' || s.panel === 'places' || s.panel === 'redbottle') && s.card
+                  ? { binding: emptyBinding(s.card), picked: 0, term: null, bottle: null, places: null }
                   : {};
           set({ session: { ...s, panel, ...backToSides, ...(panel === null ? { picker: null } : {}), ...(panel !== s.panel ? { coachFlags: {} } : {}) } });
         },
@@ -1190,7 +1211,7 @@ export const useStore = create<Store>()(
           // Rebis takes no step at all (its thing is chosen in the picker)
           const picked = id && !closesSeal(id) && RECIPES[id].have.length > 0 ? 0 : null;
           if (id) get().markSpot(`card:${shownCard(id)}`);
-          set({ session: { ...s, card: id, binding: id ? emptyBinding(id) : null, picked, makeIndex: null, free: {}, term: null, bottle: null, feedback: null, reuseOffer: null } });
+          set({ session: { ...s, card: id, binding: id ? emptyBinding(id) : null, picked, makeIndex: null, free: {}, term: null, bottle: null, places: null, feedback: null, reuseOffer: null } });
           if (id && RECIPES[id].have.length === 0) tryFire();
         },
         pickIngredient: (i) => {
@@ -1200,7 +1221,7 @@ export const useStore = create<Store>()(
           if (s.card === 'twinRetorts' && i !== 0) return;
           // clicking a bound ingredient releases it
           const binding = s.binding.bound[i] ? unbind(s.binding, i) : s.binding;
-          set({ session: { ...s, binding, picked: i, makeIndex: null, free: {}, term: null, bottle: null, feedback: null } });
+          set({ session: { ...s, binding, picked: i, makeIndex: null, free: {}, term: null, bottle: null, places: null, feedback: null } });
         },
         cancelPick: () => {
           const s = get().session;
@@ -1330,6 +1351,18 @@ export const useStore = create<Store>()(
           set({ session: { ...s, term: t, bottle: bottle ?? null, panel: null } });
           tryFire();
         },
+        choosePlaces: (places) => {
+          const s = get().session;
+          if (!s) return;
+          set({ session: { ...s, places, panel: null } });
+          tryFire();
+        },
+        chooseBottle: (bottle) => {
+          const s = get().session;
+          if (!s) return;
+          set({ session: { ...s, bottle, panel: null } });
+          tryFire();
+        },
         chooseFree: (m, f) => {
           const s = get().session;
           if (!s) return;
@@ -1367,7 +1400,7 @@ export const useStore = create<Store>()(
           const id = shapeFor(card, dir);
           if (id === s.card) return;
           const bond = card === 'bondCrossL' ? (s.binding?.bound[0] ?? null) : null;
-          set({ session: { ...get().session!, card: id, binding: { recipe: id, bound: RECIPES[id].have.map((_, i) => (i === 0 ? bond : null)) }, picked: bond ? 1 : 0, makeIndex: null, free: {}, term: null, bottle: null, feedback: null } });
+          set({ session: { ...get().session!, card: id, binding: { recipe: id, bound: RECIPES[id].have.map((_, i) => (i === 0 ? bond : null)) }, picked: bond ? 1 : 0, makeIndex: null, free: {}, term: null, bottle: null, places: null, feedback: null } });
         },
         turnCard: (card) => {
           const s = get().session;
@@ -1383,7 +1416,7 @@ export const useStore = create<Store>()(
           if (s && s.card && shownCard(s.card) === card || (s && s.card && back && shownCard(s.card) === back)) {
             const id = recipeOfCard(card, get().progress, s!);
             const wet = s!.way === 'wet' && dryNow(id) && !TWO_WAY[shownCard(id)];
-            set({ session: { ...get().session!, card: id, binding: emptyBinding(id), picked: RECIPES[id].have.length > 0 && !closesSeal(id) ? 0 : null, makeIndex: null, free: {}, term: null, bottle: null, feedback: wet ? { kind: 'note', text: WET_REFUSAL, at: now() } : null } });
+            set({ session: { ...get().session!, card: id, binding: emptyBinding(id), picked: RECIPES[id].have.length > 0 && !closesSeal(id) ? 0 : null, makeIndex: null, free: {}, term: null, bottle: null, places: null, feedback: wet ? { kind: 'note', text: WET_REFUSAL, at: now() } : null } });
           }
         },
         seeDiscovery: (id) => get().markSeenKey(backSeenKey(id)),
@@ -1416,7 +1449,7 @@ export const useStore = create<Store>()(
           // a card in hand on a dry way of a two-way card slides with it
           if (s.card && TWO_WAY[shownCard(s.card)] && dryNow(s.card)) {
             const id = shapeFor(shownCard(s.card), 'back');
-            next = { ...next, card: id, binding: emptyBinding(id), picked: 0, makeIndex: null, free: {}, term: null, bottle: null };
+            next = { ...next, card: id, binding: emptyBinding(id), picked: 0, makeIndex: null, free: {}, term: null, bottle: null, places: null };
           }
           set({ session: next });
         },
@@ -1653,7 +1686,7 @@ export const useStore = create<Store>()(
           if (cursor(st).scope.length === 0) {
             // no seal is open: put the card down and point at the bench's Hermetic Seal
             // (Distillation points at the Alkahest, every other seal card at the Hermetic Seal)
-            set({ session: { ...s, card: null, binding: null, picked: null, makeIndex: null, free: {}, term: null, bottle: null, feedback: null, sealNudge: now(), alkNudge: id === 'distillation' } });
+            set({ session: { ...s, card: null, binding: null, picked: null, makeIndex: null, free: {}, term: null, bottle: null, places: null, feedback: null, sealNudge: now(), alkNudge: id === 'distillation' } });
             return;
           }
           get().closeSealWith(id);

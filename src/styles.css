@@ -2753,3 +2753,99 @@ section.w4retort .row .formula svg { max-width: 100%; min-width: var(--qmin, 0);
 .lvrevealline.on { opacity: 1; }
 .lvreveal.reduced .lvrevealline { transition: none; }
 .q10libtools { display: inline-flex; margin-left: 4px; }
+
+/* ---------------------------------------------------------------- Opus 11 (∃): Fixation, Volatilisation, pouches (designer, design/opus11) */
+.row.q11gives > .rowbtn > .num { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.row.qfit .formula { padding-block: 6px; margin-block: -6px; }
+.q11tag { display: block; width: 24px; height: 24px; }
+.row.q11src { box-shadow: inset 0 0 0 2px #EE86B4; }
+.row.q11src .q11tag { filter: drop-shadow(0 0 3px #EE86B4); }
+
+/* (only the animated groups: stones and numerals inside them carry transforms of their own) */
+.q11fix-ov [class^='qf-'], .q11fix-ov .qstopper, .q11vol-ov [class^='qv-'] { transform-box: fill-box; }
+.q11fix-ov .qf-lid { animation: qp-lift 1.5s ease-in-out both; }
+.q11fix-ov .qf-tip { transform-origin: 50% 100%; animation: qp-tip 1.5s cubic-bezier(.45,0,.3,1) both; }
+.q11fix-ov .qf-lid .qstopper { transform-origin: 50% 100%; animation: qp-pop 1.5s ease-out both; }
+.q11fix-ov .qf-cup { opacity: 0; animation: qp-cup 1.5s linear both; }
+.q11fix-ov .qf-ribbon { stroke-dasharray: 1 1; stroke-dashoffset: 1; opacity: 0; animation: qf-ribbon .55s cubic-bezier(.4,0,.6,1) var(--d) both; }
+.q11fix-ov .qf-pool { transform-origin: 50% 50%; opacity: 0; animation: qf-pool .55s ease-out var(--d) both; }
+.q11fix-ov .qf-rise { transform-origin: 50% 100%; opacity: 0; animation: qf-rise .5s cubic-bezier(.3,.8,.4,1) calc(var(--d) + .22s) both; }
+.q11fix-ov .qf-cinch { transform-origin: 50% 50%; opacity: 0; animation: qf-cinch .3s ease-out calc(var(--d) + .52s) both; }
+.q11fix-ov .qf-glint { transform-origin: 50% 50%; opacity: 0; animation: qf-glint .36s ease-out calc(var(--d) + .56s) both; }
+.q11fix-ov.again .qf-swell { transform-origin: 50% 100%; animation: qf-swell .5s ease-out var(--d) both; }
+.q11fix-ov.again .qf-glint { animation-delay: calc(var(--d) + .16s); }
+@keyframes qf-ribbon { 0% { stroke-dashoffset: 1; opacity: 0; } 4% { opacity: 1; } 55% { stroke-dashoffset: 0; opacity: 1; } 96% { opacity: 1; } 100% { stroke-dashoffset: -1; opacity: 0; } }
+@keyframes qf-pool { 0% { opacity: 0; transform: scale(.2); } 40% { opacity: 1; transform: none; } 70% { opacity: 1; } 100% { opacity: 0; transform: scale(.7, .5); } }
+@keyframes qf-rise { 0% { opacity: 0; transform: scale(1.12, .12); } 25% { opacity: 1; } 70% { transform: scale(.95, 1.08); } 100% { opacity: 1; transform: none; } }
+@keyframes qf-cinch { 0% { opacity: 0; transform: scale(1.9); } 60% { opacity: 1; } 100% { opacity: 0; transform: scale(.8); } }
+@keyframes qf-glint { 0% { opacity: 0; transform: scale(.2) rotate(0); } 45% { opacity: 1; } 100% { opacity: 0; transform: scale(1.2) rotate(40deg); } }
+@keyframes qf-swell { 0%, 100% { transform: none; } 40% { transform: scale(1.18); } }
+/* the ∃ step's own lid bottle hides while the overlay's copy travels; the new row's pouches are the overlay's until it ends */
+.row.q11pouring .qlid.q11out { animation: qp-hide 1.5s step-end both; }
+.row.q11fix [data-leaf='pouch'].q11new { animation: qp-hide 1.5s step-end both; }
+.row.q11fix.again [data-leaf='pouch'].q11new { animation-duration: .6s; }
+.row.q11gives.q11first .q11tag { animation: q11tag .34s cubic-bezier(.3,.9,.4,1.4) 1.14s both; }
+@keyframes q11tag { 0% { opacity: 0; transform: translateY(-10px) scale(.6); } 100% { opacity: 1; transform: none; } }
+
+.q11vol-ov .qv-warm { transform-origin: 50% 60%; opacity: 0; animation: qv-warm .55s ease-out var(--d) both; }
+.q11vol-ov .qv-stone { transform-origin: 50% 100%; animation: qv-stone .62s ease-in var(--d) both; }
+.q11vol-ov .qv-curl { stroke-dasharray: 1 1; stroke-dashoffset: 1; opacity: 0; animation: qv-curl .6s ease-out calc(var(--d) + .2s) both; }
+.q11vol-ov .qv-cloud { transform-origin: 50% 50%; opacity: 0; animation: qv-cloud .55s ease-out calc(var(--d) + .4s) both; }
+.q11vol-ov .qv-glass { transform-origin: 50% 100%; opacity: 0; animation: qv-glass .4s cubic-bezier(.3,.9,.4,1.2) calc(var(--d) + .7s) both; }
+@keyframes qv-warm { 0% { opacity: 0; transform: scale(.6); } 40% { opacity: .5; } 100% { opacity: 0; transform: scale(1.2); } }
+@keyframes qv-stone { 0%, 30% { opacity: 1; transform: none; } 100% { opacity: 0; transform: scale(.72, .5) translateY(-20%); } }
+@keyframes qv-curl { 0% { opacity: 0; stroke-dashoffset: 1; } 6% { opacity: .95; } 55% { stroke-dashoffset: 0; opacity: .9; } 100% { stroke-dashoffset: -1; opacity: 0; } }
+@keyframes qv-cloud { 0% { opacity: 0; transform: scale(.4); } 45% { opacity: .9; transform: none; } 100% { opacity: 0; transform: translateY(70%) scale(.7); } }
+@keyframes qv-glass { 0% { opacity: 0; transform: scale(.8, .6); } 60% { opacity: 1; transform: scale(1.05); } 100% { opacity: 1; transform: none; } }
+/* the new row: its glass is faint while the stones go up, then the jar settles and the lid bottle drops into its cup */
+.row.q11vol .formula .art { animation: qv-art 1.3s linear both; }
+.row.q11vol .qjar { transform-box: fill-box; animation: qv-jar 1.3s cubic-bezier(.2,.8,.3,1) both; }
+.row.q11vol .qlid { transform-box: fill-box; animation: qv-lid 1.3s cubic-bezier(.3,0,.3,1.3) both; }
+@keyframes qv-art { 0%, 66% { opacity: .3; } 84%, 100% { opacity: 1; } }
+@keyframes qv-jar { 0%, 66% { transform: translateY(-8px); } 92%, 100% { transform: none; } }
+@keyframes qv-lid { 0%, 76% { transform: translateY(-12px); } 96%, 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .row.q11fix .formula .art, .row.q11vol .formula .art { animation: qfade .25s ease-out both !important; }
+  .row.q11pouring .qlid, .row.q11fix [data-leaf='pouch'], .row.q11vol .qjar, .row.q11vol .qlid, .row.q11gives .q11tag { animation: none !important; }
+}
+/* the place picker */
+.q11pp-stage { display: flex; padding: 16px 8px; border-radius: 12px; background: #15121C; border: 1px solid var(--line); overflow-x: auto; }
+.q11pp-art { position: relative; flex: none; margin: 0 auto; }
+.q11place { position: absolute; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+.q11place::before { content: ''; position: absolute; inset: var(--in, 0px); box-sizing: border-box; border-radius: 50%; border: 2px dashed #EE86B4; }
+.q11place.on::before { border-style: solid; border-width: 3px; background: rgba(238, 134, 180, .2); box-shadow: 0 0 0 2px #15121C inset; }
+.q11place.other::before { border-color: #8F839F; }
+.q11place:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.q11pp-makes { display: flex; align-items: center; gap: 14px; min-height: 166px; margin: 10px 0; padding: 8px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel2); }
+.q11pp-lbl { font: 700 11px/1 var(--sg); letter-spacing: .06em; text-transform: uppercase; color: var(--gold); align-self: flex-start; padding-top: 6px; }
+.q11pp-read { flex: 1; font-size: 13.5px; line-height: 1.4; color: var(--txt); }
+/* which red bottle pours */
+.q11bots { display: flex; flex-direction: column; gap: 10px; margin: 10px 0; }
+.q11bot { display: flex; align-items: center; justify-content: center; gap: 16px; min-height: 72px; padding: 10px 14px; border-radius: 12px; border: 1px solid #7C6F8E; background: var(--panel2); color: inherit; cursor: pointer; }
+.q11bot:hover, .q11bot:focus-visible { border-color: #EE86B4; background: rgba(238, 134, 180, .08); }
+.q11arrow { color: var(--gold); font-size: 20px; }
+/* chips and notes */
+.q11same { display: inline-block; margin-left: 6px; padding: 2px 8px; border-radius: 999px; border: 1px solid #C9A04A; background: #2C2416; color: #F2D88A; font: 600 11.5px/1.35 var(--sg); white-space: nowrap; }
+.row .just .rule:has(.q11same) { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.q11keptnote { display: flex; align-items: center; gap: 10px; }
+.q11keptnote .art { flex: none; }
+.cl.q11kept .cl-b { cursor: default; background: #3A3445; color: #EDE6F5; box-shadow: inset 0 0 0 1px #8F839F; }
+.cl.q11kept .cl-ic svg path { stroke: #EDE6F5; }
+.cl.q11kept .cl-m { filter: none; opacity: 1; background: #D9CFB6; border-radius: 6px; }
+.q11near { border-color: #EE86B4; }
+.card.rcard .wetbar.q11capbar { background: #F4DCE3; color: #571F35; }
+.card.rcard.q11capped .rc-body { opacity: .5; filter: grayscale(.6); }
+.q11lids-mixed { border-top: 1px solid var(--line); padding-top: 8px; margin: 0; }
+/* a picture wider than its row scrolls in it: a pour stays inside the proof, and never makes the proof itself scroll */
+.q9ov { right: 0; bottom: 0; overflow-x: clip; overflow-y: visible; }
+/* the place picker's step scrolls with the proof's soft fade */
+.q11pp-stage[data-more='r'] { --edge: linear-gradient(to right, #000 calc(100% - var(--fr)), transparent); }
+.q11pp-stage[data-more='l'] { --edge: linear-gradient(to right, transparent, #000 var(--fl)); }
+.q11pp-stage[data-more='l r'] { --edge: linear-gradient(to right, transparent, #000 var(--fl), #000 calc(100% - var(--fr)), transparent); }
+.q11pp-stage[data-more] { -webkit-mask-image: var(--edge); mask-image: var(--edge); }
+.q11away { display: flex; align-items: center; gap: 10px; color: var(--txt); }
+.q11away .art { flex: none; }
+.sheet .q11tag { cursor: help; pointer-events: all; }
+.factlist li.q11scratch, .w4bundle .factlist li.q11scratch { padding: 8px 10px; background: var(--panel); }
+/* a card opened from the Notebook: its dialog is dark, the book's ink around it is not */
+.modal:has(.libcardread) > .modalhead, .modal:has(.libcardread) > .modalhead .btn { color: var(--txt); }

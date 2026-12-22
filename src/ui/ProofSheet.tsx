@@ -1,9 +1,15 @@
 import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { type Formula, type Sameness, instanceTerm, isQuantified, isWhiteStone, key, termsOf } from '../core/formula';
 import { type PBox, type RBox, alkahestStopperSvg, distilOverlaySvg, pourBoxesFromMarkup, pourOverlaySvg } from '../art/qPour';
-import { varShape } from '../art/qJar';
+import { varShape, whiteShape } from '../art/qJar';
 import { SHEET, nodeOf, svgFor } from '../art/vessels';
-import { eqFor } from '../core/formula';
+import { eqFor, hiddenNo, isHidden } from '../core/formula';
+import { hiddenName, pouchTaken } from '../core/pouches';
+import { hiddenPouchSvg } from '../art/qHidden';
+import { GOAL_NEAR, SAME_POUCH } from '../art/q11Copy';
+import { fixOverlaySvg, volOverlaySvg } from '../art/q11Arrive';
+import { lightFrom } from './qHalo';
+import type { QuantArrival } from './fireSequence';
 import { type Line, RULE_LABEL, blot, isUncounted, justificationText, stepNo, structure, subproofEnd, wetLines } from '../core/proof';
 import { WAYS_COPY, dryWayMarkSvg, mutusIcon } from './opus8Art';
 import { alkahestSealMarkSvg } from '../art/w8Alkahest';
@@ -12,7 +18,7 @@ import { pageNumber, roman } from '../levels/tome';
 import { isMutus, plateNumeral, dryWayMarks } from '../levels/opus8';
 import { WET_COPY, blotStainSvg, blotterSvg, wetBlotSvg } from '../art/w7Ink';
 import { oathIconSvg, rulingIconSvg } from '../art/w7Turba';
-import { SheetCtx, useSheet } from './sheetView';
+import { SheetCtx, pouchesOf, usePouches, useSheet } from './sheetView';
 import { RECIPES, type RecipeId } from '../core/recipes';
 import { type GameState, whiteOf, cursor, goalOnlyWet, twinMatches, lineCount, nextModelLine, openSeals, wetCount } from '../core/game';
 import { FAMILY_NAME, type Family, MASK_READ, honestyOf, mentionsHonesty, readFormula, termName } from '../core/world';
@@ -127,7 +133,7 @@ export function ProofSheet({
   still?: boolean;
   goal?: GoalShow;
   coachOn?: boolean;
-  quant?: { row: number; kind: 'qpour' | 'qdistil'; law: number | null } | null;
+  quant?: { row: number; kind: QuantArrival; law: number | null } | null;
 }) {
   const session = useStore((s) => s.session)!;
   const L = levelById(session.levelId)!;
@@ -144,6 +150,7 @@ export function ProofSheet({
   }) : null;
   const lines = st.lines;
   const structureInfo = structure(lines);
+  const pouches = useMemo(() => pouchesOf(lines, st.orderFree), [lines, st.orderFree]);
   // (rows playing a pour or a distillation: QuantOverlay; the law row's lid bottle hides while its copy travels)
   // Opus 8: the mark of the dry way (B12): a dry step, or a line resting on one, carries it in the margin
   const dryMarks = L.world >= 8 ? dryWayMarks(lines) : null;
@@ -249,10 +256,9 @@ export function ProofSheet({
   const ghost = session.hintTier >= 3 ? nextModelLine(st, L.solution) : null;
 
   return (
-    <SheetCtx.Provider value={{ st, was }}>
+    <SheetCtx.Provider value={{ st, was, pouches }}>
     <div className={`sheet ${pairsOpen || closed.size ? 'w4ctx' : ''} ${L.world === 1 ? 'words' : ''} ${isMutus(L) && plainMutus ? 'plain' : ''}`} role="list" aria-label="Proof" ref={sheetRef} data-coach="sheet">
       {(pairsOpen || closed.size > 0) && <SourceConnectors sheet={sheetRef} version={`${session.index}|${lines.length}|${JSON.stringify(st.pairs ?? [])}`} />}
-      {quant && <QuantOverlay sheet={sheetRef} q={quant} lines={lines} />}
       {renderRange(0, lastRow - 1, 0)}
       {lines.length === 0 && !coachOn && <p className="empty">The proof is empty. Start with an action to get a premise.</p>}
       {ghost?.kind === 'next' && (
@@ -276,6 +282,8 @@ export function ProofSheet({
           <GoalRow at={goalAt} show={goal} still={still} />
         </>
       )}
+      {/* last: it measures the rows once they have set their own layout (rowGrid) */}
+      {quant && <QuantOverlay sheet={sheetRef} q={quant} lines={lines} />}
     </div>
     </SheetCtx.Provider>
   );
@@ -388,7 +396,8 @@ function Row({
   const unnumbered = isUncounted(line);
   const no = stepNo(lines, index);
   // Opus 9 on phones: a wide line keeps its size and scrolls sideways in its row (rowGrid PIC_FLOOR)
-  const gridRef = useRowGrid<HTMLDivElement>(`${key(line.formula)}|${line.source.kind}|${index}`);
+  // (a refused tap remounts the row, to play its shake again: the new element needs its grid and its fade too)
+  const gridRef = useRowGrid<HTMLDivElement>(`${key(line.formula)}|${line.source.kind}|${index}|${fb?.at ?? ''}`);
   const qMin = useMemo(() => (levelById(session.levelId)!.world >= 9 ? Math.ceil(svgFor(nodeOf(line.formula, levelById(session.levelId)!.orderFree), SHEET).w * PIC_FLOOR) : 0), [key(line.formula), session.levelId]);
   const turba = levelById(session.levelId)!.world === 7;
   const mutusRow = line.source.kind === 'book' && isMutus(levelById(session.levelId)!);
@@ -401,8 +410,16 @@ function Row({
   const tome = useStore((s) => s.progress.tome);
   const tomeNo = line.source.kind === 'tome' ? pageNumber(tome, line.source.page) : 0;
   const shownName = line.source.kind === 'tome' ? `${TOME_NAME}${tomeNo ? ` · page ${roman(tomeNo)}` : ''}` : mutusRow ? `Liber Mutus · plate ${plateNumeral(session.levelId)}` : line.source.kind === 'book' ? '' : line.source.kind === 'claim' && index < current(session).locked ? MASK_READ[line.source.mask] ?? name : name;
+  // Opus 11: a pouch its ∃ step gave before (a chip names the step that gave it first), and the pouches this ∃ step has given
+  // (hung under its number, in number order: a shared red lid can give several)
+  const pouches = usePouches();
+  const took = pouchTaken(lines, pouches, index);
+  const sameAs = took && took.first < index ? stepNo(lines, took.first) : null;
+  const gives = [...pouches.home].filter(([, b]) => b.step === index).map(([h]) => h).sort((a, b) => hiddenNo(a) - hiddenNo(b));
+  const tags = gives.map((h) => <span key={h} className="q11tag" data-bind={`hs:${h}`} aria-hidden="true" dangerouslySetInnerHTML={{ __html: hiddenPouchSvg(hiddenNo(h), 24) }} />);
   const cls = [
     'row',
+    gives.length ? 'q11gives' : '',
     line.source.kind === 'assume' ? (line.source.white ? 'wyakrow' : 'w4as') : '',
     ...(extra?.cls ?? []),
     closed ? 'closed' : '',
@@ -411,7 +428,7 @@ function Row({
     boundAs !== undefined && boundAs >= 0 ? 'bound' : '',
     arrival ? `arrived ${arrival}` : '',
     // Opus 9: the white tincture poured onto a stone (∀E), or distilled under the white jar (∀I)
-    arrival && line.source.kind === 'rule' ? (line.source.rule === 'allE' ? 'qpour' : line.source.rule === 'allI' ? 'qdistil' : '') : '',
+    arrival && line.source.kind === 'rule' ? (line.source.rule === 'allE' ? 'qpour' : line.source.rule === 'allI' ? 'qdistil' : line.source.rule === 'exE' ? `q11fix${sameAs !== null ? ' again' : ''}` : line.source.rule === 'exI' ? 'q11vol' : '') : '',
     wet ? 'w7wet' : '',
     wet === 'smear' ? 'w7taint' : '',
     blotting !== null ? 'w7blotting' : '',
@@ -432,6 +449,7 @@ function Row({
       ref={gridRef}
       role="listitem"
       data-line={index}
+      data-gives={gives.length ? gives.join(' ') : undefined}
       className={cls}
       key={fb ? fb.at : undefined}
       {...(wet ? { 'aria-description': 'wet ink: does not count' } : {})}
@@ -448,12 +466,13 @@ function Row({
         className="rowbtn"
         onClick={act}
         disabled={!picking}
-        aria-label={`${unnumbered ? 'Not a step' : `Step ${no}`}${extra?.say ? `, ${extra.say}` : ''}${wet ? ', wet ink' : ''}${dryWay ? `, ${WAYS_COPY.markLabel[dryWay]}` : ''}: ${reading}. ${just}, ${startOf ? `starts with bulb ${startOf.n === 1 ? 'I' : 'II'} of step ${stepNo(lines, startOf.or)}` : sourceName(line, session.levelId)}.${orActive ? ' Open in Twin Retorts below.' : ''}${picking ? ' Press to put this step in the picked blank.' : ''}`}
+        aria-label={`${unnumbered ? 'Not a step' : `Step ${no}`}${extra?.say ? `, ${extra.say}` : ''}${wet ? ', wet ink' : ''}${dryWay ? `, ${WAYS_COPY.markLabel[dryWay]}` : ''}: ${reading}. ${just}, ${startOf ? `starts with bulb ${startOf.n === 1 ? 'I' : 'II'} of step ${stepNo(lines, startOf.or)}` : sourceName(line, session.levelId)}.${sameAs !== null ? ` The ${SAME_POUCH(sameAs)}.` : ''}${gives.length ? ` Gave ${gives.map(hiddenName).join(' and ')}.` : ''}${orActive ? ' Open in Twin Retorts below.' : ''}${picking ? ' Press to put this step in the picked blank.' : ''}`}
       >
         {wet ? (
           <span className="num">
             <span className="w7blot" aria-hidden="true" dangerouslySetInnerHTML={{ __html: wetBlotSvg(wet, 26) }} />
             <b>{no}</b>
+            {tags}
           </span>
         ) : was !== null ? (
           <span className="num">
@@ -466,13 +485,17 @@ function Row({
           <span className="num">
             <b>{no}</b>
             <span className="w8speckbox" aria-hidden="true" dangerouslySetInnerHTML={{ __html: dryWayMarkSvg(15, dryWay) }} title={WAYS_COPY.markLabel[dryWay]} />
+            {tags}
           </span>
         ) : unnumbered ? (
           <span className="num qnonum" title="The Alkahest: not a step">
             <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: alkahestSealMarkSvg(16) }} />
           </span>
         ) : (
-          <span className="num">{no}</span>
+          <span className="num">
+            {no}
+            {tags}
+          </span>
         )}
         <span className="formula" style={qMin ? ({ ['--qmin' as string]: `${qMin}px` } as React.CSSProperties) : undefined}>
           {orActive ? <TaggedOrArt f={line.formula} active={orActive} /> : <FormulaArt f={line.formula} labelled={false} />}
@@ -484,6 +507,7 @@ function Row({
         <span className="just">
           <span className="rule">
             {just}
+            {sameAs !== null && <span className="q11same">{SAME_POUCH(sameAs)}</span>}
             {citesWet.length > 0 && <span className="w7chipwet">wet · cites {citesWet.join(', ')}</span>}
           </span>
           <span className="rname">
@@ -505,7 +529,7 @@ function Row({
       {/* Opus 10.1: the quill gutter (book and tome steps keep it empty) */}
       {levelById(session.levelId)!.workbook && <Quill row={index} />}
       {/* Opus 9: real buttons over each bottle / white stone (keyboard ←/→, focus lights like hover, ≥ 32 px targets) */}
-      {(isQuantified(line.formula) || [...termsOf(line.formula)].some(isWhiteStone)) && <QBinds formula={line.formula} />}
+      {(isQuantified(line.formula) || [...termsOf(line.formula)].some((t) => isWhiteStone(t) || isHidden(t))) && <QBinds formula={line.formula} />}
       {/* a page from the level's book: "Tria Prima · p. 7" reopens the book at that page (LIBRARY-DESIGN §4.4) */}
       {line.source.kind === 'book' && !mutusRow && <BookJust levelId={session.levelId} f={line.formula} book={line.source.book} />}
       {/* the coin refused to go wet: each step made directly by a dry rule is ringed (two pulses) */}
@@ -607,10 +631,24 @@ function SealCloseBar({ closers, onClose }: { closers: RecipeId[]; onClose: (id:
   useEffect(() => {
     if (reviveNew) markSeenKey(REVIVE_SEEN);
   }, [reviveNew]);
+  // Opus 11: a way that would carry a pouch out of the seal it was found in is greyed, and the bar says why
+  const ways = closers.map((id) => ({ id, ...closerMakes(session, id) }));
+  const kept = ways.find((w) => w.kept)?.kept;
   return (
-    <CloseBar note={isNew ? <>A secret recipe: <b>Revivification</b> gives back the thing itself.</> : undefined}>
-      {closers.map((id) => (
-        <CloseStrip key={id} kind={id} spot={spots.some((sp) => sp.id === `card:${id}`) ? ' spot' : ''} make={closerMakes(session, id)} off={session.way === 'wet' && id === 'philosophersStone'} isNew={isNew && id === 'philosophersStone'} onClose={() => onClose(id)} />
+    <CloseBar
+      note={
+        kept ? (
+          <span className="q11keptnote">
+            <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: hiddenPouchSvg(hiddenNo(kept.pouch), 30, { state: 'refused' }) }} />
+            <span>{kept.reason}</span>
+          </span>
+        ) : isNew ? (
+          <>A secret recipe: <b>Revivification</b> gives back the thing itself.</>
+        ) : undefined
+      }
+    >
+      {ways.map(({ id, make, kept: k }) => (
+        <CloseStrip key={id} kind={id} spot={spots.some((sp) => sp.id === `card:${id}`) ? ' spot' : ''} make={make} kept={k?.reason} off={session.way === 'wet' && id === 'philosophersStone'} isNew={isNew && id === 'philosophersStone'} onClose={() => onClose(id)} />
       ))}
     </CloseBar>
   );
@@ -729,6 +767,17 @@ function useFitRow(f: Formula, fitW: number | undefined): boolean {
   }, [key(f), fitW, deciphered, flat]);
 }
 
+/** Opus 11: the last step on the outer proof that is the goal but for its red bottle, with a pouch in its place */
+function nearGoal(lines: readonly Line[], goal: Formula, sameness: Sameness | undefined): { at: number; pouch: string } | null {
+  if (goal.kind !== 'ex') return null;
+  for (let i = lines.length - 1; i >= 0; i--) {
+    const l = lines[i]!;
+    const h = l.depth === 0 ? instanceTerm(goal.body, goal.v, l.formula, eqFor(sameness)) : undefined;
+    if (h && isHidden(h)) return { at: i, pouch: h };
+  }
+  return null;
+}
+
 function GoalRow({ at, show, still }: { at: number | null; show: GoalShow; still: boolean }) {
   const session = useStore((s) => s.session)!;
   const deciphered = useDeciphered();
@@ -751,7 +800,7 @@ function GoalRow({ at, show, still }: { at: number | null; show: GoalShow; still
     // Opus 8: the goal line carries the dry way's mark too (or stays on the wet way)
     const marks = L.world >= 8 ? dryWayMarks(lines) : null;
     const dryWay = marks?.steps.has(at) ? 'step' : marks?.onWay.has(at) ? 'dust' : null;
-    const cls = ['row', 'goalrow', 'reached', q9 ? 'qfit' : '', show === 'celebrate' ? (still ? 'still' : 'celebrate') : show === 'distil' ? 'qdistil' : '', dryWay ? 'w8stoned wydry' : '', dryWay === 'step' ? 'w8drop' : '']
+    const cls = ['row', 'goalrow', 'reached', q9 ? 'qfit' : '', show === 'celebrate' ? (still ? 'still' : 'celebrate') : show === 'distil' ? (line.source.kind === 'rule' && line.source.rule === 'exI' ? 'q11vol' : 'qdistil') : '', dryWay ? 'w8stoned wydry' : '', dryWay === 'step' ? 'w8drop' : '']
       .filter(Boolean)
       .join(' ');
     return (
@@ -782,6 +831,8 @@ function GoalRow({ at, show, still }: { at: number | null; show: GoalShow; still
       </div>
     );
   }
+  // Opus 11: an outer step says of a pouch what the goal says of some stone: a note names the one step left
+  const near = at === null ? nearGoal(lines, L.goal, L.orderFree) : null;
   // while the card that wrote it is still up, the goal keeps its unsolved look (its line is not shown yet)
   const n = at !== null ? at : dry;
   return (
@@ -802,6 +853,12 @@ function GoalRow({ at, show, still }: { at: number | null; show: GoalShow; still
         <span className="say">{reading}</span>
       </div>
     </div>
+    {near && (
+      <p className="w7goalmsg q11near" role="note">
+        <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: hiddenPouchSvg(hiddenNo(near.pouch), 26) }} />
+        <span>{GOAL_NEAR(stepNo(lines, near.at), hiddenName(near.pouch))}</span>
+      </p>
+    )}
     {wetAt !== null && (
       <p className="w7goalmsg" role="note">
         <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: wetBlotSvg('source', 20) }} />
@@ -895,8 +952,9 @@ export function stackStickyHeads(sheet: HTMLElement | null): number[] {
  * Opus 9: the production ∀E pour and ∀I distillation (the designer's qPour overlays), laid over the sheet in its own px
  * from the rows' drawn boxes. Decoration only: the line is already written; it goes when the arrival ends or on a tap.
  */
-function QuantOverlay({ sheet, q, lines }: { sheet: React.RefObject<HTMLDivElement | null>; q: { row: number; kind: 'qpour' | 'qdistil'; law: number | null }; lines: readonly Line[] }) {
+function QuantOverlay({ sheet, q, lines }: { sheet: React.RefObject<HTMLDivElement | null>; q: { row: number; kind: QuantArrival; law: number | null }; lines: readonly Line[] }) {
   const [markup, setMarkup] = useState('');
+  const pouches = usePouches();
   useLayoutEffect(() => {
     const root = sheet.current;
     if (!root) return;
@@ -915,7 +973,63 @@ function QuantOverlay({ sheet, q, lines }: { sheet: React.RefObject<HTMLDivEleme
     const H = root.scrollHeight;
     const newSvg = artOf(q.row);
     if (!newSvg) return;
+    // (measured at rest: the row's own arrival may be moving its art)
+    const newRow = newSvg.closest<HTMLElement>('.row');
+    if (newRow) newRow.style.animation = 'none';
     const nf = frame(newSvg);
+    if (newRow) newRow.style.animation = '';
+    // Opus 11: a pouch's or a bottle's places in a drawing (its lid's own bottle left out), by the binder they light with
+    const hitsOf = (svg: SVGSVGElement, bind: string): PBox[] =>
+      [...svg.querySelectorAll(`.qhit[data-bind="${CSS.escape(bind)}"]`)].map((r) => ({ x: +r.getAttribute('x')!, y: +r.getAttribute('y')!, s: +r.getAttribute('width')! }));
+    const lidsOf = (svg: SVGSVGElement) =>
+      [...svg.querySelectorAll('.qlid')].map((el) => {
+        const [x, y] = el.getAttribute('data-base')!.split(',').map(Number) as [number, number];
+        const s = Number(el.getAttribute('data-h'));
+        return { el, v: el.getAttribute('data-var')!, box: { x: x - s / 2, y: y - s, s } as PBox };
+      });
+    const same = (a: PBox, b: PBox) => Math.hypot(a.x - b.x, a.y - b.y) < 2;
+    if (q.kind === 'q11vol') {
+      const made = lines[q.row]?.formula;
+      const from = q.law !== null ? lines[q.law]?.formula : undefined;
+      if (made?.kind !== 'ex' || !from) return;
+      const hits = hitsOf(newSvg, 'q');
+      const lid = lidsOf(newSvg).find((l) => hits.some((h) => same(h, l.box)));
+      const t = instanceTerm(made.body, made.v, from) ?? '';
+      if (!lid) return;
+      setMarkup(volOverlaySvg({ width: W, height: H, places: hits.filter((h) => !same(h, lid.box)).map(map(nf)), shape: varShape(lid.v), subject: isHidden(t) ? { hidden: hiddenNo(t) } : isWhiteStone(t) ? { pearl: whiteShape(t) } : { stone: t } }));
+      return;
+    }
+    if (q.kind === 'q11fix') {
+      const took = pouchTaken(lines, pouches, q.row);
+      const srcSvg = q.law !== null ? artOf(q.law) : null;
+      if (!took || !srcSvg) return;
+      // the bottle that poured: the one the pouch belongs to (a jar's own lid is drawn after what stands in it: the last)
+      const v = [...pouches.given].find(([slot, h]) => h === took.pouch && slot.startsWith(`${q.law}|`))?.[0].split('|')[1];
+      const lid = lidsOf(srcSvg).filter((l) => l.v === v).pop();
+      if (!lid) return;
+      const again = took.first < q.row;
+      const places = hitsOf(newSvg, `hs:${took.pouch}`);
+      const lf = frame(srcSvg);
+      setMarkup(fixOverlaySvg({ width: W, height: H, lid: map(lf)(lid.box), targets: places.map(map(nf)), source: box(lf), shape: varShape(lid.v), n: hiddenNo(took.pouch), again }));
+      // the new row's own copies of this pouch wait until the overlay's have risen
+      const near = places.map(map(nf));
+      const waiting = [...newSvg.querySelectorAll('[data-leaf="pouch"]')].filter((e) => {
+        const r = e.getBoundingClientRect();
+        const [cx, cy] = [r.left + r.width / 2 - R.left + root.scrollLeft, r.top + r.height / 2 - R.top + root.scrollTop];
+        return near.some((b) => Math.hypot(b.x + b.s / 2 - cx, b.y + b.s / 2 - cy) < b.s * 0.45);
+      });
+      waiting.forEach((e) => e.classList.add('q11new'));
+      const srcRow = root.querySelector(`[data-line="${q.law}"]`);
+      if (!again) {
+        srcRow?.classList.add('q11pouring', ...(pouches.home.size && [...pouches.home].filter(([, b]) => b.step === q.law).length === 1 ? ['q11first'] : []));
+        lid.el.classList.add('q11out');
+      }
+      return () => {
+        waiting.forEach((e) => e.classList.remove('q11new'));
+        srcRow?.classList.remove('q11pouring', 'q11first');
+        lid.el.classList.remove('q11out');
+      };
+    }
     if (q.kind === 'qdistil') {
       const f = lines[q.row]?.formula;
       if (!f || f.kind !== 'all') return;
@@ -933,13 +1047,20 @@ function QuantOverlay({ sheet, q, lines }: { sheet: React.RefObject<HTMLDivEleme
     const bx = pourBoxesFromMarkup(lawSvg.outerHTML, body, 'q');
     if (!bx.lid) return;
     const stone = instanceTerm(law.body, law.v, inst) || '';
+    // Opus 11: a pouch stands taller than the bottle it takes the place of, so its places are read from the new step itself
+    // (the law may name the same pouch already: only the places the bottle had, in drawing order)
+    let targets = bx.targets;
+    if (isHidden(stone)) {
+      const had = [...body.matchAll(/class="qhit" data-bind="([^"]*)"/g)].map((m) => m[1]!).filter((b) => b === 'q' || b === `hs:${stone}`);
+      targets = hitsOf(newSvg, `hs:${stone}`).filter((_, i) => had[i] === 'q');
+    }
     setMarkup(
       pourOverlaySvg({
         width: W,
         height: H,
         lid: map(lf)(bx.lid),
         places: bx.places.map(map(lf)),
-        targets: bx.targets.map(map(nf)),
+        targets: targets.map(map(nf)),
         instance: box(nf),
         law: box(lf),
         stone: isWhiteStone(stone) ? 'sel' : stone,
@@ -977,23 +1098,34 @@ function QBinds({ formula }: { formula: Formula }) {
         hits.map((h) => {
           const r = h.getBoundingClientRect();
           const b = h.getAttribute('data-bind')!;
-          const white = b.startsWith('ws:');
+          const white = b.startsWith('ws:') || b.startsWith('hs:');
           // a law's binder counts its lid bottle among its hits: the places are the rest
           const places = white ? count(b) : Math.max(0, count(b) - 1);
           const name = white ? termName(b.slice(3)) : (b.length ? bottleName(formula, b) : 'a bottle');
-          const label = white ? `${name}, ${places} ${places === 1 ? 'place' : 'places'}` : `${name}, bound by ‘for every stone’, ${places} ${places === 1 ? 'place' : 'places'}`;
+          const label = white ? `${name}, ${places} ${places === 1 ? 'place' : 'places'}` : `${name}, bound by ‘for ${isRedBind(formula, b) ? 'some' : 'every'} stone’, ${places} ${places === 1 ? 'place' : 'places'}`;
           return { bind: b, x: r.left - R.left, y: r.top - R.top, s: r.width, label };
         }),
       );
     };
     measure();
+    // (a wide picture scrolls in its cell: the targets go with it)
+    const cell = host.querySelector('.formula');
     window.addEventListener('resize', measure);
-    return () => window.removeEventListener('resize', measure);
+    cell?.addEventListener('scroll', measure, { passive: true });
+    return () => {
+      window.removeEventListener('resize', measure);
+      cell?.removeEventListener('scroll', measure);
+    };
   }, [key(formula)]);
-  const light = (el: HTMLElement, bind: string, on: boolean) => {
-    const svg = el.closest('.row')?.querySelector('.formula svg');
-    const scope: ParentNode = bind.startsWith('ws:') ? (el.closest('.sheet') ?? document) : (svg ?? document);
-    scope.querySelectorAll(`.qhalo[data-bind="${bind}"]`).forEach((h) => h.classList.toggle('on', on));
+  /** the focused bottle comes into view in a wide picture */
+  const reveal = (i: number) => {
+    const cell = ref.current?.parentElement?.querySelector<HTMLElement>('.formula');
+    const hit = cell?.querySelectorAll('.qhit[data-bind]')[i];
+    if (!cell || !hit) return;
+    const [c, h] = [cell.getBoundingClientRect(), hit.getBoundingClientRect()];
+    const room = 28;
+    if (h.left < c.left + room) cell.scrollLeft += h.left - c.left - room;
+    else if (h.right > c.right - room) cell.scrollLeft += h.right - c.right + room;
   };
   const step = (e: React.KeyboardEvent<HTMLButtonElement>, i: number) => {
     const all = [...(ref.current?.querySelectorAll<HTMLButtonElement>('.qbind') ?? [])];
@@ -1018,8 +1150,11 @@ function QBinds({ formula }: { formula: Formula }) {
             tabIndex={i === 0 ? 0 : -1}
             aria-label={b.label}
             style={{ left: b.x + b.s / 2 - S / 2, top: b.y + b.s / 2 - S / 2, width: S, height: S }}
-            onFocus={(e) => light(e.currentTarget, b.bind, true)}
-            onBlur={(e) => light(e.currentTarget, b.bind, false)}
+            onFocus={(e) => {
+              reveal(i);
+              lightFrom(e.currentTarget, b.bind, true);
+            }}
+            onBlur={(e) => lightFrom(e.currentTarget, b.bind, false)}
             onKeyDown={(e) => step(e, i)}
           />
         );
@@ -1029,7 +1164,12 @@ function QBinds({ formula }: { formula: Formula }) {
 }
 
 /** a bound bottle's name for a screen reader: its letter (x, y, …), found by its binder's place in the formula */
-function bottleName(f: Formula, bind: string): string {
+const bottleName = (f: Formula, bind: string): string => {
+  const g = binderOf(f, bind);
+  return g.kind === 'all' || g.kind === 'ex' ? g.v : 'a bottle';
+};
+const isRedBind = (f: Formula, bind: string): boolean => binderOf(f, bind).kind === 'ex';
+function binderOf(f: Formula, bind: string): Formula {
   let cur: Formula = f;
   for (const c of bind.slice(1)) {
     if ((cur.kind === 'all' || cur.kind === 'ex') && c === 'b') cur = cur.body;
@@ -1037,5 +1177,5 @@ function bottleName(f: Formula, bind: string): string {
     else if ((cur.kind === 'and' || cur.kind === 'or' || cur.kind === 'imp' || cur.kind === 'iff') && (c === 'l' || c === 'r')) cur = c === 'l' ? cur.left : cur.right;
     else break;
   }
-  return cur.kind === 'all' || cur.kind === 'ex' ? cur.v : 'a bottle';
+  return cur;
 }

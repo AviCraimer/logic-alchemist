@@ -22,7 +22,11 @@ export interface QBox {
   /** nest.ts: the real outline, and whether a jar stands in the drawing */
   outline?: readonly Edge[];
   jar?: boolean;
+  /** nest.ts: how far a bottle's stopper rises above the box */
+  over?: number;
 }
+/** how far a bottle's crystal stopper rises above its own slot (× the slot; qTincture's stopper()) */
+const STOPPER_OVER: Partial<Record<BottleShape, number>> = { tall: 0.03, cone: 0.02 };
 /** the sheet style the jar needs (vessels.ts Style) */
 export interface QStyle {
   glass: string;
@@ -170,6 +174,7 @@ export function quantJar(a: QBox, q: Quant, vars: readonly string[], st: QStyle,
     w,
     h,
     jar: true,
+    over: Math.max(0, ...vars.map((v) => STOPPER_OVER[varShape(v)] ?? 0)) * bottleH,
     get outline() {
       return (known ??= edges());
     },

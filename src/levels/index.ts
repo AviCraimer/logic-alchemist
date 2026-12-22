@@ -385,6 +385,8 @@ const SCAFFOLD = new Set(['3.2', '5.2']);
 
 /** The worlds the game plays so far (Stage 1: Worlds 1–3; Stage 2 adds World 4; Opus 5 Caput Corvi; Opus 6 Speculum Lunae; Opus 7 Turba Lapidum). */
 export const PLAYABLE_WORLDS = new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+/** the dev server only (never in a build): ?opus11 in the address makes Opus 11 playable, as M3 will */
+if (import.meta.env.DEV && typeof location !== 'undefined' && /[?&]opus11\b/.test(location.search)) PLAYABLE_WORLDS.add(11);
 
 /**
  * Data the game cannot load yet (the Opus 7 Turba sessions: honesty atoms hon.*, oath lines, wet ink).

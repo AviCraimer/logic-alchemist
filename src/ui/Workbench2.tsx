@@ -8,7 +8,8 @@
  * "still to prove" line, and a back's first discovery.
  */
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { type Formula, eqFor } from '../core/formula';
+import { type Formula, HIDDEN_CAP, eqFor } from '../core/formula';
+import { hiddensOf } from '../core/pouches';
 import { cursor } from '../core/game';
 import { RULE_LABEL } from '../core/proof';
 import { RECIPES, type Dir, type RecipeId, TWO_WAY, autoSealBind, fire, frontOf, shownCard } from '../core/recipes';
@@ -153,8 +154,10 @@ function boxFace(card: RecipeId, p: ReturnType<typeof useStore.getState>['progre
   const twoWay = !!TWO_WAY[face];
   const dry = dryNow(id);
   const off = s.way === 'wet' && dry && !twoWay;
-  return { id, face, back, onBack, twoWay, dry, off, r: RECIPES[id] };
+  return { id, face, back, onBack, twoWay, dry, off, capped: card === 'fixation' && pouchesFull(s), r: RECIPES[id] };
 }
+/** Opus 11: ten different pouches stand in the proof: Fixation finds no new one (a step that already gave a pouch still may) */
+export const pouchesFull = (s: Session): boolean => new Set(current(s).lines.flatMap((l) => hiddensOf(l.formula))).size >= HIDDEN_CAP;
 
 /**
  * A card in the Recipe box. Phone: name, icon and code (rows of four). Desktop (`wide`): the same card with HAVE → MAKE
@@ -174,10 +177,10 @@ export function BoxCard({ card, wide, pointed, spot, tag, onPick }: { card: Reci
     const t = window.setTimeout(() => setFlipping(0), (prefersReducedMotion() ? FADE_MS : TURN_MS) + 40);
     return () => window.clearTimeout(t);
   }, [flipping]);
-  const label = `${f.r.name}, ${RULE_LABEL[f.r.rule]}${f.onBack ? ', secret recipe' : ''}${f.dry && !f.twoWay ? ', a step of the dry way' : ''}${f.off ? ', not on the wet way' : ''}${unused ? ', new' : ''}`;
+  const label = `${f.r.name}, ${RULE_LABEL[f.r.rule]}${f.onBack ? ', secret recipe' : ''}${f.dry && !f.twoWay ? ', a step of the dry way' : ''}${f.off ? ', not on the wet way' : ''}${f.capped ? ', all ten pouches are in use' : ''}${unused ? ', new' : ''}`;
   const dryMark = f.dry && (!f.twoWay || f.face === 'rectification') ? <span className="mc-dry">{f.off ? <Html html={wetIconSvg(12, '#8FB0FF')} cls="" /> : <Html html={dryMarkSvg(13, { kind: 'step' })} cls="" />}</span> : null;
   return (
-    <span className={`mc${wide ? ' md' : ''}${f.onBack ? ' back' : ''}${f.back ? ' turnable' : ''}${on ? ' sel' : ''}${f.off ? ' off' : ''}${flipping ? ' flipping' : ''}`} data-id={card}>
+    <span className={`mc${wide ? ' md' : ''}${f.onBack ? ' back' : ''}${f.back ? ' turnable' : ''}${on ? ' sel' : ''}${f.off || f.capped ? ' off' : ''}${flipping ? ' flipping' : ''}`} data-id={card}>
       <button
         type="button"
         data-coach={`rail:${card}`}
@@ -344,14 +347,18 @@ export function ToolColumn({ bench, box, hand, tests, extra }: { bench: ReactNod
 
 // ---------------------------------------------------------------- breaking a seal: the close strips
 export type CloserKind = RecipeId | 'retorts';
-/** the step a closer would write for the innermost open seal (the proof's own art), or null */
-export function closerMakes(s: Session, id: RecipeId): Formula | null {
+/**
+ * The step a closer would write for the innermost open seal (the proof's own art), or null. `kept` (Opus 11): it may not, because a
+ * pouch would leave the seal it was found in, and why.
+ */
+export function closerMakes(s: Session, id: RecipeId): { make: Formula | null; kept?: { pouch: string; reason: string } } {
   const st = current(s);
   const cur = cursor(st);
   const b = autoSealBind(st.lines, cur, id, eqFor(st.orderFree));
-  if (!b?.ok) return null;
+  if (!b?.ok) return { make: null };
   const r = fire(st.lines, cur, b.binding, { makeIndex: 0, free: {} }, { orderFree: st.orderFree, ...(st.stones ? { stones: st.stones } : {}) });
-  return r.ok ? r.line.formula : null;
+  if (r.ok) return { make: r.line.formula };
+  return r.kept ? { make: r.kept.formula, kept: { pouch: r.kept.pouch, reason: r.reason } } : { make: null };
 }
 
 /**
@@ -359,7 +366,7 @@ export function closerMakes(s: Session, id: RecipeId): Formula | null {
  * picture of the step it will make. A long press (hover, keyboard focus) shows the step in words. `off`: a dry rule with
  * the coin wet side up. `isNew`: its first appearance (it glints in, once).
  */
-export function CloseStrip({ kind, make, off, isNew, onClose, label, spot = '' }: { kind: CloserKind; make: Formula | null; off?: boolean; isNew?: boolean; onClose: () => void; label?: string; spot?: string }) {
+export function CloseStrip({ kind, make, off, kept, isNew, onClose, label, spot = '' }: { kind: CloserKind; make: Formula | null; off?: boolean; /** Opus 11: why this way is refused (a pouch may not leave its seal): the strip is greyed, the bar's note says it */ kept?: string; isNew?: boolean; onClose: () => void; label?: string; spot?: string }) {
   const deciphered = useDeciphered();
   const lp = useLongPress();
   const r = kind === 'retorts' ? null : RECIPES[kind];
@@ -371,17 +378,17 @@ export function CloseStrip({ kind, make, off, isNew, onClose, label, spot = '' }
   const say = words.charAt(0).toUpperCase() + words.slice(1);
   const [glint] = useState(!!isNew);
   return (
-    <span className={`cl${secret ? ' secret' : ''}${off ? ' off' : ''}${isNew ? ' isnew' : ''}${glint ? ' glint' : ''}${lp.tip ? ' tip' : ''}${spot}`} data-k={kind}>
+    <span className={`cl${secret ? ' secret' : ''}${off ? ' off' : ''}${kept ? ' q11kept' : ''}${isNew ? ' isnew' : ''}${glint ? ' glint' : ''}${lp.tip ? ' tip' : ''}${spot}`} data-k={kind}>
       <button
         type="button"
         className={`cl-b closer`}
         data-closer={kind}
         data-coach={kind === 'retorts' ? undefined : `rail:${kind}`}
-        aria-disabled={off || undefined}
-        aria-label={`${label ?? name}, ${tag}${secret ? ', a step of the dry way' : ''}${off ? ', not on the wet way' : ''}${make ? `. Makes: ${say}` : ''}`}
+        aria-disabled={off || !!kept || undefined}
+        aria-label={`${label ?? name}, ${tag}${secret ? ', a step of the dry way' : ''}${off ? ', not on the wet way' : ''}${kept ? `. Not now: ${kept}` : make ? `. Makes: ${say}` : ''}`}
         {...lp.handlers}
         onClick={() => {
-          if (lp.held()) return;
+          if (lp.held() || kept) return;
           onClose();
         }}
       >

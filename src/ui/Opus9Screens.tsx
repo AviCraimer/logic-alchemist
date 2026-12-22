@@ -1,8 +1,11 @@
 /**
  * Opus 9 (∀) screens: Decantation's stone picker. (The cut scene, the canon stamp and the tome arrive in M3–M4.)
  */
-import { applyRecipe, cursor, whiteOf } from '../core/game';
-import { MATERIAL_NAME, type MaterialKey, readFormula } from '../core/world';
+import { applyRecipe, cursor, hiddensInReach, whiteOf } from '../core/game';
+import { hiddensOf } from '../core/pouches';
+import { hiddenPouchSvg } from '../art/qHidden';
+import { POUR_POUCH } from '../art/q11Copy';
+import { MATERIAL_NAME, type MaterialKey, readFormula, termName } from '../core/world';
 import { parse } from '../core/parse';
 import { levelById, stoneMet } from '../levels';
 import { CANON_COPY, CUTSCENE_COPY, DECANT_COPY, ELIXIR_COPY } from '../levels/opus9';
@@ -14,7 +17,7 @@ import { LEAVES_COPY, REVEAL_MS, revealSvg } from '../art/q9Leaves';
 import { prefersReducedMotion } from './fireSequence';
 import { varShape, whiteShape } from '../art/qJar';
 import { bottleSvg, pearlStoneSvg } from '../art/qTincture';
-import { LID_MAX, lidOf, lidsOpen } from '../core/formula';
+import { LID_MAX, hiddenNo, lidOf, lidsOpen } from '../core/formula';
 import { LID_POUR_COPY, SHAPE_NAME } from '../levels/opus10';
 import { current, useStore } from '../state/store';
 import { FormulaArt, Species } from './Art';
@@ -42,12 +45,17 @@ export function PourPicker() {
   const law = bound && bound.kind === 'line' ? st.lines[bound.index]?.formula : undefined;
   const bottles = lidsOpen('all', L.orderFree) && law ? (lidOf(law)?.vars.slice(0, LID_MAX) ?? []) : [];
   const [bottle, setBottle] = useState<string | null>(bottles[0] ?? null);
+  // Opus 11: the pouches in reach, and those of the proof that are not (a note says why)
+  const pouches = hiddensInReach(st);
+  const away = [...new Set(st.lines.flatMap((l) => hiddensOf(l.formula)))].filter((h) => !pouches.includes(h)).sort((a, b) => hiddenNo(a) - hiddenNo(b));
   const options: { term: string; name: string; art: React.ReactNode }[] = [
     ...whites.map((w) => ({
       term: w,
       name: DECANT_COPY.white,
       art: <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: pearlStoneSvg(whiteShape(w), 44) }} />,
     })),
+    // Opus 11: the pouches in reach
+    ...pouches.map((h) => ({ term: h, name: termName(h), art: <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: hiddenPouchSvg(hiddenNo(h), 48) }} /> })),
     ...(st.stones ?? L.materials).map((m) => ({ term: m, name: MATERIAL_NAME[m as MaterialKey] ?? m, art: <Species k={m} size={44} /> })),
   ];
   const preview = (term: string) => {
@@ -57,7 +65,7 @@ export function PourPicker() {
   };
   return (
     <Modal title={DECANT_COPY.title} onClose={() => setPanel(null)}>
-      <p className="muted small">{DECANT_COPY.body}</p>
+      <p className="muted small">{pouches.length ? POUR_POUCH.body : DECANT_COPY.body}</p>
       {bottles.length > 1 && (
         <div className="q10bottles" role="radiogroup" aria-label={LID_POUR_COPY.which}>
           <span className="q10bottleq">{LID_POUR_COPY.which}</span>
@@ -94,6 +102,13 @@ export function PourPicker() {
           );
         })}
       </div>
+      {!options.length && <p className="small">{L.cards.includes('fixation') ? POUR_POUCH.none : DECANT_COPY.none}</p>}
+      {away.length > 0 && (
+        <p className="q11away small">
+          <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: hiddenPouchSvg(hiddenNo(away[0]!), 26, { state: 'dim' }) }} />
+          <span>{POUR_POUCH.away(away.map(termName))}</span>
+        </p>
+      )}
       <div className="btnrow">
         <button type="button" className="btn" onClick={() => setPanel(null)}>
           {DECANT_COPY.cancel}

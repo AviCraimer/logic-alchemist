@@ -2,7 +2,7 @@ import { CourierButton, useCourierReveal } from './Courier';
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { type RecipeId, cardRules, closesSeal } from '../core/recipes';
 import { MATERIAL_NAME, type MaterialKey } from '../core/world';
-import { LEVELS, WORLD_TITLE, levelById, worldHeading } from '../levels';
+import { LEVELS, WORLD_TITLE, isRedBindToken, levelById, worldHeading } from '../levels';
 import { INTROS } from '../levels/intros';
 import { current, foundVolumes, useStore, workbookNew } from '../state/store';
 import { WORKBOOK_TILE_LABEL } from '../levels/opus10';
@@ -57,6 +57,7 @@ import { alkahestTileSvg } from '../art/w8Alkahest';
 import { ALKAHEST_TILE, hasIntro9 } from '../levels/opus9';
 import { Cutscene9, LeavesReveal, PourPicker } from './Opus9Screens';
 import { LEAVES_LEVEL, leavesRestored } from '../levels/opus10';
+import { PlacePicker, RED_LIDS_SEEN, RedBottlePicker, RedLidUnlockCard } from './Opus11Screens';
 import { LIDS_SEEN, LidUnlockCard, isBindUnlock } from './Opus10Screens';
 import { CloseWorkbook, DraftTray, LeaveWorkbook, inscribedLabel } from './WorkbookScreens';
 import { WORKBOOK_COPY, newToolsBadgeSvg, workbookTileSvg } from '../art/qTinker';
@@ -580,6 +581,8 @@ export function Play() {
       {(session.panel === 'seal' || session.panel === 'choose') && session.picker && <PropositionPicker key={session.picker.anchor} />}
       {session.panel === 'hint' && <HintPanel />}
       {session.panel === 'pour' && <PourPicker />}
+      {session.panel === 'places' && <PlacePicker />}
+      {session.panel === 'redbottle' && <RedBottlePicker />}
       {session.panel === 'workbook' && <CloseWorkbook />}
       {session.panel === 'leave' && <LeaveWorkbook />}
       {session.panel === 'tome' && <TomeDialog onClose={() => s.setPanel(null)} />}
@@ -594,6 +597,7 @@ export function Play() {
 function WinDock({ L }: { L: LevelDef }) {
   const seen = useStore((s) => s.progress.seen?.orderFree ?? false);
   const lidsSeen = useStore((s) => !!s.progress.seen?.[LIDS_SEEN]);
+  const redLidsSeen = useStore((s) => !!s.progress.seen?.[RED_LIDS_SEEN]);
   const markSeen = useStore((s) => s.markSeen);
   const markSeenKey = useStore((s) => s.markSeenKey);
   // Opus 5's one-off screens after a first win: the discussion card, a Grimoire shortcut earned, a Sealed Door
@@ -602,6 +606,8 @@ function WinDock({ L }: { L: LevelDef }) {
   if (L.unlockAfter.includes('orderfree') && !seen) return <OrderFreeTutorial mode="reward" onDone={() => markSeen('orderFree')} />;
   // Opus 10: after 10.2's exchange law, jars of one tincture share a lid (LIDS-DESIGN)
   if (L.unlockAfter.some(isBindUnlock) && !lidsSeen) return <LidUnlockCard onDone={() => markSeenKey(LIDS_SEEN)} />;
+  // Opus 11: after 11.9's exchange law, red jars share a lid too
+  if (L.unlockAfter.some(isRedBindToken) && !redLidsSeen) return <RedLidUnlockCard onDone={() => markSeenKey(RED_LIDS_SEEN)} />;
   if (owed) return <AfterWinScreen key={owed} k={owed} onDone={() => markSeenKey(owed)} />;
   const copy = bannerDone ? null : unlockCopy(L);
   return (
@@ -688,8 +694,9 @@ export function LevelSelect() {
   const owed = !!progress.levels['4.6'] && !progress.seen?.orderFree;
   // Opus 10: the lids card, if the app closed while it was up after 10.2's win
   const owedLids = !owed && LEVELS.some((l) => l.unlockAfter.some(isBindUnlock) && !!progress.levels[l.id]) && !progress.seen?.[LIDS_SEEN];
+  const owedRedLids = !owed && !owedLids && LEVELS.some((l) => l.unlockAfter.some(isRedBindToken) && !!progress.levels[l.id]) && !progress.seen?.[RED_LIDS_SEEN];
   // Opus 9's closing reward, if the app closed before it played (or 9.10 was won before the leaves were restored)
-  const owedLeaves = !owed && !owedLids && leavesRestored(progress.levels) && !progress.seen?.[`leaves:${LEAVES_LEVEL}`];
+  const owedLeaves = !owed && !owedLids && !owedRedLids && leavesRestored(progress.levels) && !progress.seen?.[`leaves:${LEAVES_LEVEL}`];
   // coming back from a level: centre that level in the list, so the ones just before and after it are in view
   const fromLevel = useStore((s) => s.session?.levelId ?? null);
   // past Opus 1 and the Courier scroll's reveal not yet seen (e.g. back to the list from 1.7's win): show it here
@@ -795,6 +802,7 @@ export function LevelSelect() {
       ))}
       {owed && <OrderFreeTutorial mode="reward" onDone={() => markSeen('orderFree')} />}
       {owedLids && <LidUnlockCard onDone={() => markSeenKey(LIDS_SEEN)} />}
+      {owedRedLids && <RedLidUnlockCard onDone={() => markSeenKey(RED_LIDS_SEEN)} />}
       {owedLeaves && <LeavesReveal onDone={() => markSeenKey(`leaves:${LEAVES_LEVEL}`)} />}
       {library && <LibraryScreen />}
       {announce && !library && !owed && !owedLeaves && <Discovery book={announce} />}

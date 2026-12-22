@@ -20,7 +20,10 @@
  * there is no result or put-down step: the row is jump-scrolled and gets a static highlight.
  */
 import { useEffect, useState } from 'react';
-import { type Fired, useStore } from '../state/store';
+import { FIX_AGAIN_MS, FIX_MS, VOL_MS } from '../art/q11Arrive';
+import { pouchBook, pouchTaken } from '../core/pouches';
+import { structure } from '../core/proof';
+import { type Fired, current, useStore } from '../state/store';
 
 export const FIRE_TIMING = {
   /** the card shows its conclusion, with a sparkle */
@@ -38,10 +41,17 @@ export const FIRE_TIMING = {
   /** Opus 9: the distillation (qPour.DISTIL_MS); when the law is the goal, the celebration starts as its lid bottle lands */
   distil: 1100,
   distilGoal: 1000,
+  /** Opus 11: Fixation (a pouch its ∃ step gave before: only a swell) and Volatilisation (q11Arrive) */
+  fix: FIX_MS,
+  fixAgain: FIX_AGAIN_MS,
+  vol: VOL_MS,
 } as const;
 
 /** Opus 9: the cards whose new row plays its own arrival (the white tincture poured, or distilled) */
-export const QUANT_ARRIVAL: Partial<Record<string, 'qpour' | 'qdistil'>> = { decantation: 'qpour', distillation: 'qdistil' };
+export type QuantArrival = 'qpour' | 'qdistil' | 'q11fix' | 'q11vol';
+export const QUANT_ARRIVAL: Partial<Record<string, QuantArrival>> = { decantation: 'qpour', distillation: 'qdistil', fixation: 'q11fix', volatilisation: 'q11vol' };
+/** the cards that have a goal-box arrival of their own */
+const GOAL_ARRIVAL = new Set(['distillation', 'volatilisation']);
 
 /** distil (Opus 9): a Distillation that writes the goal plays in the goal box first, then the goal celebrates */
 export type FirePhase = 'result' | 'closing' | 'arrive' | 'distil' | 'celebrate' | 'idle';
@@ -63,7 +73,7 @@ export interface FireView {
   /** the goal box is celebrating (it has become the final line) */
   celebrating: boolean;
   /** Opus 9: the row playing its pour or distillation now (the goal row while it distils), with the cited law for a pour */
-  quantRow: { row: number; kind: 'qpour' | 'qdistil'; law: number | null } | null;
+  quantRow: { row: number; kind: QuantArrival; law: number | null } | null;
 }
 
 export function useFireSequence(): FireView {
@@ -74,7 +84,7 @@ export function useFireSequence(): FireView {
   const [reduced] = useState(prefersReducedMotion);
   const [st, setSt] = useState<{ seq: number; phase: FirePhase }>({ seq: 0, phase: 'idle' });
   // where the sequence lands once the card is down: the new row, or the goal box
-  const distilGoal = !!fired?.goal && fired.card === 'distillation' && !reduced;
+  const distilGoal = !!fired?.goal && GOAL_ARRIVAL.has(fired.card ?? '') && !reduced;
   const landing: FirePhase = fired?.goal ? (distilGoal ? 'distil' : 'celebrate') : 'arrive';
   const initial: FirePhase = fired ? (fired.shown && !reduced ? 'result' : landing) : 'idle';
   let phase: FirePhase = !fired ? 'idle' : st.seq === fired.seq ? st.phase : initial;
@@ -84,6 +94,11 @@ export function useFireSequence(): FireView {
   const seq = fired?.seq ?? 0;
   // Opus 9: a pour or a distillation plays on the new row (1.3 s); a tap or key press jumps to its end
   const quant = !!(fired?.card && QUANT_ARRIVAL[fired.card]);
+
+  // Opus 11: Fixation gave a pouch its ∃ step had given before
+  const st0 = fired?.card === 'fixation' && session ? current(session) : null;
+  const took = st0 ? pouchTaken(st0.lines, pouchBook(st0.lines, structure(st0.lines).enclosing, st0.orderFree), fired!.row) : null;
+  const again = !!took && took.first < fired!.row;
 
   // advance through the phases; every timer is cleared on change or unmount
   useEffect(() => {
@@ -98,16 +113,24 @@ export function useFireSequence(): FireView {
             : phase === 'celebrate'
               ? FIRE_TIMING.celebrate
               : phase === 'distil'
-                ? FIRE_TIMING.distilGoal
+                ? fired?.card === 'volatilisation'
+                  ? FIRE_TIMING.vol
+                  : FIRE_TIMING.distilGoal
                 : quant
                   ? fired?.card === 'distillation'
                     ? FIRE_TIMING.distil
-                    : FIRE_TIMING.quant
+                    : fired?.card === 'volatilisation'
+                      ? FIRE_TIMING.vol
+                      : fired?.card === 'fixation'
+                        ? again
+                          ? FIRE_TIMING.fixAgain
+                          : FIRE_TIMING.fix
+                        : FIRE_TIMING.quant
                   : FIRE_TIMING.arrive;
     const next: FirePhase = phase === 'result' ? 'closing' : phase === 'closing' ? landing : phase === 'distil' ? 'celebrate' : 'idle';
     const t = window.setTimeout(() => setSt({ seq, phase: next }), ms);
     return () => window.clearTimeout(t);
-  }, [seq, phase, reduced, landing, quant]);
+  }, [seq, phase, reduced, landing, quant, again]);
 
   // a tap or key press while the card is still up fast-forwards to the new row (input is never blocked);
   // one during the goal's celebration ends it
@@ -146,7 +169,7 @@ export function useFireSequence(): FireView {
     celebrating: !!fired?.goal && phase === 'celebrate',
     quantRow:
       fired && !reduced && quant && ((phase === 'arrive' && !fired.goal) || phase === 'distil')
-        ? { row: fired.row, kind: QUANT_ARRIVAL[fired.card!]!, law: fired.card === 'decantation' && fired.binding?.bound[0]?.kind === 'line' ? fired.binding.bound[0].index : null }
+        ? { row: fired.row, kind: QUANT_ARRIVAL[fired.card!]!, law: fired.card !== 'distillation' && fired.binding?.bound[0]?.kind === 'line' ? fired.binding.bound[0].index : null }
         : null,
   };
 }

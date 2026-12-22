@@ -11,6 +11,7 @@
  * House rule: a coach mark never points at a proof row before it is tapped. The anchor type has
  * no row option, so pointing at a row is a type error (and the data is tested as well).
  */
+import { FIX_CARD, VOL_CARD } from '../art/q11Copy';
 import { type Formula, eqFor, equals } from '../core/formula';
 import type { GameState } from '../core/game';
 import type { Line } from '../core/proof';
@@ -716,6 +717,8 @@ export const HOWTO: Partial<Record<RecipeId, HowTo>> = {
         bindings: 'The page says *no stone is both hot and cold*. Poured onto gold, every bottle in the jar becomes gold, and the jar lifts away.',
         note: 'You choose the stone: any stone of your bench, or the white stone of a seal you are working in. One pour fills one bottle.',
     },
+    volatilisation: { ...VOL_CARD.how, have: [...VOL_CARD.how.have] },
+    fixation: { ...FIX_CARD.how, have: [...FIX_CARD.how.have] },
     distillation: {
         caption: 'Prove something of the white stone inside an Alkahest seal: breaking it makes the law for every stone.',
         from: '3.2',

@@ -38,18 +38,21 @@ import { courierRevealDue } from '../state/courier';
 // ---------------------------------------------------------------- modal shell
 export function Modal({ title, onClose, children, wide, closeCoach }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean; closeCoach?: string }) {
   const ref = useRef<HTMLDivElement>(null);
+  // (the caller's onClose is new on every render: the focus is set once, on opening, and stays where the player puts it)
+  const close = useRef(onClose);
+  close.current = onClose;
   useEffect(() => {
     const prev = document.activeElement as HTMLElement | null;
     ref.current?.querySelector<HTMLElement>('button, [tabindex]')?.focus();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') close.current();
     };
     window.addEventListener('keydown', onKey);
     return () => {
       window.removeEventListener('keydown', onKey);
       prev?.focus?.();
     };
-  }, [onClose]);
+  }, []);
   return (
     <div className="scrim" onClick={onClose}>
       <div className={`modal ${wide ? 'wide' : ''}`} role="dialog" aria-modal="true" aria-label={title} ref={ref} onClick={(e) => e.stopPropagation()}>
@@ -139,6 +142,9 @@ export function StoneDialog({ initial, focus = 'test' }: { initial?: MaterialKey
     setResult({ fam, fact, value: true });
   };
   const facts = known.filter((f) => materialOf(f) === mat);
+  // Opus 11: the scratches you know that name this stone. One is recalled as a step of its own: a conjunction of recalled
+  // facts is about one stone, and a scratch is about two
+  const scratches = L.world >= 11 ? known.filter((f) => scratchOf(f)?.args.includes(mat ?? '')) : [];
   // this attempt's test results are not Recall facts yet; their results stay addable from the list above
   const pendingHere = unwritten.some((t) => materialOf(t.fact) === mat && !known.some((k) => equals(k, t.fact)));
   const fam = (f: Formula) => factParts(f.kind === 'not' ? f.arg : f)!.family;
@@ -322,7 +328,7 @@ export function StoneDialog({ initial, focus = 'test' }: { initial?: MaterialKey
               </h3>
               <div className={multi ? 'w4bundle' : undefined}>
                 <ul className="factlist">
-                  {facts.length === 0 && <li className="muted">Nothing known about {MATERIAL_NAME[mat]} yet.</li>}
+                  {facts.length + scratches.length === 0 && <li className="muted">Nothing known about {MATERIAL_NAME[mat]} yet.</li>}
                   {pendingHere && <li className="muted small">You tested {MATERIAL_NAME[mat]} in this attempt: that result is a known fact once you complete the level.</li>}
                   {facts.map((f) => {
                     const p = factParts(f.kind === 'not' ? f.arg : f)!;
@@ -354,6 +360,18 @@ export function StoneDialog({ initial, focus = 'test' }: { initial?: MaterialKey
                       </li>
                     );
                   })}
+                  {scratches.map((f) => (
+                    <li key={key(f)} className="q11scratch">
+                      <FormulaArt f={f} unit={26} labelled={false} />
+                      <span className="grow">
+                        <b>{readFormula(f, deciphered)}</b>
+                        <span className="muted small">{SCRATCH_NAME}</span>
+                      </span>
+                      <button type="button" className="btn small" onClick={() => recall(f, SCRATCH_NAME)} aria-label={`Add as step: ${readFormula(f, deciphered)}`}>
+                        + Add as step
+                      </button>
+                    </li>
+                  ))}
                 </ul>
               </div>
               <QualitiesPanel mat={mat} known={known} />
@@ -425,6 +443,13 @@ export function StoneDialog({ initial, focus = 'test' }: { initial?: MaterialKey
 export const TestDialog = ({ initial }: { initial?: MaterialKey }) => <StoneDialog initial={initial} focus="test" />;
 export const RecallDialog = ({ initial }: { initial?: MaterialKey }) => <StoneDialog initial={initial} focus="recall" />;
 
+/** a known scratch (one stone on another), or that there is none */
+const scratchOf = (f: Formula) => {
+  const a = f.kind === 'not' ? f.arg : f;
+  return a.kind === 'atom' && a.pred === 'scratches' ? a : null;
+};
+/** what a recalled scratch is called, in its dialog and in its step ("Recall: scratch") */
+const SCRATCH_NAME = 'scratch';
 const materialOf = (f: Formula) => factParts(f.kind === 'not' ? f.arg : f)?.material as MaterialKey | undefined;
 
 /**
@@ -864,7 +889,8 @@ export function Toast() {
   const notebook = useStore((s) => decipheredNow(s.progress, s.session ?? null).filter((k) => k in SIGNS).length);
   useEffect(() => {
     if (!fb || fb.kind === 'mismatch') return;
-    const t = setTimeout(dismiss, fb.kind === 'note' ? 3500 : 9000);
+    // (a long note stays long enough to read)
+    const t = setTimeout(dismiss, fb.kind === 'note' ? 3500 + Math.max(0, fb.text.length - 60) * 50 : 9000);
     return () => clearTimeout(t);
   }, [fb, dismiss]);
   if (!fb) return null;

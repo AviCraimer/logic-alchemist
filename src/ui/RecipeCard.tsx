@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { type CoachView, HOWTO, howtoFormulas } from '../levels/tutorial';
 import { CoachDock, CoachText } from './Coach';
 import { useStepNo } from './sheetView';
-import { eqFor, key } from '../core/formula';
+import { HIDDEN_CAP, eqFor, key } from '../core/formula';
 import { cursor } from '../core/game';
 import { RULE_LABEL } from '../core/proof';
 import { SECRETS, type Ingredient, META_NAME, type Meta, type Mismatch, type Pattern, RECIPES, type RecipeId, autoSealBind, cibationDir, closesSeal, frontOf, innermostOpenSeal, envOf, freeMetas, instantiate, isComplete, metasOf, separationChoices, shapeFor, shownCard } from '../core/recipes';
@@ -11,7 +11,9 @@ import { THEME, blob, f1 } from '../art/svg';
 import { CARD, layout } from '../art/vessels';
 import { type Fired, backOf, current, dryNow, useStore } from '../state/store';
 import { FormulaArt, PatternArt, ShapeIcon, ToolIcon, patternNode, useDeciphered } from './Art';
-import { DryChip, FoldedCorner, TURN_MS, FADE_MS, TurnstileSwitch, WAY_HINT, useCardWay } from './Workbench2';
+import { FIX_CARD, VOL_CARD } from '../art/q11Copy';
+import { hiddenPouchSvg } from '../art/qHidden';
+import { DryChip, FoldedCorner, pouchesFull, TURN_MS, FADE_MS, TurnstileSwitch, WAY_HINT, useCardWay } from './Workbench2';
 import { prefersReducedMotion } from './fireSequence';
 import { arrowSvg } from '../art/wb2';
 import { wetIconSvg } from '../art/w8Ways';
@@ -25,6 +27,10 @@ const SHAPE_CH: Record<Meta, string> = { tri: '△', sq: '□', pent: '⬠', rho
  */
 /** why a line won't seat, in words: shown in the card's hint strip and said to screen readers */
 export function mismatchText(why: Mismatch, ing?: Ingredient): string {
+  // Opus 11: Fixation needs a red jar, Volatilisation a step about some stone
+  const need = ing?.kind === 'line' ? ing.pattern.kind : null;
+  if (why.kind === 'wrongGlass' && need === 'exjar') return FIX_CARD.notRed;
+  if (why.kind === 'wrongGlass' && need === 'about') return VOL_CARD.noStone;
   switch (why.kind) {
     case 'outOfReach':
       return 'That step is inside a broken seal.';
@@ -95,6 +101,8 @@ export function RecipeCard({ id, compact = false, onClose, done, closing = false
   const wetOff = session.way === 'wet' && dryNow(id) && !way.card;
   // the dry badge, once, beside the code: only when the way selected is dry (Inversion: once fitted to a jarred flask)
   const dryBadge = dryNow(id) && (id !== 'inversion' || (session.card === id && !!session.binding?.bound[0]));
+  // Opus 11: ten pouches in the proof: Fixation is greyed, with the reason
+  const capped = !done && id === 'fixation' && pouchesFull(session);
   const otherDir = way.dir === 'fwd' ? 'back' : 'fwd';
   const held = !!way.card && session.way === 'wet' && dryNow(shapeFor(way.card, otherDir));
   // order-free levels: Separation on a flask of three or more offers each of its facts
@@ -134,7 +142,7 @@ export function RecipeCard({ id, compact = false, onClose, done, closing = false
 
   return (
     <article
-      className={`card rcard ${onBack ? 'rcback' : ''} ${hasBack && !done ? 'turnable' : ''} ${turning ? 'rcturning' : ''} ${wetOff ? 'wetoff' : ''} ${compact ? 'compact' : ''} ${isNew ? 'new' : ''} ${done ? 'done' : ''} ${closing ? 'closing' : ''}`}
+      className={`card rcard ${onBack ? 'rcback' : ''} ${hasBack && !done ? 'turnable' : ''} ${turning ? 'rcturning' : ''} ${wetOff ? 'wetoff' : ''} ${capped ? 'q11capped' : ''} ${compact ? 'compact' : ''} ${isNew ? 'new' : ''} ${done ? 'done' : ''} ${closing ? 'closing' : ''}`}
       aria-label={`Recipe card: ${r.name}, ${RULE_LABEL[r.rule]}${onBack ? ', secret recipe' : ''}`}
       data-coach={done ? undefined : 'card'}
       {...(done ? { 'aria-hidden': true, inert: true } : {})}
@@ -168,6 +176,12 @@ export function RecipeCard({ id, compact = false, onClose, done, closing = false
         <div className="wetbar">
           <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: wetIconSvg(14, '#1B2F96') }} />
           <span>Not on the wet way</span>
+        </div>
+      )}
+      {capped && (
+        <div className="wetbar q11capbar">
+          <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: hiddenPouchSvg(HIDDEN_CAP, 20, { ground: 'card' }) }} />
+          <span>{FIX_CARD.capBar}</span>
         </div>
       )}
       <div className={`rc-body${r.have.length > 1 ? ' two' : ''}`}>
@@ -317,6 +331,10 @@ export function RecipeCard({ id, compact = false, onClose, done, closing = false
           {way.card && WAY_HINT[way.card] && !active?.bound.some(Boolean) ? (
             // a two-way card: its line changes with the way
             <>{WAY_HINT[way.card]![way.dir]}</>
+          ) : id === 'volatilisation' ? (
+            <>{VOL_CARD.hint}</>
+          ) : id === 'fixation' ? (
+            <>{capped ? FIX_CARD.capNote : FIX_CARD.hint}</>
           ) : dir && session.picked === 1 ? (
             <>
               {dir === 'forth' ? 'Forth' : 'Back'}: now tap the step that fits <ShapeIcon m={dir === 'forth' ? 'tri' : 'sq'} size={14} ink={THEME.INKC} />,{' '}
@@ -382,16 +400,16 @@ export function HowToSide({ id, onBack }: { id: RecipeId; onBack: () => void }) 
             [f.seal, ...(f.seal2 ? [f.seal2] : [])].map((sl, i) => (
               <span key={i} className="hseal">
                 <span className="hlbl">{f.seal2 ? (id === 'rebis' ? (i === 0 ? 'Retort I: assume' : 'Retort II: assume') : i === 0 ? 'forth: assume' : 'back: assume') : id === 'distillation' ? 'the white stone' : 'assume'}</span>
-                <FormulaArt f={sl.assume} maxW={110} maxH={f.seal2 ? 40 : 50} labelled={false} />
+                <FormulaArt f={sl.assume} maxW={110} maxH={f.seal2 ? 40 : 50} labelled={false} card />
                 <span className="hlbl">reach</span>
-                <FormulaArt f={sl.reach} maxW={110} maxH={f.seal2 ? 40 : 50} labelled={false} />
+                <FormulaArt f={sl.reach} maxW={110} maxH={f.seal2 ? 40 : 50} labelled={false} card />
               </span>
             ))
           ) : (
             f.have.map((g, i) => (
               <span key={i} className="hitem">
                 {i > 0 && <span className="plus">+</span>}
-                <FormulaArt f={g} maxW={f.have.length > 1 ? 90 : 140} maxH={60} labelled={false} />
+                <FormulaArt f={g} maxW={f.have.length > 1 ? 90 : 140} maxH={60} labelled={false} card />
               </span>
             ))
           )}
@@ -400,7 +418,7 @@ export function HowToSide({ id, onBack }: { id: RecipeId; onBack: () => void }) 
           →
         </span>
         <span className="hside">
-          <FormulaArt f={f.make} maxW={130} maxH={64} labelled={false} />
+          <FormulaArt f={f.make} maxW={130} maxH={64} labelled={false} card />
         </span>
       </div>
       <p className="cap">

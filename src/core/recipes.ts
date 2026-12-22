@@ -860,7 +860,7 @@ export interface Choice {
   readonly places?: readonly number[];
 }
 
-export type FireResult = { ok: true; line: Line } | { ok: false; reason: string };
+export type FireResult = { ok: true; line: Line } | { ok: false; reason: string; /** refused because this pouch may not leave its seal: the step it would have made (the close bar draws it, greyed) */ kept?: { pouch: string; formula: Formula } };
 
 /**
  * Separation under order-free ∧ (from 4.7): a flask of three or more facts gives any one of them
@@ -915,7 +915,7 @@ export function fire(proof: Proof, at: At, b: Binding, choice: Choice, opts: Fir
       if (!melt.length || melt.some((i) => places[i] === undefined)) return { ok: false, reason: 'Choose at least one place to melt.' };
       if (new Set(melt.map((i) => places[i])).size > 1) return { ok: false, reason: 'Two different stones never melt into one bottle.' };
       f = volatilise(proof[from]!.formula, new Set(melt));
-      if (!f) return { ok: false, reason: 'All five bottle shapes are in this step already.' };
+      if (!f) return { ok: false, reason: 'All five bottle shapes stand in this step already, so no shape is left to take the stone’s place.' };
     } else if (make.kind === 'fix') {
       const some = proof[from]!.formula;
       const bottles = fixable(some, opts.orderFree);
@@ -940,7 +940,7 @@ export function fire(proof: Proof, at: At, b: Binding, choice: Choice, opts: Fir
   if (!f) return { ok: false, reason: 'Could not build the result.' };
   // Opus 11: a pouch never leaves the scope of its ∃ step (Fixation itself finds its pouch, on a step in reach)
   const out = fixed ? null : pouchScope(f, cur.at - 1, place.scope, st.enclosing, pouches);
-  if (out) return { ok: false, reason: out.why === 'left' && b.bound.some((t) => t!.kind === 'seal') ? pouchStays(out.pouch) : 'That Hidden Stone is not in reach here.' };
+  if (out) return out.why === 'left' && b.bound.some((t) => t!.kind === 'seal') ? { ok: false, reason: pouchStays(out.pouch), kept: { pouch: out.pouch, formula: f } } : { ok: false, reason: 'That Hidden Stone is not in reach here.' };
   const lines: number[] = [];
   const subproofs: [number, number][] = [];
   for (const t of b.bound) {

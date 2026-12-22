@@ -571,6 +571,8 @@ export function layout(n: Node, st: Style): Box {
       sealR = sealFor(a.w, a.h);
       const band = sealR * 2 + pad * 0.6;
       const base = u * 0.22;
+      // under its contents; on a card a jar's foot has a wide ink edge, so it stands a little higher
+      const under = pad * 0.6 + (a.jar && st.glass !== THEME.GLASS ? u * 0.035 : 0);
       const w = a.w + 2 * side + 2 * sw;
       // a jar's bottle and lid (or anything that holds a jar) rise into the band beside the seal, up to the dome
       const W = w - 2 * sw;
@@ -582,7 +584,7 @@ export function layout(n: Node, st: Style): Box {
         const y = y0 + band;
         return y >= g && Math.max(-l, r) + g <= domeAt(y - g * 0.7) && offCircle(l, r, y, -W / 2 + side + sealR, band * 0.55, sealR + g);
       });
-      const h = knob + band - tuck + a.h + pad * 0.6 + base;
+      const h = knob + band - tuck + a.h + under + base;
       return outlined({
         w,
         h,
@@ -596,7 +598,7 @@ export function layout(n: Node, st: Style): Box {
           const d = `M${f1(jx0)} ${f1(jbot)}V${f1(sh)}Q${f1(jx0)} ${f1(jtop)} ${f1(x + w / 2)} ${f1(jtop)}Q${f1(jx1)} ${f1(jtop)} ${f1(jx1)} ${f1(sh)}V${f1(jbot)}Z`;
           // smoke behind the contents: nested jars darken the background only
           let out = `<path d="${d}" fill="#07060C" fill-opacity=".38"/>`;
-          out += a.draw(x + (w - a.w) / 2, jbot - pad * 0.6 - a.h);
+          out += a.draw(x + (w - a.w) / 2, jbot - under - a.h);
           out += `<path d="${d}" fill="none" stroke="${st.glass === THEME.GLASS ? '#8C7FA8' : st.glass}" stroke-width="${f1(sw * 1.3)}" stroke-linejoin="round"/>`;
           out += `<path d="M${f1(jx0 + side * 0.4)} ${f1(jbot - pad)}V${f1(sh + pad * 0.3)}" stroke="#FFFFFF" stroke-width="${f1(Math.max(1, u * 0.05))}" opacity=".25" stroke-linecap="round"/>`;
           out += `<rect x="${f1(x + w / 2 - knob * 0.5)}" y="${f1(y + sw)}" width="${f1(knob)}" height="${f1(knob)}" rx="${f1(knob * 0.3)}" fill="#3A3346" stroke="#8C7FA8" stroke-width="${f1(sw)}"/>`;

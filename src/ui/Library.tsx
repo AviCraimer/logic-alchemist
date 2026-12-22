@@ -35,6 +35,7 @@ import { deskRibbonSvg, headpieceSvg, hintRibbonSvg, initialSvg, maniculeSvg, ta
 import { platePictureSvg, PLATES } from '../art/w7Plates';
 import { mutusPlateSvg, type MutusPlate } from '../art/w8Stone';
 import { tagSvg } from '../art/materials';
+import { THEME } from '../art/svg';
 import { underParStampSvg } from '../art/w5Grimoire';
 import { DOOR_OPEN_COPY, doorBadge } from './opus8Art';
 import { current, foundVolumes, hintUsed, sessionCards, underParVia, useStore, workbookNew } from '../state/store';
@@ -1514,7 +1515,7 @@ export function RecipeReader({ id, onClose }: { id: RecipeId; onClose: () => voi
     <Modal title={`${r.name} · ${RULE_LABEL[r.rule]}`} onClose={onClose}>
       <article className="card libcardread" aria-label={`Recipe card: ${r.name}, ${RULE_LABEL[r.rule]} (read only)`}>
         <header>
-          <ToolIcon k={r.tool} size={24} />
+          <ToolIcon k={r.tool} size={24} color={THEME.INKC} />
           <span className="name">{r.name}</span>
           <span className="tag">{RULE_LABEL[r.rule]}</span>
         </header>

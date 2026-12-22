@@ -92,6 +92,16 @@ export function pouchesInReach(enclosing: readonly (readonly number[])[], at: nu
     .sort((a, b) => hiddenNo(a) - hiddenNo(b));
 }
 
+/** the pouch a Fixation line took out, and the line that first took it out (itself, unless its ∃ step had given it before) */
+export function pouchTaken(proof: Proof, book: PouchBook, i: number): { pouch: string; first: number } | null {
+  const s = proof[i]?.source;
+  if (s?.kind !== 'rule' || s.rule !== 'exE') return null;
+  const from = proof[s.lines[0]!]?.formula;
+  const old = new Set(from ? hiddensOf(from) : []);
+  const pouch = hiddensOf(proof[i]!.formula).find((h) => !old.has(h) && book.home.get(h)?.step === s.lines[0]);
+  return pouch ? { pouch, first: book.home.get(pouch)!.at } : null;
+}
+
 /** the pouch Fixation gives: the bottle's own, or the first number not in the proof; null when all ten are in use */
 export function pouchFor(proof: Proof, book: PouchBook, step: number, bottle: string): string | null {
   const had = pouchOf(book, step, bottle);
