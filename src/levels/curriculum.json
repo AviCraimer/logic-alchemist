@@ -8992,5 +8992,1091 @@
   ],
   "volume": 9,
   "hintPages": []
+ },
+ {
+  "id": "11.1",
+  "world": 11,
+  "title": "Some Stone Is Black",
+  "role": "I",
+  "goal": "E x (x.black)",
+  "par": 2,
+  "tests": [
+   "colour"
+  ],
+  "supply": 1,
+  "new": "Volatilisation (∃I): melt a stone into the red tincture. The name is gone; what remains is that some stone is so",
+  "novelty": "A red jar asks for one stone, any stone. You hold three stones and one test, so read your codex before you spend it",
+  "star": "Use no hints",
+  "hint": "Your codex already gives the colours of Emerald and Ruby. Test the third stone, then volatilise it.",
+  "keep": [],
+  "given": [],
+  "book": [],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [],
+  "materials": [
+   "eme",
+   "lod",
+   "rub"
+  ],
+  "proof": [
+   {
+    "d": 0,
+    "f": "lod.black",
+    "rule": "TEST",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "E x (x.black)",
+    "rule": "EI",
+    "cites": [
+     1
+    ]
+   }
+  ],
+  "volume": 9,
+  "hintPages": [],
+  "tomeOpen": false,
+  "intro": "Is any stone black? You need only one. Find it, then let its name go."
+ },
+ {
+  "id": "11.2",
+  "world": 11,
+  "title": "What Sapphire Cannot Scratch",
+  "role": "P",
+  "goal": "(E x ~rel.sap.scr.x) & (E x ~rel.x.scr.sap)",
+  "par": 5,
+  "tests": [],
+  "supply": 0,
+  "new": "Volatilisation melts only the places you choose. One step can give two different red jars",
+  "novelty": "The stone you need is Sapphire itself. Its name stands twice in one step: melt the second place, or the first",
+  "star": "Use no hints",
+  "hint": "The book has a law about a stone and itself. Pour it onto Sapphire, then volatilise that one step twice, melting a different place each time.",
+  "keep": [],
+  "given": [],
+  "book": [
+   "A x ~rel.x.scr.x"
+  ],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [],
+  "materials": [
+   "sap"
+  ],
+  "proof": [
+   {
+    "d": 0,
+    "f": "A x ~rel.x.scr.x",
+    "rule": "BOOK",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "~rel.sap.scr.sap",
+    "rule": "AE",
+    "cites": [
+     1
+    ]
+   },
+   {
+    "d": 0,
+    "f": "E x ~rel.sap.scr.x",
+    "rule": "EI",
+    "cites": [
+     2
+    ]
+   },
+   {
+    "d": 0,
+    "f": "E x ~rel.x.scr.sap",
+    "rule": "EI",
+    "cites": [
+     2
+    ]
+   },
+   {
+    "d": 0,
+    "f": "(E x ~rel.sap.scr.x) & (E x ~rel.x.scr.sap)",
+    "rule": "&I",
+    "cites": [
+     3,
+     4
+    ]
+   }
+  ],
+  "volume": 9,
+  "hintPages": [
+   "9.l"
+  ],
+  "intro": "There is a stone that Sapphire cannot scratch, and a stone that cannot scratch Sapphire. Only Sapphire is on your bench."
+ },
+ {
+  "id": "11.3",
+  "world": 11,
+  "title": "The Stone That Scratches Itself",
+  "role": "I",
+  "goal": "~E x (rel.x.scr.x)",
+  "par": 6,
+  "tests": [],
+  "supply": 0,
+  "new": "Fixation (∃E): some stone is so, and here it is, hidden in a velvet pouch. You may work with it, but you may not learn its name",
+  "novelty": "You need not know which stone it is. Whatever lies in the pouch, the law holds of it too",
+  "star": "Use no hints",
+  "hint": "Create a seal on the Forger’s claim. Fixation puts his stone in a pouch; pour the book’s law onto the pouch.",
+  "keep": [],
+  "given": [],
+  "book": [
+   "A x ~rel.x.scr.x"
+  ],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [],
+  "materials": [],
+  "proof": [
+   {
+    "d": 0,
+    "f": "A x ~rel.x.scr.x",
+    "rule": "BOOK",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "E x (rel.x.scr.x)",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "rel.hs1.scr.hs1",
+    "rule": "EIN",
+    "cites": [
+     2
+    ]
+   },
+   {
+    "d": 1,
+    "f": "~rel.hs1.scr.hs1",
+    "rule": "AE",
+    "cites": [
+     1
+    ]
+   },
+   {
+    "d": 1,
+    "f": "#",
+    "rule": "~E",
+    "cites": [
+     4,
+     3
+    ]
+   },
+   {
+    "d": 0,
+    "f": "~E x (rel.x.scr.x)",
+    "rule": "~I",
+    "cites": [
+     [
+      2,
+      5
+     ]
+    ]
+   }
+  ],
+  "volume": 9,
+  "hintPages": [
+   "9.l"
+  ],
+  "tomeOpen": false,
+  "intro": "The Forger says he owns a stone that scratches itself. He will not say which. Suppose he is right, and look in the pouch."
+ },
+ {
+  "id": "11.4",
+  "world": 11,
+  "title": "A Letter Without a Name",
+  "role": "P",
+  "goal": "E x (x.hot & x.wet)",
+  "par": 6,
+  "tests": [],
+  "supply": 0,
+  "new": "Both red cards together: fix, work on the pouch, then volatilise. The pouch never stands in the goal",
+  "novelty": "No stone in your codex holds the air. You can still say what this one must be like",
+  "star": "Use no hints",
+  "hint": "Fix the letter’s stone in a pouch, pour the law of the air onto it, then melt the pouch away.",
+  "keep": [],
+  "given": [
+   "E x (x.air)"
+  ],
+  "book": [
+   "A x (x.air <> (x.hot & x.wet))"
+  ],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [],
+  "materials": [],
+  "proof": [
+   {
+    "d": 0,
+    "f": "E x (x.air)",
+    "rule": "GIVEN",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "A x (x.air <> (x.hot & x.wet))",
+    "rule": "BOOK",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "hs1.air",
+    "rule": "EIN",
+    "cites": [
+     1
+    ]
+   },
+   {
+    "d": 0,
+    "f": "hs1.air <> (hs1.hot & hs1.wet)",
+    "rule": "AE",
+    "cites": [
+     2
+    ]
+   },
+   {
+    "d": 0,
+    "f": "hs1.hot & hs1.wet",
+    "rule": "<>E",
+    "cites": [
+     4,
+     3
+    ]
+   },
+   {
+    "d": 0,
+    "f": "E x (x.hot & x.wet)",
+    "rule": "EI",
+    "cites": [
+     5
+    ]
+   }
+  ],
+  "volume": 9,
+  "hintPages": [
+   "9.d"
+  ],
+  "intro": "Here is the letter that came through the rain. A stone holds the air, and its name is gone. What else is true of it?"
+ },
+ {
+  "id": "11.5",
+  "world": 11,
+  "title": "Two Letters, Two Stones",
+  "role": "T",
+  "goal": "E x E y (x.yellow & y.blue)",
+  "par": 7,
+  "tests": [],
+  "supply": 0,
+  "new": "Two “some” steps need two pouches: nothing says the letters are about the same stone",
+  "novelty": "The Forger’s proof and yours differ by one pouch. His red jar has one bottle for both colours; yours has two",
+  "star": "Explain the forgery in one sentence",
+  "hint": "Give each letter its own pouch and join what the two pouches say. Then melt them one at a time, the blue one first.",
+  "keep": [],
+  "given": [
+   "E x (x.yellow)",
+   "E x (x.blue)"
+  ],
+  "book": [],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [],
+  "materials": [],
+  "proof": [
+   {
+    "d": 0,
+    "f": "E x (x.yellow)",
+    "rule": "GIVEN",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "E x (x.blue)",
+    "rule": "GIVEN",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "hs1.yellow",
+    "rule": "EIN",
+    "cites": [
+     1
+    ]
+   },
+   {
+    "d": 0,
+    "f": "hs2.blue",
+    "rule": "EIN",
+    "cites": [
+     2
+    ]
+   },
+   {
+    "d": 0,
+    "f": "hs1.yellow & hs2.blue",
+    "rule": "&I",
+    "cites": [
+     3,
+     4
+    ]
+   },
+   {
+    "d": 0,
+    "f": "E y (hs1.yellow & y.blue)",
+    "rule": "EI",
+    "cites": [
+     5
+    ]
+   },
+   {
+    "d": 0,
+    "f": "E x E y (x.yellow & y.blue)",
+    "rule": "EI",
+    "cites": [
+     6
+    ]
+   }
+  ],
+  "volume": 9,
+  "hintPages": [],
+  "intro": "Two letters, each about some stone. The Forger read them as one stone, yellow and blue at once. What do they really prove?",
+  "forgery": {
+   "title": "The Forger’s two letters",
+   "sub": "Two letters: some stone is yellow, and some stone is blue. From them the Forger “proves” that some stone is yellow and blue at once. One step cheats.",
+   "goal": "E x (x.yellow & x.blue)",
+   "bad": 4,
+   "why": "The second letter may be about another stone, so it needs a pouch of its own. The first stone could be Citrine and the second Sapphire.",
+   "proof": [
+    {
+     "d": 0,
+     "f": "E x (x.yellow)",
+     "rule": "GIVEN",
+     "cites": []
+    },
+    {
+     "d": 0,
+     "f": "E x (x.blue)",
+     "rule": "GIVEN",
+     "cites": []
+    },
+    {
+     "d": 0,
+     "f": "hs1.yellow",
+     "rule": "EIN",
+     "cites": [
+      1
+     ]
+    },
+    {
+     "d": 0,
+     "f": "hs1.blue",
+     "rule": "EIN",
+     "cites": [
+      2
+     ]
+    },
+    {
+     "d": 0,
+     "f": "hs1.yellow & hs1.blue",
+     "rule": "&I",
+     "cites": [
+      3,
+      4
+     ]
+    },
+    {
+     "d": 0,
+     "f": "E x (x.yellow & x.blue)",
+     "rule": "EI",
+     "cites": [
+      5
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "id": "11.6",
+  "world": 11,
+  "title": "The Smudged Letter",
+  "role": "P",
+  "goal": "E x (x.dry)",
+  "par": 14,
+  "tests": [],
+  "supply": 0,
+  "new": "Twin Retorts on a pouch: fix first, then split",
+  "novelty": "You know neither which stone it is nor which element it holds, and still something is certain",
+  "star": "Beat par with a page of your own tome",
+  "hint": "Fix the letter’s stone first. Then both retorts work on the same pouch, and both can end in “dry”.",
+  "keep": [],
+  "given": [
+   "E x (x.fire + x.earth)"
+  ],
+  "book": [
+   "A x (x.fire <> (x.hot & x.dry))",
+   "A x (x.earth <> (x.cold & x.dry))"
+  ],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [],
+  "materials": [],
+  "proof": [
+   {
+    "d": 0,
+    "f": "E x (x.fire + x.earth)",
+    "rule": "GIVEN",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "A x (x.fire <> (x.hot & x.dry))",
+    "rule": "BOOK",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "A x (x.earth <> (x.cold & x.dry))",
+    "rule": "BOOK",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "hs1.fire + hs1.earth",
+    "rule": "EIN",
+    "cites": [
+     1
+    ]
+   },
+   {
+    "d": 0,
+    "f": "hs1.fire <> (hs1.hot & hs1.dry)",
+    "rule": "AE",
+    "cites": [
+     2
+    ]
+   },
+   {
+    "d": 0,
+    "f": "hs1.earth <> (hs1.cold & hs1.dry)",
+    "rule": "AE",
+    "cites": [
+     3
+    ]
+   },
+   {
+    "d": 1,
+    "f": "hs1.fire",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "hs1.hot & hs1.dry",
+    "rule": "<>E",
+    "cites": [
+     5,
+     7
+    ]
+   },
+   {
+    "d": 1,
+    "f": "hs1.dry",
+    "rule": "&E",
+    "cites": [
+     8
+    ]
+   },
+   {
+    "d": 1,
+    "f": "hs1.earth",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "hs1.cold & hs1.dry",
+    "rule": "<>E",
+    "cites": [
+     6,
+     10
+    ]
+   },
+   {
+    "d": 1,
+    "f": "hs1.dry",
+    "rule": "&E",
+    "cites": [
+     11
+    ]
+   },
+   {
+    "d": 0,
+    "f": "hs1.dry",
+    "rule": "+E",
+    "cites": [
+     4,
+     [
+      7,
+      9
+     ],
+     [
+      10,
+      12
+     ]
+    ]
+   },
+   {
+    "d": 0,
+    "f": "E x (x.dry)",
+    "rule": "EI",
+    "cites": [
+     13
+    ]
+   }
+  ],
+  "volume": 9,
+  "hintPages": [
+   "9.b",
+   "9.o"
+  ],
+  "intro": "Rain has got at this letter too. Some stone holds the fire, or perhaps the earth: the word is smudged. What can you still be sure of?",
+  "starTest": {
+   "underPar": true,
+   "citesTome": true
+  }
+ },
+ {
+  "id": "11.7",
+  "world": 11,
+  "title": "The Exception",
+  "role": "P",
+  "goal": "~A x (x.wet > ~x.hot)",
+  "par": 9,
+  "tests": [],
+  "supply": 0,
+  "new": "One exception breaks a law, even an exception nobody can name",
+  "novelty": "The first step is what you proved in A Letter Without a Name. Every wet stone you have met is cold, and that was never a proof",
+  "star": "Use no hints",
+  "hint": "Suppose the Forger’s law, in a seal. Pour it onto the stone in the pouch.",
+  "keep": [],
+  "given": [
+   "E x (x.hot & x.wet)"
+  ],
+  "book": [],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [],
+  "materials": [],
+  "proof": [
+   {
+    "d": 0,
+    "f": "E x (x.hot & x.wet)",
+    "rule": "GIVEN",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "A x (x.wet > ~x.hot)",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "hs1.hot & hs1.wet",
+    "rule": "EIN",
+    "cites": [
+     1
+    ]
+   },
+   {
+    "d": 1,
+    "f": "hs1.wet > ~hs1.hot",
+    "rule": "AE",
+    "cites": [
+     2
+    ]
+   },
+   {
+    "d": 1,
+    "f": "hs1.wet",
+    "rule": "&E",
+    "cites": [
+     3
+    ]
+   },
+   {
+    "d": 1,
+    "f": "~hs1.hot",
+    "rule": ">E",
+    "cites": [
+     4,
+     5
+    ]
+   },
+   {
+    "d": 1,
+    "f": "hs1.hot",
+    "rule": "&E",
+    "cites": [
+     3
+    ]
+   },
+   {
+    "d": 1,
+    "f": "#",
+    "rule": "~E",
+    "cites": [
+     6,
+     7
+    ]
+   },
+   {
+    "d": 0,
+    "f": "~A x (x.wet > ~x.hot)",
+    "rule": "~I",
+    "cites": [
+     [
+      2,
+      8
+     ]
+    ]
+   }
+  ],
+  "volume": 9,
+  "hintPages": [],
+  "intro": "“No wet stone is hot.” Every stone in your codex agrees, and the Forger has made it a law. You have shown that some stone is hot and wet."
+ },
+ {
+  "id": "11.8",
+  "world": 11,
+  "title": "The Stone from the Sky",
+  "role": "T",
+  "goal": "E x (x.hot & ~x.fire)",
+  "par": 8,
+  "tests": [
+   "element"
+  ],
+  "supply": 2,
+  "new": "Star-iron comes to the bench: the first stone of the air",
+  "novelty": "This time the exception has a name and lies on your bench. Is it the stone from the letter? Nobody can say yet: two “some” stones need not be one",
+  "star": "Use no hints",
+  "hint": "Two readings of Star-iron’s element: what it is, and what it is not. The law of the air tells you it is hot.",
+  "keep": [],
+  "given": [],
+  "book": [
+   "A x (x.air <> (x.hot & x.wet))"
+  ],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [],
+  "materials": [
+   "cit",
+   "rub",
+   "sti"
+  ],
+  "proof": [
+   {
+    "d": 0,
+    "f": "sti.air",
+    "rule": "TEST",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "~sti.fire",
+    "rule": "VTEST",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "A x (x.air <> (x.hot & x.wet))",
+    "rule": "BOOK",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "sti.air <> (sti.hot & sti.wet)",
+    "rule": "AE",
+    "cites": [
+     3
+    ]
+   },
+   {
+    "d": 0,
+    "f": "sti.hot & sti.wet",
+    "rule": "<>E",
+    "cites": [
+     4,
+     1
+    ]
+   },
+   {
+    "d": 0,
+    "f": "sti.hot",
+    "rule": "&E",
+    "cites": [
+     5
+    ]
+   },
+   {
+    "d": 0,
+    "f": "sti.hot & ~sti.fire",
+    "rule": "&I",
+    "cites": [
+     6,
+     2
+    ]
+   },
+   {
+    "d": 0,
+    "f": "E x (x.hot & ~x.fire)",
+    "rule": "EI",
+    "cites": [
+     7
+    ]
+   }
+  ],
+  "volume": 9,
+  "hintPages": [
+   "9.d"
+  ],
+  "intro": "A crate, still warm: Star-iron, fallen from the sky. Every hot stone you know is a stone of fire. Is this one?"
+ },
+ {
+  "id": "11.9",
+  "world": 11,
+  "title": "Two Red Bottles",
+  "role": "I",
+  "goal": "(E x E y (x.glows & rel.y.scr.x)) > (E y E x (x.glows & rel.y.scr.x))",
+  "par": 6,
+  "tests": [],
+  "supply": 0,
+  "new": "The exchange law for red jars. On the win: one red jar can carry two or three bottles on its lid, in any order. Red and white never share a lid",
+  "novelty": "Take both stones out, then put them back in the other order. The way back is the same work, so once is enough",
+  "star": "Use no hints",
+  "hint": "Fix twice, once for each jar. Then melt the pouches in the order the goal needs: the inner jar first.",
+  "keep": [],
+  "given": [],
+  "book": [],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [
+   "orderlessBindEx"
+  ],
+  "deciphers": [],
+  "materials": [],
+  "proof": [
+   {
+    "d": 1,
+    "f": "E x E y (x.glows & rel.y.scr.x)",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 1,
+    "f": "E y (hs1.glows & rel.y.scr.hs1)",
+    "rule": "EIN",
+    "cites": [
+     1
+    ]
+   },
+   {
+    "d": 1,
+    "f": "hs1.glows & rel.hs2.scr.hs1",
+    "rule": "EIN",
+    "cites": [
+     2
+    ]
+   },
+   {
+    "d": 1,
+    "f": "E x (x.glows & rel.hs2.scr.x)",
+    "rule": "EI",
+    "cites": [
+     3
+    ]
+   },
+   {
+    "d": 1,
+    "f": "E y E x (x.glows & rel.y.scr.x)",
+    "rule": "EI",
+    "cites": [
+     4
+    ]
+   },
+   {
+    "d": 0,
+    "f": "(E x E y (x.glows & rel.y.scr.x)) > (E y E x (x.glows & rel.y.scr.x))",
+    "rule": ">I",
+    "cites": [
+     [
+      1,
+      5
+     ]
+    ]
+   }
+  ],
+  "volume": 9,
+  "hintPages": [],
+  "intro": "Two red jars, one inside the other. Can they change places, as the white ones did?"
+ },
+ {
+  "id": "11.10",
+  "world": 11,
+  "title": "The Stone in the Middle",
+  "role": "P",
+  "goal": "E x E y E z (rel.x.scr.y & rel.y.scr.z)",
+  "par": 6,
+  "tests": [],
+  "supply": 0,
+  "new": "Three bottles on one red lid. Melt one stone per step, in any order",
+  "novelty": "The bottle in the middle stands twice, so one stone must fill both places. Two letters could not promise you that; two facts about one named stone can",
+  "star": "Use no hints",
+  "hint": "Which stone both scratches and is scratched? Join its two facts before you melt anything, and melt both its places together.",
+  "keep": [],
+  "given": [],
+  "book": [],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [],
+  "materials": [
+   "cit",
+   "gol",
+   "pyr",
+   "sap",
+   "sel"
+  ],
+  "proof": [
+   {
+    "d": 0,
+    "f": "rel.sap.scr.cit",
+    "rule": "RECALL",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "rel.cit.scr.sel",
+    "rule": "RECALL",
+    "cites": []
+   },
+   {
+    "d": 0,
+    "f": "rel.sap.scr.cit & rel.cit.scr.sel",
+    "rule": "&I",
+    "cites": [
+     1,
+     2
+    ]
+   },
+   {
+    "d": 0,
+    "f": "E z (rel.sap.scr.cit & rel.cit.scr.z)",
+    "rule": "EI",
+    "cites": [
+     3
+    ]
+   },
+   {
+    "d": 0,
+    "f": "E y E z (rel.sap.scr.y & rel.y.scr.z)",
+    "rule": "EI",
+    "cites": [
+     4
+    ]
+   },
+   {
+    "d": 0,
+    "f": "E x E y E z (rel.x.scr.y & rel.y.scr.z)",
+    "rule": "EI",
+    "cites": [
+     5
+    ]
+   }
+  ],
+  "volume": 9,
+  "hintPages": [],
+  "intro": "Find three stones in a row: the first scratches the second, and the second scratches the third. Your codex holds the scratches."
+ },
+ {
+  "id": "11.11",
+  "world": 11,
+  "title": "The Chymical Wedding",
+  "role": "B",
+  "goal": "((E x (rel.x.scr.sap)) > sap.file) <> (A x (rel.x.scr.sap > sap.file))",
+  "par": 15,
+  "tests": [],
+  "supply": 0,
+  "new": "Boss: the red tincture and the white in one bond. Each of the four tincture cards is needed exactly once",
+  "novelty": "“If some stone does it, then…” and “for every stone, if it does it, then…” say the same thing. No book is needed: logic alone",
+  "star": "No hints",
+  "hint": "Two big seals. In the first, create an Alkahest seal and volatilise the White Stone. In the second, fix the scratching stone in a pouch and pour the law onto it.",
+  "keep": [],
+  "given": [],
+  "book": [],
+  "claims": [],
+  "unlockBefore": [],
+  "unlockAfter": [],
+  "deciphers": [],
+  "materials": [
+   "sap"
+  ],
+  "proof": [
+   {
+    "d": 1,
+    "f": "(E x (rel.x.scr.sap)) > sap.file",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 2,
+    "f": "[ws1]",
+    "rule": "WS",
+    "cites": []
+   },
+   {
+    "d": 3,
+    "f": "rel.ws1.scr.sap",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 3,
+    "f": "E x (rel.x.scr.sap)",
+    "rule": "EI",
+    "cites": [
+     3
+    ]
+   },
+   {
+    "d": 3,
+    "f": "sap.file",
+    "rule": ">E",
+    "cites": [
+     1,
+     4
+    ]
+   },
+   {
+    "d": 2,
+    "f": "rel.ws1.scr.sap > sap.file",
+    "rule": ">I",
+    "cites": [
+     [
+      3,
+      5
+     ]
+    ]
+   },
+   {
+    "d": 1,
+    "f": "A x (rel.x.scr.sap > sap.file)",
+    "rule": "AI",
+    "cites": [
+     [
+      2,
+      6
+     ]
+    ]
+   },
+   {
+    "d": 0,
+    "f": "((E x (rel.x.scr.sap)) > sap.file) > (A x (rel.x.scr.sap > sap.file))",
+    "rule": ">I",
+    "cites": [
+     [
+      1,
+      7
+     ]
+    ]
+   },
+   {
+    "d": 1,
+    "f": "A x (rel.x.scr.sap > sap.file)",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 2,
+    "f": "E x (rel.x.scr.sap)",
+    "rule": "AS",
+    "cites": []
+   },
+   {
+    "d": 2,
+    "f": "rel.hs1.scr.sap",
+    "rule": "EIN",
+    "cites": [
+     10
+    ]
+   },
+   {
+    "d": 2,
+    "f": "rel.hs1.scr.sap > sap.file",
+    "rule": "AE",
+    "cites": [
+     9
+    ]
+   },
+   {
+    "d": 2,
+    "f": "sap.file",
+    "rule": ">E",
+    "cites": [
+     12,
+     11
+    ]
+   },
+   {
+    "d": 1,
+    "f": "(E x (rel.x.scr.sap)) > sap.file",
+    "rule": ">I",
+    "cites": [
+     [
+      10,
+      13
+     ]
+    ]
+   },
+   {
+    "d": 0,
+    "f": "(A x (rel.x.scr.sap > sap.file)) > ((E x (rel.x.scr.sap)) > sap.file)",
+    "rule": ">I",
+    "cites": [
+     [
+      9,
+      14
+     ]
+    ]
+   },
+   {
+    "d": 0,
+    "f": "((E x (rel.x.scr.sap)) > sap.file) <> (A x (rel.x.scr.sap > sap.file))",
+    "rule": "<>I",
+    "cites": [
+     8,
+     15
+    ]
+   }
+  ],
+  "volume": 9,
+  "hintPages": [],
+  "intro": "“If any stone scratches Sapphire, Sapphire yields to the file.” Is “any” some stone, or every stone? The Red King and the White Queen both claim it. Marry them."
  }
 ]

@@ -15,6 +15,7 @@
  * have nodeOf() emit it when the bundle is unlocked and flattenAnd(f).length >= 3, and in
  * layout():  case 'andN': return layoutAndN(n.items.map((c) => layout(c, st)), st);
  */
+import { SEAL_REACH } from './nest';
 import type { Formula } from '../core/formula';
 import { type Box, type Style, layout, nodeOf } from './vessels';
 import { f1 } from './svg';
@@ -92,6 +93,7 @@ export function layoutAndN(items: readonly Box[], st: Style): Box {
   return {
     w,
     h,
+    over: sealR * SEAL_REACH - neckH - ry * (1 - Math.sqrt(Math.max(0, 1 - (nw / rx) ** 2))),
     draw: (x, y) => {
       const cx = x + w / 2;
       const cy = y + neckH + ry;
@@ -159,6 +161,7 @@ export function orderFreeKey(f: Formula): string {
     case 'and':
       return `&[${flattenAndAll(f).map(orderFreeKey).sort().join(';')}]`;
     case 'all':
+    case 'ex':
       // (developer, Opus 9: the engine's Formula gained ∀; the engine's own key is α-canonical, core/formula.ts)
       return `A${f.v}(${orderFreeKey(f.body)})`;
     default:

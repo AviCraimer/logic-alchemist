@@ -61,8 +61,9 @@ describe('rowLayout: which arrangement a row takes', () => {
     expect(rowLayout({ ...m, width: 600, art: 395 })).toBe('stack');
     expect(rowLayout({ ...m, width: 360, art: 284 })).toBe('tall');
   });
-  it('a hidden reading needs no room', () => {
-    expect(rowLayout({ ...m, say: false, width: 49 + 395 + 90 + 28, art: 395 })).toBe('side');
+  it('a hidden reading needs no room of its own, but the row keeps its three gaps (6.9 at 390 px: "Separation" stuck out of its row)', () => {
+    expect(rowLayout({ ...m, say: false, width: 49 + 395 + 90 + 42, art: 395 })).toBe('side');
+    expect(rowLayout({ ...m, say: false, width: 49 + 395 + 90 + 41, art: 395 })).toBe('stack');
   });
   it('the 1.2 bug: an 800 px row keeps 1.2’s goal at its natural size beside its reading', () => {
     expect(rowLayout({ num: 49, art: 164, just: 0, gap: 14, say: true, width: 800 })).toBe('side');

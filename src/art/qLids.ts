@@ -44,4 +44,5 @@ export const LID_COPY = {
   splitHint: 'Drag a bottle off a shared lid to nest it again.',
   refuse: 'Only bottles of the same tincture can share a lid. “Every … some …” keeps its order.',
   full: 'A lid holds at most three bottles.',
+  // (Opus 11's red twin of the unlock words: q11Copy.RED_LIDS)
 } as const;

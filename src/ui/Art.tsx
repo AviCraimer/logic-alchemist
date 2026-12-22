@@ -1,6 +1,6 @@
 import { useCallback, useMemo } from 'react';
 import { levelById } from '../levels';
-import type { Formula } from '../core/formula';
+import type { Formula, Sameness } from '../core/formula';
 import { key, whiteLine } from '../core/formula';
 import { type Env, type Meta, type Pattern, instantiate } from '../core/recipes';
 import { readFormula } from '../core/world';
@@ -12,6 +12,7 @@ import { REDUCTION_ICON_PATH } from '../art/w8Ways';
 import { Q_TOOL_PATHS } from '../art/qTincture';
 import { THEME, f1, glyphPath } from '../art/svg';
 import { CARD, type Node, SHEET, type Style, layout, nodeOf, shapeMarkup } from '../art/vessels';
+import { headroom } from '../art/nest';
 import { decipheredNow, useStore } from '../state/store';
 
 /** inline SVG markup produced by our own generators (never user input) */
@@ -26,7 +27,7 @@ export function useDeciphered(): ReadonlySet<string> {
 }
 
 /** order-free ∧ in the level being played (from 4.7): n-ary flasks and list readings; 'bind' (Opus 10, after 10.2): also shared lids */
-export function useOrderFree(): boolean | 'bind' {
+export function useOrderFree(): Sameness {
   return useStore((s) => (s.session ? (levelById(s.session.levelId)?.orderFree ?? false) : false));
 }
 
@@ -41,11 +42,13 @@ export function useRead(): (f: Formula) => string {
 export function NodeArt({ node, style, label, maxW, maxH, cacheKey, reading }: { node: Node; style: Style; label?: string; maxW?: number; maxH?: number; cacheKey: string; reading?: string }) {
   const markup = useMemo(() => {
     const b = layout(node, style);
+    // a picture on its own keeps room for the seal that rises above it (a proof row would cut it); a thumbnail keeps its fit
+    const top = maxW || maxH ? 0 : headroom(b);
     const k = Math.min(1, maxW ? maxW / b.w : 1, maxH ? maxH / b.h : 1);
     const W = Math.ceil(b.w);
-    const H = Math.ceil(b.h);
+    const H = Math.ceil(b.h) + top;
     const a = label ? `role="img" aria-label="${label.replace(/"/g, '&quot;')}"` : 'aria-hidden="true"';
-    return `<svg width="${Math.ceil(W * k)}" height="${Math.ceil(H * k)}" viewBox="0 0 ${W} ${H}" ${a} style="display:block;overflow:visible">${b.draw(0, 0)}</svg>`;
+    return `<svg width="${Math.ceil(W * k)}" height="${Math.ceil(H * k)}" viewBox="0 0 ${W} ${H}" ${a} style="display:block;overflow:visible">${b.draw(0, top)}</svg>`;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cacheKey, maxW, maxH, label]);
   // data-reading: the text the reading overlay shows on a long press or hover (ReadingTip)
@@ -53,7 +56,7 @@ export function NodeArt({ node, style, label, maxW, maxH, cacheKey, reading }: {
 }
 
 /** a formula on the dark proof sheet; facts never shrink below the sheet unit unless maxW forces it */
-export function FormulaArt({ f, unit, maxW, maxH, labelled = true, flat, card }: { f: Formula; unit?: number; maxW?: number; maxH?: number; labelled?: boolean; flat?: boolean | 'bind'; card?: boolean }) {
+export function FormulaArt({ f, unit, maxW, maxH, labelled = true, flat, card }: { f: Formula; unit?: number; maxW?: number; maxH?: number; labelled?: boolean; flat?: Sameness; card?: boolean }) {
   const deciphered = useDeciphered();
   const levelFlat = useOrderFree();
   const isFlat = flat ?? levelFlat;
@@ -69,13 +72,13 @@ export function FormulaArt({ f, unit, maxW, maxH, labelled = true, flat, card }:
       label={labelled ? reading : undefined}
       maxW={maxW}
       maxH={maxH}
-      cacheKey={`${key(f)}|${style.unit}|${[...deciphered].join(',')}|${isFlat === 'bind' ? 'L' : isFlat ? 'n' : 'b'}|${card ? 'c' : 's'}`}
+      cacheKey={`${key(f)}|${style.unit}|${[...deciphered].join(',')}|${isFlat === 'bind2' ? 'LL' : isFlat === 'bind' ? 'L' : isFlat ? 'n' : 'b'}|${card ? 'c' : 's'}`}
     />
   );
 }
 
 /** a pattern on a parchment card; bound shapes show their fact with a teal ring */
-export function patternNode(p: Pattern, env: Env, ring: string = THEME.TEAL, choose: Meta[] = [], flat: boolean | 'bind' = false): Node {
+export function patternNode(p: Pattern, env: Env, ring: string = THEME.TEAL, choose: Meta[] = [], flat: Sameness = false): Node {
   switch (p.kind) {
     case 'meta': {
       if (choose.includes(p.m) && !env[p.m]) return { t: 'choose' };
@@ -91,6 +94,18 @@ export function patternNode(p: Pattern, env: Env, ring: string = THEME.TEAL, cho
       const f = env[p.m];
       return f ? { t: 'mark', child: nodeOf(f, flat), m: p.m, ring } : { t: 'quant', q: 'all', v: 'x', bid: '', a: { t: 'shape', m: p.m } };
     }
+    case 'exjar': {
+      const f = env[p.m];
+      return f ? { t: 'mark', child: nodeOf(f, flat), m: p.m, ring } : { t: 'quant', q: 'ex', v: 'x', bid: '', a: { t: 'shape', m: p.m } };
+    }
+    case 'about': {
+      const f = env[p.m];
+      return f ? { t: 'mark', child: nodeOf(f, flat), m: p.m, ring } : { t: 'shape', m: p.m };
+    }
+    case 'vol':
+      return { t: 'quant', q: 'ex', v: 'x', bid: '', a: { t: 'shape', m: p.m } };
+    case 'fix':
+      return { t: 'pouched', m: p.m };
     case 'pour':
       // Decantation's result: the shape with its jar lifted off (the stone is chosen when the card fires)
       return { t: 'shape', m: p.m };
@@ -122,7 +137,7 @@ export function PatternArt({ p, env, maxW, maxH, label, choose }: { p: Pattern; 
       label={label}
       maxW={maxW}
       maxH={maxH}
-      cacheKey={`${JSON.stringify(p)}|${envKey}|${(choose ?? []).join(',')}|${flat === 'bind' ? 'L' : flat ? 'n' : 'b'}`}
+      cacheKey={`${JSON.stringify(p)}|${envKey}|${(choose ?? []).join(',')}|${flat === 'bind2' ? 'LL' : flat === 'bind' ? 'L' : flat ? 'n' : 'b'}`}
     />
   );
 }
@@ -170,7 +185,7 @@ export function ToolIcon({ k, size = 26, color = THEME.TXT }: { k: string; size?
   // Cibation forth/back) are the designer's path strings
   // Rectification (Opus 8, tool key 'purify'): the designer's new rail icon, two jars lifted and an arrow down to the thing
   // Opus 9: Decantation (∀E, the pour) and Distillation (∀I, the whitening): the designer's rail icons (qTincture)
-  const d = (k === 'purify' ? REDUCTION_ICON_PATH : k === 'decant' ? Q_TOOL_PATHS.pour : k === 'distil' ? Q_TOOL_PATHS.whiten : undefined) ?? W5_TOOL_PATHS[k as W5Tool] ?? W6_TOOL_PATHS[k as W6Tool] ?? W8_TOOL_PATHS[k as W8Tool] ?? (TOOLS[k] ?? []).map((ln) => 'M' + ln.map(([x, y]) => `${f1(x)} ${f1(y)}`).join('L')).join('');
+  const d = (k === 'purify' ? REDUCTION_ICON_PATH : k === 'decant' ? Q_TOOL_PATHS.pour : k === 'distil' ? Q_TOOL_PATHS.whiten : k === 'volatilise' ? Q_TOOL_PATHS.tinge : k === 'fix' ? Q_TOOL_PATHS.witness : undefined) ?? W5_TOOL_PATHS[k as W5Tool] ?? W6_TOOL_PATHS[k as W6Tool] ?? W8_TOOL_PATHS[k as W8Tool] ?? (TOOLS[k] ?? []).map((ln) => 'M' + ln.map(([x, y]) => `${f1(x)} ${f1(y)}`).join('L')).join('');
   return (
     <Svg
       markup={`<svg width="${size}" height="${size}" viewBox="0 0 48 48" aria-hidden="true" style="display:block;flex:none"><path d="${d}" fill="none" stroke="${color}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`}

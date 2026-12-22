@@ -8,7 +8,7 @@
  */
 import { RULE_LABEL, type RuleId } from '../core/proof';
 import { GRIMOIRE, RECIPES, type RecipeId, shownCard } from '../core/recipes';
-import { ALL_LEVELS } from './index';
+import { ALL_LEVELS, cardLive } from './index';
 import recipesJson from './recipes.json';
 
 export interface RecipeEntry {
@@ -51,10 +51,12 @@ const STANDARD: Record<RuleId, string> = {
   DEM: 'De Morgan’s laws',
   allE: 'Universal elimination (instantiation)',
   allI: 'Universal introduction (generalisation)',
+  exE: 'Existential elimination (instantiation)',
+  exI: 'Existential introduction (generalisation)',
 };
 
 /** the cards the Notebook lists: one per card as the recipe box shows it (variants folded in) */
-export const NOTEBOOK_CARDS: readonly RecipeId[] = (Object.keys(RECIPES) as RecipeId[]).filter((id) => shownCard(id) === id && !RECIPES[id].shownAs);
+export const NOTEBOOK_CARDS: readonly RecipeId[] = (Object.keys(RECIPES) as RecipeId[]).filter((id) => shownCard(id) === id && !RECIPES[id].shownAs && cardLive(id));
 /** the basic cards in the order they arrive, and the Grimoire's in the order they are earned */
 export const BASIC_CARDS: readonly RecipeId[] = NOTEBOOK_CARDS.filter((id) => !RECIPES[id].grimoire);
 export const GRIMOIRE_CARDS: readonly RecipeId[] = GRIMOIRE.map((g) => g.id);

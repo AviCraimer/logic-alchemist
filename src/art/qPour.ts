@@ -30,7 +30,7 @@
  */
 import { f1, type Pt } from './svg';
 import { species } from './materials';
-import { type BottleShape, bottleMarkup, pearlStoneMarkup } from './qTincture';
+import { type BottleShape, bottleMarkup, hiddenStoneMarkup, pearlStoneMarkup, pouchBox } from './qTincture';
 import { ALKAHEST } from './w8Alkahest';
 
 export interface PBox { x: number; y: number; s: number }
@@ -54,7 +54,7 @@ export interface PourSpec {
   instance: RBox;
   /** optional: the law's art box; the ribbons then swing out past its side instead of crossing the jar */
   law?: RBox;
-  /** the material key poured onto (species) and the bottle's shape */
+  /** what is poured onto, a material key or a pouch (hs1), and the bottle's shape */
   stone: string;
   shape: BottleShape;
 }
@@ -110,7 +110,7 @@ export function pourOverlaySvg(sp: PourSpec): string {
     o += `<g class="qp-melt" style="${st}">${bottleMarkup(sp.shape, 'all', t.x, t.y, t.s, t.s).markup}</g>`;
     o += `<ellipse class="qp-pool" style="${st}" cx="${f1(cx)}" cy="${f1(t.y + t.s * 0.94)}" rx="${f1(t.s * 0.44)}" ry="${f1(t.s * 0.11)}" fill="#F1F4FA" stroke="#C3CDE0" stroke-width="1"/>`;
     o += `<circle class="qp-flash" style="${st}" cx="${f1(cx)}" cy="${f1(t.y + t.s * 0.6)}" r="${f1(t.s * 0.5)}" fill="#FFF3C4"/>`;
-    o += `<g class="qp-bloom" style="${st}">${species(sp.stone, t.x, t.y, t.s, t.s)}</g>`;
+    o += `<g class="qp-bloom" style="${st}">${/^hs\d/.test(sp.stone) ? hiddenStoneMarkup(Number(sp.stone.slice(2)), ...pouchBox(t.x, t.y, t.s)) : species(sp.stone, t.x, t.y, t.s, t.s)}</g>`;
   });
   // 6. the ghost of the jar lifts off the new line
   const I = sp.instance;

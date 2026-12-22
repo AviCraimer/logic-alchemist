@@ -19,7 +19,7 @@ import { type BottleShape, bottleMarkup } from './qTincture';
 export const VOLATILISE_COPY = {
   name: 'Volatilisation',
   tag: '∃I',
-  how: 'If this stone has it, then some stone has it. The stone gives off a rose vapour that condenses into a red-tincture bottle, and the rose jar closes over the step.',
+  how: 'If this stone has it, then some stone has it. The stone goes up as red vapour, which condenses into a bottle of red tincture, and the red jar closes over the step.',
   logic: 'In logic: ∃-introduction (existential generalisation).',
   pick: 'Choose the places to volatilise',
   pickNote: 'Tap each place that should become the bottle. Places you leave stay the real stone.',
@@ -28,12 +28,12 @@ export const VOLATILISE_COPY = {
 
 export const VOLATILISE_FRAMES = [
   { t: 0, cap: 'tap Volatilisation, then the stone (or its places)' },
-  { t: 0.15, cap: 'the stone warms: a rose glow' },
-  { t: 0.35, cap: 'rose vapour curls up; the stone thins' },
+  { t: 0.15, cap: 'the stone warms: a red glow' },
+  { t: 0.35, cap: 'red vapour curls up, and the stone thins' },
   { t: 0.55, cap: 'the vapour gathers above its place' },
   { t: 0.75, cap: 'it condenses into a bottle of glass' },
   { t: 0.95, cap: 'red tincture settles to half: “some of it”' },
-  { t: 1.2, cap: 'the footed rose jar closes over the step' },
+  { t: 1.2, cap: 'the footed red jar closes over the step' },
 ] as const;
 
 const ROSE = { vapour: '#F7B9D3', mist: '#F29AC2', edge: '#C4548C', glow: '#FFD6E7', glass: '#EE86B4' } as const;

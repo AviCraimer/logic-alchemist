@@ -36,13 +36,19 @@
  *     inside, and the lines needed to get back out;
  *   - with one line left, only moves that put the goal on the outermost sheet.
  *
+ * Opus 11 (as the curriculum's parsearch.py): a red jar's instances on every term join C, Volatilisation melts an instance back into
+ * its jar, and Fixation takes the next pouch hs1…hsK, keyed by ∃ step and bottle; the pouches in scope are part of the state.
+ * K is what the model proof uses (at least 1; SearchOptions.pouches adds more), and no ∃ step is copied to get a second pouch.
+ *
  * So OPTIMAL means: no proof with fewer lines exists whose formulas all lie in C.
  * See docs/curriculum-verification.md for what that does and does not cover.
  */
-import { type Formula, conjunctsOf, equals, isWhiteStone, key, keyFor, lidOf, pourBottle, show, subformulas, subst, termsOf, WHITE_PRED, whiteLine } from '../core/formula';
+import { type Formula, HIDDEN_CAP, conjunctsOf, equals, isHidden, isQ, isVar, isWhiteStone, key, keyFor, lidOf, lidsOpen, pourBottle, show, subformulas, termsOf, WHITE_PRED, whiteLine } from '../core/formula';
+import { boundVarsOf } from '../core/places';
+import { fixable, hiddensOf } from '../core/pouches';
 import { type Line, type RuleId, type Source, checkProof } from '../core/proof';
 import { cardRules } from '../core/recipes';
-import { type Family, factParts, truth } from '../core/world';
+import { type Family, factParts, isStone, truth } from '../core/world';
 import type { LevelDef } from '../levels';
 import type { Unlocks } from './validity';
 import { premisePages } from '../levels/volumes';
@@ -53,10 +59,13 @@ interface Node {
   kind: Formula['kind'];
   a: number; // left / arg, -1 if none
   b: number; // right, -1 if none
-  /** Opus 9: a ∀ node's instances in the search space, by term (stones of the level, White Stones ws1…wsK) */
+  /** Opus 9: a jar's instances in the search space, by term (stones of the level, White Stones ws1…, pouches hs1…) */
   inst?: [string, number][];
   /** Opus 9: the White Stones the formula mentions */
   ws: string[];
+  /** Opus 11: the pouches it mentions, and (an ∃ node) what Fixation writes: bottle, pouch, instance */
+  hs: string[];
+  fix?: { v: string; h: string; id: number }[];
 }
 
 /**
@@ -78,7 +87,7 @@ class Universe {
     const a = f.kind === 'not' ? this.add(f.arg) : f.kind === 'and' || f.kind === 'or' || f.kind === 'imp' || f.kind === 'iff' ? this.add(f.left) : -1;
     const b = f.kind === 'and' || f.kind === 'or' || f.kind === 'imp' || f.kind === 'iff' ? this.add(f.right) : -1;
     const id = this.nodes.length;
-    this.nodes.push({ f, kind: f.kind, a, b, ws: [...termsOf(f)].filter(isWhiteStone) });
+    this.nodes.push({ f, kind: f.kind, a, b, ws: [...termsOf(f)].filter(isWhiteStone), hs: hiddensOf(f) });
     this.ids.set(k, id);
     this.pairIndex.set(`${f.kind}:${a}:${b}`, id);
     return id;
@@ -99,6 +108,8 @@ interface Setup {
   /** Opus 9: the stones a law may be poured onto (the level's own), and how many White Stones a proof may use */
   stones: string[];
   whites: number;
+  /** Opus 11: how many pouches a proof may use */
+  hiddens: number;
   /** Opus 9: for each White Stone, its line's node (the Alkahest seal's opener) */
   whiteNode: Map<string, number>;
   goal: number;
@@ -120,7 +131,7 @@ const WHITES = 3;
  * `book`: the pages the level may add (default: its whole Opus volume, src/levels/volumes.ts, so every page of the
  * volume is an optional premise; pass the level's own pages to search as before the Library).
  */
-export function setupLevel(L: LevelDef, unlocks: Unlocks, book: readonly Formula[] = premisePages(L)): Setup {
+export function setupLevel(L: LevelDef, unlocks: Unlocks, book: readonly Formula[] = premisePages(L), extraPouches = 0): Setup {
   const U = new Universe(keyFor(L.orderFree));
   const negs = NEG_CARDS.some((c) => L.cards.includes(c));
   const base: Formula[] = [];
@@ -136,27 +147,22 @@ export function setupLevel(L: LevelDef, unlocks: Unlocks, book: readonly Formula
   const bottles = (f: Formula): number => (f.kind === 'all' ? 1 + bottles(f.body) : 0);
   let needed = 0;
   // (only a closed law counts: the inner jar of ∀x∀y φ, with x free, is no law of its own)
-  const binders = (f: Formula, acc: Set<string> = new Set()): Set<string> => {
-    if (f.kind === 'all') acc.add(f.v), binders(f.body, acc);
-    else if (f.kind === 'not') binders(f.arg, acc);
-    else if (f.kind === 'and' || f.kind === 'or' || f.kind === 'imp' || f.kind === 'iff') binders(f.left, acc), binders(f.right, acc);
-    return acc;
-  };
-  const closed = (g: Formula) => [...termsOf(g)].every((t) => !/^[xyzwv]$/.test(t) || binders(g).has(t));
+  const closed = (g: Formula) => [...termsOf(g)].every((t) => !isVar(t) || boundVarsOf(g).has(t));
   for (const f of [...L.givens, ...book, L.goal]) for (const g of subformulas(f)) if (g.kind === 'all' && closed(g) && !premiseKeys.has(key(g))) needed += bottles(g);
   const whites = rules0.has('allI') ? Math.min(WHITES, needed) : 0;
-  const terms = [...stones, ...Array.from({ length: whites }, (_, i) => `ws${i + 1}`)];
+  // Opus 11: pouches as many as the model proof uses, at least one (parsearch.py's caveat too)
+  const hiddens = rules0.has('exE') ? Math.min(HIDDEN_CAP, Math.max(1, new Set(L.solution.flatMap((l) => hiddensOf(l.formula))).size) + extraPouches) : 0;
+  const terms = [...stones, ...Array.from({ length: whites }, (_, i) => `ws${i + 1}`), ...Array.from({ length: hiddens }, (_, i) => `hs${i + 1}`)];
   // Opus 10 (orderless binding, after 10.2): a pour may take any bottle of a shared lid (at most 3 choices per jar)
   const pours = (g: Formula): [string, Formula][] =>
-    g.kind !== 'all'
+    !isQ(g)
       ? []
-      : L.orderFree === 'bind'
-        ? lidOf(g)!.vars.flatMap((v) => terms.map((t): [string, Formula] => [t, pourBottle(g, v, t)!]))
-        : terms.map((t): [string, Formula] => [t, subst(g.body, g.v, t)]);
-  /** subformulas, with a ∀'s instances (on every term) in place of its open body */
+      : (g.kind === 'ex' ? fixable(g, L.orderFree) : lidsOpen('all', L.orderFree) ? lidOf(g)!.vars : [g.v]).flatMap((v) => terms.map((t): [string, Formula] => [t, pourBottle(g, v, t)!]));
+  /** subformulas, with a jar's instances (on every term) in place of its open body */
   const subsQ = (f: Formula, acc: Formula[]): void => {
     for (const g of subformulas(f)) {
-      if (g.kind === 'all') {
+      if (isQ(g)) {
+        if (termsOf(g).size && [...termsOf(g)].some(isVar)) continue; // an inner jar with an outer bottle in it: its instances come through the outer one
         if (!acc.some((h) => equals(h, g))) acc.push(g);
         for (const [, h] of pours(g)) subsQ(h, acc);
       } else if (termsOf(g).size === 0 || ![...termsOf(g)].some((t) => /^[xyzwv]$/.test(t))) {
@@ -174,13 +180,20 @@ export function setupLevel(L: LevelDef, unlocks: Unlocks, book: readonly Formula
     for (const f of [...base]) if (f.kind === 'iff') for (const g of [{ kind: 'imp', left: f.left, right: f.right }, { kind: 'imp', left: f.right, right: f.left }] as Formula[]) if (!base.some((h) => equals(h, g))) (base.push(g), U.add(g));
   // Opus 9: each ∀ node knows its instances; each White Stone its opening line
   for (const n of U.nodes) {
-    if (n.f.kind !== 'all') continue;
+    if (!isQ(n.f)) continue;
     const law = n.f;
     n.inst = [];
     for (const [t, h] of pours(law)) {
       const id = U.id(h);
       if (id !== undefined && !n.inst.some(([u, j]) => u === t && j === id)) n.inst.push([t, id]);
     }
+    if (law.kind === 'ex')
+      n.fix = fixable(law, L.orderFree).flatMap((v) =>
+        terms.filter((t) => isHidden(t) && !n.hs.includes(t)).flatMap((h) => {
+          const id = U.id(pourBottle(law, v, h)!);
+          return id === undefined ? [] : [{ v, h, id }];
+        }),
+      );
   }
   const whiteNode = new Map<string, number>();
   for (let i = 1; i <= whites; i++) whiteNode.set(`ws${i}`, U.add(whiteLine(`ws${i}`)));
@@ -200,7 +213,7 @@ export function setupLevel(L: LevelDef, unlocks: Unlocks, book: readonly Formula
     const a = node.f;
     if (a.kind !== 'atom') continue;
     const p = factParts(a);
-    if (!p || !L.tests.includes(p.family as Family) || !unlocks.tests.has(p.family)) continue;
+    if (!p || !isStone(p.material) || !L.tests.includes(p.family as Family) || !unlocks.tests.has(p.family)) continue;
     const t = truth(a);
     if (t) premiseMoves.push({ id: U.id(a)!, source: { kind: 'test', prop: p.family }, cost: 1 });
     else if (unlocks.value && inC({ kind: 'not', arg: a })) premiseMoves.push({ id: U.id({ kind: 'not', arg: a })!, source: { kind: 'test', prop: p.family }, cost: 1 });
@@ -244,6 +257,7 @@ export function setupLevel(L: LevelDef, unlocks: Unlocks, book: readonly Formula
     U,
     stones,
     whites,
+    hiddens,
     whiteNode,
     goal: U.id(L.goal)!,
     bot: U.id({ kind: 'bot' }) ?? -1,
@@ -295,6 +309,8 @@ export interface SearchOptions {
   maxLines?: number;
   /** the book pages on offer (default: the level's whole Opus volume) */
   book?: readonly Formula[];
+  /** Opus 11: pouches allowed beyond the model proof's */
+  pouches?: number;
 }
 
 export function searchShortest(L: LevelDef, unlocks: Unlocks, budgetMs: number, now: () => number = () => Date.now(), opts: SearchOptions = {}): SearchOutcome {
@@ -303,7 +319,7 @@ export function searchShortest(L: LevelDef, unlocks: Unlocks, budgetMs: number, 
   const P = !opts.noPrune;
   const limit = opts.maxLines ?? L.par - 1;
   const t0 = now();
-  const S = setupLevel(L, unlocks, opts.book);
+  const S = setupLevel(L, unlocks, opts.book, opts.pouches);
   const U = S.U;
   const N = U.nodes;
   const OF = !!L.orderFree;
@@ -400,6 +416,8 @@ export function searchShortest(L: LevelDef, unlocks: Unlocks, budgetMs: number, 
       if (n.kind === 'bot' && R0.has('notE')) v = Math.min(v, 1);
       // Opus 9: a law needs an Alkahest seal: the white stone (not counted), at least one line, and Distillation
       if (n.kind === 'all' && R0.has('allI') && S.whites > 0) v = Math.min(v, 2);
+      // Opus 11: Volatilisation of an instance that is not there yet (one that is, is a move already)
+      if (n.kind === 'ex' && R0.has('exI')) v = Math.min(v, 2);
       memoLb.set(id, v);
       return v;
     };
@@ -436,7 +454,7 @@ export function searchShortest(L: LevelDef, unlocks: Unlocks, budgetMs: number, 
           totalUncited += u.length;
           return `${f.assume}:${f.n >= 2 ? 1 : 0}:${f.assume < 0 ? -1 : f.last}:${[...f.have.keys()].sort((x, y) => x - y).join(',')}:${f.pairs.map((p) => `${p.a}>${p.b}`).sort().join(',')}:${u.join(',')}`;
         })
-        .join('|') + `#${supplyUsed}#w${whitesUsed}`
+        .join('|') + `#${supplyUsed}#w${whitesUsed}#h${pouchesUsed}:${live.map((p) => `${p.home},${p.ex},${p.v},${p.h}`).join(';')}`
     );
   };
 
@@ -486,10 +504,19 @@ export function searchShortest(L: LevelDef, unlocks: Unlocks, budgetMs: number, 
   // Opus 9: White Stone + instance → the laws Distillation can write
   const lawsOf = new Map<string, number[]>();
   N.forEach((n, id) => {
-    if (n.inst) for (const [t, i] of n.inst) if (isWhiteStone(t) && !n.ws.includes(t)) lawsOf.set(`${t}|${i}`, [...(lawsOf.get(`${t}|${i}`) ?? []), id]);
+    if (n.kind === 'all' && n.inst) for (const [t, i] of n.inst) if (isWhiteStone(t) && !n.ws.includes(t)) lawsOf.set(`${t}|${i}`, [...(lawsOf.get(`${t}|${i}`) ?? []), id]);
   });
   const hasLaw = N.some((n) => n.kind === 'all');
   let whitesUsed = 0;
+  // Opus 11: instance → the red jars it can melt into; the pouches whose ∃ step is still in reach; how many were ever found
+  const meltsTo: number[][] = N.map(() => []);
+  N.forEach((n, id) => {
+    if (n.kind === 'ex') for (const [, i] of n.inst!) if (!meltsTo[i]!.includes(id)) meltsTo[i]!.push(id);
+  });
+  interface Live { home: number; ex: number; step: number; v: string; h: string; id: number }
+  let live: Live[] = [];
+  let pouchesUsed = 0;
+  const inReach = (id: number, plus?: string) => N[id]!.hs.every((h) => h === plus || live.some((p) => p.h === h));
   const lineMoves = (): Move[] => {
     const out: Move[] = [];
     const acc: [number, number][] = [];
@@ -498,8 +525,8 @@ export function searchShortest(L: LevelDef, unlocks: Unlocks, budgetMs: number, 
     const R = S.rules;
     // Opus 9: a formula with a White Stone may stand only inside that stone's open seal
     const openWhite = new Set(frames.map((f) => f.white).filter((w): w is string => !!w));
-    const push = (id: number, src: Source, cost = 0) => {
-      if (id >= 0 && accessible(id) === undefined && !out.some((m) => m[0] === id) && N[id]!.ws.every((w) => openWhite.has(w)) && !isWhiteLine(N[id]!.f)) out.push([id, src, false, cost]);
+    const push = (id: number, src: Source, cost = 0, pouch?: string) => {
+      if (id >= 0 && inReach(id, pouch) && accessible(id) === undefined && !out.some((m) => m[0] === id) && N[id]!.ws.every((w) => openWhite.has(w)) && !isWhiteLine(N[id]!.f)) out.push([id, src, false, cost]);
     };
     for (const [x, xi] of acc) {
       const n = N[x]!;
@@ -543,6 +570,17 @@ export function searchShortest(L: LevelDef, unlocks: Unlocks, budgetMs: number, 
       }
       // Opus 9: Decantation pours a law onto a stone of the level, or onto the White Stone of an open seal
       if (n.kind === 'all' && R.has('allE') && n.inst) for (const [t, id] of n.inst) if (!isWhiteStone(t) || openWhite.has(t)) push(id, rule('allE', [xi]));
+      // Opus 11: Volatilisation; Fixation (its step is the outermost line that says so: the widest scope)
+      if (R.has('exI')) for (const q of meltsTo[x]!) push(q, rule('exI', [xi]));
+      if (n.kind === 'ex' && R.has('exE')) {
+        const step = frames.find((f) => f.have.has(x))!.have.get(x)!;
+        const src = (v: string): Source => ({ kind: 'rule', rule: 'exE', lines: [step], subproofs: [], bottle: v });
+        for (const p of live) if (p.step === step) push(p.id, src(p.v));
+        if (pouchesUsed < S.hiddens) {
+          const h = `hs${pouchesUsed + 1}`;
+          for (const q of n.fix!) if (q.h === h && !live.some((p) => p.step === step && p.v === q.v)) push(q.id, src(q.v), 0, h);
+        }
+      }
     }
     for (const p of pairs) {
       if (p.white) {
@@ -594,6 +632,13 @@ export function searchShortest(L: LevelDef, unlocks: Unlocks, budgetMs: number, 
       if (budget === 1 && !(d === 0 && id === S.goal)) continue;
       const premise = isPremiseLike(src, false);
       supplyUsed += cost;
+      const was = live;
+      const found = pouchesUsed;
+      if (src.kind === 'rule' && src.rule === 'exE' && !live.some((p) => p.step === src.lines[0] && p.v === src.bottle)) {
+        const step = src.lines[0]!;
+        pouchesUsed++;
+        live = [...live, { home: frames.findIndex((f) => f.idxs.includes(step) || (f === frames[0] && step < fixedCount)), ex: lineIds[step]!, step, v: src.bottle!, h: `hs${pouchesUsed}`, id }];
+      }
       const undo = addLine(id, src, isR);
       const prefix = d === 0 && premise;
       if (prefix) prefixIds.push(id);
@@ -602,12 +647,15 @@ export function searchShortest(L: LevelDef, unlocks: Unlocks, budgetMs: number, 
       if (prefix) prefixIds.pop();
       undo();
       supplyUsed -= cost;
+      live = was;
+      pouchesUsed = found;
     }
     // 2. open a seal: room for the assumption, one line inside and the way back out
     if (!mustClose && budget >= 2 + (d + 1)) {
       for (const a of S.assumptions) {
         // Opus 9: a White Stone may be assumed of only inside its own Alkahest seal
         if (N[a]!.ws.length && !N[a]!.ws.every((w) => frames.some((f) => f.white === w))) continue;
+        if (!inReach(a)) continue;
         const fr: Frame = { assume: a, have: new Map([[a, lines.length]]), pairs: [], last: a, lastIdx: lines.length, n: 1, idxs: [lines.length] };
         lines.push({ formula: N[a]!.f, depth: d + 1, source: { kind: 'assume' } });
         cites.push(0);
@@ -648,8 +696,12 @@ export function searchShortest(L: LevelDef, unlocks: Unlocks, budgetMs: number, 
       const parent = top();
       const pair: Pair = { a: fr.assume, b: fr.last, start: startIdx, end: fr.lastIdx, ...(fr.white ? { white: fr.white } : {}) };
       parent.pairs.push(pair);
+      // Opus 11: the pouches of the seal's own ∃ steps go with it
+      const was = live;
+      live = live.filter((p) => p.home < d);
       const ok = dfs(budget);
       if (ok) return true;
+      live = was;
       parent.pairs.pop();
       frames.push(fr);
     }

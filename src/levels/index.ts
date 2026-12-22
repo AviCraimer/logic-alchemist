@@ -9,6 +9,7 @@
  */
 import raw from './curriculum.json';
 import { NO_GOAL, type Formula, type Sameness, isVar, key, whiteLine } from '../core/formula';
+import { mentionsHidden } from '../core/pouches';
 import type { Line, RuleId, Source } from '../core/proof';
 import type { RecipeId } from '../core/recipes';
 import { type Family, SIGNS, atomFromKey, atomKey, honestyOf } from '../core/world';
@@ -61,6 +62,10 @@ export interface RawLevel {
   way?: string;
   /** Opus 10.1: the inscriptions the sample session allows (tests only) */
   inscribable?: string[];
+  /** Opus 11 (EXPORT-FORMAT E4): the level-start line; 11.5's forged proof; 11.6's star challenge as a test on a win */
+  intro?: string;
+  forgery?: { title: string; sub: string; goal: string; bad: number; why: string; proof: RawRow[] };
+  starTest?: { underPar?: boolean; citesTome?: boolean };
 }
 const CURRICULUM = raw as unknown as RawLevel[];
 export const RAW_LEVELS: RawLevel[] = CURRICULUM;
@@ -68,8 +73,8 @@ export const RAW_LEVELS: RawLevel[] = CURRICULUM;
 // ---------------------------------------------------------------- curriculum syntax
 /** Parses the curriculum's formula syntax: ~ & + > <> # ( ) and atoms like cit.yellow or @sun1. */
 export function parseC(src: string): Formula {
-  // Opus 9 (EXPORT-FORMAT.md §1): A x (…) is ∀x; [ws1] is the first line of an Alkahest seal; ws1 is a White Stone term
-  const toks = src.match(/<>|[~&+>()#]|A(?=\s+[xyzwv]\b)|\[ws\d+\]|[@a-z][a-z0-9.]*/g) ?? [];
+  // Opus 9 (EXPORT-FORMAT.md §1): A x (…) is ∀x (Opus 11: E x (…) is ∃x, hs1 a Hidden Stone); [ws1] is the first line of an Alkahest seal; ws1 is a White Stone term
+  const toks = src.match(/<>|[~&+>()#]|[AE](?=\s+[xyzwv]\b)|\[ws\d+\]|[@a-z][a-z0-9.]*/g) ?? [];
   if (toks.join('') !== src.replace(/\s+/g, '')) throw new Error(`bad formula: ${src}`);
   let pos = 0;
   const pk = () => toks[pos];
@@ -91,11 +96,11 @@ export function parseC(src: string): Formula {
       eat(')');
       return f;
     }
-    if (t === 'A') {
+    if (t === 'A' || t === 'E') {
       eat();
       const v = eat()!;
       if (!isVar(v)) throw new Error(`bad bottle ${v} in ${src}`);
-      return { kind: 'all', v, body: neg() };
+      return { kind: t === 'E' ? 'ex' : 'all', v, body: neg() };
     }
     eat();
     if (t === '#') return { kind: 'bot' };
@@ -159,6 +164,9 @@ const RULE_MAP: Record<string, RuleId> = {
   // Opus 9 (fol.py names): Decantation ∀E, Distillation ∀I
   AE: 'allE',
   AI: 'allI',
+  // Opus 11: Fixation ∃E (existential instantiation), Volatilisation ∃I
+  EIN: 'exE',
+  EI: 'exI',
   // Grimoire shortcuts (no model proof uses them; the feats' and Grimoire routes do)
   MT: 'MT',
   DS: 'DS',
@@ -335,6 +343,9 @@ const CARD_INTRO: [RecipeId, string][] = [
   // Opus 9: Distillation (∀I, with the Alkahest tile) from 9.1, Decantation (∀E) from 9.2
   ['distillation', '9.1'],
   ['decantation', '9.2'],
+  // Opus 11
+  ['volatilisation', '11.1'],
+  ['fixation', '11.3'],
 ];
 
 const order = (id: string) => RAW_LEVELS.findIndex((l) => l.id === id);
@@ -346,8 +357,28 @@ const order = (id: string) => RAW_LEVELS.findIndex((l) => l.id === id);
 export function cardsEarned(L: Pick<LevelDef, 'id'>, won: Readonly<Record<string, unknown>>): RecipeId[] {
   const here = order(L.id);
   const reached = Math.max(here, ...Object.keys(won).map((id) => order(id) + 1));
-  return CARD_INTRO.filter(([, at]) => order(at) >= 0 && order(at) <= reached).map(([c]) => c);
+  return CARD_INTRO.filter(([c, at]) => cardLive(c) && order(at) >= 0 && order(at) <= reached).map(([c]) => c);
 }
+/** a card of an Opus the game doesn't play yet is never named: no Notebook slot, no place in the workbook's box */
+export const cardLive = (id: RecipeId): boolean => {
+  const at = CARD_INTRO.find(([c]) => c === id)?.[1];
+  return !at || PLAYABLE_WORLDS.has(Number(at.split('.')[0]));
+};
+
+/**
+ * Star-iron (Opus 11, E6): the one stone of the world that is not in the cabinet from the start. It comes with 11.8. Until the
+ * player reaches that level it is neither named nor counted anywhere, and with Opus 11 not playable it never is.
+ */
+const STAR_IRON_LEVEL = '11.8';
+export function stoneMet(m: string, won: Readonly<Record<string, unknown>>, openLevel?: string): boolean {
+  if (m !== 'sti') return true;
+  if (!PLAYABLE_WORLDS.has(11)) return false;
+  const at = order(STAR_IRON_LEVEL);
+  return at >= 0 && (openLevel === STAR_IRON_LEVEL || Object.keys(won).some((id) => order(id) >= at - 1 && id.startsWith('11.')));
+}
+/** the stones on a level's bench: the curriculum's, and in the workbook (10.1) Star-iron once 11.8 is won (lead, 21 Dec) */
+export const benchStones = (L: Pick<LevelDef, 'materials' | 'workbook'>, won: Readonly<Record<string, unknown>>): string[] =>
+  L.workbook && PLAYABLE_WORLDS.has(11) && won[STAR_IRON_LEVEL] && !L.materials.includes('sti') ? [...L.materials, 'sti'] : L.materials;
 
 /** levels that open with their first seal already open and locked (3.2: →I; 5.2: ¬E inside a seal). (9.1's Alkahest seal is opened by the player, guided: lead 13 Dec) */
 const SCAFFOLD = new Set(['3.2', '5.2']);
@@ -384,6 +415,8 @@ function buildLevels(): LevelDef[] {
     if (u === 'orderfree') orderFree = true;
     // Opus 10 (after 10.2's exchange law): orderless binding, one jar may carry several bottles (§11)
     else if (isBindToken(u)) orderFree = 'bind';
+    // Opus 11 (after 11.9): red lids too. (An unknown token would be read as an instrument below.)
+    else if (isRedBindToken(u)) orderFree = 'bind2';
     else if (u === 'bundle') multiRecall = true;
     else if (u === 'value') valueTests = true;
     else if (u !== 'value' && !tests.includes(u as Family)) tests.push(u as Family);
@@ -471,6 +504,8 @@ function buildLevels(): LevelDef[] {
       for (const c of r.cites) if (tainted.has(Array.isArray(c) ? c[1] - 1 : c - 1)) tainted.add(i);
       const f = solution[i]!.formula;
       if (r.d !== 0 || tainted.has(i)) return;
+      // a step about a pouch teaches the codex nothing (Opus 11, E7)
+      if (mentionsHidden(f)) return;
       // honesty facts go on the Roll of the Assembly, never in the codex (they never carry over: each session has its own)
       if (honestyOf(f.kind === 'not' ? f.arg : f)) return;
       const a = f.kind === 'not' ? f.arg : f;
@@ -491,6 +526,8 @@ function buildLevels(): LevelDef[] {
 /** a level with no goal (Opus 10.1): flagged, or with an empty goal */
 /** the unlock token of orderless binding (the export writes `orderlessBind`; the aliases are harmless) */
 export const isBindToken = (u: string): boolean => ['orderlessbind', 'orderless_bind', 'bind'].includes(u.toLowerCase());
+/** the unlock token of red lids (11.9 Two Red Bottles) */
+export const isRedBindToken = (u: string): boolean => u.toLowerCase() === 'orderlessbindex';
 export const isWorkbook = (L: RawLevel): boolean => !!L.workbook || !L.goal || !String(L.goal).trim();
 
 /** the Turba session of a level (from its honesty atoms), or null */
@@ -537,6 +574,8 @@ export const WORLD_TITLE: Record<number, string> = {
   9: 'The Albedo',
   // lead, 14 Dec: ∀ practice and the tome
   10: 'Every Stone Unturned',
+  // lead, 21 Dec: ∃ (not playable yet: PLAYABLE_WORLDS)
+  11: 'The Hidden Stone',
 };
 /** "Opus 8 · The Scorching Way"; an Opus without a title yet reads just "Opus 9" */
 export const worldHeading = (w: number): string => (WORLD_TITLE[w] ? `Opus ${w} · ${WORLD_TITLE[w]}` : `Opus ${w}`);

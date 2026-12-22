@@ -8,7 +8,9 @@
  * stamped with that row's facts) or fails with a mismatch that reveals nothing
  * beyond "this glass won't seat" or "this clashes with an earlier binding".
  */
-import { type BinaryKind, type Eq, type Formula, type Sameness, VARS, WHITE_PRED, conjunctsOf, eqFor, equals, isWhiteStone, pourBottle, subst, termsOf } from './formula';
+import { type BinaryKind, type Eq, type Formula, HIDDEN_CAP_TEXT, type Sameness, WHITE_PRED, conjunctsOf, eqFor, equals, isHidden, isWhiteStone, lidsOpen, pourBottle, subst } from './formula';
+import { freeBottle, placesOf, volatilise } from './places';
+import { fixable, pouchBook, pouchFor, pouchScope, pouchStays } from './pouches';
 import {
   type Cursor,
   type Line,
@@ -43,7 +45,13 @@ export type Pattern =
   /** Opus 9: an Alkahest seal's first line, the White Stone (held in meta m as its white(wsN) line) */
   | { readonly kind: 'white'; readonly m: Meta }
   /** Opus 9: the fact in `of` with the White Stone in `by` turned into a bottle under a white jar: Distillation's result */
-  | { readonly kind: 'distil'; readonly of: Meta; readonly by: Meta };
+  | { readonly kind: 'distil'; readonly of: Meta; readonly by: Meta }
+  /** Opus 11: an ∃ jar (held whole in meta m), and Fixation's result: what it says, of its Hidden Stone */
+  | { readonly kind: 'exjar'; readonly m: Meta }
+  | { readonly kind: 'fix'; readonly m: Meta }
+  /** Opus 11: any step that names a stone, and Volatilisation's result: a red jar over it, the chosen places its bottle */
+  | { readonly kind: 'about'; readonly m: Meta }
+  | { readonly kind: 'vol'; readonly m: Meta };
 
 export type Ingredient =
   | { readonly kind: 'line'; readonly pattern: Pattern }
@@ -81,7 +89,10 @@ export type RecipeId =
   | 'inversionBackOr'
   /** Opus 9: Decantation (∀E) and Distillation (∀I, closes an Alkahest seal) */
   | 'decantation'
-  | 'distillation';
+  | 'distillation'
+  /** Opus 11: Volatilisation (∃I) and Fixation (∃E) */
+  | 'volatilisation'
+  | 'fixation';
 
 export interface Recipe {
   readonly id: RecipeId;
@@ -130,7 +141,10 @@ export type ToolIcon =
   | 'invert'
   /** Opus 9 (src/art/qTincture.ts Q_TOOL_PATHS, to be wired in M2): Decantation, Distillation */
   | 'decant'
-  | 'distil';
+  | 'distil'
+  /** Opus 11 (qTincture Q_TOOL_PATHS tinge, witness): Volatilisation, Fixation */
+  | 'volatilise'
+  | 'fix';
 
 // ---------------------------------------------------------------- pattern helpers
 const M = (m: Meta): Pattern => ({ kind: 'meta', m });
@@ -388,6 +402,26 @@ export const RECIPES: Record<RecipeId, Recipe> = {
     explain: 'Break the Alkahest seal: what you proved of the white stone holds of every stone. The white stone dissolves into white tincture, and the white jar closes over the step.',
     note: 'Create the seal with the Alkahest on your bench. The white stone can’t leave its seal.',
   },
+  volatilisation: {
+    id: 'volatilisation',
+    rule: 'exI',
+    name: 'Volatilisation',
+    tool: 'volatilise',
+    have: [line({ kind: 'about', m: 'tri' })],
+    make: [{ kind: 'vol', m: 'tri' }],
+    explain: 'If this stone has it, then some stone has it. The stone goes up as red vapour, which condenses into a bottle of red tincture, and the red jar closes over the step.',
+    note: 'Choose which of its places melt. Places you leave stay the real stone.',
+  },
+  fixation: {
+    id: 'fixation',
+    rule: 'exE',
+    name: 'Fixation',
+    tool: 'fix',
+    have: [line({ kind: 'exjar', m: 'tri' })],
+    make: [{ kind: 'fix', m: 'tri' }],
+    explain: 'Some stone has it, but which? Fixation writes it of a Hidden Stone: a velvet pouch, numbered for its ∃ step. The same ∃ step always gives the same pouch.',
+    note: 'A pouch found inside a seal can’t leave it, and a pouch never stands in the goal or in your tome.',
+  },
   descension: {
     id: 'descension',
     rule: 'MT',
@@ -559,8 +593,14 @@ export function match(p: Pattern, f: Formula, env: Env, eq: Eq = equals): MatchR
       return f.kind === 'all' ? match({ kind: 'meta', m: p.m }, f, env, eq) : { ok: false, why: { kind: 'wrongGlass' } };
     case 'white':
       return f.kind === 'atom' && f.pred === WHITE_PRED ? match({ kind: 'meta', m: p.m }, f, env, eq) : { ok: false, why: { kind: 'wrongGlass' } };
+    case 'exjar':
+      return f.kind === 'ex' ? match({ kind: 'meta', m: p.m }, f, env, eq) : { ok: false, why: { kind: 'wrongGlass' } };
+    case 'about':
+      return placesOf(f).length ? match({ kind: 'meta', m: p.m }, f, env, eq) : { ok: false, why: { kind: 'wrongGlass' } };
     case 'pour':
     case 'distil':
+    case 'fix':
+    case 'vol':
       // results only, never an ingredient
       return { ok: false, why: { kind: 'wrongGlass' } };
     default: {
@@ -587,8 +627,14 @@ function shapeFits(p: Pattern, f: Formula): boolean {
       return f.kind === 'all';
     case 'white':
       return f.kind === 'atom' && f.pred === WHITE_PRED;
+    case 'exjar':
+      return f.kind === 'ex';
+    case 'about':
+      return placesOf(f).length > 0;
     case 'pour':
     case 'distil':
+    case 'fix':
+    case 'vol':
       return false;
     default:
       return f.kind === p.kind && shapeFits(p.left, (f as Extract<Formula, { kind: BinaryKind }>).left) &&
@@ -601,7 +647,17 @@ export function instantiate(p: Pattern, env: Env, term?: string, bottle?: string
     case 'meta':
     case 'jar':
     case 'white':
+    case 'exjar':
+    case 'about':
       return env[p.m] ?? null;
+    case 'fix': {
+      // Fixation: one bottle of the red jar becomes the pouch (`term`); the rest stay on the lid
+      const some = env[p.m];
+      return some?.kind === 'ex' && term ? pourBottle(some, bottle ?? some.v, term) : null;
+    }
+    case 'vol':
+      // which places melt is the player's choice: fire() builds it (core/places.ts)
+      return null;
     case 'pour': {
       // Decantation: the law poured onto the chosen stone
       const law = env[p.m];
@@ -616,8 +672,8 @@ export function instantiate(p: Pattern, env: Env, term?: string, bottle?: string
       const w = env[p.by];
       if (!fact || !w || w.kind !== 'atom') return null;
       const ws = w.args[0]!;
-      const v = VARS.find((x) => !boundVarsOf(fact).has(x) && !termsOf(fact).has(x)) ?? 'x';
-      return { kind: 'all', v, body: subst(fact, ws, v) };
+      const v = freeBottle(fact);
+      return v === null ? null : { kind: 'all', v, body: subst(fact, ws, v) };
     }
     case 'bot':
       return { kind: 'bot' };
@@ -633,21 +689,8 @@ export function instantiate(p: Pattern, env: Env, term?: string, bottle?: string
   }
 }
 
-/** the bottles bound somewhere inside f (so Distillation picks a shape that is free) */
-function boundVarsOf(f: Formula, acc: Set<string> = new Set()): Set<string> {
-  if (f.kind === 'all') {
-    acc.add(f.v);
-    boundVarsOf(f.body, acc);
-  } else if (f.kind === 'not') boundVarsOf(f.arg, acc);
-  else if (f.kind === 'and' || f.kind === 'or' || f.kind === 'imp' || f.kind === 'iff') {
-    boundVarsOf(f.left, acc);
-    boundVarsOf(f.right, acc);
-  }
-  return acc;
-}
-
 export function metasOf(p: Pattern, acc: Set<Meta> = new Set()): Set<Meta> {
-  if (p.kind === 'meta' || p.kind === 'jar' || p.kind === 'white' || p.kind === 'pour') acc.add(p.m);
+  if (p.kind === 'meta' || p.kind === 'jar' || p.kind === 'white' || p.kind === 'pour' || p.kind === 'exjar' || p.kind === 'fix' || p.kind === 'about' || p.kind === 'vol') acc.add(p.m);
   else if (p.kind === 'distil') {
     acc.add(p.of);
     acc.add(p.by);
@@ -809,10 +852,12 @@ export interface Choice {
   readonly makeIndex: number;
   /** formulas for shapes that are the player's free choice (e.g. Dissolution's dotted side) */
   readonly free: Env;
-  /** Opus 9, Decantation: the stone the white tincture is poured onto (a stone key, or a White Stone in reach) */
+  /** Opus 9, Decantation: the stone the white tincture is poured onto (a stone key, a White Stone or a pouch in reach). Volatilisation: the stone that melts */
   readonly term?: string;
-  /** Opus 10, Decantation from a shared lid (after 10.2): which bottle pours (default: the outermost) */
+  /** Opus 10, Decantation from a shared lid (after 10.2), and Fixation from a red one (after 11.9): which bottle pours (default: the outermost) */
   readonly bottle?: string;
+  /** Opus 11, Volatilisation: which places melt, as indices into placesOf(step). Absent: every place of `term` (or of the only stone) */
+  readonly places?: readonly number[];
 }
 
 export type FireResult = { ok: true; line: Line } | { ok: false; reason: string };
@@ -843,6 +888,13 @@ export function fire(proof: Proof, at: At, b: Binding, choice: Choice, opts: Fir
   const eq = eqFor(opts.orderFree);
   const e = envOf(proof, b, eq);
   if (!e.ok) return { ok: false, reason: 'The bindings clash.' };
+  const st = structure(proof);
+  const cur = cursorOf(proof, at, st);
+  const place = resultPlacement(proof, st, cur, b.bound);
+  const pouches = pouchBook(proof, st.enclosing, opts.orderFree);
+  /** Fixation on a shared red lid: the bottle it took */
+  let took: string | undefined;
+  let fixed = false;
   let f: Formula | null;
   const parts = separationChoices(proof, b, opts.orderFree);
   if (parts) {
@@ -854,17 +906,41 @@ export function fire(proof: Proof, at: At, b: Binding, choice: Choice, opts: Fir
     for (const m of freeMetas(recipe, choice.makeIndex)) {
       if (!choice.free[m]) return { ok: false, reason: `Choose what the ${META_NAME[m]} stands for.` };
     }
-    if (make.kind === 'pour' && !choice.term) return { ok: false, reason: 'Choose the stone to pour onto.' };
-    if (choice.bottle && opts.orderFree !== 'bind') return { ok: false, reason: 'Only the outer bottle pours (the jars are nested).' };
-    f = instantiate(make, { ...choice.free, ...e.env }, choice.term, choice.bottle);
+    const from = b.bound[0]?.kind === 'line' ? b.bound[0].index : -1;
+    if (make.kind === 'vol') {
+      const places = placesOf(proof[from]!.formula);
+      const stone = choice.term ?? (new Set(places).size === 1 ? places[0] : undefined);
+      if (!choice.places && !stone) return { ok: false, reason: 'Choose the stone that melts.' };
+      const melt = choice.places ?? places.flatMap((t, i) => (t === stone ? [i] : []));
+      if (!melt.length || melt.some((i) => places[i] === undefined)) return { ok: false, reason: 'Choose at least one place to melt.' };
+      if (new Set(melt.map((i) => places[i])).size > 1) return { ok: false, reason: 'Two different stones never melt into one bottle.' };
+      f = volatilise(proof[from]!.formula, new Set(melt));
+      if (!f) return { ok: false, reason: 'All five bottle shapes are in this step already.' };
+    } else if (make.kind === 'fix') {
+      const some = proof[from]!.formula;
+      const bottles = fixable(some, opts.orderFree);
+      const v = choice.bottle ?? bottles[0];
+      if (!v) return { ok: false, reason: 'This red jar’s bottle stands nowhere in it, so it speaks of no stone.' };
+      if (!bottles.includes(v)) return { ok: false, reason: lidsOpen('ex', opts.orderFree) ? 'That bottle is not on this lid.' : 'Only the outer bottle pours (the jars are nested).' };
+      const h = pouchFor(proof, pouches, from, v);
+      if (!h) return { ok: false, reason: HIDDEN_CAP_TEXT };
+      f = instantiate(make, e.env, h, v);
+      fixed = true;
+      if (bottles.length > 1) took = v;
+    } else {
+      if (make.kind === 'pour' && !choice.term) return { ok: false, reason: 'Choose the stone to pour onto.' };
+      if (choice.bottle && !lidsOpen('all', opts.orderFree)) return { ok: false, reason: 'Only the outer bottle pours (the jars are nested).' };
+      f = instantiate(make, { ...choice.free, ...e.env }, choice.term, choice.bottle);
+      // Opus 9: a White Stone may be poured onto only inside its own seal
+      if (make.kind === 'pour' && isWhiteStone(choice.term!) && !place.scope.some((k) => (proof[k]!.source as { white?: string }).white === choice.term))
+        return { ok: false, reason: 'The White Stone is not in reach here.' };
+      if (make.kind === 'pour' && !isWhiteStone(choice.term!) && !isHidden(choice.term!) && opts.stones && !opts.stones.includes(choice.term!)) return { ok: false, reason: 'Pour onto a stone on your bench.' };
+    }
   }
   if (!f) return { ok: false, reason: 'Could not build the result.' };
-  const st = structure(proof);
-  const place = resultPlacement(proof, st, at, b.bound);
-  // Opus 9: a White Stone may be poured onto only inside its own seal
-  if (choice.term && isWhiteStone(choice.term) && !place.scope.some((k) => (proof[k]!.source as { white?: string }).white === choice.term))
-    return { ok: false, reason: 'The White Stone is not in reach here.' };
-  if (choice.term && !isWhiteStone(choice.term) && opts.stones && !opts.stones.includes(choice.term)) return { ok: false, reason: 'Pour onto a stone on your bench.' };
+  // Opus 11: a pouch never leaves the scope of its ∃ step (Fixation itself finds its pouch, on a step in reach)
+  const out = fixed ? null : pouchScope(f, cur.at - 1, place.scope, st.enclosing, pouches);
+  if (out) return { ok: false, reason: out.why === 'left' && b.bound.some((t) => t!.kind === 'seal') ? pouchStays(out.pouch) : 'That Hidden Stone is not in reach here.' };
   const lines: number[] = [];
   const subproofs: [number, number][] = [];
   for (const t of b.bound) {
@@ -873,7 +949,7 @@ export function fire(proof: Proof, at: At, b: Binding, choice: Choice, opts: Fir
   }
   return {
     ok: true,
-    line: { formula: f, depth: place.depth, source: { kind: 'rule', rule: recipe.rule, lines, subproofs } },
+    line: { formula: f, depth: place.depth, source: { kind: 'rule', rule: recipe.rule, lines, subproofs, ...(took ? { bottle: took } : {}) } },
   };
 }
 

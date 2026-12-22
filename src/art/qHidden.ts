@@ -17,7 +17,7 @@
  * Deterministic SVG strings; no ids, gradients, <text> or images.
  */
 import { f1 } from './svg';
-import { HIDDEN_CAP, POUCH_FACE, POUCH_NUMERAL, boldNumeral, bottleMarkup, hiddenStoneMarkup, romanNumeral, smallVelvetPouchMarkup, velvetPouchSilhouette } from './qTincture';
+import { pouchBox, HIDDEN_CAP, POUCH_FACE, POUCH_NUMERAL, boldNumeral, bottleMarkup, hiddenStoneMarkup, romanNumeral, smallVelvetPouchMarkup, velvetPouchSilhouette } from './qTincture';
 export { boldNumeral, smallVelvetPouchMarkup };
 
 export type PouchState = 'rest' | 'lit' | 'focus' | 'new' | 'refused' | 'dim' | 'ghost';
@@ -40,12 +40,13 @@ export const POUCH_COL = {
 export const FIXATION_COPY = {
   name: 'Fixation',
   tag: '∃E',
-  how: 'Some stone has it, but which? Fixation writes it for a Hidden Stone: a velvet pouch numbered for its ∃ step. The same ∃ step always gives the same pouch.',
-  rules: 'A pouch never appears in the goal or the Tome and cannot be distilled into a law. A pouch found inside a seal cannot leave it.',
+  how: 'Some stone has it, but which? Fixation writes it of a Hidden Stone: a velvet pouch, numbered for its ∃ step. The same ∃ step always gives the same pouch.',
+  rules: 'A pouch never stands in the goal or in your tome, and it cannot be distilled into a law. A pouch found inside a seal cannot leave it.',
   refuseGoal: 'A Hidden Stone cannot be part of the goal: you only know some stone is in the pouch.',
-  refuseTome: 'The Tome keeps laws about every stone, never a Hidden Stone.',
-  refuseSeal: 'This pouch was found inside the seal; it stays there.',
-  same: 'Step {line} already gave Hidden Stone {n}: Fixation gives the same pouch again.',
+  refuseTome: 'Your tome keeps laws about every stone, never a Hidden Stone.',
+  /** on the close bar, under a greyed strip: names the pouch */
+  refuseSeal: (stone: string) => `${stone} was found inside this seal, so it can’t leave. End the seal on a step without it.`,
+  same: (step: number, stone: string) => `Step ${step} already gave ${stone}. The same ∃ step gives the same pouch.`,
 } as const;
 
 /** the outline of the pouch (both forms share it closely enough for rings and ink lines) */
@@ -102,6 +103,25 @@ export function hiddenPouchMarkup(n: number, x: number, y: number, size: number,
   return pre + body + post;
 }
 
+/** a pouch with no numeral (Fixation's MAKE on the card: which pouch it is depends on the ∃ step) */
+export function blankPouchMarkup(x: number, y: number, size: number, card = false): string {
+  const body = hiddenStoneMarkup(1, x, y, size, 'roman', 'velvet').replace(/<path d="[^"]*" transform="translate[^"]*"[^>]*\/>/g, '');
+  const sil = velvetPouchSilhouette(x, y, size).join('');
+  const ink = card ? `<path d="${sil}" fill="${POUCH_COL.ink}" stroke="${POUCH_COL.ink}" stroke-width="${f1(Math.max(1.8, size * 0.07))}" stroke-linejoin="round"/>` : '';
+  return `${ink}${body}`;
+}
+
+/**
+ * The ring behind a pouch in a fact (x, y, g: its slot, as for a stone): the pouch's own outline, a dark separator and a
+ * rose ring. Hidden until the proof lights its binder (`.qhalo.on`), like every other halo; never drawn on cards.
+ */
+export function pouchHalo(x: number, y: number, g: number, bind: string): string {
+  const [px, py, ps] = pouchBox(x, y, g);
+  const sil = velvetPouchSilhouette(px, py, ps).join('');
+  const ring = (w: number, col: string) => `<path d="${sil}" fill="${col}" stroke="${col}" stroke-width="${f1(w)}" stroke-linejoin="round"/>`;
+  return `<g class="qhalo" data-bind="${bind}">${ring(9, POUCH_COL.ring)}${ring(5.2, POUCH_COL.sep)}</g>`;
+}
+
 export function hiddenPouchSvg(n: number, size = 48, o: PouchOpts & { label?: string } = {}): string {
   const a = o.label ? `role="img" aria-label="${o.label.replace(/"/g, '&quot;')}"` : 'aria-hidden="true"';
   return `<svg width="${f1(size)}" height="${f1(size)}" viewBox="0 0 ${f1(size)} ${f1(size)}" ${a} focusable="false" style="display:block;overflow:visible">${hiddenPouchMarkup(n, 0, 0, size, o)}</svg>`;
@@ -117,8 +137,8 @@ export function hiddenStoneName(n: number): string {
 export const FIXATION_FRAMES = [
   { t: 0, cap: 'tap Fixation on the ∃ step: its red bottle lifts from the lid' },
   { t: 0.15, cap: 'the stopper pops' },
-  { t: 0.3, cap: 'the bottle tips: the red tincture pours out' },
-  { t: 0.5, cap: 'a rose pool where the stone will be' },
+  { t: 0.3, cap: 'the bottle tips, and the red tincture pours out' },
+  { t: 0.5, cap: 'a red pool where the stone will be' },
   { t: 0.65, cap: 'velvet rises out of the pool' },
   { t: 0.8, cap: 'the gold rope cinches it shut' },
   { t: 1.0, cap: 'the step’s numeral is stitched in gold: Hidden Stone Ⅰ' },

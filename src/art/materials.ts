@@ -2,6 +2,7 @@
  * Materials (species art, 100×100 local) and property tags, ported from the
  * design generators (geo.py species, facts.py tags). Only 'normal' mode.
  */
+import { starIronBody } from './q9Opus';
 import { glowTag } from './w5Glow';
 import { type Pt, THEME, blob, circle, dk, f1, glint, lt, path, poly, pts, rgrad, rot, uid } from './svg';
 
@@ -254,6 +255,9 @@ const SPECIES: Record<string, Species> = {
     },
   },
 };
+
+// Opus 11: Star-iron, the first air-aligned stone (drawn in q9Opus.ts)
+SPECIES.sti = { name: 'Star-iron', col: '#4A4E5E', draw: () => starIronBody() };
 
 export const speciesName = (k: string) => SPECIES[k]?.name ?? k;
 

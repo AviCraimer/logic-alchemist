@@ -16,7 +16,7 @@ with sync_playwright() as p:
     ctx=b.new_context(viewport={'width':W,'height':844},device_scale_factor=1)
     ctx.add_init_script("try{localStorage.clear();localStorage.setItem('logic-alchemist',%s);sessionStorage.setItem('logic-alchemist.open-level',%s);}catch(e){}"%(json.dumps(json.dumps(shoot.save_for(l['id'],{'tutorial':{'off':True,'tips':False,'acked':[],'levels':[],'tipsSeen':[]}}))),json.dumps(l['id']+'@14')))
     ctx.route('https://fonts.googleapis.com/**',lambda r:r.fulfill(status=200,content_type='text/css',body=''))
-    pg=ctx.new_page(); pg.goto(shoot.BASE); pg.wait_for_timeout(500)
+    pg=ctx.new_page(); pg.goto(shoot.BASE); pg.wait_for_function('()=>window.__store'); pg.evaluate("id=>{const S=window.__store;if(S.getState().session?.levelId!==id)S.getState().openLevel(id)}",l['id']); pg.wait_for_timeout(500)
     try:
       pg.evaluate("n=>{const S=window.__store;const ses=S.getState().session;const L=window.__level(ses.levelId);const lines=L.solution.slice(0,L.solution.length-1);const cur=ses.history[ses.index];const depth=lines.length?lines[lines.length-1].depth:0;S.setState({session:{...ses,history:[{...cur,lines,depth,lastAdded:undefined}],index:0}});}",0)
       pg.wait_for_timeout(350); res[l['id']]=pg.evaluate(JS)

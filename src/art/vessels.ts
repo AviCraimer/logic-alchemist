@@ -8,10 +8,11 @@
  *
  *   ∧ round flask · ∨ dumbbell · → alembic · ↔ twin alembic · ¬ smoked bell jar
  */
-import { type Formula, LID_MAX, WHITE_PRED, conjunctsOf, isVar, isWhiteStone } from '../core/formula';
+import { type Formula, LID_MAX, WHITE_PRED, conjunctsOf, hiddenNo, isHidden, isVar, isWhiteStone } from '../core/formula';
 import { type Slot, bottleFact, bottleRelation, pearlStoneMarkup } from './qTincture';
 import { halo, hit, quantJar, varShape, whiteShape } from './qJar';
-import { type Edge, type Ell, NEST_GAP, type Nested, clearSeal, edgePts, ellipsePts, fitEllipse, linePts, offCircle, rectPts, rise, silhouette } from './nest';
+import { type Edge, type Ell, NEST_GAP, type Nested, SEAL_REACH, clearSeal, edgePts, ellipsePts, fitEllipse, linePts, headroom, offCircle, rectPts, rise, silhouette } from './nest';
+import { blankPouchMarkup, pouchHalo } from './qHidden';
 import { layoutAndN } from './w4Nary';
 import { SIGNS, factParts } from '../core/world';
 import type { Meta } from '../core/recipes';
@@ -23,11 +24,13 @@ import { type Pt, THEME, blob, circle, f1, glyphPath, pts } from './svg';
 // ---------------------------------------------------------------- drawable tree
 export type Node =
   /** binds (Opus 9): a bottle's binder id for each variable in reach, for the hover halo */
-  | { t: 'formula'; f: Formula; binds?: Readonly<Record<string, string>> }
+  | { t: 'formula'; f: Formula; binds?: Readonly<Record<string, string>>; /** Opus 11: the variables in reach that an ∃ jar binds (their bottles hold the red tincture) */ reds?: ReadonlySet<string> }
   /** Opus 9: a quantifier jar around its scope; bid: its binder id (developer, promoted from design/quantifiers qvessels.ts) */
-  | { t: 'quant'; q: 'all'; v: string; a: Node; bid: string; /** Opus 10 (orderless binding): a shared lid's bottles and their binder ids, outermost first */ vs?: string[]; bids?: string[] }
+  | { t: 'quant'; q: 'all' | 'ex'; v: string; a: Node; bid: string; /** Opus 10 (orderless binding): a shared lid's bottles and their binder ids, outermost first */ vs?: string[]; bids?: string[] }
   | { t: 'shape'; m: Meta }
   | { t: 'choose' }
+  /** Opus 11, Fixation's MAKE: any statement, now about a pouch (no numeral: the ∃ step decides it) */
+  | { t: 'pouched'; m: Meta }
   | { t: 'mark'; child: Node; m: Meta; ring: string }
   | { t: 'and' | 'or' | 'imp' | 'iff'; a: Node; b: Node }
   /** one round flask of 3+ facts (order-free levels, from 4.7) */
@@ -41,33 +44,45 @@ export interface Style {
   unit: number;
   /** signs the player has deciphered render as their fact */
   deciphered: ReadonlySet<string>;
+  /** Opus 11, Volatilisation's place picker: mark every stone's place with an invisible `.qplace` box, in reading order */
+  places?: boolean;
 }
 
 export const SHEET: Style = { glass: THEME.GLASS, unit: 34, deciphered: new Set() };
 export const CARD: Style = { glass: THEME.INK_GLASS, unit: 30, deciphered: new Set() };
 
+const NO_REDS: ReadonlySet<string> = new Set();
+const withRed = (reds: ReadonlySet<string>, q: 'all' | 'ex', vs: readonly string[]): ReadonlySet<string> => {
+  // a jar rebinding a shape decides its colour: ∃x inside ∀x makes x red there, and the other way round
+  const s = new Set(reds);
+  for (const v of vs) if (q === 'ex') s.add(v); else s.delete(v);
+  return s;
+};
+
 /**
  * formula → node (connectives become vessels). `flat` (order-free levels, from 4.7): every ∧ tree of
  * three or more facts, in any grouping, is one n-ary flask; two facts stay the binary flask.
  */
-export function nodeOf(f: Formula, flat: boolean | 'bind' = false, scope: Readonly<Record<string, string>> = {}, path = ''): Node {
+export function nodeOf(f: Formula, flat: boolean | 'bind' | 'bind2' = false, scope: Readonly<Record<string, string>> = {}, path = '', reds: ReadonlySet<string> = NO_REDS): Node {
   switch (f.kind) {
     case 'not':
-      return { t: 'not', a: nodeOf(f.arg, flat, scope, path + 'n') };
+      return { t: 'not', a: nodeOf(f.arg, flat, scope, path + 'n', reds) };
     case 'and': {
       const xs = flat ? conjunctsOf(f) : [];
-      if (xs.length >= 3) return { t: 'andN', items: xs.map((x, i) => nodeOf(x, flat, scope, `${path}${i}`)) };
-      return { t: 'and', a: nodeOf(f.left, flat, scope, path + 'l'), b: nodeOf(f.right, flat, scope, path + 'r') };
+      if (xs.length >= 3) return { t: 'andN', items: xs.map((x, i) => nodeOf(x, flat, scope, `${path}${i}`, reds)) };
+      return { t: 'and', a: nodeOf(f.left, flat, scope, path + 'l', reds), b: nodeOf(f.right, flat, scope, path + 'r', reds) };
     }
     case 'or':
     case 'imp':
     case 'iff':
-      return { t: f.kind, a: nodeOf(f.left, flat, scope, path + 'l'), b: nodeOf(f.right, flat, scope, path + 'r') };
-    case 'all': {
+      return { t: f.kind, a: nodeOf(f.left, flat, scope, path + 'l', reds), b: nodeOf(f.right, flat, scope, path + 'r', reds) };
+    case 'all':
+    case 'ex': {
+      const q = f.kind;
       // Opus 9: the jar's binder id comes from its place in the formula, so two jars binding the same bottle shape
       // light separately (QUANTIFIERS-DESIGN §3b: by binder identity, never by shape)
       const bid = `q${path}`;
-      if (flat === 'bind' && f.body.kind === 'all') {
+      if ((flat === 'bind2' || (flat === 'bind' && q === 'all')) && f.body.kind === q) {
         // Opus 10 (after 10.2): jars directly inside one another share ONE lid, up to three bottles (LIDS-DESIGN);
         // each bottle keeps its own binder id, so it lights alone
         const vs: string[] = [];
@@ -75,19 +90,19 @@ export function nodeOf(f: Formula, flat: boolean | 'bind' = false, scope: Readon
         let g: Formula = f;
         let p = path;
         const sc: Record<string, string> = { ...scope };
-        while (g.kind === 'all' && vs.length < LID_MAX) {
+        while (g.kind === q && vs.length < LID_MAX) {
           vs.push(g.v);
           bids.push(`q${p}`);
           sc[g.v] = `q${p}`;
           p += 'b';
           g = g.body;
         }
-        return { t: 'quant', q: 'all', v: vs[0]!, bid, vs, bids, a: nodeOf(g, flat, sc, p) };
+        return { t: 'quant', q, v: vs[0]!, bid, vs, bids, a: nodeOf(g, flat, sc, p, withRed(reds, q, vs)) };
       }
-      return { t: 'quant', q: 'all', v: f.v, bid, a: nodeOf(f.body, flat, { ...scope, [f.v]: bid }, path + 'b') };
+      return { t: 'quant', q, v: f.v, bid, a: nodeOf(f.body, flat, { ...scope, [f.v]: bid }, path + 'b', withRed(reds, q, [f.v])) };
     }
     default:
-      return Object.keys(scope).length ? { t: 'formula', f, binds: scope } : { t: 'formula', f };
+      return Object.keys(scope).length ? { t: 'formula', f, binds: scope, ...(reds.size ? { reds } : {}) } : { t: 'formula', f };
   }
 }
 
@@ -138,6 +153,8 @@ export function shapeMarkup(kind: Meta, x: number, y: number, w: number, h: numb
 function leaf(n: Node, st: Style): Box {
   const u = st.unit;
   if (n.t === 'shape') return { w: u, h: u, draw: (x, y) => shapeMarkup(n.m, x, y, u, u) };
+  if (n.t === 'pouched')
+    return { w: u * 1.55, h: u * 1.1, draw: (x, y) => shapeMarkup(n.m, x, y, u, u) + blankPouchMarkup(x + u * 0.75, y + u * 0.3, u * 0.8, st.glass !== THEME.GLASS) };
   if (n.t === 'choose')
     return {
       w: u,
@@ -163,8 +180,9 @@ function leaf(n: Node, st: Style): Box {
     }
     return { w: u * 1.05, h: u * 1.05, draw: (x, y) => alch(s.alch, s.numeral, x, y, u * 1.05, u * 1.05) };
   }
+  if (st.places && f.kind === 'atom' && f.args.some((t) => !isVar(t))) return placed(f, leaf(n, { ...st, places: false }), u);
   // Opus 9: a fact about a bottle (a bound variable) or a White Stone takes the stone's place in the fact
-  if (f.kind === 'atom' && f.args.some((t) => isVar(t) || isWhiteStone(t))) return qLeaf(f, n.binds ?? {}, st);
+  if (f.kind === 'atom' && f.args.some((t) => isVar(t) || isWhiteStone(t) || isHidden(t))) return qLeaf(f, n.binds ?? {}, st, n.reds ?? NO_REDS);
   if (f.kind === 'atom' && f.pred === 'scratches')
     return { w: u * 2, h: u, draw: (x, y) => relation(f.args[0]!, f.args[1]!, x, y, u * 2, u) };
   // Opus 7: "the Lion speaks truly", the mask's roundel with a gold speech tag (the designer's honesty fact)
@@ -175,33 +193,48 @@ function leaf(n: Node, st: Style): Box {
   return { w: u * 1.2, h: u, draw: (x, y) => fact(p.material, p.family, p.value, x, y, u * 1.2, u) };
 }
 
+/** a fact with a `.qplace` box over each stone, White Stone or pouch it names */
+function placed(f: Extract<Formula, { kind: 'atom' }>, b: Box, u: number): Box {
+  const rel = f.pred === 'scratches';
+  const terms = rel ? f.args : f.args.slice(0, 1);
+  const g = u * (rel ? 0.84 : 0.82);
+  return {
+    ...b,
+    draw: (x, y) =>
+      b.draw(x, y) +
+      terms.map((t, i) => (isVar(t) ? '' : `<rect class="qplace" x="${f1(rel ? (i ? x + b.w - g : x) : x + b.w * 0.02)}" y="${f1(y + b.h - g)}" width="${f1(g)}" height="${f1(g)}" fill="none"/>`)).join(''),
+  };
+}
+
 /**
  * Opus 9: a fact whose subject is a bottle (bound variable: white tincture) or a White Stone (a pearly gem cut like the
  * bottle it will become), with the halo that lights it and the target that finds its binder. The Alkahest seal's
  * first line (white(wsN)) is the White Stone alone.
  */
-function qLeaf(f: Extract<Formula, { kind: 'atom' }>, binds: Readonly<Record<string, string>>, st: Style): Box {
+function qLeaf(f: Extract<Formula, { kind: 'atom' }>, binds: Readonly<Record<string, string>>, st: Style, reds: ReadonlySet<string> = NO_REDS): Box {
   const u = st.unit;
   const card = st.glass !== THEME.GLASS;
   const o = { glass: card ? st.glass : undefined };
-  const slot = (t: string): Slot => (isVar(t) ? { bottle: varShape(t), kind: 'all' } : isWhiteStone(t) ? { pearl: whiteShape(t) } : { stone: t });
-  const bindOf = (t: string) => (isVar(t) ? binds[t] ?? '' : isWhiteStone(t) ? `ws:${t}` : '');
-  const kindOf = (t: string) => (isVar(t) ? 'all' : 'white');
+  const slot = (t: string): Slot => (isVar(t) ? { bottle: varShape(t), kind: reds.has(t) ? 'ex' : 'all' } : isHidden(t) ? { hidden: hiddenNo(t), card } : isWhiteStone(t) ? { pearl: whiteShape(t) } : { stone: t });
+  const bindOf = (t: string) => (isVar(t) ? binds[t] ?? '' : isWhiteStone(t) ? `ws:${t}` : isHidden(t) ? `hs:${t}` : '');
+  const kindOf = (t: string) => (isVar(t) ? (reds.has(t) ? 'ex' : 'all') : isHidden(t) ? 'rose' : 'white');
   const mark = (t: string, x: number, y: number, s: number) => {
     const b = bindOf(t);
-    return b ? { under: halo(kindOf(t), x, y, s, card, b), over: hit(x, y, s, b) } : { under: '', over: '' };
+    return b ? { under: isHidden(t) ? (card ? '' : pouchHalo(x, y, s, b)) : halo(kindOf(t), x, y, s, card, b), over: hit(x, y, s, b) } : { under: '', over: '' };
   };
   if (f.pred === WHITE_PRED) {
     const t = f.args[0]!;
     return { w: u, h: u, draw: (x, y) => { const m = mark(t, x, y, u); return m.under + pearlStoneMarkup(whiteShape(t), x, y, u) + m.over; } };
   }
+  const top = f.args.some(isHidden) ? u * 0.09 : 0;
   if (f.pred === 'scratches') {
     const [a, b] = [f.args[0]!, f.args[1]!];
     const w = u * 2.1;
     return {
       w,
-      h: u,
-      draw: (x, y) => {
+      h: u + top,
+      draw: (x, y0) => {
+        const y = y0 + top;
         const g = u * 0.84;
         const ma = mark(a, x, y + u - g, g);
         const mb = mark(b, x + w - g, y + u - g, g);
@@ -214,8 +247,9 @@ function qLeaf(f: Extract<Formula, { kind: 'atom' }>, binds: Readonly<Record<str
   const w = u * 1.2;
   return {
     w,
-    h: u,
-    draw: (x, y) => {
+    h: u + top,
+    draw: (x, y0) => {
+      const y = y0 + top;
       const g = u * 0.82;
       const m = mark(p.material, x + w * 0.02, y + u - g, g);
       return m.under + bottleFact(slot(p.material), p.family, p.value, x, y, w, u, o) + m.over;
@@ -289,6 +323,7 @@ export function layout(n: Node, st: Style): Box {
     case 'formula':
     case 'shape':
     case 'choose':
+    case 'pouched':
       return leaf(n, st);
 
     case 'quant':
@@ -350,6 +385,7 @@ export function layout(n: Node, st: Style): Box {
         w,
         h,
         jar,
+        over: sealR * SEAL_REACH - neckH - ry * (1 - Math.sqrt(Math.max(0, 1 - (nw / rx) ** 2))),
         draw: (x, y) => {
           const cx = x + w / 2;
           const cy = y + neckH + ry;
@@ -433,6 +469,9 @@ export function layout(n: Node, st: Style): Box {
       const shift = Math.max(0, -Math.min(0, rec2Top));
       const w = c2x + E2.rx + sw;
       const h = shift + Math.max(bottom + flameH + sw, c2y + E2.ry + (twin ? flameH : 0) + sw);
+      // the seal's height in the box: on the beak, or at the top of the arch
+      const beakY = shift + c1y - E1.ry - neck - headH * 0.55;
+      const sealY = twin ? (shift + sealR * 0.2 + beakY) / 2 + sealR * 0.3 : (beakY + shift + c2y - E2.ry - Math.max(E2.ry * 0.5, u * 0.5) + u * 0.12) / 2 - sealR * 0.15;
       const pts = (): Pt[] => {
         // both flasks, the first one's head (both heads of a twin alembic), the beak or arch, the seal and the flames
         const still = (cx: number, cy: number, e: Ell, hh: number): Pt[] => {
@@ -460,6 +499,7 @@ export function layout(n: Node, st: Style): Box {
         w,
         h,
         jar: a.jar || b.jar,
+        over: sealR * SEAL_REACH - sealY,
         draw: (x, y) => {
           const X = (v: number) => x + v;
           const Y = (v: number) => y + shift + v;
@@ -572,11 +612,12 @@ export function layout(n: Node, st: Style): Box {
 /** standalone inline SVG markup for a node */
 export function svgFor(n: Node, st: Style, label = ''): { markup: string; w: number; h: number } {
   const b = layout(n, st);
+  const top = headroom(b);
   const a = label ? `role="img" aria-label="${label.replace(/"/g, '&quot;')}"` : 'aria-hidden="true"';
   const W = Math.ceil(b.w);
-  const H = Math.ceil(b.h);
+  const H = Math.ceil(b.h) + top;
   return {
-    markup: `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" ${a} style="display:block;overflow:visible">${b.draw(0, 0)}</svg>`,
+    markup: `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" ${a} style="display:block;overflow:visible">${b.draw(0, top)}</svg>`,
     w: W,
     h: H,
   };

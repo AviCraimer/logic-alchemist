@@ -20,7 +20,13 @@ export interface Nested {
   outline?: readonly Edge[];
   /** a quantifier jar stands in it: what holds it fits outlines */
   jar?: boolean;
+  /** how far its wax seal rises above the box (a big seal over a short neck, or on a beak) */
+  over?: number;
 }
+/** a wax seal's own reach from its centre, edge included (× its radius) */
+export const SEAL_REACH = 1.08;
+/** the room a picture on its own needs above its box, so that its row does not cut its seal off */
+export const headroom = (b: Nested): number => Math.ceil(Math.max(0, b.over ?? 0));
 
 /** the room kept between a vessel's glass and what stands in it, and between a wax seal and what stands by it (× unit) */
 export const NEST_GAP = 0.2;

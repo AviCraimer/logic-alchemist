@@ -91,7 +91,7 @@ export function StoneDialog({ initial, focus = 'test' }: { initial?: MaterialKey
   const known = recallable(L, codex);
   const canRecall = recallShown(L);
   // the bench's stones, then (Recall only) any other stone whose facts are known
-  const bench = L.materials as MaterialKey[];
+  const bench = (current(session).stones ?? L.materials) as MaterialKey[];
   const others = canRecall ? ([...new Set(known.map((f) => materialOf(f)).filter(Boolean))] as MaterialKey[]).filter((m) => !bench.includes(m)) : [];
     const [mat, setMatRaw] = useState<MaterialKey | null>(initial ?? (bench.length === 1 ? bench[0]! : (bench[0] ?? null)));
   // this attempt's results not yet on the sheet: opening the dialog on that stone shows its result again

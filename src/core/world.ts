@@ -8,7 +8,8 @@
  *   { kind: 'atom', pred: <family>, args: [material] }          for yes/no families (lustre, light)
  * Signs (`@sun1`) are alchemical unknowns with a hidden meaning.
  */
-import { type Formula, WHITE_PRED, conjunctsOf, isVar, isWhiteStone, subst } from './formula';
+import { type Formula, WHITE_PRED, conjunctsOf, isHidden, isVar, isWhiteStone, subst } from './formula';
+import { hiddenName } from './pouches';
 
 export type Family =
   | 'colour'
@@ -76,7 +77,8 @@ export type MaterialKey =
   | 'gol'
   | 'sil'
   | 'lod'
-  | 'mer';
+  | 'mer'
+  | 'sti';
 
 export const MATERIAL_NAME: Record<MaterialKey, string> = {
   cit: 'Citrine',
@@ -93,6 +95,7 @@ export const MATERIAL_NAME: Record<MaterialKey, string> = {
   sil: 'Silver',
   lod: 'Lodestone',
   mer: 'Quicksilver',
+  sti: 'Star-iron',
 };
 
 interface Props {
@@ -132,27 +135,21 @@ export const WORLD: Record<MaterialKey, Props> = {
   sil: row('white', 1, 'water', 'fine', 'file', 0, 'moon', 'mercury'),
   lod: row('black', 1, 'earth', 'base', 'file', 0, 'stars', 'salt'),
   mer: row('white', 1, 'water', 'fine', 'nail', 0, 'moon', 'mercury'),
+  sti: row('black', 1, 'air', 'base', 'file', 0, 'stars', 'salt'),
 };
 
 /**
- * Reserved stones (curriculum, PREDICATE-PROPOSAL §3): stones of the world the player has not met. They have no bench
- * place, art or codex page yet, but every law (∀) must hold of them too: quantifiers range over every stone, met or not.
- * Star-iron, the first air-aligned stone (hot and wet: it fell from the sky): black, lustrous, base, yields to the file,
- * no glow, ruled by the fixed stars, salt.
+ * Every stone a law or a "some stone" speaks of, met or not: quantifiers range over all of them. Star-iron (sti), the first
+ * air-aligned stone (hot and wet: it fell from the sky), is met only in 11.8. Until then the game never names or shows it:
+ * levels/index.ts stoneMet().
  */
-export type ReservedKey = 'sti';
-export const RESERVED: Record<ReservedKey, Props> = {
-  sti: row('black', 1, 'air', 'base', 'file', 0, 'stars', 'salt'),
-};
-export const RESERVED_NAME: Record<ReservedKey, string> = { sti: 'Star-iron' };
-/** every stone a law speaks of: the fourteen of the cabinet and the reserved ones */
-export const DOMAIN: readonly string[] = [...(Object.keys(WORLD) as string[]), ...(Object.keys(RESERVED) as string[])];
+export const DOMAIN: readonly string[] = Object.keys(WORLD);
 const propsOf = (t: string): Props => {
-  const p = (WORLD as Record<string, Props>)[t] ?? (RESERVED as Record<string, Props>)[t];
+  const p = (WORLD as Record<string, Props>)[t];
   if (!p) throw new Error(`truth: ${t} is not a stone`);
   return p;
 };
-export const isStone = (t: string): boolean => t in WORLD || t in RESERVED;
+export const isStone = (t: string): boolean => t in WORLD;
 
 const HRANK: Record<string, number> = { nail: 1, file: 2, hard: 3 };
 
@@ -260,8 +257,8 @@ export function atomFromKey(k: string): Formula {
   return { kind: 'atom', pred: fam, args: UNARY.has(fam) ? [mat] : [mat, value] };
 }
 
-/** a term of the language: a stone (met or reserved), a bottle (variable) or a White Stone */
-export const isTerm = (t: string): boolean => isStone(t) || isVar(t) || isWhiteStone(t);
+/** a term of the language: a stone, a bottle (variable), a White Stone or a pouch (Hidden Stone) */
+export const isTerm = (t: string): boolean => isStone(t) || isVar(t) || isWhiteStone(t) || isHidden(t);
 
 export function atomKey(f: Formula): string {
   if (f.kind === 'sign') return `@${f.key}`;
@@ -325,7 +322,8 @@ export function truth(f: Formula): boolean {
 
 /**
  * Truth of any closed formula in the hidden world. A law (∀) is true when its body holds of every stone of the
- * DOMAIN (the cabinet and the reserved stones), never only of the stones the player has met.
+ * DOMAIN, never only of the stones the player has met; ∃ when it holds of one of them. A step about a pouch has no truth here:
+ * give the pouch a real stone first (verify/validity.ts).
  */
 export function truthOf(f: Formula): boolean {
   switch (f.kind) {
@@ -346,6 +344,8 @@ export function truthOf(f: Formula): boolean {
       return truthOf(f.left) === truthOf(f.right);
     case 'all':
       return DOMAIN.every((t) => truthOf(subst(f.body, f.v, t)));
+    case 'ex':
+      return DOMAIN.some((t) => truthOf(subst(f.body, f.v, t)));
   }
 }
 
@@ -394,7 +394,7 @@ const ORDINAL: Record<number, string> = { 2: 'second', 3: 'third', 4: 'fourth', 
 /** how a term reads: a stone's name, "the white stone", or a bottle's letter (inside a law: "every stone x …") */
 export function termName(t: string): string {
   if (t in MATERIAL_NAME) return MATERIAL_NAME[t as MaterialKey];
-  if (t in RESERVED_NAME) return RESERVED_NAME[t as ReservedKey];
+  if (isHidden(t)) return hiddenName(t);
   if (isWhiteStone(t)) {
     const n = Number(t.slice(2)) || 1;
     return n === 1 ? 'the white stone' : `the ${ORDINAL[n] ?? `${n}th`} white stone`;
@@ -479,9 +479,10 @@ export function readFormula(f: Formula, deciphered: ReadonlySet<string> = new Se
       // a jar in a jar: the inner reading in brackets ("not (Citrine is not ruled by the Sun)")
       if (f.arg.kind === 'not') return `not (${readFormula(f.arg, deciphered, false, opts)})`;
       return `not ${readFormula(f.arg, deciphered, false, opts)}`;
+    case 'ex':
     case 'all': {
       // "For every stone x, if x is fire-aligned, then x is hot" (several jars: "for every stone x, for every stone y, …")
-      const s = `for every stone ${f.v}, ${readFormula(f.body, deciphered, false, opts).replace(/^\((.*)\)$/, '$1')}`;
+      const s = `for ${f.kind === 'ex' ? 'some' : 'every'} stone ${f.v}, ${readFormula(f.body, deciphered, false, opts).replace(/^\((.*)\)$/, '$1')}`;
       return top ? s.charAt(0).toUpperCase() + s.slice(1) : `(${s})`;
     }
     default: {

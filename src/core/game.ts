@@ -5,6 +5,7 @@
  */
 import { type Formula, type Sameness, WHITE_CAP, WHITE_PRED, conjunctsOf, eqFor, equals, isNoGoal, isWhiteStone, termsOf, whiteLine } from './formula';
 import { type Cursor, type Line, type Proof, type Source, checkProof, dryLineCount, dryRuleSteps, endCursor, isDryRuleStep, structure, subproofEnd, wetLines } from './proof';
+import { mentionsHidden, pouchBook, pouchScope, pouchStays, pouchesInReach } from './pouches';
 import { honestyOf } from './world';
 import { type Binding, type Choice, fire } from './recipes';
 
@@ -287,6 +288,13 @@ export const whiteOf = (lines: Proof, i: number): string | null => {
   return src?.kind === 'assume' && src.white ? src.white : null;
 };
 
+/** Opus 11: the pouches a step written at the cursor may speak of (Decantation pours onto them; the seal picker offers them) */
+export function hiddensInReach(s: GameState): string[] {
+  const st = structure(s.lines);
+  const cur = cursor(s);
+  return pouchesInReach(st.enclosing, cur.at, cur.scope, pouchBook(s.lines, st.enclosing, s.orderFree));
+}
+
 // ---------------------------------------------------------------- Twin Retorts (∨E)
 /**
  * Open Twin Retorts on the ∨ line `orLine`: two retorts at the cursor, each starting with one side
@@ -367,6 +375,9 @@ export function closeTwin(s: GameState, i: number): MoveResult {
   const st = structure(s.lines);
   const [s1, e1] = retortRange(s.lines, p, 0, st);
   const [s2, e2] = retortRange(s.lines, p, 1, st);
+  // Opus 11: a pouch found inside a retort can't leave it
+  const out = pouchScope(s.lines[e1]!.formula, Math.max(e1, e2), st.enclosing[p.reused === 0 ? s2 : s1]!.slice(0, -1), st.enclosing, pouchBook(s.lines, st.enclosing, s.orderFree));
+  if (out) return { ok: false, reason: pouchStays(out.pouch) };
   const line: Line = {
     formula: s.lines[e1]!.formula,
     // a reused retort (7.5) lies outside: the result goes beside the retort that was open
@@ -408,6 +419,8 @@ export function openSeals(s: GameState): number[] {
 export function isSolved(s: GameState, goal: Formula): boolean {
   // a workbook (10.1) has no goal: it is never "solved", the player closes it
   if (isNoGoal(goal)) return false;
+  // Opus 11: a pouch is no answer (E2.6)
+  if (mentionsHidden(goal)) return false;
   const eq = eqFor(s.orderFree);
   // the goal must be reached in dry ink (Opus 7): a wet goal line does not count
   const wet = wetLines(s.lines);
@@ -504,6 +517,8 @@ export function factsLearned(s: GameState): Formula[] {
   const wet = wetLines(s.lines);
   s.lines.forEach((l, i) => {
     if (l.depth !== 0 || wet.has(i)) return;
+    // nor does anything about a pouch: "Hidden Stone Ⅰ is hot" is no fact about a stone you can name (Opus 11, E7)
+    if (mentionsHidden(l.formula)) return;
     const a = l.formula.kind === 'not' ? l.formula.arg : l.formula;
     if (a.kind === 'atom' && a.pred !== 'hon') add(l.formula);
     else if (l.formula.kind === 'and') for (const c of conjunctsOf(l.formula)) if (c.kind === 'atom' && c.pred === 'quality') add(c);
@@ -549,6 +564,8 @@ export function strategyHint(goal: Formula): string {
       return 'Your goal is a twin alembic: make an alembic each way, then use the Sublimation card.';
     case 'all':
       return 'Your goal is a law in the white jar: create an Alkahest seal from your bench, prove it of the white stone inside, then break the seal with Distillation.';
+    case 'ex':
+      return 'Your goal is a red jar: reach what it says of some stone you can name, or of a pouch, then use Volatilisation.';
     default:
       return 'Your goal is a single fact. Which step or recipe could produce it?';
   }

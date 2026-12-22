@@ -8,7 +8,7 @@ import { type Nested, edgePts, edgesOf, fitEllipse, offCircle, rise, silhouette,
 import { SHEET, layout, nodeOf } from '../src/art/vessels';
 import { ALL_LEVELS } from '../src/levels';
 
-const hasJar = (f: Formula): boolean => JSON.stringify(f).includes('"kind":"all"');
+const hasJar = (f: Formula): boolean => /"kind":"(all|ex)"/.test(JSON.stringify(f));
 const statements = ALL_LEVELS.flatMap((L) => [...L.solution.map((l) => l.formula), ...(L.workbook ? [] : [L.goal]), ...L.givens, ...L.book].map((f) => ({ id: L.id, f, b: layout(nodeOf(f, L.orderFree), SHEET) })));
 const level = (id: string) => ALL_LEVELS.find((l) => l.id === id)!;
 const size = (id: string, f: Formula) => {

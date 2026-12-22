@@ -25,7 +25,8 @@ export const SAY_MIN = 180;
 
 export function rowLayout(m: { width: number; num: number; art: number; just: number; gap: number; say: boolean }): RowGrid {
   const fixed = m.num + m.art + m.just;
-  if (fixed + (m.say ? SAY_MIN + 3 * m.gap : 2 * m.gap) <= m.width) return 'side';
+  // (the row's three gaps stay when its reading is hidden)
+  if (fixed + 3 * m.gap + (m.say ? SAY_MIN : 0) <= m.width) return 'side';
   if (fixed + 2 * m.gap <= m.width) return 'stack';
   return 'tall';
 }

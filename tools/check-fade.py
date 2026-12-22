@@ -22,7 +22,7 @@ with sync_playwright() as p:
       ctx=b.new_context(viewport={'width':W,'height':844})
       ctx.add_init_script("try{localStorage.clear();localStorage.setItem('logic-alchemist',%s);sessionStorage.setItem('logic-alchemist.open-level',%s);}catch(e){}"%(J.dumps(J.dumps(shoot.save_for(l['id']))),J.dumps(l['id']+'@14')))
       ctx.route('https://fonts.googleapis.com/**',lambda r:r.fulfill(status=200,content_type='text/css',body=''))
-      pg=ctx.new_page(); pg.on('pageerror',lambda e:print('ERR',l['id'],str(e)[:150])); pg.goto(shoot.BASE); pg.wait_for_function('()=>window.__store&&window.__store.getState().session')
+      pg=ctx.new_page(); pg.on('pageerror',lambda e:print('ERR',l['id'],str(e)[:150])); pg.goto(shoot.BASE); pg.wait_for_function('()=>window.__store'); pg.evaluate("id=>{const S=window.__store;if(S.getState().session?.levelId!==id)S.getState().openLevel(id)}",l['id'])
       pg.evaluate("()=>{const S=window.__store;const ses=S.getState().session;const L=window.__level(ses.levelId);const lines=L.solution.slice(0,-1);const cur=ses.history[ses.index];S.setState({session:{...ses,history:[{...cur,lines,depth:lines.length?lines[lines.length-1].depth:0,lastAdded:undefined}],index:0}});}")
       pg.wait_for_timeout(300); r=pg.evaluate(JS)
       if r['page']>1: c['bad'].append((l['id'],'page scrolls',r['page']))

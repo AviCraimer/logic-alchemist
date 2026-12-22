@@ -8,9 +8,10 @@
  *    (so every Stage 1 level is solvable by clicking cards and rows).
  */
 import { describe, expect, it } from 'vitest';
-import { equals, show, termsOf } from '../src/core/formula';
+import { eqFor, equals, show, termsOf } from '../src/core/formula';
 import { type Line, checkProof, dryLineCount, structure } from '../src/core/proof';
 import { RECIPES, type Binding, type Env, type RecipeId, bind, emptyBinding, fire, freeMetas } from '../src/core/recipes';
+import { placesOf } from '../src/core/places';
 import { genericTest, truthOf as worldTruthOf } from '../src/core/world';
 import { ALL_LEVELS, LEVELS, PLAYABLE_WORLDS, RAW_LEVELS, UNSUPPORTED_LEVELS } from '../src/levels';
 import { checkCampaign, formatIssues } from '../src/verify/validity';
@@ -21,8 +22,8 @@ const RECIPES_FOR_RULE = (rule: string): RecipeId[] =>
   (Object.keys(RECIPES) as RecipeId[]).filter((id) => RECIPES[id].rule === rule);
 
 describe('curriculum data', () => {
-  it('has 93 levels, all loadable (the Opus 7 Turba sessions too); the game plays the playable worlds', () => {
-    expect(RAW_LEVELS).toHaveLength(93);
+  it('has 104 levels (Opus 11 included, not playable yet), all loadable (the Opus 7 Turba sessions too); the game plays the playable worlds', () => {
+    expect(RAW_LEVELS).toHaveLength(104);
     expect(UNSUPPORTED_LEVELS).toEqual([]);
     expect(ALL_LEVELS).toHaveLength(RAW_LEVELS.length);
     expect(UNSUPPORTED_LEVELS.every((u) => !PLAYABLE_WORLDS.has(Number(u.id.split('.')[0])))).toBe(true);
@@ -152,18 +153,30 @@ function tryCards(lines: Line[], depth: number, target: Line, orderFree: import(
         const candidates = fm.length ? freeCandidates(target) : [];
         const tries: Env[] = fm.length ? candidates.map((c) => Object.fromEntries(fm.map((m) => [m, c])) as Env) : [free];
         // Decantation: the player picks the stone the bottle is poured onto (any term of the target)
-        const terms: (string | undefined)[] = recipe.make[makeIndex]!.kind === 'pour' ? [...termsOf(target.formula)] : [undefined];
-        // Opus 10 (orderless binding): any bottle of a shared lid may pour
-        const bottles: (string | undefined)[] = recipe.make[makeIndex]!.kind === 'pour' && orderFree === 'bind' ? [undefined, 'x', 'y', 'z', 'w', 'v'] : [undefined];
-        for (const fr of tries) for (const term of terms) for (const bottle of bottles) {
-          const r = fire(lines, depth, b, { makeIndex, free: fr, term, ...(bottle ? { bottle } : {}) }, { orderFree });
-          if (r.ok && equals(r.line.formula, target.formula) && r.line.depth === target.depth) return r.line;
+        const make = recipe.make[makeIndex]!.kind;
+        const terms: (string | undefined)[] = make === 'pour' ? [...termsOf(target.formula)] : [undefined];
+        // Opus 10 (orderless binding): any bottle of a shared lid may pour (Opus 11: or be fixed, on a red one)
+        const lids = (make === 'pour' && (orderFree === 'bind' || orderFree === 'bind2')) || (make === 'fix' && orderFree === 'bind2');
+        const bottles: (string | undefined)[] = lids ? [undefined, 'x', 'y', 'z', 'w', 'v'] : [undefined];
+        // Opus 11, Volatilisation: the player picks a stone, then any of its places (at least one)
+        const from = b.bound[0];
+        const melts = make === 'vol' && from?.kind === 'line' ? subsets(placesOf(lines[from.index]!.formula)) : [undefined];
+        const same = eqFor(orderFree);
+        for (const fr of tries) for (const term of terms) for (const bottle of bottles) for (const places of melts) {
+          const r = fire(lines, depth, b, { makeIndex, free: fr, term, ...(bottle ? { bottle } : {}), ...(places ? { places } : {}) }, { orderFree });
+          // (a melted bottle goes on the outside of its lid: the same step under the level's own sameness)
+          if (r.ok && (make === 'vol' ? same : equals)(r.line.formula, target.formula) && r.line.depth === target.depth) return r.line;
         }
       }
     }
   }
   void st;
   return null;
+}
+
+/** every non-empty choice of places held by one stone */
+function subsets(places: string[]): number[][] {
+  return Array.from({ length: (1 << places.length) - 1 }, (_, m) => places.flatMap((_, i) => ((m + 1) & (1 << i) ? [i] : []))).filter((is) => new Set(is.map((i) => places[i])).size === 1);
 }
 
 function freeCandidates(t: Line) {

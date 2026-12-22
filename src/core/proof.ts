@@ -10,7 +10,8 @@
  * Line indices are 0-based here; the UI shows them 1-based.
  */
 import { isStone } from './world';
-import { type Formula, WHITE_CAP, WHITE_CAP_TEXT, WHITE_PRED, eqFor, instanceTerm, isConjunctPart, isWhiteStone, keyFor, lidOf, rotateLid, type Sameness, subst, termsOf } from './formula';
+import { type Formula, WHITE_CAP, WHITE_CAP_TEXT, WHITE_PRED, eqFor, isConjunctPart, isHidden, isWhiteStone, keyFor, lidOf, lidsOpen, pourBottle, type Sameness, isVar, termsOf } from './formula';
+import { type PouchBook, hiddenName, mentionsHidden, pouchBook, pouchScope } from './pouches';
 
 export type RuleId =
   | 'R'
@@ -38,7 +39,10 @@ export type RuleId =
   | 'DEM'
   /** Opus 9: Decantation (∀E: pour the white tincture onto one stone) and Distillation (∀I: an Alkahest seal on a White Stone becomes a law) */
   | 'allE'
-  | 'allI';
+  | 'allI'
+  /** Opus 11: Fixation (∃E as existential instantiation: a Hidden Stone, core/pouches.ts) and Volatilisation (∃I: a stone melts into a red bottle) */
+  | 'exE'
+  | 'exI';
 
 /** forall x rule labels, as printed in the justification column. */
 export const RULE_LABEL: Record<RuleId, string> = {
@@ -63,6 +67,8 @@ export const RULE_LABEL: Record<RuleId, string> = {
   DEM: 'DeM',
   allE: '∀E',
   allI: '∀I',
+  exE: '∃E',
+  exI: '∃I',
 };
 
 export type Source =
@@ -94,7 +100,8 @@ export type Source =
    * a book page (top level, one line). `page`: the page's id. Par never counts on it (the par search makes none).
    */
   | { kind: 'tome'; page: string; dry?: boolean }
-  | { kind: 'rule'; rule: RuleId; lines: readonly number[]; subproofs: readonly (readonly [number, number])[] };
+  /** bottle (Opus 11): Fixation on a shared red lid: which bottle of the ∃ step it took (its name in that step). Absent: worked out from the step. */
+  | { kind: 'rule'; rule: RuleId; lines: readonly number[]; subproofs: readonly (readonly [number, number])[]; bottle?: string };
 
 export interface Line {
   readonly formula: Formula;
@@ -211,18 +218,21 @@ export interface Diagnostic {
 export function checkProof(proof: Proof, opts: CheckOptions = {}): Diagnostic[] {
   const st = structure(proof);
   const out: Diagnostic[] = st.shapeErrors.map((e) => ({ ...e }));
+  const pouches = pouchBook(proof, st.enclosing, opts.orderFree);
   proof.forEach((_ln, i) => {
-    const msg = checkLine(proof, st, i, opts);
+    const msg = checkLine(proof, st, i, opts, pouches);
     if (msg) out.push({ line: i, message: msg });
   });
   return out.sort((a, b) => a.line - b.line);
 }
 
-function checkLine(proof: Proof, st: Structure, i: number, opts: CheckOptions): string | null {
+function checkLine(proof: Proof, st: Structure, i: number, opts: CheckOptions, pouches: PouchBook): string | null {
   const equals = eqFor(opts.orderFree);
   const ln = proof[i]!;
   const src = ln.source;
   const here = st.enclosing[i]!;
+  // Opus 11: a pouch comes only from Fixation, so nothing else that enters a proof speaks of one
+  if (src.kind !== 'rule' && src.kind !== 'assume' && mentionsHidden(ln.formula)) return src.kind === 'test' ? 'No instrument can test a Hidden Stone.' : 'Nothing is known of a Hidden Stone but what its ∃ step says.';
   switch (src.kind) {
     case 'premise':
       // 7.3: the scribe's wet ink may stand above the givens
@@ -245,7 +255,7 @@ function checkLine(proof: Proof, st: Structure, i: number, opts: CheckOptions): 
       return [...termsOf(ln.formula)].some(isWhiteStone) ? 'Nothing is known of the White Stone but what its seal proves.' : null;
     case 'assume': {
       const ws = src.white;
-      if (ws === undefined) return whiteScope(proof, st, i);
+      if (ws === undefined) return whiteScope(proof, st, i) ?? hiddenScope(proof, st, i, pouches);
       // the Alkahest: a White Stone new to the whole sheet (no line above mentions it)
       if (!isWhiteStone(ws) || ln.formula.kind !== 'atom' || ln.formula.pred !== WHITE_PRED || ln.formula.args[0] !== ws) return 'An Alkahest seal starts with a White Stone.';
       if (proof.slice(0, i).some((l) => termsOf(l.formula).has(ws))) return 'The White Stone must be new to the proof.';
@@ -262,7 +272,7 @@ function checkLine(proof: Proof, st: Structure, i: number, opts: CheckOptions): 
     if (k < 0 || k >= i) return `Step ${stepNo(proof, k)} is not above this step.`;
     if (!lineAccessible(st, k, here)) return `Step ${stepNo(proof, k)} is inside a broken seal.`;
   }
-  const scoped = whiteScope(proof, st, i);
+  const scoped = pouches.bad.get(i) ?? whiteScope(proof, st, i) ?? hiddenScope(proof, st, i, pouches);
   if (scoped) return scoped;
   const sub: [Formula, Formula][] = [];
   for (const [a, b] of src.subproofs) {
@@ -375,15 +385,25 @@ function checkLine(proof: Proof, st: Structure, i: number, opts: CheckOptions): 
       const a = L[0];
       if (!need(1, 0) || a?.kind !== 'all') return bad;
       // Opus 10 (after 10.2, orderless binding): any ONE bottle of the lid may be poured, the others stay on it (§11.4)
-      const tryOn = (law: Formula) => (law.kind === 'all' ? instanceTerm(law.body, law.v, C, equals) : undefined);
-      let t = tryOn(a);
-      if (t === undefined && opts.orderFree === 'bind') for (const v of lidOf(a)!.vars.slice(1)) if ((t = tryOn(rotateLid(a, v))) !== undefined) break;
-      if (t === undefined) return bad;
-      // poured onto a stone of the bench (lead, 13 Dec; any stone of the world when no level is in view) or a White
-      // Stone in reach ('' : a jar without its bottle, any stone)
-      if (t !== '' && !isWhiteStone(t) && !isStone(t)) return 'Decantation pours onto a stone.';
-      if (t !== '' && !isWhiteStone(t) && opts.stones && !opts.stones.includes(t)) return 'Decantation pours onto a stone on your bench.';
-      return null;
+      const lid = lidOf(a)!;
+      let why: string | null = bad;
+      for (const v of lidsOpen('all', opts.orderFree) ? lid.vars : lid.vars.slice(0, 1)) {
+        // an empty jar (its bottle stands nowhere) pours onto any stone
+        if (!termsOf(lid.body).has(v)) {
+          if (equals(pourBottle(a, v, v)!, C)) return null;
+          continue;
+        }
+        for (const t of termsOf(C)) {
+          if (isVar(t) || !equals(pourBottle(a, v, t)!, C)) continue;
+          // poured onto a stone of the bench (lead, 13 Dec; any stone of the world when no level is in view), or a White
+          // Stone or a pouch in reach (the scope checks above)
+          if (isWhiteStone(t) || isHidden(t)) return null;
+          if (!isStone(t)) why = 'Decantation pours onto a stone.';
+          else if (opts.stones && !opts.stones.includes(t)) why = 'Decantation pours onto a stone on your bench.';
+          else return null;
+        }
+      }
+      return why;
     }
     case 'allI': {
       // an Alkahest seal on wsN ending in φ(wsN) gives ∀x φ(x); the White Stone may not stay in the law
@@ -392,7 +412,23 @@ function checkLine(proof: Proof, st: Structure, i: number, opts: CheckOptions): 
       const ws = (proof[a]!.source as { white?: string }).white!;
       const last = sub[0]![1];
       if (termsOf(C).has(ws)) return 'The White Stone cannot stay in the law.';
-      return ok(equals(subst(C.body, C.v, ws), last));
+      // (on a shared white lid the new bottle may stand anywhere)
+      return ok((lidsOpen('all', opts.orderFree) ? lidOf(C)!.vars : [C.v]).some((v) => equals(pourBottle(C, v, ws)!, last)));
+    }
+    case 'exE':
+      // the whole rule is the pouch book's: checked above (pouches.bad)
+      return need(1, 0) ? null : bad;
+    case 'exI': {
+      // φ(t) gives ∃x φ(x): ONE stone of the step (a stone, a White Stone or a pouch) melts, in some of its places or all
+      const a = L[0];
+      if (!need(1, 0) || !a || C.kind !== 'ex' || (a.kind === 'atom' && a.pred === WHITE_PRED)) return bad;
+      const lid = lidOf(C)!;
+      const stands = termsOf(lid.body);
+      for (const v of lidsOpen('ex', opts.orderFree) ? lid.vars : lid.vars.slice(0, 1)) {
+        // (the bottle stands somewhere: no empty red jar)
+        if (stands.has(v) && [...termsOf(a)].some((t) => !isVar(t) && equals(pourBottle(C, v, t)!, a))) return null;
+      }
+      return bad;
     }
   }
 }
@@ -409,6 +445,15 @@ function whiteScope(proof: Proof, st: Structure, i: number): string | null {
     if (opener === undefined) return proof.slice(0, i).some((l) => (l.source as { white?: string }).white === t) ? 'The White Stone cannot leave its Alkahest seal.' : 'A White Stone comes only from the Alkahest.';
   }
   return null;
+}
+
+/**
+ * Opus 11: a pouch never leaves the scope of its ∃ step. Every seal around the ∃ step must be open around each step that
+ * mentions the pouch, so no closing card's result can carry it out, and it can't be found again once the seal is broken.
+ */
+function hiddenScope(proof: Proof, st: Structure, i: number, pouches: PouchBook): string | null {
+  const r = pouchScope(proof[i]!.formula, i, st.enclosing[i]!, st.enclosing, pouches);
+  return !r ? null : r.why === 'unknown' ? 'A pouch comes only from Fixation, on a step above.' : `${hiddenName(r.pouch)} cannot leave the seal its ∃ step stands in.`;
 }
 
 /** ¬(A ∧ B) ⟷ ¬A ∨ ¬B, ¬(A ∨ B) ⟷ ¬A ∧ ¬B: `from` is the jarred flask or dumbbell, `to` its inversion (either order of A and B) */
@@ -532,6 +577,8 @@ export function blot(proof: Proof): { proof: Line[]; map: (number | null)[] } {
 export function proves(proof: Proof, goal: Formula, opts: CheckOptions = {}): boolean {
   const equals = eqFor(opts.orderFree);
   const wet = wetLines(proof);
+  // Opus 11: a pouch is no answer: you only know that some stone is in it
+  if (mentionsHidden(goal)) return false;
   return (
     checkProof(proof, opts).length === 0 && proof.some((l, i) => l.depth === 0 && !wet.has(i) && equals(l.formula, goal))
   );

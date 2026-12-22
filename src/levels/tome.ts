@@ -14,10 +14,11 @@
  *    Feats resting on pages are judged from ACTIVE pages: a scrapped page keeps its citations, its feats disappear
  *    from the interface while it is scrapped and come back when it is recovered (lead's decision, §9.3).
  */
-import { type Formula, conjunctsOf, equals, instanceTerm, isConjunctPart, isQuantified, isVar, isWhiteStone, key, lidOf, rotateLid, subst, termsOf } from '../core/formula';
+import { type Formula, conjunctsOf, equals, instanceTerm, isConjunctPart, isQ, isVar, isWhiteStone, key, lidOf, rotateLid, subst, termsOf } from '../core/formula';
 import { type Proof, dryLineCount, dryWayLines, wetLines } from '../core/proof';
 import { parse } from '../core/parse';
 import { factParts } from '../core/world';
+import { mentionsHidden } from '../core/pouches';
 import type { LevelDef } from './index';
 import { ALL_VOLUMES } from './volumes';
 
@@ -125,11 +126,12 @@ export function isCodexKind(f: Formula): boolean {
   return false;
 }
 
-export type InscribeWhy = 'wet' | 'seal' | 'open' | 'untrusted' | 'fact' | 'onPage' | 'inTome' | null;
+export type InscribeWhy = 'wet' | 'seal' | 'open' | 'pouch' | 'untrusted' | 'fact' | 'onPage' | 'inTome' | null;
 export const INSCRIBE_WHY: Record<Exclude<InscribeWhy, null>, string> = {
   wet: 'Wet ink never goes in the tome.',
   seal: 'Only a step of the outer proof can be inscribed.',
   open: 'A page cannot mention the white stone.',
+  pouch: 'A page cannot mention a Hidden Stone.',
   untrusted: 'It rests on the level’s givens or on someone’s words: the tome takes only what rests on books, tests, Recall and your own pages.',
   fact: 'A single fact goes to your codex, not to a page.',
   onPage: 'An old book already states it.',
@@ -142,6 +144,7 @@ export function inscribeWhy(lines: Proof, i: number, tome: TomeState | undefined
   if (wetLines(lines).has(i)) return 'wet';
   if (l.depth !== 0) return 'seal';
   if ([...termsOf(l.formula)].some((t) => isWhiteStone(t) || isVar(t))) return 'open';
+  if (mentionsHidden(l.formula)) return 'pouch';
   if (!trusted.has(i)) return 'untrusted';
   if (isCodexKind(l.formula)) return 'fact';
   // (a page of Leges Lapidum's torn chapter counts only once the chapter is restored: before 9.10 the player has not seen it)
@@ -218,8 +221,9 @@ export function citeWin(t: TomeState, lines: Proof, level: string, day: string, 
   if (!ids.length) return t;
   return { ...t, pages: t.pages.map((p) => (ids.includes(p.id) && p.state === 'active' ? { ...p, cited: [...p.cited, { level, day, underPar }] } : p)) };
 }
-/** does a quantified page sit in the tome (then Decantation is offered on a replay that lacks it) */
-export const hasLawPage = (t: TomeState | undefined): boolean => activePages(t).some((p) => isQuantified(pageFormula(p)));
+/** does a ∀ page sit in the tome (then Decantation is offered on a replay that lacks it) */
+export const hasLawPage = (t: TomeState | undefined): boolean => activePages(t).some((p) => holdsLaw(pageFormula(p)));
+const holdsLaw = (f: Formula): boolean => f.kind === 'all' || (f.kind === 'ex' ? holdsLaw(f.body) : f.kind === 'not' ? holdsLaw(f.arg) : 'left' in f && (holdsLaw(f.left) || holdsLaw(f.right)));
 
 // ---------------------------------------------------------------- Opus 10.1: the workbook and the inscription ladder (§9.10)
 /**
@@ -246,7 +250,8 @@ export function inscriptionKey(f: Formula): string {
         return `<>[${[ik(g.left, d), ik(g.right, d)].sort().join(';')}]`;
       case 'imp':
         return `>(${ik(g.left, d)},${ik(g.right, d)})`;
-      case 'all': {
+      case 'all':
+      case 'ex': {
         const lid = lidOf(g)!;
         let best: string | null = null;
         const perms = (xs: string[]): string[][] => (xs.length <= 1 ? [xs] : xs.flatMap((x, i) => perms([...xs.slice(0, i), ...xs.slice(i + 1)]).map((p) => [x, ...p])));
@@ -256,7 +261,7 @@ export function inscriptionKey(f: Formula): string {
           const k = ik(body, d + order.length);
           if (best === null || k < best) best = k;
         }
-        return `A${lid.vars.length}(${best})`;
+        return `${g.kind === 'ex' ? 'E' : 'A'}${lid.vars.length}(${best})`;
       }
     }
   };
@@ -317,7 +322,7 @@ export function isTautology(f: Formula): boolean {
 /**
  * Padding (§9.10 rule 3): f follows in ONE step from a single statement `from` (a page of any volume, or a statement
  * already counted): one Separation (a part of its conjunction), Dissolution (a disjunction with it on one side), or
- * Decantation (an instance of its law, any one bottle onto any stone).
+ * Decantation (an instance of its law, any one bottle onto any stone), or Volatilisation (some of its places of one stone melted).
  */
 export function oneStepFrom(f: Formula, from: Formula): boolean {
   const k = inscriptionKey(f);
@@ -327,6 +332,13 @@ export function oneStepFrom(f: Formula, from: Formula): boolean {
     if (isConjunctPart(f, from, inscriptionKey)) return true;
   }
   if (f.kind === 'or' && [f.left, f.right].some((s) => inscriptionKey(s) === inscriptionKey(from))) return true;
+  // Volatilisation backwards: f with one bottle of its red lid poured onto a stone of `from`
+  if (f.kind === 'ex') {
+    for (const v of lidOf(f)!.vars) {
+      const r = rotateLid(f, v);
+      if (isQ(r) && termsOf(r.body).has(v) && [...termsOf(from)].some((t) => inscriptionKey(subst(r.body, v, t)) === inscriptionKey(from))) return true;
+    }
+  }
   if (from.kind === 'all') {
     for (const v of lidOf(from)!.vars) {
       const r = rotateLid(from, v);
@@ -377,7 +389,7 @@ export function inscribeLeaf(t: TomeState, f: Formula, o: { level: string; day: 
 
 /** the quill on a step of the workbook (10.1): ready, drafted (a loose leaf) or struck (why: INSCRIBE_REASONS, or a
  * line of INSCRIBE_WHY); null: no quill (a book or tome line keeps an empty gutter) */
-export type QuillView = { state: 'ready' | 'drafted' } | { state: 'struck'; why: 'openSeal' | 'whiteStone' | 'singleFact' | 'alreadyPage' | 'duplicate' | 'onPage' | 'untrusted' };
+export type QuillView = { state: 'ready' | 'drafted' } | { state: 'struck'; why: 'openSeal' | 'whiteStone' | 'hiddenStone' | 'singleFact' | 'alreadyPage' | 'duplicate' | 'onPage' | 'untrusted' };
 export function quillOf(lines: Proof, i: number, tome: TomeState | undefined, drafts: readonly string[]): QuillView | null {
   const l = lines[i];
   if (!l) return null;
@@ -393,6 +405,8 @@ export function quillOf(lines: Proof, i: number, tome: TomeState | undefined, dr
       return { state: 'struck', why: 'openSeal' };
     case 'open':
       return { state: 'struck', why: 'whiteStone' };
+    case 'pouch':
+      return { state: 'struck', why: 'hiddenStone' };
     case 'fact':
       return { state: 'struck', why: 'singleFact' };
     case 'inTome':

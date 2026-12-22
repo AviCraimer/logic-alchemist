@@ -46,7 +46,7 @@ JS = r"""async(only)=>{
   const near=(A,B)=>{let best=99,at=null;const g=new Map();for(const b of B)for(const p of b.pts){const k=Math.floor(p[0]/CELL)+','+Math.floor(p[1]/CELL);let q=g.get(k);if(!q)g.set(k,q=[]);q.push([p[0],p[1],b.hs,b.part])}
    for(const a of A)for(const p of a.pts){const X=Math.floor(p[0]/CELL),Y=Math.floor(p[1]/CELL);for(let i=-1;i<2;i++)for(let l=-1;l<2;l++){const q=g.get((X+i)+','+(Y+l));if(q)for(const b of q){const d=Math.hypot(p[0]-b[0],p[1]-b[1])-a.hs-b[2];if(d<best){best=d;at=[Math.round(p[0]),Math.round(p[1]),b[3]]}}}}
    return [best,at]};
-  const put=(vessel,child,vs,d,at,outN)=>out.push({where:j.where,on,vessel,child,vs,d:+d.toFixed(2),at,out:outN,size:[s.w,s.h],jar:/"kind":"all"/.test(JSON.stringify(j.f))});
+  const put=(vessel,child,vs,d,at,outN)=>out.push({where:j.where,on,vessel,child,vs,d:+d.toFixed(2),at,out:outN,size:[s.w,s.h],jar:/"kind":"(all|ex)"/.test(JSON.stringify(j.f))});
   for(const P of svg.querySelectorAll('[data-node]')){
    const kids=[...P.querySelectorAll('[data-node]')].filter(k=>k.parentElement.closest('[data-node]')===P);if(!kids.length)continue;
    const ownE=all.filter(e=>e.closest('[data-node]')===P);const own=ownE.map(e=>info.get(e)).filter(x=>x&&x.part!=='glint');

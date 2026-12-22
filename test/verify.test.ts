@@ -11,7 +11,9 @@ import { checkLevel, unlocksByLevel } from '../src/verify/validity';
 
 const U = unlocksByLevel();
 // (a workbook, 10.1, has no goal and no par: never searched)
-const SMALL = ALL_LEVELS.filter((l) => l.par <= 8 && !l.workbook);
+// (11.8 and 11.10: with Rectification's double jars, or five stones on three bottles, their spaces are too large for a test; the
+// curriculum's fastsearch.cpp proves both optimal. test/opus11core.test.ts has more on Opus 11)
+const SMALL = ALL_LEVELS.filter((l) => l.par <= 8 && !l.workbook && !['11.8', '11.10'].includes(l.id));
 // Opus 9: the quantifier levels' closure is larger (a law's instances on every stone): a longer budget and timeout
 const BUDGET = (L: { world: number }) => (L.world >= 9 ? 60000 : 20000);
 const SLOW = 90000;

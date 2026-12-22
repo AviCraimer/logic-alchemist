@@ -19,7 +19,7 @@ import { RULE_LABEL } from '../core/proof';
 import { useStepNo } from './sheetView';
 import { RECIPES, type RecipeId, frontOf } from '../core/recipes';
 import { FAMILY_NAME, FAMILY_VALUES, type Family, MATERIAL_NAME, type MaterialKey, SIGNS, atomFromKey, factParts, readFormula } from '../core/world';
-import { ALL_LEVELS, PLAYABLE_WORLDS, levelById } from '../levels';
+import { ALL_LEVELS, PLAYABLE_WORLDS, levelById, stoneMet } from '../levels';
 import { ACHIEVEMENTS, ACHIEVEMENTS_PROVISIONAL, type AchievementDef, featShown } from '../levels/achievements';
 import { type BookId, type LibItem, type NotebookTabId, brightestStone, codexByMaterial, isFound, shelfVolumes, newCount, newIn, newItems, provedWith, shelf, auraProofCount, volumeBook } from '../levels/library';
 import { type ExtraKey, NOTEBOOK_EXTRAS, RECIPE_BOOK_PROVISIONAL, BASIC_CARDS, GRIMOIRE_CARDS, discoveredExtras, discoveredRecipes, recipeEntry } from '../levels/recipeBook';
@@ -1073,8 +1073,8 @@ function Spread({ verso, recto }: { verso: ReactNode; recto: ReactNode }) {
   );
 }
 
-const MATS = Object.keys(MATERIAL_NAME) as MaterialKey[];
-const TILTS = [-1.4, 0.8, -0.4, 1.2, -0.8, 0.5, -1.1, 0.9, -0.3, 1.3, -0.9, 0.4, -0.6, 1];
+const ALL_MATS = Object.keys(MATERIAL_NAME) as MaterialKey[];
+const TILTS = [-1.4, 0.8, -0.4, 1.2, -0.8, 0.5, -1.1, 0.9, -0.3, 1.3, -0.9, 0.4, -0.6, 1, -1.2];
 const FAMILIES = Object.keys(FAMILY_VALUES) as Family[];
 
 /** the Codex: the taped specimens (verso), the chosen stone in detail (recto; on phones, a tap through) */
@@ -1082,6 +1082,8 @@ function CodexPages({ phone }: { phone: boolean }) {
   const progress = useStore((s) => s.progress);
   const deciphered = useDeciphered();
   const by = codexByMaterial(progress.codex);
+  // (Star-iron has no slot, not even an unknown one, until the player reaches 11.8)
+  const MATS = ALL_MATS.filter((m) => stoneMet(m, progress.levels));
   const known = (m: MaterialKey) => !!by[m]?.length || auraProofCount(progress.auraProofs, m) > 0;
   const [sel, setSel] = useState<MaterialKey | null>(() => (phone ? null : (MATS.find(known) ?? null)));
   const spec = (m: MaterialKey, i: number) => {

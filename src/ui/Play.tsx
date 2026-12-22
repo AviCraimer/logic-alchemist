@@ -389,7 +389,7 @@ export function Play() {
           />
         )}
         {session.tomeOpen && <TomeTile />}
-        {L.materials.map((m, i) => {
+        {(current(session).stones ?? L.materials).map((m, i) => {
           // the first stone carries the spotlight of what a stone newly offers (an instrument, Recall, tinted glass)
           const sp = i === 0 ? stoneSpot : undefined;
           return (

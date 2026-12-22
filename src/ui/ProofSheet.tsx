@@ -1032,10 +1032,10 @@ function QBinds({ formula }: { formula: Formula }) {
 function bottleName(f: Formula, bind: string): string {
   let cur: Formula = f;
   for (const c of bind.slice(1)) {
-    if (cur.kind === 'all' && c === 'b') cur = cur.body;
+    if ((cur.kind === 'all' || cur.kind === 'ex') && c === 'b') cur = cur.body;
     else if (cur.kind === 'not' && c === 'n') cur = cur.arg;
     else if ((cur.kind === 'and' || cur.kind === 'or' || cur.kind === 'imp' || cur.kind === 'iff') && (c === 'l' || c === 'r')) cur = c === 'l' ? cur.left : cur.right;
     else break;
   }
-  return cur.kind === 'all' ? cur.v : 'a bottle';
+  return cur.kind === 'all' || cur.kind === 'ex' ? cur.v : 'a bottle';
 }

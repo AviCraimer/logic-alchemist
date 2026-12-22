@@ -547,7 +547,8 @@
      "reading": "∀x (x is fire-aligned ↔ (x is hot ∧ x is dry))",
      "role": "level",
      "usedBy": [
-      "9.5"
+      "9.5",
+      "11.6"
      ]
     },
     {
@@ -565,7 +566,9 @@
      "reading": "∀x (x is air-aligned ↔ (x is hot ∧ x is wet))",
      "role": "level",
      "usedBy": [
-      "9.10"
+      "9.10",
+      "11.4",
+      "11.8"
      ]
     },
     {
@@ -647,7 +650,9 @@
      "reading": "∀x x does not scratch x",
      "role": "level",
      "usedBy": [
-      "10.7"
+      "10.7",
+      "11.2",
+      "11.3"
      ]
     },
     {
@@ -677,8 +682,10 @@
      "formula": "A x (x.earth <> (x.cold & x.dry))",
      "text": "A stone holds the earth exactly when it is cold and dry.",
      "reading": "∀x (x is earth-aligned ↔ (x is cold ∧ x is dry))",
-     "role": "thematic",
-     "usedBy": [],
+     "role": "level",
+     "usedBy": [
+      "11.6"
+     ],
      "fromOpus": 10
     }
    ],
@@ -872,7 +879,29 @@
    "9.j",
    "9.l"
   ],
-  "10.8": []
+  "10.8": [],
+  "11.1": [],
+  "11.2": [
+   "9.l"
+  ],
+  "11.3": [
+   "9.l"
+  ],
+  "11.4": [
+   "9.d"
+  ],
+  "11.5": [],
+  "11.6": [
+   "9.b",
+   "9.o"
+  ],
+  "11.7": [],
+  "11.8": [
+   "9.d"
+  ],
+  "11.9": [],
+  "11.10": [],
+  "11.11": []
  },
- "rule": "A goal level may add pages only from the volume its `volume` field names (provisional: its own Opus volume; Opus 10 reads Leges Lapidum, volume 9), and only pages whose fromOpus (absent: the volume's own Opus) is at most the level's Opus. The workbook (volume: \"allFound\") reads every found volume under the same fromOpus rule. A page with fromOpus stays out of the Library until the player wins the last level of the Opus before it (Leges Lapidum's restored leaves appear on the win of 9.10). Earlier volumes stay readable in the library."
+ "rule": "A goal level may add pages only from the volume its `volume` field names (provisional: its own Opus volume; Opus 10 and 11 read Leges Lapidum, volume 9), and only pages whose fromOpus (absent: the volume's own Opus) is at most the level's Opus. The workbook (volume: \"allFound\") reads every found volume under the same fromOpus rule. A page with fromOpus stays out of the Library until the player wins the last level of the Opus before it (Leges Lapidum's restored leaves appear on the win of 9.10). Earlier volumes stay readable in the library."
 }

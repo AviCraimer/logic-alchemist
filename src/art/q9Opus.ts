@@ -26,37 +26,63 @@ const svg = (w: number, h: number, vb: string, body: string, label?: string) =>
   `<svg width="${f1(w)}" height="${f1(h)}" viewBox="${vb}" ${aria(label)} focusable="false" style="display:block;overflow:visible">${body}</svg>`;
 
 // ================================================================ Star-iron
-export const STAR_IRON = { name: 'Star-iron', key: 'sti', col: '#2E3038' } as const;
+export const STAR_IRON = { name: 'Star-iron', key: 'sti', col: '#4A4E5E' } as const;
 /** Star-iron's proposed record (curriculum PREDICATE-PROPOSAL §3): for the codex and the world check */
 export const STAR_IRON_RECORD = { colour: 'black', lustre: true, element: 'air', fineness: 'base', hardness: 'file', light: false, ruling: 'stars', principle: 'salt', qualities: ['hot', 'wet'] } as const;
+/** a line's piece inside a convex polygon, or null (the window's lattice never spills over its edge) */
+function clipLine(a: readonly [number, number], b: readonly [number, number], poly: readonly (readonly [number, number])[]): [number, number, number, number] | null {
+  let lo = 0;
+  let hi = 1;
+  const dx = b[0] - a[0];
+  const dy = b[1] - a[1];
+  for (let i = 0; i < poly.length; i++) {
+    const p = poly[i]!;
+    const q = poly[(i + 1) % poly.length]!;
+    const nx = -(q[1] - p[1]);
+    const ny = q[0] - p[0];
+    const den = nx * dx + ny * dy;
+    const num = nx * (p[0] - a[0]) + ny * (p[1] - a[1]);
+    if (Math.abs(den) < 1e-9) { if (num > 0) return null; continue; }
+    if (den > 0) lo = Math.max(lo, num / den);
+    else hi = Math.min(hi, num / den);
+  }
+  return lo < hi ? [a[0] + dx * lo, a[1] + dy * lo, a[0] + dx * hi, a[1] + dy * hi] : null;
+}
+/**
+ * Star-iron on the stones' 100 grid (Opus 11 redraw; materials.SPECIES.sti draws it): an angular fallen lump, black
+ * with a steel rim, one sawn and polished face showing the crossed bars of meteoric iron, two thumbprints.
+ */
+export function starIronBody(): string {
+  type P = readonly [number, number];
+  const d = (ps: readonly P[]) => `M${ps.map((p) => `${f1(p[0])} ${f1(p[1])}`).join('L')}Z`;
+  const O: P[] = [[6, 62], [15, 38], [31, 33], [45, 10], [66, 13], [74, 29], [92, 40], [95, 64], [80, 84], [50, 91], [20, 85]];
+  const W: P[] = [[40, 40], [63, 31], [71, 55], [57, 73], [36, 64]];
+  let o = '<ellipse cx="51" cy="90" rx="34" ry="6" fill="#3B3342"/>';
+  o += `<path d="${d(O)}" fill="#3A3D4A"/>`;
+  o += `<path d="${d([O[0]!, O[1]!, O[2]!, O[3]!, O[4]!, W[1]!, W[0]!])}" fill="#626879"/>`;
+  o += `<path d="${d([O[2]!, O[3]!, O[4]!, W[1]!, W[0]!])}" fill="#7B8296"/>`;
+  o += `<path d="${d([O[4]!, O[5]!, O[6]!, O[7]!, W[2]!, W[1]!])}" fill="#4A4E5E"/>`;
+  o += `<path d="${d([O[7]!, O[8]!, O[9]!, W[3]!, W[2]!])}" fill="#23252E"/>`;
+  o += `<path d="${d([O[9]!, O[10]!, W[4]!, W[3]!])}" fill="#2D303B"/>`;
+  o += '<ellipse cx="22" cy="64" rx="5.5" ry="6.5" fill="#1D1F27"/><path d="M18 60Q22 56 26.4 60.4" fill="none" stroke="#8A92A6" stroke-width="1.6"/>';
+  o += '<ellipse cx="83" cy="58" rx="4.6" ry="6" fill="#15161C"/>';
+  // the polished face: a pale plate, then broad crossed bars, clipped to it
+  o += `<path d="${d(W)}" fill="#6F7990"/>`;
+  let bars = '';
+  for (const k of [-24, -11, 3, 14, 27]) {
+    for (const [a, b] of [[[40 + k, 20], [56 + k, 85]], [[20, 44 + k], [90, 62 + k * 1.1]]] as [P, P][]) {
+      const c = clipLine(a, b, W);
+      if (c) bars += `M${f1(c[0])} ${f1(c[1])}L${f1(c[2])} ${f1(c[3])}`;
+    }
+  }
+  o += `<path d="${bars}" stroke="#E6ECF5" stroke-width="2"/>`;
+  o += `<path d="${d(W)}" fill="none" stroke="#DCE4F2" stroke-width="2" stroke-linejoin="round"/>`;
+  o += `<path d="${d(O)}" fill="none" stroke="#8A92A6" stroke-width="2.4" stroke-linejoin="round"/>`;
+  return o + sparkle(50, 21, 6, '#FFFFFF', 0.95);
+}
 export function starIronMarkup(x: number, y: number, w: number, h: number): string {
   const s = Math.min(w, h) / 100;
-  const ox = x + (w - 100 * s) / 2;
-  const oy = y + (h - 100 * s) / 2;
-  const T = (px: number, py: number) => `${f1(ox + px * s)} ${f1(oy + py * s)}`;
-  let o = `<ellipse cx="${f1(ox + 50 * s)}" cy="${f1(oy + 88 * s)}" rx="${f1(30 * s)}" ry="${f1(6 * s)}" fill="#3B3342"/>`;
-  // the lump: angular, wider at the base
-  const body = `M${T(22, 70)}L${T(14, 54)}L${T(24, 32)}L${T(44, 20)}L${T(66, 24)}L${T(84, 40)}L${T(88, 62)}L${T(76, 82)}L${T(48, 88)}L${T(28, 84)}Z`;
-  o += `<path d="${body}" fill="${STAR_IRON.col}" stroke="#121318" stroke-width="${f1(Math.max(0.8, 1.6 * s))}" stroke-linejoin="round"/>`;
-  // facets: lit upper-left planes, dark lower-right
-  o += `<path d="M${T(24, 32)}L${T(44, 20)}L${T(66, 24)}L${T(50, 40)}L${T(30, 46)}Z" fill="#4A4D58"/>`;
-  o += `<path d="M${T(66, 24)}L${T(84, 40)}L${T(88, 62)}L${T(70, 58)}L${T(50, 40)}Z" fill="#3A3C46"/>`;
-  o += `<path d="M${T(88, 62)}L${T(76, 82)}L${T(48, 88)}L${T(56, 70)}L${T(70, 58)}Z" fill="#1E1F25"/>`;
-  // thumbprint dimples (regmaglypts)
-  for (const [cx, cy, r] of [[36, 64, 6], [24, 54, 4], [62, 76, 5], [78, 50, 4.5]] as const) {
-    o += `<ellipse cx="${f1(ox + cx * s)}" cy="${f1(oy + cy * s)}" rx="${f1(r * s)}" ry="${f1(r * 0.75 * s)}" fill="#1A1B20"/>`;
-    o += `<path d="M${T(cx - r * 0.8, cy - r * 0.3)}Q${T(cx, cy - r * 0.9)} ${T(cx + r * 0.8, cy - r * 0.3)}" fill="none" stroke="#5A5E6C" stroke-width="${f1(0.9 * s)}"/>`;
-  }
-  // the polished window: silver cross-hatch of meteoric iron
-  const win = `M${T(42, 44)}L${T(58, 40)}L${T(66, 54)}L${T(54, 66)}L${T(40, 60)}Z`;
-  o += `<path d="${win}" fill="#9AA3B4" stroke="#C9D2E0" stroke-width="${f1(1 * s)}" stroke-linejoin="round"/>`;
-  let hatch = '';
-  for (let k = -3; k <= 3; k++) hatch += `M${T(44 + k * 4, 42)}L${T(56 + k * 4, 64)}M${T(40, 52 + k * 3)}L${T(66, 46 + k * 3)}`;
-  o += `<g opacity=".7"><path d="${hatch}" stroke="#E6ECF5" stroke-width="${f1(0.7 * s)}"/></g>`;
-  o += `<path d="${win}" fill="none" stroke="#6A7384" stroke-width="${f1(1.2 * s)}" stroke-linejoin="round"/>`;
-  // star glints (it fell from the sky)
-  o += sparkle(ox + 34 * s, oy + 30 * s, 5 * s, '#FFFFFF', 0.95) + sparkle(ox + 74 * s, oy + 34 * s, 3.4 * s, '#DCE8FF', 0.9) + sparkle(ox + 58 * s, oy + 52 * s, 3 * s, '#FFFFFF', 0.9);
-  return o;
+  return `<g data-leaf="stone" transform="translate(${f1(x + (w - 100 * s) / 2)} ${f1(y + (h - 100 * s) / 2)}) scale(${s.toFixed(3)})">${starIronBody()}</g>`;
 }
 export function starIronSvg(size = 56, o: { label?: string } = {}): string {
   return svg(size, size, `0 0 ${f1(size)} ${f1(size)}`, starIronMarkup(0, 0, size, size), o.label);

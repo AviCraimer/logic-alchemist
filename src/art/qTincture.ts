@@ -296,7 +296,7 @@ export function bottleSvg(shape: BottleShape, kind: BottleKind, size = 48, o: Bo
 
 // ---------------------------------------------------------------- facts and relations with bottles
 /** a fact's subject: a stone (material key) or a bottle */
-export type Slot = { hidden: number; mark?: HiddenMark } | { stone: string } | { bottle: BottleShape; kind: BottleKind } | { white: number } | { rose: number } | { pearl: BottleShape; style?: 'cut' | 'engraved' } | { pouch: BottleShape };
+export type Slot = { hidden: number; mark?: HiddenMark; card?: boolean } | { stone: string } | { bottle: BottleShape; kind: BottleKind } | { white: number } | { rose: number } | { pearl: BottleShape; style?: 'cut' | 'engraved' } | { pouch: BottleShape };
 
 // ---------------------------------------------------------------- the white stone (∀I) and the rose stone (∃E)
 /**
@@ -851,12 +851,13 @@ export function smallVelvetPouchMarkup(n: number, x: number, y: number, size: nu
   m += `<path d="${end}" fill="none" stroke="${C.gold}" stroke-width="${sw(4.6)}" stroke-linecap="round"/>`;
   // the face: a point-up hexagon that stretches sideways for wide numerals
   const { d, w } = boldNumeral(n);
-  const gh = 30; // numeral height in pouch units
-  const k = gh / 16;
-  const half = Math.max(18, (w * k) / 2 + 7);
+  // Opus 11: 37 (was 30): in a fact on a phone the numeral stands about 12 px tall
+  const gh = 37; // numeral height in pouch units
+  const k = Math.min(gh / 16, 58 / w); // the widest (Ⅷ) keeps inside the face
+  const half = Math.min(34, Math.max(19.5, (w * k) / 2 + 5.5));
   const cx = 50;
-  const cy = POUCH_FACE.cy;
-  const hh = 24.5;
+  const cy = POUCH_FACE.cy - 1.5;
+  const hh = 26.5;
   const hex = [
     [cx, cy - hh], [cx + half, cy - hh / 2], [cx + half, cy + hh / 2], [cx, cy + hh], [cx - half, cy + hh / 2], [cx - half, cy - hh / 2],
   ].map(([px, py]) => `${f1(x + px! * s)},${f1(y + py! * s)}`).join(' ');
@@ -864,7 +865,7 @@ export function smallVelvetPouchMarkup(n: number, x: number, y: number, size: nu
   m += `<path d="M${T(cx - half, cy + hh / 2)}V${f1(y + (cy - hh / 2) * s)}L${T(cx, cy - hh)}L${T(cx + half, cy - hh / 2)}" fill="none" stroke="${C.faceHi}" stroke-width="${sw(1.6)}" stroke-linejoin="round" stroke-linecap="round"/>`;
   const kk = k * s;
   const tx = x + (cx - (w * k) / 2) * s;
-  const ty = y + (cy - gh / 2) * s;
+  const ty = y + cy * s - 8 * kk;
   // one dark antique-gold stroke, no edge: at this size an edge would close the gaps between the strokes
   m += `<path d="${d}" transform="translate(${f1(tx)} ${f1(ty)}) scale(${kk.toFixed(3)})" fill="none" stroke="${C.thread}" stroke-width="2.5" stroke-linejoin="miter" stroke-linecap="butt"/>`;
   return m;
@@ -961,12 +962,22 @@ export function whiteStoneSvg(size = 48, sigil = 1, o: { rose?: boolean; label?:
 }
 const CORD = '#D9CBA8';
 
+/** how much larger than a stone's slot a pouch is drawn in a fact, and the box it then takes */
+export const POUCH_GROW = 1.22;
+export const pouchBox = (x: number, y: number, g: number): [number, number, number] => [x - (g * (POUCH_GROW - 1)) / 2, y - g * (POUCH_GROW - 1), g * POUCH_GROW];
+
 function slotMarkup(sl: Slot, x: number, y: number, g: number, o: BottleOpts): { markup: string; tie: Pt } {
   if ('stone' in sl) return { markup: species(sl.stone, x, y, g, g), tie: [x + g * 0.62, y + g * 0.22] };
   if ('white' in sl) return { markup: whiteStoneMarkup(x, y, g, sl.white), tie: [x + g * 0.62, y + g * 0.26] };
   if ('rose' in sl) return { markup: whiteStoneMarkup(x, y, g, sl.rose, true), tie: [x + g * 0.62, y + g * 0.26] };
   if ('pearl' in sl) return { markup: pearlStoneMarkup(sl.pearl, x, y, g, sl.style ?? 'cut'), tie: [x + g * 0.6, y + g * 0.28] };
-  if ('hidden' in sl) return { markup: hiddenStoneMarkup(sl.hidden, x, y, g, sl.mark), tie: [x + g * 0.56, y + g * 0.36] };
+  if ('hidden' in sl) {
+    // Opus 11: a pouch fills only three quarters of its box, so it is drawn POUCH_GROW larger, standing on the same line
+    const [px, py, ps] = pouchBox(x, y, g);
+    const sil = o.glass ? velvetPouchSilhouette(px, py, ps).join('') : '';
+    const ink = sil ? `<path d="${sil}" fill="${o.glass}" stroke="${o.glass}" stroke-width="${f1(Math.max(1.8, ps * 0.07))}" stroke-linejoin="round"/>` : '';
+    return { markup: `<g data-leaf="pouch">${ink}${hiddenStoneMarkup(sl.hidden, px, py, ps, sl.mark)}</g>`, tie: [px + ps * 0.6, py + ps * 0.33] };
+  }
   if ('pouch' in sl) return { markup: pouchMarkup(sl.pouch, x, y, g), tie: [x + g * 0.56, y + g * 0.36] };
   const b = bottleMarkup(sl.bottle, sl.kind, x, y, g, g, o);
   return { markup: b.markup, tie: b.neck };

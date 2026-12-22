@@ -17,12 +17,13 @@
  *
  * Pure: no Node APIs. Used by the CI tests and by scripts/verify-curriculum.ts.
  */
-import { type Formula, conjunctsOf, eqFor, equals, show } from '../core/formula';
+import { type Formula, conjunctsOf, eqFor, equals, show, subst } from '../core/formula';
+import { hiddensOf, pouchBook } from '../core/pouches';
 import { premisePages } from '../levels/volumes';
-import { checkProof, dryLineCount, proves } from '../core/proof';
+import { type Proof, checkProof, dryLineCount, proves, structure } from '../core/proof';
 import { type RecipeId, cardRules as rulesOfCard } from '../core/recipes';
-import { type Family, VALUE_FAMILY, factParts, truthOf as worldTruthOf } from '../core/world';
-import { ALL_LEVELS, type LevelDef, RAW_LEVELS, type RawLevel, parseC } from '../levels';
+import { DOMAIN, type Family, VALUE_FAMILY, factParts, truthOf as worldTruthOf } from '../core/world';
+import { ALL_LEVELS, type LevelDef, RAW_LEVELS, type RawLevel, isBindToken, isRedBindToken, parseC } from '../levels';
 
 export type Category = 'logic' | 'unlocks' | 'world' | 'sources' | 'par';
 
@@ -45,6 +46,28 @@ const SEAL_CARDS: RecipeId[] = ['alembic', 'twinRetorts', 'calcination', 'philos
 /** truth in the world (now with laws over every stone): world.ts */
 export const truthOf = (f: Formula): boolean => worldTruthOf(f);
 
+/**
+ * Opus 11 (E7): a step about a pouch has no truth of its own, so each pouch found on the outer proof is given a real stone its ∃
+ * step is true of (one must exist: that step is true). Every outer step about it must then hold of that stone, as engine.py
+ * checks. A pouch found inside a seal rests on an assumption: it gets no stone, and it never reaches the outer proof.
+ */
+export function pouchStones(proof: Proof, orderFree: LevelDef['orderFree']): Map<string, string> {
+  const st = structure(proof);
+  const book = pouchBook(proof, st.enclosing, orderFree);
+  const out = new Map<string, string>();
+  for (const [h, { step, at }] of book.home) {
+    if (st.enclosing[step]!.length) continue;
+    const f = withStones(proof[at]!.formula, out);
+    const stone = DOMAIN.find((m) => {
+      const g = subst(f, h, m);
+      return hiddensOf(g).length === 0 && truthOf(g);
+    });
+    if (stone) out.set(h, stone);
+  }
+  return out;
+}
+const withStones = (f: Formula, stones: ReadonlyMap<string, string>): Formula => [...stones].reduce((g, [h, m]) => subst(g, h, m), f);
+
 /** The campaign's unlock state before a level (tests, value tools, bundle). */
 export interface Unlocks {
   tests: Set<string>;
@@ -58,7 +81,7 @@ export function unlocksByLevel(): Map<string, Unlocks> {
   const apply = (k: string) => {
     if (k === 'value') u.value = true;
     else if (k === 'bundle') u.bundle = true;
-    else u.tests.add(k);
+    else if (!isBindToken(k) && !isRedBindToken(k) && k !== 'orderfree') u.tests.add(k);
   };
   const out = new Map<string, Unlocks>();
   for (const L of RAW_LEVELS) {
@@ -128,6 +151,7 @@ export function checkLevel(L: LevelDef, raw: RawLevel, unlocks: Unlocks): LevelV
 
   // per line
   const tainted = new Set<number>();
+  const stones = pouchStones(proof, L.orderFree);
   raw.proof.forEach((r, i) => {
     const ln = proof[i]!;
     const f = ln.formula;
@@ -184,7 +208,8 @@ export function checkLevel(L: LevelDef, raw: RawLevel, unlocks: Unlocks): LevelV
         if (ln.source.kind === 'rule' && !cardRules.has(ln.source.rule)) add('unlocks', `Rule ${r.rule} has no recipe card at this level.`, n);
     }
     // world: untainted top-level lines must be true
-    if (ln.depth === 0 && !tainted.has(i) && f.kind !== 'bot' && !truthOf(f)) add('world', `Top-level line is false in the world: ${show(f)}`, n);
+    const real = withStones(f, stones);
+    if (ln.depth === 0 && !tainted.has(i) && f.kind !== 'bot' && (hiddensOf(real).length > 0 || !truthOf(real))) add('world', `Top-level line is false in the world: ${show(f)}`, n);
   });
   if (tests > L.supply) add('unlocks', `Uses ${tests} tests, supply is ${L.supply}.`);
   void VALUE_FAMILY;

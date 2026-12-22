@@ -16,12 +16,13 @@
  *  - the save's levels (stars, best lines), books found, signs read.
  */
 import type { FeatIcon, FeatKind } from '../art/libNotebook';
-import { type Formula, equals } from '../core/formula';
+import { type Formula, eqFor, equals } from '../core/formula';
+import { hiddensOf } from '../core/pouches';
 import type { Proof } from '../core/proof';
 import { wetLines } from '../core/proof';
 import type { RecipeId } from '../core/recipes';
 import raw from './achievements.json';
-import { ALL_LEVELS, type LevelDef, parseC } from './index';
+import { ALL_LEVELS, type LevelDef, PLAYABLE_WORLDS, parseC } from './index';
 import type { WinRecord } from './library';
 import { SECRET_LEVEL, secretUnlocked, dryWayMarks } from './opus8';
 import { DOORS } from './opus5';
@@ -86,7 +87,7 @@ const ALL_PAGES = () => VOLUMES.filter((v) => v.opus <= 8).flatMap((v) => v.page
 const countMarks = (m: ReadonlySet<string>, keys: readonly string[]) => keys.filter((k) => m.has(k)).length;
 
 /** the page ids a winning sheet added from its volume (dry book lines) */
-export function pagesOf(L: Pick<LevelDef, 'world'>, lines: Proof): string[] {
+export function pagesOf(L: Pick<LevelDef, 'world'> & Partial<Pick<LevelDef, 'volume'>>, lines: Proof): string[] {
   const v = volumeFor(L);
   if (!v) return [];
   const wet = wetLines(lines);
@@ -99,6 +100,8 @@ function citesLine(lines: Proof, k: number): boolean {
   return lines.some((l, i) => l.source.kind === 'rule' && !wet.has(i) && (l.source.lines.includes(k) || l.source.subproofs.some(([a, b]) => a <= k && k <= b)));
 }
 
+/** 11.9's goal turned round (EXPORT-FORMAT E8, there-and-back) */
+const WAY_BACK: Formula = parseC('(E y E x (x.glows & rel.y.scr.x)) > (E x E y (x.glows & rel.y.scr.x))');
 /** the four masks of the Great Assembly (7.12), as top-level lines */
 const FULL_ROLL: Formula[] = ['~hon.s9.dragon', '~hon.s9.unicorn', 'hon.s9.stag', 'hon.s9.lion'].map(parseC);
 
@@ -208,6 +211,36 @@ const JUDGES: Record<string, Judge> = {
     judge: (c) => (c.levels[SECRET_LEVEL]?.bestLines ?? Infinity) <= 13,
     retro: (levels) => (levels[SECRET_LEVEL]?.bestLines ?? Infinity) <= 13,
   },
+  // Opus 11 (EXPORT-FORMAT E8)
+  'there-and-back': {
+    kind: 'variation',
+    icon: 'twoWays',
+    judge: (c) => {
+      if (c.level.id !== '11.9' || !c.lines) return false;
+      // under 11.9's own sameness, where red jars are still ordered: the goal itself doesn't count as its way back
+      const eq = eqFor(ALL_LEVELS.find((l) => l.id === '11.9')!.orderFree);
+      const wet = wetLines(c.lines);
+      return c.lines.some((l, i) => l.depth === 0 && !wet.has(i) && eq(l.formula, WAY_BACK));
+    },
+  },
+  'jewellers-answer': {
+    kind: 'variation',
+    icon: 'library',
+    judge: (c) => {
+      if (c.level.id !== '11.2' || !c.lines) return false;
+      const pages = pagesOf({ world: 11, volume: 9 }, c.lines);
+      return pages.includes('9.m') && !pages.includes('9.l');
+    },
+  },
+  'full-purse': {
+    kind: 'hidden',
+    icon: 'stone',
+    judge: (c) => {
+      if (!c.lines) return false;
+      const wet = wetLines(c.lines);
+      return new Set(c.lines.flatMap((l, i) => (wet.has(i) ? [] : hiddensOf(l.formula)))).size === 10;
+    },
+  },
   'magnum-opus': {
     kind: 'mastery',
     icon: 'threeStars',
@@ -234,7 +267,14 @@ const ACHIEVEMENTS_ALL: AchievementDef[] = Object.entries(raw as Record<string, 
   ...(JUDGES[id] ?? { kind: 'craft' as const, icon: 'codex' as const, judge: () => false }),
 }));
 /** every feat: the curriculum's (achievements.json) and the tome's (Opus 9, below) */
-export const ACHIEVEMENTS: readonly AchievementDef[] = ACHIEVEMENTS_ALL;
+/**
+ * The feats the game knows: those of the Opera it plays. Opus 11's are in the file and have their judges, but until Opus 11 is
+ * playable no list names them and no count includes them (test/opus11hidden.test.tsx).
+ */
+const FEAT_OPUS: Record<string, number> = { 'there-and-back': 11, 'jewellers-answer': 11, 'full-purse': 11 };
+export const ACHIEVEMENTS: AchievementDef[] = ACHIEVEMENTS_ALL.filter((a) => PLAYABLE_WORLDS.has(FEAT_OPUS[a.id] ?? 1));
+/** every feat in the file, live or not (tests) */
+export const EVERY_FEAT: readonly AchievementDef[] = ACHIEVEMENTS_ALL;
 // ---------------------------------------------------------------- Opus 9: the tome's feats (PREDICATE-PROPOSAL §9.8)
 const worldOf = (id: string) => ALL_LEVELS.find((l) => l.id === id)?.world ?? 0;
 const masterCites = (p: TomePage) => p.cited.filter((c) => c.underPar);
@@ -272,6 +312,7 @@ const TOME_FEATS: AchievementDef[] = [
   ...(['liber-magistri', ...LADDER_FEATS].includes(f.id) ? {} : { shown: (t: TomeState | undefined) => TOME_JUDGE[f.id]!(t) }),
 })) as AchievementDef[];
 ACHIEVEMENTS_ALL.push(...TOME_FEATS);
+ACHIEVEMENTS.push(...TOME_FEATS);
 /** the tome's feats a change to the tome newly earns (an inscription happens after the win) */
 export function judgeTome(earned: Record<string, string>, tome: TomeState | undefined, day: string): Record<string, string> {
   const out = { ...earned };

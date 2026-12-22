@@ -1,15 +1,15 @@
 /** The TS world model must match the curriculum's (exported to src/levels/world.json). */
 import { describe, expect, it } from 'vitest';
 import world from '../src/levels/world.json';
-import { FAMILY_VALUES, RESERVED, SIGNS, WORLD } from '../src/core/world';
+import { FAMILY_VALUES, SIGNS, WORLD } from '../src/core/world';
 
 describe('world table matches the curriculum export', () => {
   it('materials', () => {
     const m = world.materials as unknown as Record<string, [string | null, number, string, string, string, number, string, string]>;
-    // the cabinet, plus the reserved stones a law speaks of but no bench shows yet (Opus 9: Star-iron)
-    const all = { ...WORLD, ...RESERVED } as Record<string, unknown>;
+    // (Star-iron is a stone like the others since Opus 11's engine; test/opus11hidden.test.tsx checks that no player sees it yet)
+    const all = WORLD as Record<string, unknown>;
     expect(Object.keys(all).sort()).toEqual(Object.keys(m).sort());
-    expect(Object.keys(RESERVED)).toEqual(['sti']);
+    expect(Object.keys(all)).toContain('sti');
     for (const [k, [colour, lustre, element, fineness, hardness, light, ruling, principle]] of Object.entries(m))
       expect(all[k], k).toEqual({ colour, lustre: !!lustre, element, fineness, hardness, light: !!light, ruling, principle });
   });

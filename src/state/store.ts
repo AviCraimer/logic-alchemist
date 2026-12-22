@@ -6,7 +6,7 @@
  */
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { type Formula, WHITE_CAP, WHITE_CAP_TEXT, atomsOf, eqFor, equals, isWhiteStone, key, subst, termsOf } from '../core/formula';
+import { type Formula, WHITE_CAP, WHITE_CAP_TEXT, atomsOf, eqFor, equals, isHidden, isWhiteStone, key, subst, termsOf } from '../core/formula';
 import {
   type GameState,
   activateFor,
@@ -26,6 +26,7 @@ import {
   WET_REFUSAL,
   decipheredBy,
   factsLearned,
+  hiddensInReach,
   initialState,
   isSolved,
   openSeal,
@@ -73,7 +74,7 @@ import {
 import { parse } from '../core/parse';
 import { type Proof, dryWayLines, stepNo, wetLines } from '../core/proof';
 import { WET_COPY } from '../art/w7Ink';
-import { FORGERIES, type LevelDef, cardsEarned, levelById } from '../levels';
+import { FORGERIES, type LevelDef, PLAYABLE_WORLDS, benchStones, cardsEarned, levelById } from '../levels';
 import { CANON_COPY, TOME_NEWS, canonOf, hasIntro9 } from '../levels/opus9';
 import { type TomeState, citeWin, countedOf, countsAs, emptyTome, hasLawPage, inscribe, inscribeLeaf, pageBlock, pagesCited, quillOf, recover, scrap, tomeOpenIn } from '../levels/tome';
 import { WORKBOOK_NOTES } from '../levels/opus10';
@@ -642,7 +643,7 @@ export const REVIVE_SEEN = 'closer:philosophersStone';
 function newSession(L: LevelDef, tutorial?: TutorialProgress, progress?: Pick<Progress, 'levels' | 'tome' | 'coin'>): Session {
   return {
     levelId: L.id,
-    history: [initialState({ givens: L.givens, scaffoldAssume: L.scaffoldAssume, orderFree: L.orderFree, claims: L.claims, stones: L.materials })],
+    history: [initialState({ givens: L.givens, scaffoldAssume: L.scaffoldAssume, orderFree: L.orderFree, claims: L.claims, stones: benchStones(L, progress?.levels ?? {}) })],
     index: 0,
     hintTier: 0,
     bookHint: false,
@@ -721,21 +722,30 @@ function makePicker(s: Session, L: LevelDef, codex: readonly string[], use: Pick
       if (ws.every((w) => whites.includes(w))) return f;
       return ws.length === 1 && whites.length ? subst(f, ws[0]!, whites[whites.length - 1]!) : null;
     };
+    // Opus 11: the same for a pouch, whose number is the order the player found it in
+    const hiddens = hiddensInReach(st);
+    const fixHidden = (f: Formula | null): Formula | null => {
+      if (!f) return f;
+      const hs = [...termsOf(f)].filter(isHidden);
+      if (hs.every((h) => hiddens.includes(h))) return f;
+      return hs.length === 1 && hiddens.length ? subst(f, hs[0]!, hiddens[hiddens.length - 1]!) : null;
+    };
     options = pickOptions({
       use,
       levelId: L.id,
       attempt: s.attempt,
       anchor,
-      answer: fixWhite(answer),
+      answer: fixHidden(fixWhite(answer)),
       goal: L.goal,
       sheet,
       book: L.book,
       known: recallable(L, codex),
-      materials: L.materials,
+      materials: st.stones ?? L.materials,
       families: nameableFamilies(L, sheet),
       negation: L.world >= 5,
       orderFree: !!st.orderFree,
       whites,
+      hiddens,
       ...(haveF && use === 'dissolve' ? { have: haveF } : {}),
     }).options;
     if (speech) options = [speech.claim, ...options.filter((o) => !equals(o, speech.claim))].slice(0, options.length);
@@ -1825,7 +1835,8 @@ export function openLevelToResume(): string | null {
     const raw = sessionStorage.getItem(OPEN_LEVEL_KEY);
     // an untagged id was written before v14 (Opus 8 renumbered around 8.2 Three Jars): read it under the new ids
     const id = raw === null ? null : raw.endsWith('@14') ? raw.slice(0, -3) : (RENUMBERED_V14[raw] ?? raw);
-    return id && levelById(id) ? id : null;
+    const L = id ? levelById(id) : undefined;
+    return L && PLAYABLE_WORLDS.has(L.world) ? id : null;
   } catch {
     return null;
   }

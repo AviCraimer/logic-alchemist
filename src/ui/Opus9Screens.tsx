@@ -4,7 +4,7 @@
 import { applyRecipe, cursor, whiteOf } from '../core/game';
 import { MATERIAL_NAME, type MaterialKey, readFormula } from '../core/world';
 import { parse } from '../core/parse';
-import { levelById } from '../levels';
+import { levelById, stoneMet } from '../levels';
 import { CANON_COPY, CUTSCENE_COPY, DECANT_COPY, ELIXIR_COPY } from '../levels/opus9';
 import { canonStampSvg, elixirWashSvg } from '../art/q9Opus';
 import { WORLD } from '../core/world';
@@ -14,7 +14,7 @@ import { LEAVES_COPY, REVEAL_MS, revealSvg } from '../art/q9Leaves';
 import { prefersReducedMotion } from './fireSequence';
 import { varShape, whiteShape } from '../art/qJar';
 import { bottleSvg, pearlStoneSvg } from '../art/qTincture';
-import { LID_MAX, lidOf } from '../core/formula';
+import { LID_MAX, lidOf, lidsOpen } from '../core/formula';
 import { LID_POUR_COPY, SHAPE_NAME } from '../levels/opus10';
 import { current, useStore } from '../state/store';
 import { FormulaArt, Species } from './Art';
@@ -40,7 +40,7 @@ export function PourPicker() {
   // Opus 10 (after 10.2): a law under a shared lid: the player picks the bottle that pours (one per step)
   const bound = session.binding?.bound[0];
   const law = bound && bound.kind === 'line' ? st.lines[bound.index]?.formula : undefined;
-  const bottles = L.orderFree === 'bind' && law ? (lidOf(law)?.vars.slice(0, LID_MAX) ?? []) : [];
+  const bottles = lidsOpen('all', L.orderFree) && law ? (lidOf(law)?.vars.slice(0, LID_MAX) ?? []) : [];
   const [bottle, setBottle] = useState<string | null>(bottles[0] ?? null);
   const options: { term: string; name: string; art: React.ReactNode }[] = [
     ...whites.map((w) => ({
@@ -48,7 +48,7 @@ export function PourPicker() {
       name: DECANT_COPY.white,
       art: <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: pearlStoneSvg(whiteShape(w), 44) }} />,
     })),
-    ...L.materials.map((m) => ({ term: m, name: MATERIAL_NAME[m as MaterialKey] ?? m, art: <Species k={m} size={44} /> })),
+    ...(st.stones ?? L.materials).map((m) => ({ term: m, name: MATERIAL_NAME[m as MaterialKey] ?? m, art: <Species k={m} size={44} /> })),
   ];
   const preview = (term: string) => {
     if (!session.binding) return null;
@@ -154,7 +154,8 @@ export function ElixirWash({ onDone }: { onDone: () => void }) {
   useEffect(() => {
     ref.current?.querySelector<HTMLElement>('.autofocus')?.focus();
   }, []);
-  const stones = Object.keys(WORLD);
+  const won = useStore((s) => s.progress.levels);
+  const stones = Object.keys(WORLD).filter((m) => stoneMet(m, won));
   const phone = typeof window !== 'undefined' && window.innerWidth <= 640;
   const size = phone ? 30 : 40;
   return (
