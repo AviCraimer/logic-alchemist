@@ -18,7 +18,7 @@ import { type Formula, atomsOf, equals } from '../core/formula';
 import { RULE_LABEL } from '../core/proof';
 import { useStepNo } from './sheetView';
 import { RECIPES, type RecipeId, frontOf } from '../core/recipes';
-import { FAMILY_NAME, FAMILY_VALUES, type Family, MATERIAL_NAME, type MaterialKey, SIGNS, atomFromKey, factParts, readFormula } from '../core/world';
+import { FAMILY_NAME, FAMILY_VALUES, type Family, MATERIAL_NAME, type MaterialKey, SIGNS, atomFromKey, factParts, readFormula, scratchOf } from '../core/world';
 import { ALL_LEVELS, PLAYABLE_WORLDS, levelById, stoneMet } from '../levels';
 import { ACHIEVEMENTS, ACHIEVEMENTS_PROVISIONAL, type AchievementDef, featShown } from '../levels/achievements';
 import { type BookId, type LibItem, type NotebookTabId, brightestStone, codexByMaterial, isFound, shelfVolumes, newCount, newIn, newItems, provedWith, shelf, auraProofCount, volumeBook } from '../levels/library';
@@ -1123,7 +1123,9 @@ function CodexPages({ phone }: { phone: boolean }) {
   const detail = (m: MaterialKey) => {
     const n = auraProofCount(progress.auraProofs, m);
     const l = auraLevel(n);
-    const facts = by[m] ?? [];
+    // its own facts, then the scratches that name it (each stands on both stones' pages)
+    const facts = (by[m] ?? []).filter((f) => !scratchOf(f));
+    const scratches = (by[m] ?? []).filter((f) => !!scratchOf(f));
     const fams = new Set(facts.map((f) => factParts(f.kind === 'not' ? f.arg : f)!.family));
     const levels = provedWith(progress.auraProofs, m);
     return (
@@ -1154,6 +1156,14 @@ function CodexPages({ phone }: { phone: boolean }) {
               </li>
             );
           })}
+          {scratches.map((f) => (
+            <li key={readFormula(f)} className="libscratch">
+              <span style={{ width: 62, display: 'flex', justifyContent: 'center', flex: 'none' }}>
+                <FormulaArt f={f} unit={24} maxW={62} maxH={44} labelled={false} card />
+              </span>
+              {readFormula(f, deciphered)}
+            </li>
+          ))}
           {FAMILIES.filter((fam) => !fams.has(fam)).map((fam) => (
             <li key={fam} className="libno">
               <span style={{ width: 30, display: 'flex', justifyContent: 'center', font: '700 18px var(--hand)' }}>?</span>

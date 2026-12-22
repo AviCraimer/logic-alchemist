@@ -38,9 +38,9 @@ function ctx(lid: string, lines: Line[], o: Partial<Omit<AchievementContext, 'ma
 const model = (lid: string) => levelById(lid)!.solution;
 
 describe('the curriculum’s feats', () => {
-  it('21 feats, 8 hidden, every one with a judge; and the tome’s ten (Opus 9 and the Opus 10 ladder, three hidden)', () => {
-    expect(ACHIEVEMENTS).toHaveLength(31);
-    expect(ACHIEVEMENTS.filter((a) => a.hidden)).toHaveLength(11);
+  it('24 feats (three of Opus 11), 9 hidden, every one with a judge; and the tome’s ten (Opus 9 and the Opus 10 ladder, three hidden)', () => {
+    expect(ACHIEVEMENTS).toHaveLength(34);
+    expect(ACHIEVEMENTS.filter((a) => a.hidden)).toHaveLength(12);
     expect(ACHIEVEMENTS.filter((a) => a.group === 'The Tome').map((a) => a.id)).toEqual(['liber-magistri', 'master-old-work', 'full-tome', 'one-lemma-many-doors', 'first-leaves', 'a-folio', 'liber-proprius', 'empty-vessel', 'quod-erat-demonstrandum', 'palimpsest']);
     expect(UNJUDGED).toEqual([]);
     for (const a of ACHIEVEMENTS) expect(a.hidden ? a.kind : 'x', a.id).toBe(a.hidden ? 'hidden' : 'x');

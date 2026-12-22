@@ -591,7 +591,7 @@ describe('on screen', () => {
   it('the empty sheet line (the lead’s fixed text) is quiet while a note shows', () => {
     S().skipTutorial();
     const c = mount('1.1');
-    expect(c.querySelector('.sheet .empty')!.textContent).toBe('The proof is empty. Start with an action to get a premise.');
+    expect(c.querySelector('.sheet .empty')!.textContent).toBe('The proof is empty. Start from the Workbench.');
     cleanup();
     S().replayTutorial('1.1');
     const c2 = mount('1.1');

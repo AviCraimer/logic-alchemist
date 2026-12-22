@@ -117,7 +117,7 @@ export const SEALED_DOORS: SealedDoor[] = [
 ];
 
 /** where a level's given premises come from, when it is not just "given" (5.4: the Academy's teaching) */
-export const GIVEN_SOURCE: Record<string, string> = { '5.4': 'the Academy' };
+export const GIVEN_SOURCE: Record<string, string> = { '5.4': 'the Academy', '11.7': 'proved in 11.4' };
 
 /** a line said when the level is won, beside the stars */
 export const WIN_LINES: Record<string, string> = {

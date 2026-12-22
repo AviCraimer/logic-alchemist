@@ -10,7 +10,7 @@ import { type Formula, atomsOf, key } from '../core/formula';
 import type { Proof, RuleId } from '../core/proof';
 import { isUncounted, wetLines } from '../core/proof';
 import { GRIMOIRE, RECIPES, type RecipeId, shownCard } from '../core/recipes';
-import { MATERIAL_NAME, type MaterialKey, SIGNS, atomFromKey, factParts } from '../core/world';
+import { MATERIAL_NAME, type MaterialKey, SIGNS, atomFromKey, factParts, scratchOf } from '../core/world';
 import { parse } from '../core/parse';
 import { type BookId, BOOKS, OLD_VOLUMES } from '../art/libShelf';
 import { AURA_COPY, AURA_LEVELS, auraLevel } from './aura';
@@ -211,8 +211,9 @@ export function codexByMaterial(codex: readonly string[]): Partial<Record<Materi
       continue;
     }
     const p = factParts(f.kind === 'not' ? f.arg : f);
-    if (!p) continue;
-    (out[p.material] ??= []).push(f);
+    // a scratch is a fact about both its stones
+    const about = p ? [p.material] : (([...new Set(scratchOf(f) ?? [])] as string[]).filter((m) => m in MATERIAL_NAME) as MaterialKey[]);
+    for (const m of about) (out[m] ??= []).push(f);
   }
   return out;
 }

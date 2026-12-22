@@ -208,7 +208,7 @@
 
 /* ================================================================ the recipe box: rows of four on a phone, scrolling down */
 .wb-box { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; padding: 1px 0 8px; }
-.wb-box.wide { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 2px 0 6px; }
+.wb-box.wide { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 8px 4px 6px; margin: -6px -4px 0; }
 
 /* ================================================================ phone: the dock (tray above, two tabs at the very bottom) */
 .wb-dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; font-family: var(--w2sg); }

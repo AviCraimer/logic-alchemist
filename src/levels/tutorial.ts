@@ -14,6 +14,7 @@
 import { FIX_CARD, VOL_CARD } from '../art/q11Copy';
 import { type Formula, eqFor, equals } from '../core/formula';
 import type { GameState } from '../core/game';
+import { hiddensOf } from '../core/pouches';
 import type { Line } from '../core/proof';
 import { type RecipeId, shownCard } from '../core/recipes';
 import { FAMILY_NAME, INSTRUMENT } from '../core/world';
@@ -51,6 +52,8 @@ export type CoachAnchor =
     | 'mirror:head'
     | 'card:switch'
     | 'picker'
+    /** docked in the open dialog, under its title (Opus 11's pickers): it takes its own room and covers nothing */
+    | 'dialog'
     | 'speech'
     | 'oath'
     | 'copy'
@@ -406,6 +409,16 @@ export interface MoveTip {
     spotShow?: (c: CoachCtx) => boolean;
 }
 
+/** a one-slip note about something that comes up in a level without being a new control (Opus 11): shown once, while `show` holds */
+export interface MoveNote {
+    /** remembered as `note:<id>` */
+    id: string;
+    anchor: CoachAnchor;
+    text: string;
+    pointer?: string;
+    show: (c: CoachCtx) => boolean;
+}
+
 /** the default anchor of a spotlit element */
 export function spotAnchor(id: SpotId): CoachAnchor {
     if (id.startsWith('card:')) return `rail:${id.slice(5) as RecipeId}`;
@@ -549,6 +562,23 @@ export const MOVE_TIPS: Record<string, Partial<Record<SpotId, MoveTip>>> = {
             inCardAnchor: 'card:slot:0',
         },
     },
+    '11.1': {
+        'card:volatilisation': {
+            // (the level opens on the bench: the card is of use once a step names a stone)
+            spotShow: (c) => c.st.lines.length > 0,
+            spot: 'New card: **Volatilisation** lets a stone’s name go. Open it.',
+            inCard: '**New card.** Tap a step about a stone. The stone goes up as vapour and a **red bottle** takes its place: *some stone* is so.',
+            inCardAnchor: 'card',
+        },
+    },
+    '11.3': {
+        'card:fixation': {
+            spotShow: (c) => c.st.lines.some((l) => l.formula.kind === 'ex'),
+            spot: 'New card: **Fixation** takes the stone out of a red jar. Open it.',
+            inCard: '**New card.** Tap a step in a **red jar**. Its stone comes out in a **pouch**: you can work with it, but not learn its name.',
+            inCardAnchor: 'card',
+        },
+    },
     '9.2': {
         book: { spot: 'A new book: **laws that hold for every stone**. Open it, and add the page you need.' },
         'card:decantation': {
@@ -579,6 +609,47 @@ export const MOVE_TIPS: Record<string, Partial<Record<SpotId, MoveTip>>> = {
             inCardAnchor: 'card:slot:0',
         },
     },
+};
+
+/** nothing in hand and nothing open over the proof */
+const free = (c: CoachCtx) => c.s.panel === null && c.s.card === null && c.idle;
+const pouches = (c: CoachCtx) => new Set(c.st.lines.flatMap((l) => hiddensOf(l.formula))).size;
+
+export const MOVE_NOTES: Record<string, MoveNote[]> = {
+    '11.2': [
+        {
+            id: '11.2/places',
+            anchor: 'dialog',
+            text: 'Sapphire stands here **twice**. Send up one place or both: each choice makes a different step.',
+            show: (c) => c.s.panel === 'places',
+        },
+    ],
+    '11.3': [
+        {
+            id: '11.3/pour',
+            anchor: 'dialog',
+            text: 'The stone in a **pouch** is a stone like any other: a law can be poured onto it too.',
+            show: (c) => c.s.panel === 'pour' && pouches(c) > 0,
+        },
+    ],
+    '11.4': [
+        {
+            id: '11.4/light',
+            anchor: 'sheet',
+            pointer: '↑ your proof',
+            text: 'Tap a **pouch** in your proof: every copy of it lights up, with the red jar it came from.',
+            show: (c) => free(c) && pouches(c) > 0,
+        },
+    ],
+    '11.5': [
+        {
+            id: '11.5/two',
+            anchor: 'sheet',
+            pointer: '↑ your proof',
+            text: 'Two red jars, **two pouches**. They may hold two different stones, so they never share a number.',
+            show: (c) => free(c) && pouches(c) > 1,
+        },
+    ],
 };
 
 /** the tips of a level, with the generic instrument tip filled in */
@@ -937,6 +1008,9 @@ export function coachFor(L: LevelDef, s: Session, p: Progress, idle = true): Coa
         const tip = tips[first.id]!;
         return { kind: 'tip', id: `spot:${first.id}`, anchor: tip.spotAnchor ?? spotAnchor(first.id), text: tip.spot, foot: 'tips' };
     }
+    // the level's notes: one at a time, each once
+    const note = (MOVE_NOTES[L.id] ?? []).find((n) => !t.tipsSeen.includes(`note:${n.id}`) && n.show(c));
+    if (note) return { kind: 'tip', id: `note:${note.id}`, anchor: note.anchor, text: note.text, ...(note.pointer ? { pointer: note.pointer } : {}), foot: 'tips' };
     // once: How it works, on the first card opened in a level without other notes
     if (s.card && s.panel === null && !t.tipsSeen.includes(HOWTO_TIP) && HOWTO[shownCard(s.card)])
         return { kind: 'tip', id: HOWTO_TIP, anchor: 'card:howto', text: HOWTO_TIP_TEXT, foot: 'tips' };
@@ -945,7 +1019,7 @@ export function coachFor(L: LevelDef, s: Session, p: Progress, idle = true): Coa
 
 /** levels whose Hint panel offers "Show me how" */
 export function hasShowMeHow(L: LevelDef): boolean {
-    return !!TUTORIAL[L.id] || Object.keys(tipsFor(L)).length > 0;
+    return !!TUTORIAL[L.id] || Object.keys(tipsFor(L)).length > 0 || !!MOVE_NOTES[L.id];
 }
 
 /** plain text of a slip (markup stripped, shapes as their glyphs): for the copy budget and the live region */
@@ -972,6 +1046,7 @@ export function allCopy(): { id: string; text: string }[] {
             out.push({ id: `${L.id}/${id}`, text: tip.spot });
             if (tip.inCard) out.push({ id: `${L.id}/${id}/in`, text: tip.inCard });
         }
+    for (const n of Object.values(MOVE_NOTES).flat()) out.push({ id: `note:${n.id}`, text: n.text });
     out.push({ id: HOWTO_TIP, text: HOWTO_TIP_TEXT });
     for (const [id, h] of Object.entries(HOWTO)) out.push({ id: `howto:${id}`, text: `${h.caption} ${h.bindings ?? ''} ${h.note ?? ''}` });
     return out;
@@ -986,6 +1061,7 @@ export function allAnchors(): string[] {
             out.push(tip.spotAnchor ?? spotAnchor(id));
             if (tip.inCardAnchor) out.push(tip.inCardAnchor);
         }
+    for (const n of Object.values(MOVE_NOTES).flat()) out.push(n.anchor);
     out.push('card:howto');
     return out;
 }

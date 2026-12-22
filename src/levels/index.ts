@@ -352,12 +352,11 @@ const order = (id: string) => RAW_LEVELS.findIndex((l) => l.id === id);
 
 /**
  * Opus 10.1 (the workbook): every card the player has at this moment: the cards introduced up to this level, and any
- * introduced later in a level the player has reached (won, or the next one after a won level).
+ * introduced later in a level the player has won (Opus 11: a card is met in its own level first, and joins the workbook after).
  */
 export function cardsEarned(L: Pick<LevelDef, 'id'>, won: Readonly<Record<string, unknown>>): RecipeId[] {
   const here = order(L.id);
-  const reached = Math.max(here, ...Object.keys(won).map((id) => order(id) + 1));
-  return CARD_INTRO.filter(([c, at]) => cardLive(c) && order(at) >= 0 && order(at) <= reached).map(([c]) => c);
+  return CARD_INTRO.filter(([c, at]) => cardLive(c) && order(at) >= 0 && (order(at) <= here || !!won[at])).map(([c]) => c);
 }
 /** a card of an Opus the game doesn't play yet is never named: no Notebook slot, no place in the workbook's box */
 export const cardLive = (id: RecipeId): boolean => {
@@ -384,9 +383,7 @@ export const benchStones = (L: Pick<LevelDef, 'materials' | 'workbook'>, won: Re
 const SCAFFOLD = new Set(['3.2', '5.2']);
 
 /** The worlds the game plays so far (Stage 1: Worlds 1–3; Stage 2 adds World 4; Opus 5 Caput Corvi; Opus 6 Speculum Lunae; Opus 7 Turba Lapidum). */
-export const PLAYABLE_WORLDS = new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
-/** the dev server only (never in a build): ?opus11 in the address makes Opus 11 playable, as M3 will */
-if (import.meta.env.DEV && typeof location !== 'undefined' && /[?&]opus11\b/.test(location.search)) PLAYABLE_WORLDS.add(11);
+export const PLAYABLE_WORLDS = new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
 
 /**
  * Data the game cannot load yet (the Opus 7 Turba sessions: honesty atoms hon.*, oath lines, wet ink).
@@ -576,7 +573,7 @@ export const WORLD_TITLE: Record<number, string> = {
   9: 'The Albedo',
   // lead, 14 Dec: ∀ practice and the tome
   10: 'Every Stone Unturned',
-  // lead, 21 Dec: ∃ (not playable yet: PLAYABLE_WORLDS)
+  // lead, 21 Dec: ∃
   11: 'The Hidden Stone',
 };
 /** "Opus 8 · The Scorching Way"; an Opus without a title yet reads just "Opus 9" */
@@ -604,3 +601,6 @@ export const FORGERIES: Record<string, Line[]> = {
     { d: 0, f: 'pyr.fire > pyr.fine', rule: 'AE', cites: [2] },
   ].map((r) => rowToLine(r as RawRow)),
 };
+/** Opus 11 on: a level's forgery comes with the curriculum data (its bad step and its reason too) */
+export const FORGERY_DATA: Record<string, NonNullable<RawLevel['forgery']>> = Object.fromEntries(RAW_LEVELS.flatMap((l) => (l.forgery ? [[l.id, l.forgery]] : [])));
+for (const [id, g] of Object.entries(FORGERY_DATA)) FORGERIES[id] = g.proof.map((r) => rowToLine(r as RawRow));

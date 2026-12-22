@@ -76,6 +76,7 @@ import {
 import { parse } from '../core/parse';
 import { type Proof, dryWayLines, stepNo, wetLines } from '../core/proof';
 import { WET_COPY } from '../art/w7Ink';
+import { hasIntro11 } from '../levels/opus11';
 import { FORGERIES, type LevelDef, PLAYABLE_WORLDS, benchStones, cardsEarned, levelById } from '../levels';
 import { CANON_COPY, TOME_NEWS, canonOf, hasIntro9 } from '../levels/opus9';
 import { type TomeState, citeWin, countedOf, countsAs, emptyTome, hasLawPage, inscribe, inscribeLeaf, pageBlock, pagesCited, quillOf, recover, scrap, tomeOpenIn } from '../levels/tome';
@@ -582,9 +583,9 @@ export const foundVolumes = (progress: Pick<Progress, 'library'>): number[] =>
     .map(Number)
     .sort((a, b) => a - b);
 
-/** the workbook's tools (its cards and found volumes): when they change, "New tools in your workbook" */
+/** the workbook's tools (its cards, any stone it has gained and the found volumes): when they change, "New tools in your workbook" */
 export const workbookTools = (L: LevelDef, progress: Pick<Progress, 'levels' | 'library' | 'tome'>): string =>
-  [...cardsEarned(L, progress.levels), ...secretsFor(L, progress)].sort().join(',') + '|' + foundVolumes(progress).join(',');
+  [...cardsEarned(L, progress.levels), ...secretsFor(L, progress), ...benchStones(L, progress.levels).filter((m) => !L.materials.includes(m))].sort().join(',') + '|' + foundVolumes(progress).join(',');
 /** the workbook (10.1) has new tools since the player last opened it */
 export const workbookNew = (L: LevelDef, progress: Progress): boolean => !!progress.workbook && progress.workbook.tools !== workbookTools(L, progress);
 
@@ -669,7 +670,7 @@ function newSession(L: LevelDef, tutorial?: TutorialProgress, progress?: Pick<Pr
     forgery: FORGERIES[L.id] ? 'pending' : null,
     doors: DOORS[L.id] ? 'pending' : null,
     // Opus 6's twist and boss, Opus 7's session intros and plates: until the level is first won
-    introCard: (LEVEL_INTRO[L.id] || hasIntro7(L.id) || hasIntro8(L.id) || hasIntro9(L.id)) && !progress?.levels[L.id] ? 'pending' : null,
+    introCard: (LEVEL_INTRO[L.id] || hasIntro7(L.id) || hasIntro8(L.id) || hasIntro9(L.id) || hasIntro11(L.id)) && !progress?.levels[L.id] ? 'pending' : null,
     secrets: progress ? secretsFor(L, progress) : [],
     way: startWay(L, progress ?? {}),
     coinNudge: null,
@@ -1816,7 +1817,7 @@ export const useStore = create<Store>()(
             } else {
               const L = levelById(id);
               const spots = L ? Object.keys(tipsFor(L)) : [];
-              t = { ...t, tips: true, tipsSeen: t.tipsSeen.filter((x) => !spots.some((sp) => x === inCardSeenId(sp as never))) };
+              t = { ...t, tips: true, tipsSeen: t.tipsSeen.filter((x) => !spots.some((sp) => x === inCardSeenId(sp as never)) && !x.startsWith(`note:${id}/`)) };
             }
           }
           set({ progress: { ...p, tutorial: t } });

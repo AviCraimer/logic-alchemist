@@ -24,6 +24,8 @@ import { AfterWin6, afterWinKeys6 } from './Opus6Screens';
 import { AfterWin8, DryShortcutEarned, afterWinKeys8, isDryShortcut } from './Opus8Screens';
 import { ElixirWash, LeavesReveal } from './Opus9Screens';
 import { LEAVES_LEVEL, leavesLive } from '../levels/opus10';
+import { WeddingReveal } from './Opus11Story';
+import { WEDDING_LEVEL } from '../levels/opus11';
 import { TomeGift } from './TomeScreens';
 import { ELIXIR_LEVEL } from '../levels/opus9';
 import { RUNS_8 } from '../levels/opus8';
@@ -275,6 +277,8 @@ export function afterWinKeys(L: LevelDef): string[] {
   if (L.unlocksTome) out.push(`tome:${L.id}`);
   // Opus 9's closing reward (9.10): the missing leaves of Leges Lapidum are restored
   if (L.id === LEAVES_LEVEL && leavesLive()) out.push(`leaves:${L.id}`);
+  // Opus 11's closing reward (11.11): the Chymical Wedding
+  if (L.id === WEDDING_LEVEL) out.push(`wedding:${L.id}`);
   return out;
 }
 
@@ -320,6 +324,7 @@ export function AfterWinScreen({ k, onDone }: { k: string; onDone: () => void })
   if (kind === 'elixir') return <ElixirWash onDone={onDone} />;
   if (kind === 'tome') return <TomeGift onDone={onDone} />;
   if (kind === 'leaves') return <LeavesReveal onDone={onDone} />;
+  if (kind === 'wedding') return <WeddingReveal onDone={onDone} />;
   if (kind === 'back') return <DiscoveryMoment id={id as RecipeId} onDone={onDone} />;
   if (kind === 'grimoire' && isDryShortcut(id)) return <DryShortcutEarned id={id} onDone={onDone} howStrip={<HowStrip id={id as RecipeId} />} />;
   if (kind === 'grimoire') {

@@ -57,6 +57,8 @@ import { alkahestTileSvg } from '../art/w8Alkahest';
 import { ALKAHEST_TILE, hasIntro9 } from '../levels/opus9';
 import { Cutscene9, LeavesReveal, PourPicker } from './Opus9Screens';
 import { LEAVES_LEVEL, leavesRestored } from '../levels/opus10';
+import { Cutscene11, LetterStrip, WeddingReveal } from './Opus11Story';
+import { WEDDING_LEVEL, hasIntro11 } from '../levels/opus11';
 import { PlacePicker, RED_LIDS_SEEN, RedBottlePicker, RedLidUnlockCard } from './Opus11Screens';
 import { LIDS_SEEN, LidUnlockCard, isBindUnlock } from './Opus10Screens';
 import { CloseWorkbook, DraftTray, LeaveWorkbook, inscribedLabel } from './WorkbookScreens';
@@ -265,6 +267,15 @@ export function Play() {
   }, [narrow, session.card, !!seqv.closingCard]);
   const sequenceOn = seqv.phase !== 'idle';
   const prevLines = useRef(st.lines.length);
+  // a level begins at its top (its letters, its intro line), wherever the last one was scrolled to
+  const opened = useRef(`${session.levelId}|${session.attempt}`);
+  useLayoutEffect(() => {
+    const now = `${session.levelId}|${session.attempt}`;
+    if (opened.current === now) return;
+    opened.current = now;
+    prevLines.current = st.lines.length;
+    for (let e: HTMLElement | null = bodyRef.current?.querySelector<HTMLElement>('.main') ?? null; e; e = e.parentElement) if (e.scrollTop) e.scrollTop = 0;
+  }, [session.levelId, session.attempt]);
   useEffect(() => {
     // bring the newest line into view only when a line is added (Test, Recall, a book page…). Opening a
     // card, or an open card growing (e.g. Dissolution showing both arrangements after a line is tapped),
@@ -505,6 +516,7 @@ export function Play() {
 
       <div className="body" ref={bodyRef}>
         <main className="main">
+          {st.lines.length <= st.locked && <LetterStrip levelId={L.id} />}
           {INTROS[L.id] && st.lines.length <= st.locked && <p className="intro">{INTROS[L.id]}</p>}
           {isMutus(L) && L.book.length === 0 && L.givens.length === 0 && st.lines.length === 0 && (
             <p className="w8blankplate">
@@ -569,6 +581,7 @@ export function Play() {
       {session.introCard === 'pending' && hasIntro7(L.id) && <Intro7 L={L} />}
       {session.introCard === 'pending' && hasIntro8(L.id) && <Intro8 L={L} />}
       {session.introCard === 'pending' && hasIntro9(L.id) && <Cutscene9 />}
+      {session.introCard === 'pending' && hasIntro11(L.id) && <Cutscene11 />}
       {session.reuseOffer && <ReuseRetort />}
       <Toast />
       <CoachLayer view={coach} narrow={narrow} />
@@ -580,8 +593,8 @@ export function Play() {
       {announce}
       {(session.panel === 'seal' || session.panel === 'choose') && session.picker && <PropositionPicker key={session.picker.anchor} />}
       {session.panel === 'hint' && <HintPanel />}
-      {session.panel === 'pour' && <PourPicker />}
-      {session.panel === 'places' && <PlacePicker />}
+      {session.panel === 'pour' && <PourPicker coach={coach} />}
+      {session.panel === 'places' && <PlacePicker coach={coach} />}
       {session.panel === 'redbottle' && <RedBottlePicker />}
       {session.panel === 'workbook' && <CloseWorkbook />}
       {session.panel === 'leave' && <LeaveWorkbook />}
@@ -690,6 +703,12 @@ export function LevelSelect() {
   // where to go next: "Start here" on a fresh profile, then "Continue" on the first level without stars
   const fresh = Object.keys(progress.levels).length === 0;
   const nextId = LEVELS.find((l) => !progress.levels[l.id] && (l.id !== SECRET_LEVEL || secretShown(progress)))?.id;
+  // the newest Opus, when the one before it is finished and none of it is won: marked even if an earlier level is still open
+  // (a save from before 8.2 Three Jars has that one to play, and "Continue" stands there)
+  const newest = Math.max(...LEVELS.map((l) => l.world));
+  const lastBefore = LEVELS.filter((l) => l.world === newest - 1).at(-1)!.id;
+  const firstOfNewest = LEVELS.find((l) => l.world === newest)!.id;
+  const newOpusId = progress.levels[lastBefore] && !LEVELS.some((l) => l.world === newest && progress.levels[l.id]) && firstOfNewest !== nextId ? firstOfNewest : null;
   // the order-free tutorial was interrupted (the app closed while it was open): show it now
   const owed = !!progress.levels['4.6'] && !progress.seen?.orderFree;
   // Opus 10: the lids card, if the app closed while it was up after 10.2's win
@@ -697,6 +716,8 @@ export function LevelSelect() {
   const owedRedLids = !owed && !owedLids && LEVELS.some((l) => l.unlockAfter.some(isRedBindToken) && !!progress.levels[l.id]) && !progress.seen?.[RED_LIDS_SEEN];
   // Opus 9's closing reward, if the app closed before it played (or 9.10 was won before the leaves were restored)
   const owedLeaves = !owed && !owedLids && !owedRedLids && leavesRestored(progress.levels) && !progress.seen?.[`leaves:${LEAVES_LEVEL}`];
+  // Opus 11's closing reward, if the app closed before it played
+  const owedWedding = !owed && !owedLids && !owedRedLids && !owedLeaves && !!progress.levels[WEDDING_LEVEL] && !progress.seen?.[`wedding:${WEDDING_LEVEL}`];
   // coming back from a level: centre that level in the list, so the ones just before and after it are in view
   const fromLevel = useStore((s) => s.session?.levelId ?? null);
   // past Opus 1 and the Courier scroll's reveal not yet seen (e.g. back to the list from 1.7's win): show it here
@@ -732,6 +753,7 @@ export function LevelSelect() {
             {LEVELS_BY_WORLD(w).filter(listed).map((L) => {
               const p = progress.levels[L.id];
               const isNext = L.id === nextId;
+              const isNew = L.id === newOpusId;
               // Opus 8: the level that opens a Sealed Door glows until it is won (once the door has been found)
               const door = L.id === '8.1' ? 1 : L.id === '8.5' ? 2 : 0;
               const doorFound = door === 1 ? !!progress.levels['5.6'] : door === 2 ? !!progress.levels['7.8'] : false;
@@ -741,14 +763,14 @@ export function LevelSelect() {
                 <button
                   key={L.id}
                   type="button"
-                  className={`levelbtn ${p ? 'done' : ''} ${isNext ? 'next' : ''} ${L.id === fromLevel ? 'current' : ''} ${door && doorFound && !p ? 'w8doornode' : ''} ${L.id === SECRET_LEVEL ? 'w8secretnode' : ''}`}
+                  className={`levelbtn ${p ? 'done' : ''} ${isNext || isNew ? 'next' : ''} ${L.id === fromLevel ? 'current' : ''} ${door && doorFound && !p ? 'w8doornode' : ''} ${L.id === SECRET_LEVEL ? 'w8secretnode' : ''}`}
                   data-level={L.id}
                   aria-current={L.id === fromLevel ? 'true' : undefined}
                   onClick={() => open(L.id)}
                 >
-                  {isNext && (
+                  {(isNext || isNew) && (
                     <span className="nexttag">
-                      {fresh ? 'Start here' : 'Continue'}
+                      {isNew ? 'New Opus' : fresh ? 'Start here' : 'Continue'}
                     </span>
                   )}
                   <span className="lid">{L.id}</span>
@@ -804,8 +826,9 @@ export function LevelSelect() {
       {owedLids && <LidUnlockCard onDone={() => markSeenKey(LIDS_SEEN)} />}
       {owedRedLids && <RedLidUnlockCard onDone={() => markSeenKey(RED_LIDS_SEEN)} />}
       {owedLeaves && <LeavesReveal onDone={() => markSeenKey(`leaves:${LEAVES_LEVEL}`)} />}
+      {owedWedding && <WeddingReveal onDone={() => markSeenKey(`wedding:${WEDDING_LEVEL}`)} />}
       {library && <LibraryScreen />}
-      {announce && !library && !owed && !owedLeaves && <Discovery book={announce} />}
+      {announce && !library && !owed && !owedLids && !owedRedLids && !owedLeaves && !owedWedding && <Discovery book={announce} />}
       <footer className="selectfoot">
         <span className="muted small">All levels are open for play-testing. Progress is saved in this browser.</span>
         <button

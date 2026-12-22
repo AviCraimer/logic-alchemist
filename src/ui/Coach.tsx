@@ -282,10 +282,10 @@ function refocus(anchor?: CoachAnchor) {
 }
 
 /** phones: the slip inside the open recipe card, in place of the card's hint strip */
-export function CoachDock({ view }: { view: CoachView }) {
+export function CoachDock({ view, ink = true }: { view: CoachView; ink?: boolean }) {
   if (view.kind === 'intro') return null;
-  // docked inside the recipe card: always on its parchment
-  return <Slip view={view} docked pointer={view.pointer} ink />;
+  // docked inside the recipe card: always on its parchment (in a dialog the ground is dark: the light slip)
+  return <Slip view={view} docked pointer={view.pointer} ink={ink} />;
 }
 
 /** the 1.1 intro card: a parchment card above the bottom bar on a light dim (no focus is taken) */
@@ -354,7 +354,7 @@ interface Pos {
  */
 export function CoachLayer({ view, narrow }: { view: CoachView | null; narrow: boolean }) {
   const tipSeen = useStore((s) => s.tipSeen);
-  const docked = !!view && view.kind !== 'intro' && narrow && inCard(view.anchor);
+  const docked = !!view && view.kind !== 'intro' && (view.anchor === 'dialog' || (narrow && inCard(view.anchor)));
   const floating = view && view.kind !== 'intro' && !docked ? view : null;
   const slipRef = useRef<HTMLElement>(null);
   const [pos, setPos] = useState<Pos>({ host: null, style: { visibility: 'hidden' }, arrow: true, ok: false });
@@ -367,7 +367,7 @@ export function CoachLayer({ view, narrow }: { view: CoachView | null; narrow: b
   const prevTip = useRef<string | null>(null);
   useEffect(() => {
     const prev = prevTip.current;
-    const id = view && view.kind === 'tip' && (view.id.startsWith('incard:') || view.id === 'howto') ? view.id : null;
+    const id = view && view.kind === 'tip' && (view.id.startsWith('incard:') || view.id.startsWith('note:') || view.id === 'howto') ? view.id : null;
     if (prev && prev !== id) tipSeen(prev);
     prevTip.current = id;
   }, [view?.id]);

@@ -6,6 +6,8 @@ import { SHEET, nodeOf, svgFor } from '../art/vessels';
 import { eqFor, hiddenNo, isHidden } from '../core/formula';
 import { hiddenName, pouchTaken } from '../core/pouches';
 import { hiddenPouchSvg } from '../art/qHidden';
+import { letterIconSvg } from '../art/q11Letter';
+import { LETTERS } from '../levels/opus11';
 import { GOAL_NEAR, SAME_POUCH } from '../art/q11Copy';
 import { fixOverlaySvg, volOverlaySvg } from '../art/q11Arrive';
 import { lightFrom } from './qHalo';
@@ -260,7 +262,7 @@ export function ProofSheet({
     <div className={`sheet ${pairsOpen || closed.size ? 'w4ctx' : ''} ${L.world === 1 ? 'words' : ''} ${isMutus(L) && plainMutus ? 'plain' : ''}`} role="list" aria-label="Proof" ref={sheetRef} data-coach="sheet">
       {(pairsOpen || closed.size > 0) && <SourceConnectors sheet={sheetRef} version={`${session.index}|${lines.length}|${JSON.stringify(st.pairs ?? [])}`} />}
       {renderRange(0, lastRow - 1, 0)}
-      {lines.length === 0 && !coachOn && <p className="empty">The proof is empty. Start with an action to get a premise.</p>}
+      {lines.length === 0 && !coachOn && <p className="empty">The proof is empty. Start from the Workbench.</p>}
       {ghost?.kind === 'next' && (
         <GhostRow
           line={ghost.line}
@@ -403,9 +405,11 @@ function Row({
   const mutusRow = line.source.kind === 'book' && isMutus(levelById(session.levelId)!);
   // Opus 7: testimonies and rulings are givens (OPUS7-DESIGN §7); the copied words read "wet ink · the Lion"
   const just = turba && line.source.kind === 'premise' ? 'given' : justificationText(lines, index);
-  const name = sourceName(line, session.levelId);
+  // Opus 11: a premise that a letter brought names its letter
+  const letter = line.source.kind === 'premise' ? LETTERS[session.levelId]?.[index] : undefined;
+  const name = letter?.source ?? sourceName(line, session.levelId);
   const nameIcon =
-    mutusRow ? mutusIcon(14) : turba && (line.source.kind === 'oath' || name.startsWith('testimony')) ? oathIconSvg(14, '#c9a04a') : turba && name === 'ruling' ? rulingIconSvg(14, '#9cc7a8') : null;
+    letter ? letterIconSvg(15) : mutusRow ? mutusIcon(14) : turba && (line.source.kind === 'oath' || name.startsWith('testimony')) ? oathIconSvg(14, '#c9a04a') : turba && name === 'ruling' ? rulingIconSvg(14, '#9cc7a8') : null;
   // a book page names its page in the button below the row (BookJust: "Tria Prima · p. 7"), not here
   const tome = useStore((s) => s.progress.tome);
   const tomeNo = line.source.kind === 'tome' ? pageNumber(tome, line.source.page) : 0;
@@ -466,7 +470,7 @@ function Row({
         className="rowbtn"
         onClick={act}
         disabled={!picking}
-        aria-label={`${unnumbered ? 'Not a step' : `Step ${no}`}${extra?.say ? `, ${extra.say}` : ''}${wet ? ', wet ink' : ''}${dryWay ? `, ${WAYS_COPY.markLabel[dryWay]}` : ''}: ${reading}. ${just}, ${startOf ? `starts with bulb ${startOf.n === 1 ? 'I' : 'II'} of step ${stepNo(lines, startOf.or)}` : sourceName(line, session.levelId)}.${sameAs !== null ? ` The ${SAME_POUCH(sameAs)}.` : ''}${gives.length ? ` Gave ${gives.map(hiddenName).join(' and ')}.` : ''}${orActive ? ' Open in Twin Retorts below.' : ''}${picking ? ' Press to put this step in the picked blank.' : ''}`}
+        aria-label={`${unnumbered ? 'Not a step' : `Step ${no}`}${extra?.say ? `, ${extra.say}` : ''}${wet ? ', wet ink' : ''}${dryWay ? `, ${WAYS_COPY.markLabel[dryWay]}` : ''}: ${reading}. ${just}, ${startOf ? `starts with bulb ${startOf.n === 1 ? 'I' : 'II'} of step ${stepNo(lines, startOf.or)}` : name}.${sameAs !== null ? ` The ${SAME_POUCH(sameAs)}.` : ''}${gives.length ? ` Gave ${gives.map(hiddenName).join(' and ')}.` : ''}${orActive ? ' Open in Twin Retorts below.' : ''}${picking ? ' Press to put this step in the picked blank.' : ''}`}
       >
         {wet ? (
           <span className="num">

@@ -17,6 +17,7 @@ import { LID_POUR_COPY, SHAPE_NAME } from '../levels/opus10';
 import { parseC } from '../levels';
 import { current, useStore } from '../state/store';
 import { FormulaArt, useDeciphered, useOrderFree } from './Art';
+import type { CoachView } from '../levels/tutorial';
 import { Modal } from './Panels';
 import { prefersReducedMotion } from './fireSequence';
 import { markFade } from './rowGrid';
@@ -34,7 +35,7 @@ export function placeBoxes(f: Formula, flat: Sameness, unit: number): { w: numbe
 }
 
 /** Volatilisation on a step where a stone stands more than once, or that names several stones */
-export function PlacePicker() {
+export function PlacePicker({ coach = null }: { coach?: CoachView | null }) {
   const session = useStore((s) => s.session)!;
   const setPanel = useStore((s) => s.setPanel);
   const choose = useStore((s) => s.choosePlaces);
@@ -78,7 +79,7 @@ export function PlacePicker() {
   const made = on.size ? volatilise(f, on) : null;
   const read = made ? readFormula(made, deciphered, true, { flat: !!flat }) : '';
   return (
-    <Modal title={PLACE_PICK.title} onClose={() => setPanel(null)}>
+    <Modal title={PLACE_PICK.title} coach={coach} onClose={() => setPanel(null)}>
       <p className="muted small q11pp-say">{one ? PLACE_PICK.bodyOne(termName(terms[0]!)) : PLACE_PICK.bodyMany}</p>
       <div className="q11pp-stage" ref={stage}>
         <div className="q11pp-art" style={{ width: pic.w, height: pic.h }}>

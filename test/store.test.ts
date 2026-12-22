@@ -6,7 +6,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { current, recallable, useStore } from '../src/state/store';
 import { levelById } from '../src/levels';
-import { type Formula, conjunctsOf, eqFor, equals, instanceTerm, lidOf, rotateLid, show } from '../src/core/formula';
+import { type Formula, conjunctsOf, eqFor, equals, instanceTerm, lidOf, lidsOpen, rotateLid, show } from '../src/core/formula';
+import { placesOf, volatilise } from '../src/core/places';
 import { genericTest } from '../src/core/world';
 import { stars, starsWhy } from '../src/core/game';
 import { parseC } from '../src/levels';
@@ -249,7 +250,7 @@ function playModelLine(L: (typeof LEVELS)[number], target: Line, i: number) {
   if (src.kind === 'rule' && src.rule === 'allE') {
     // Opus 10 (after 10.2): any bottle of a shared lid may pour (the picker's bottle choice)
     const law0 = lines()[src.lines[0]!]!.formula as Extract<Formula, { kind: 'all' }>;
-    const vars = L.orderFree === 'bind' ? lidOf(law0)!.vars : [law0.v];
+    const vars = lidsOpen('all', L.orderFree) ? lidOf(law0)!.vars : [law0.v];
     const pick = vars.map((v) => [v, rotateLid(law0, v) as Extract<Formula, { kind: 'all' }>] as const).find(([, r]) => instanceTerm(r.body, r.v, target.formula, eqFor(L.orderFree)) !== undefined) ?? [law0.v, law0];
     const law = pick[1];
     const term = instanceTerm(law.body, law.v, target.formula, eqFor(L.orderFree))!;
@@ -259,6 +260,24 @@ function playModelLine(L: (typeof LEVELS)[number], target: Line, i: number) {
     expect(S().session!.panel, `${L.id}: pour picker at ${i + 1}`).toBe('pour');
     S().chooseTerm(term, pick[0] !== law0.v ? pick[0] : undefined);
     expect(equals(lines()[current(S().session!).lastAdded!]!.formula, target.formula), `${L.id}: Decantation at ${i + 1}`).toBe(true);
+    return;
+  }
+  // Opus 11: Volatilisation (its places chosen when a stone stands in several) and Fixation (from a shared red lid: which bottle)
+  if (src.kind === 'rule' && (src.rule === 'exI' || src.rule === 'exE')) {
+    const row = src.lines[0]!;
+    const from = lines()[row]!.formula;
+    S().selectCard(src.rule === 'exI' ? 'volatilisation' : 'fixation');
+    S().clickRow(row);
+    if (S().session!.panel === 'places') {
+      const n = placesOf(from).length;
+      const all = Array.from({ length: 2 ** n - 1 }, (_, m) => Array.from({ length: n }, (_, k) => k).filter((k) => (m + 1) & (1 << k)));
+      const places = all.find((p) => {
+        const f = volatilise(from, new Set(p));
+        return !!f && eqFor(L.orderFree)(f, target.formula);
+      });
+      S().choosePlaces(places!);
+    }
+    expect(eqFor(L.orderFree)(lines()[current(S().session!).lastAdded!]!.formula, target.formula), `${L.id}: ${src.rule} at ${i + 1}`).toBe(true);
     return;
   }
   switch (src.kind) {

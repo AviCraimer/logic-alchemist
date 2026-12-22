@@ -197,7 +197,8 @@ export function checkLevel(L: LevelDef, raw: RawLevel, unlocks: Unlocks): LevelV
         if (!unlocks.bundle) add('unlocks', 'Bundle is not unlocked yet.', n);
         const parts = bundleParts(f);
         if (parts.length < 2) add('sources', 'A bundle needs at least two facts.', n);
-        if (new Set(parts.map(materialOf)).size !== 1) add('sources', 'A bundle must be about one material.', n);
+        // (a scratch is about two stones: it is recalled alone)
+        if (new Set(parts.map(materialOf)).size !== 1 || !materialOf(parts[0]!)) add('sources', 'A bundle must be about one material.', n);
         for (const p of parts) if (!knowsNow(p)) add('sources', `Bundle part not known yet: ${show(p)}`, n);
         break;
       }

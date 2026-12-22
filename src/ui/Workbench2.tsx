@@ -317,9 +317,34 @@ export function Dock({ tab, setTab, bench, box, hand, tests, dockRef }: { tab: '
 }
 
 /** desktop: one column beside the proof: the Workbench, the Recipe box, and the card in hand under it */
+/**
+ * A mouse press belongs to the button it began on. When a card has just fired the column is still moving (the card in hand is put
+ * down and the box grows), so the button can slide away between press and release, and the browser would drop the click. The
+ * button captures the pointer; a press dragged off lets it go again, so it still cancels.
+ */
+const DRAG = 12;
+function holdPress(e: React.PointerEvent) {
+  if (e.pointerType !== 'mouse' || e.button !== 0) return;
+  const b = (e.target as Element).closest<HTMLElement>('button:not(:disabled)');
+  if (!b?.setPointerCapture) return;
+  const { pointerId, clientX, clientY } = e;
+  b.setPointerCapture(pointerId);
+  const move = (m: PointerEvent) => {
+    if (Math.hypot(m.clientX - clientX, m.clientY - clientY) > DRAG && b.hasPointerCapture(pointerId)) b.releasePointerCapture(pointerId);
+  };
+  const end = () => {
+    window.removeEventListener('pointermove', move, true);
+    window.removeEventListener('pointerup', end, true);
+    window.removeEventListener('pointercancel', end, true);
+  };
+  window.addEventListener('pointermove', move, true);
+  window.addEventListener('pointerup', end, true);
+  window.addEventListener('pointercancel', end, true);
+}
+
 export function ToolColumn({ bench, box, hand, tests, extra }: { bench: ReactNode; box: ReactNode; hand: ReactNode; tests: number | null; extra?: ReactNode }) {
   return (
-    <aside className="wb-col" aria-label="Workbench and recipe box">
+    <aside className="wb-col" aria-label="Workbench and recipe box" onPointerDownCapture={holdPress}>
       <section className="wb-sec" data-coach="bench">
         <h2>
           <span className="wb-ti" dangerouslySetInnerHTML={{ __html: TAB_ICON.bench }} />

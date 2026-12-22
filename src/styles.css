@@ -2608,7 +2608,8 @@ section.w4retort .row .formula svg { max-width: 100%; min-width: var(--qmin, 0);
   @keyframes qfade { from { opacity: .4; } to { opacity: 1; } }
 }
 /* Opus 9: the bottles' keyboard targets over a row's drawing (focus only: a click or tap goes to the drawing, so the row stays pickable) */
-.qbinds { position: absolute; inset: 0; pointer-events: none; }
+/* (clipped to the row: a target of a wide picture that is scrolled out of its cell must not make the page scroll sideways) */
+.qbinds { position: absolute; inset: 0; pointer-events: none; overflow: clip; overflow-clip-margin: 6px; }
 .qbind { position: absolute; pointer-events: none; padding: 0; margin: 0; border: none; border-radius: 50%; background: transparent; cursor: help; }
 .qbind:focus-visible { outline: 2px solid #f4f6fb; outline-offset: 2px; }
 /* ---------------------------------------------------------------- Opus 9 (M4): the tome */
@@ -2849,3 +2850,103 @@ section.w4retort .row .formula svg { max-width: 100%; min-width: var(--qmin, 0);
 .factlist li.q11scratch, .w4bundle .factlist li.q11scratch { padding: 8px 10px; background: var(--panel); }
 /* a card opened from the Notebook: its dialog is dark, the book's ink around it is not */
 .modal:has(.libcardread) > .modalhead, .modal:has(.libcardread) > .modalhead .btn { color: var(--txt); }
+
+/* ---------------------------------------------------------------- Opus 11's story (designer, design/opus11) */
+/* Opus 11's story: the opening scene (q11Letter), the closing reward (q11Wedding), the letters, 11.5's reveal.
+   In both scenes the plain style is the last frame; the animations only say where things come from. */
+.cutscene .cs.c11 { aspect-ratio: 16 / 10; width: min(100%, 90vh); border-radius: 12px; }
+.c11 .c11-letter { transform-box: view-box; animation: c11in 1s cubic-bezier(.2,.8,.3,1) .1s both; }
+@keyframes c11in { from { opacity: 0; transform: translate(-30px, 190px) rotate(-9deg); } }
+.c11 .c11-rain { transform: translateY(var(--y)); animation: c11rain 1.1s linear var(--d) infinite; }
+@keyframes c11rain { from { transform: translateY(-50px); } to { transform: translateY(300px); } }
+.c11 .c11-drop { opacity: 0; animation: c11drop .18s ease-in var(--t) both; }
+@keyframes c11drop { from { opacity: 0; transform: translateY(-190px); } 5% { opacity: 1; } 99% { opacity: 1; transform: none; } to { opacity: 0; transform: none; } }
+.c11 .c11-splat { transform-box: fill-box; transform-origin: 50% 50%; animation: c11splat .3s ease-out var(--t) both; }
+@keyframes c11splat { from { opacity: 0; transform: scale(.2); } 60% { opacity: 1; transform: scale(1.2); } }
+.c11 .c11-splat.in { opacity: 0; animation: c11splatin 1.6s ease-out var(--t) both; }
+@keyframes c11splatin { from { opacity: 0; transform: scale(.2); } 14%, 70% { opacity: 1; transform: none; } to { opacity: 0; transform: scale(1.3); } }
+.c11 .c11-stain { transform-box: fill-box; transform-origin: 50% 50%; animation: c11stain 1.5s ease-out 2.5s both; }
+@keyframes c11stain { from { opacity: 0; transform: scale(.35, .3); } 40% { opacity: 1; } }
+.c11 .c11-name { opacity: 0; animation: c11name 1.8s ease-in 2.6s both; }
+@keyframes c11name { from { opacity: 1; filter: none; transform: none; } 45% { opacity: .75; filter: blur(1.6px); transform: translateY(2px); } to { opacity: 0; filter: blur(5px); transform: translateY(9px); } }
+.c11 .c11-run { stroke-dasharray: 1 1; animation: c11run 1.3s ease-in calc(3s + var(--d)) both; }
+@keyframes c11run { from { stroke-dashoffset: 1; opacity: 0; } 8% { opacity: .7; } }
+.c11 .c11-some { animation: c11some .9s linear 4.75s both; }
+@keyframes c11some { from { clip-path: inset(-20% 100% -20% 0); } to { clip-path: inset(-20% -5% -20% 0); } }
+.c11 .c11-flame { transform-box: fill-box; transform-origin: 50% 100%; animation: c11flame 1.7s ease-in-out infinite; }
+@keyframes c11flame { 0%, 100% { transform: none; } 40% { transform: scale(.92, 1.06); } 70% { transform: scale(1.05, .95); } }
+.c11s .caps { height: 1.5em; font-size: clamp(17px, 2.4vw, 24px); }
+.c11s .cs-cap { animation-delay: calc(var(--i) * 1.45s + .2s); animation-duration: 1.5s; }
+.c11s .cs-cap.last { animation: csstay .6s ease 4.6s both; }
+.c11title { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; font: 400 clamp(32px, 5vw, 46px)/1.1 var(--fell); color: #f3e9d4; animation: c11title .9s ease-out 6s both; }
+.c11title span { font: 700 13px/1.3 'Space Grotesk', sans-serif; letter-spacing: .12em; text-transform: uppercase; color: var(--gold); }
+@keyframes c11title { from { opacity: 0; transform: translateY(8px); } }
+.c11s .csdone { animation-delay: 6.9s; margin-top: 6px; }
+.c11s.ended .c11title, .c11s.reduced .c11title { animation: none; }
+.c11s.reduced .caps { font-size: 16px; }
+@media (max-width: 640px) { .cutscene .cs.c11 { aspect-ratio: 4 / 5; width: min(100%, 45vh); } }
+@media (max-height: 520px) { .cutscene .cs.c11 { aspect-ratio: 16 / 10; width: min(100%, 80vh); } .c11title { flex-direction: row; align-items: baseline; gap: 10px; font-size: 26px; } }
+
+.modal.w11card { width: min(720px, calc(100vw - 24px)); gap: 8px; }
+.w11card h2 { font: 400 clamp(26px, 4vw, 34px)/1.15 var(--fell); margin: 0; }
+.w11stage { display: block; border-radius: 12px; overflow: hidden; border: 1px solid #2e2839; background: #15121c; }
+.w11 { display: block; width: 100%; height: auto; max-height: 56vh; }
+.w11 .w11-cam { transform-box: view-box; transform-origin: 0 0; animation: w11cam 4.1s cubic-bezier(.5,0,.3,1) both; }
+@keyframes w11cam { 0%, 27% { transform: translate(55px, -355px) scale(1.9); } 49%, 73% { transform: translate(-818px, -355px) scale(1.9); animation-timing-function: cubic-bezier(.4,0,.2,1); } }
+.w11 .w11-ring { opacity: 0; transform-box: fill-box; transform-origin: 50% 50%; animation: w11ring .9s ease-out 4s both; }
+@keyframes w11ring { from { opacity: 0; transform: scale(.7); } 30% { opacity: 1; } to { opacity: 0; transform: scale(1.7); } }
+.w11 .w11-red, .w11 .w11-white { transform-box: fill-box; transform-origin: 50% 100%; animation: w11red .8s cubic-bezier(.3,.9,.4,1.25) 4.2s both; }
+.w11 .w11-white { animation-name: w11white; }
+@keyframes w11red { from { opacity: 0; transform: translate(-60px, 40px) rotate(-24deg); } }
+@keyframes w11white { from { opacity: 0; transform: translate(60px, 40px) rotate(24deg); } }
+.w11 .w11-spark path { transform-box: fill-box; transform-origin: 50% 50%; animation: w11spark .5s ease-out 4.85s both; }
+@keyframes w11spark { from { opacity: 0; transform: scale(0) rotate(45deg); } 70% { transform: scale(1.4); } }
+.w11 .w11-rings { animation: csstay .5s ease 5.2s both; }
+.w11s.ended .w11 *, .w11s.reduced .w11 * { animation: none !important; }
+.w11lines { min-height: 3.9em; display: flex; flex-direction: column; justify-content: center; gap: 4px; text-align: center; font: italic clamp(17px, 2.4vw, 21px)/1.3 var(--fell); color: #f3e9d4; }
+.w11lines p { margin: 0; animation: csstay .5s ease both; }
+.w11s.reduced .w11lines { font-size: 16px; } .w11s.reduced .w11lines p { animation: none; }
+
+.q11letters { display: flex; gap: 10px; padding: 2px 4px 0; }
+.q11letter { position: relative; flex: 0 1 330px; padding: 10px 14px 9px; }
+.q11letters.n2 .q11letter:nth-child(2) { transform: rotate(.8deg) translateY(3px); }
+.q11letters.n2 .q11letter:nth-child(1), .q11letters.n1 .q11letter { transform: rotate(-.7deg); }
+.q11paper, .q11paper svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.q11letter p { position: relative; margin: 0; font: 400 16px/1.45 var(--hand); color: #2e2433; }
+.q11wash { display: inline-block; margin: 0 -3px; }
+.q11src-l { display: inline-flex; align-items: center; gap: 5px; }
+
+.q11reveal { border: 1.5px solid var(--coral); border-radius: 12px; background: #241a22; padding: 10px 12px; margin: 2px 0 8px; scroll-margin-bottom: 104px; animation: csstay .4s ease both; }
+.q11reveal h3 { margin: 0 0 6px; color: #ede8f5; font: 700 14.5px/1.3 'Space Grotesk', sans-serif; text-align: center; }
+.q11reveal > p { margin: 8px 0 0; font-size: 14px; text-align: center; }
+.q11fg { position: relative; display: grid; grid-template-columns: 1fr 1fr; max-width: 380px; margin: 0 auto; }
+.q11fc { display: grid; justify-items: center; align-content: start; grid-template-rows: auto 118px 40px auto auto; gap: 2px; }
+.q11fc > .q11fp { grid-row: 4; } .q11fc > .q11fw { grid-row: 5; }
+.q11fs { font: 700 13px/1.4 var(--mono, monospace); color: var(--muted); }
+.q11fp { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; min-height: 80px; }
+.q11fg small { font-size: 12.5px; line-height: 1.25; color: #c9c0d8; }
+.q11fw { display: flex; align-items: center; gap: 5px; }
+.q11fx { position: absolute; left: 0; width: 100%; top: 142px; height: 38px; overflow: visible; pointer-events: none; }
+.q11fx path { fill: none; stroke-width: 2.6; vector-effect: non-scaling-stroke; stroke-linecap: round; }
+.q11fx .ok { stroke: #ee86b4; } .q11fx .no { stroke: var(--coral); stroke-dasharray: 5 5; } .q11fx .own { stroke: var(--gold); }
+.q11fcross { position: absolute; left: 50%; top: 149px; width: 24px; height: 24px; margin-left: -9px; }
+.q11fcross circle { fill: #241a22; stroke: var(--coral); stroke-width: 1.8; } .q11fcross path { stroke: var(--coral); stroke-width: 2.6; stroke-linecap: round; }
+.q11fc.c2 .q11fp, .q11fx .own, .q11fw { animation: csstay .5s ease 1.1s both; }
+.q11fx .no, .q11fcross { animation: csstay .4s ease .4s both; }
+.modal.forgery.q11forge { padding-bottom: 0; }
+.q11forge .q11ffoot { position: sticky; bottom: 0; margin: 0 -18px; padding: 8px 18px calc(12px + env(safe-area-inset-bottom)); background: var(--panel2); border-top: 1px solid var(--line); display: flex; align-items: center; gap: 12px; justify-content: space-between; }
+.q11forge .forgerynote { margin: 0; min-height: 2.8em; display: flex; align-items: center; }
+.q11forge .btnrow { flex: none; margin: 0; }
+@media (max-width: 640px) { .q11forge .q11ffoot { flex-direction: column; align-items: stretch; gap: 6px; padding-top: 6px; } .q11forge .forgerynote { min-height: 0; } .q11forge .forgerynote:empty { display: none; } .q11forge .btnrow .btn { width: 100%; justify-content: center; text-align: center; } .q11reveal { scroll-margin-bottom: 124px; } }
+@media (prefers-reduced-motion: reduce) { .q11reveal, .q11reveal * { animation: none !important; } }
+.w11stage { flex: none; }
+@media (max-width: 640px) { .q11fw { flex-direction: column; gap: 0; } }
+@media (max-height: 520px) and (min-width: 560px) {
+  .modal.w11card { display: grid; grid-template-columns: auto 1fr; gap: 6px 18px; width: min(780px, calc(100vw - 24px)); }
+  .w11stage { grid-row: 1 / 5; } .w11 { width: auto; height: calc(100vh - 92px); max-height: none; }
+  .w11s.reduced .w11lines { font-size: 14px; }
+}
+/* a win bar taller than the screen (long statements to inscribe, on a phone): the list to inscribe scrolls in itself, so the stars,
+   the title and the buttons all stay in view */
+.w4dock > .winbar { max-height: calc(100dvh - var(--bar-h, 0px) - 26px); overflow-y: auto; }
+@media (max-width: 1099px) { .winbar .q9inscribe { max-height: max(120px, calc(100dvh - var(--bar-h, 0px) - 330px)); overflow-y: auto; } }

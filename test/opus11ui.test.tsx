@@ -231,16 +231,3 @@ it('when an outer step says of a pouch what the goal says of some stone, a note 
   act(() => S().choosePlaces([1]));
   expect(document.querySelector('.q11near')!.textContent).toBe('Step 6 says it of Hidden Stone Ⅰ, and the goal says it of some stone. One Volatilisation is left.');
 });
-
-it('known scratches are recalled one at a time, from Opus 11 on (11.10 needs them; Opus 9 and 10 are as they were)', () => {
-  for (const [id, n] of [['11.10', 3], ['9.8', 0], ['10.1', 0]] as const) {
-    act(() => S().openLevel(id));
-    act(() => S().setIntroCard('done'));
-    const { unmount } = render(<App />);
-    act(() => S().setPanel('test'));
-    const tab = [...document.querySelectorAll<HTMLElement>('.stonetabs .matbtn')].find((b) => b.textContent === 'Sapphire');
-    if (tab) fireEvent.click(tab);
-    expect(document.querySelectorAll('.q11scratch'), id).toHaveLength(n);
-    unmount();
-  }
-});

@@ -252,7 +252,7 @@ describe('progress: the aura (Perfection), win records, feats, books, new pages'
     expect(winRecord(mt, { onOffer: [], hint: 1, bookHint: false }).cards).toEqual(['descension']);
   });
   it('feats: id → the day; the win card lists what the win added to the Notebook', () => {
-    expect(ACHIEVEMENTS.length).toBe(31); // the curriculum's 21 and the tome's 10 (Opus 9, and the Opus 10.1 ladder)
+    expect(ACHIEVEMENTS.length).toBe(34); // the curriculum's 24 and the tome's 10 (Opus 9, and the Opus 10.1 ladder)
     win31Feat();
     expect(S().progress.featMarks).toEqual(expect.arrayContaining(['tabula:2.5', 'tabula:6.2', 'tabula:3.1', 'page:3.a']));
     expect(S().progress.achievements!['tabula-rasa']).toMatch(/^\d{4}-\d\d-\d\d$/);
@@ -448,12 +448,13 @@ describe('the Notebook’s recipes', () => {
     expect(d.grimoire).toEqual(['descension']);
     expect(recipeEntry('descension')).toMatchObject({ standard: 'Modus tollens', grimoire: true });
   });
-  it('Distillation and Decantation have the curriculum’s pages; the file’s two ∃ pages show nowhere until their cards exist', () => {
+  it('Distillation, Decantation, Volatilisation and Fixation have the curriculum’s pages', () => {
     expect(recipeEntry('distillation').schema.at(-1)).toMatch(/∀I m–n$/);
     expect(recipeEntry('decantation').schema.at(-1)).toMatch(/∀E m/);
     expect(recipeEntry('distillation').mapping).not.toBe('');
-    // (M1 adds the two cards: then this must become "hidden until Opus 11 is playable")
-    expect(JSON.stringify(NOTEBOOK_CARDS.map(recipeEntry))).not.toMatch(/∃|Volatilisation|Fixation/);
+    expect(recipeEntry('volatilisation').schema.at(-1)).toMatch(/∃I m$/);
+    expect(recipeEntry('fixation').schema.at(-1)).toMatch(/∃E m/);
+    expect(NOTEBOOK_CARDS).toEqual(expect.arrayContaining(['volatilisation', 'fixation']));
   });
   it('the curriculum’s recipes.json shape adapts to entries (folding Cibation’s two cards, leaving out non-cards)', () => {
     const json = {

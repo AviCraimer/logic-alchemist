@@ -277,6 +277,12 @@ export interface FactParts {
   value: string;
 }
 
+/** a known scratch (one stone on another, or that there is none): a fact about both its stones (docs/design-rules.md) */
+export function scratchOf(f: Formula): readonly string[] | null {
+  const a = f.kind === 'not' ? f.arg : f;
+  return a.kind === 'atom' && a.pred === 'scratches' ? a.args : null;
+}
+
 export function factParts(f: Formula): FactParts | null {
   if (f.kind !== 'atom' || f.pred === 'scratches') return null;
   const fam = f.pred as Family;

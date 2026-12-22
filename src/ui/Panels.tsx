@@ -12,8 +12,11 @@ import { SealTileArt } from './SealTileArt';
 import { lineCount, stars, starsWhy, strategyHint, wetCount } from '../core/game';
 import { WET_COPY, wetBlotSvg } from '../art/w7Ink';
 import { shortTitle } from '../levels/opus7';
-import { FAMILY_NAME, FAMILY_VALUES, type Family, INSTRUMENT, MATERIAL_NAME, type MaterialKey, SIGNS, UNARY, atomFromKey, factParts, genericTest, readFormula, truth } from '../core/world';
-import { FORGERIES, levelById, LEVELS } from '../levels';
+import { FAMILY_NAME, FAMILY_VALUES, type Family, INSTRUMENT, MATERIAL_NAME, type MaterialKey, SIGNS, UNARY, atomFromKey, factParts, genericTest, readFormula, scratchOf, truth } from '../core/world';
+import { FORGERIES, FORGERY_DATA, levelById, LEVELS } from '../levels';
+import { FORGERY_11, LETTERS } from '../levels/opus11';
+import { letterIconSvg } from '../art/q11Letter';
+import { ForgeryReveal } from './Opus11Story';
 import { FORGERY_9 } from '../levels/opus9';
 import { MasterStamp, TomeInscribe } from './TomeScreens';
 import { WIN_LINES } from '../levels/opus5';
@@ -24,11 +27,11 @@ import { FormulaArt, InstrIcon, Species, Star, Tag, useDeciphered, useRead } fro
 import { sourceName } from './ProofSheet';
 import { mismatchText } from './RecipeCard';
 import { RECIPES } from '../core/recipes';
-import { hasShowMeHow } from '../levels/tutorial';
+import { type CoachView, hasShowMeHow } from '../levels/tutorial';
 import { newInstruments } from './World4Screens';
 import { recallShown } from '../levels/whatsNew';
 import { prefersReducedMotion } from './fireSequence';
-import { CloseTip, onEscClose } from './Coach';
+import { CloseTip, CoachDock, onEscClose } from './Coach';
 import { GridRowDiv } from './rowGrid';
 import { WET_WAY_CHALLENGE, SECRET_LEVEL, proofWetWay, dryWayMarks } from '../levels/opus8';
 import { secretShown } from './Opus8Screens';
@@ -36,7 +39,7 @@ import { WAYS_COPY, dryWayIcon, dryWayMarkSvg, wetWayIcon, wetWayMarkSvg } from 
 import { courierRevealDue } from '../state/courier';
 
 // ---------------------------------------------------------------- modal shell
-export function Modal({ title, onClose, children, wide, closeCoach }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean; closeCoach?: string }) {
+export function Modal({ title, onClose, children, wide, closeCoach, coach }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean; closeCoach?: string; /** the Archivist's note docked under the title, if one is due here */ coach?: CoachView | null }) {
   const ref = useRef<HTMLDivElement>(null);
   // (the caller's onClose is new on every render: the focus is set once, on opening, and stays where the player puts it)
   const close = useRef(onClose);
@@ -62,6 +65,7 @@ export function Modal({ title, onClose, children, wide, closeCoach }: { title: s
             ✕
           </button>
         </div>
+        {coach?.kind === 'tip' && coach.anchor === 'dialog' && <CoachDock view={coach} ink={false} />}
         {children}
       </div>
     </div>
@@ -95,7 +99,7 @@ export function StoneDialog({ initial, focus = 'test' }: { initial?: MaterialKey
   const canRecall = recallShown(L);
   // the bench's stones, then (Recall only) any other stone whose facts are known
   const bench = (current(session).stones ?? L.materials) as MaterialKey[];
-  const others = canRecall ? ([...new Set(known.map((f) => materialOf(f)).filter(Boolean))] as MaterialKey[]).filter((m) => !bench.includes(m)) : [];
+  const others = canRecall ? ([...new Set(known.flatMap((f) => scratchOf(f) ?? [materialOf(f) ?? '']).filter(Boolean))] as MaterialKey[]).filter((m) => !bench.includes(m)) : [];
     const [mat, setMatRaw] = useState<MaterialKey | null>(initial ?? (bench.length === 1 ? bench[0]! : (bench[0] ?? null)));
   // this attempt's results not yet on the sheet: opening the dialog on that stone shows its result again
   const unwritten = unwrittenResults(session);
@@ -142,9 +146,9 @@ export function StoneDialog({ initial, focus = 'test' }: { initial?: MaterialKey
     setResult({ fam, fact, value: true });
   };
   const facts = known.filter((f) => materialOf(f) === mat);
-  // Opus 11: the scratches you know that name this stone. One is recalled as a step of its own: a conjunction of recalled
+  // the scratches you know that name this stone, listed under both of their stones (lead, 21 Dec). One is recalled as a step of its own: a conjunction of recalled
   // facts is about one stone, and a scratch is about two
-  const scratches = L.world >= 11 ? known.filter((f) => scratchOf(f)?.args.includes(mat ?? '')) : [];
+  const scratches = known.filter((f) => scratchOf(f)?.includes(mat ?? ''));
   // this attempt's test results are not Recall facts yet; their results stay addable from the list above
   const pendingHere = unwritten.some((t) => materialOf(t.fact) === mat && !known.some((k) => equals(k, t.fact)));
   const fam = (f: Formula) => factParts(f.kind === 'not' ? f.arg : f)!.family;
@@ -443,11 +447,6 @@ export function StoneDialog({ initial, focus = 'test' }: { initial?: MaterialKey
 export const TestDialog = ({ initial }: { initial?: MaterialKey }) => <StoneDialog initial={initial} focus="test" />;
 export const RecallDialog = ({ initial }: { initial?: MaterialKey }) => <StoneDialog initial={initial} focus="recall" />;
 
-/** a known scratch (one stone on another), or that there is none */
-const scratchOf = (f: Formula) => {
-  const a = f.kind === 'not' ? f.arg : f;
-  return a.kind === 'atom' && a.pred === 'scratches' ? a : null;
-};
 /** what a recalled scratch is called, in its dialog and in its step ("Recall: scratch") */
 const SCRATCH_NAME = 'scratch';
 const materialOf = (f: Formula) => factParts(f.kind === 'not' ? f.arg : f)?.material as MaterialKey | undefined;
@@ -944,12 +943,17 @@ export function ForgeryScreen() {
   };
   const sealStart = lines.findIndex((l) => l.source.kind === 'assume');
   // Opus 9 (9.7): the Forger's law, distilled from gold
-  const q = levelById(session.levelId)!.world === 9 ? FORGERY_9 : null;
+  // Opus 11 (11.5): the forgery comes with the curriculum data, and a picture under the caught step explains it
+  const data = FORGERY_DATA[session.levelId];
+  const q = data ? { ...FORGERY_11, title: data.title, sub: data.sub } : levelById(session.levelId)!.world === 9 ? FORGERY_9 : null;
+  const letters = data ? LETTERS[session.levelId] : undefined;
+  // the two ∃ steps that were put into one pouch
+  const clash = data && spotted ? [lines.findIndex((l, i) => i < (bad[0] ?? 0) && l.source.kind === 'rule' && l.source.rule === 'exE'), bad[0]!].map((i) => (lines[i]!.source as { lines: readonly number[] }).lines[0]!) : [];
   const leak = bad[0] ?? -1;
   const leakFrom = lines[leak]?.source.kind === 'rule' ? (lines[leak]!.source as { lines: readonly number[] }).lines[0]! : -1;
   return (
     <div className="scrim">
-      <div className="modal wide forgery" role="dialog" aria-modal="true" aria-label={q ? q.title : "The Forger's decipherment"}>
+      <div className={`modal wide forgery${data ? ' q11forge' : ''}`} role="dialog" aria-modal="true" aria-label={q ? q.title : "The Forger's decipherment"}>
         <div className="modalhead">
           <h2>
             <ForgerMask /> {q ? q.title : 'The Forger’s “decipherment”'}
@@ -962,8 +966,8 @@ export function ForgeryScreen() {
         <div className="sheet">
           {(() => {
             const row = (l: (typeof lines)[number], i: number) => (
-              <GridRowDiv key={`${i}-${tapped === i ? tapped : ''}`} dep={i} className={['row', tapped === i ? (bad.includes(i) ? 'caught' : 'fog') : ''].join(' ')}>
-                <button type="button" className="rowbtn" onClick={() => tap(i)} disabled={spotted} aria-label={`${isUncounted(l) ? 'Not a step' : `Step ${stepNo(lines, i)}`}: ${readFormula(l.formula, deciphered)}, ${justificationText(lines, i)}, ${sourceName(l)}`}>
+              <GridRowDiv key={`${i}-${tapped === i ? tapped : ''}`} dep={i} className={['row', tapped === i ? (bad.includes(i) ? 'caught' : 'fog') : '', clash.includes(i) ? 'q11src' : ''].join(' ')}>
+                <button type="button" className="rowbtn" onClick={() => tap(i)} disabled={spotted} aria-label={`${isUncounted(l) ? 'Not a step' : `Step ${stepNo(lines, i)}`}: ${readFormula(l.formula, deciphered)}, ${justificationText(lines, i)}, ${letters?.[i]?.source ?? sourceName(l)}`}>
                   <span className="num">{isUncounted(l) ? '' : stepNo(lines, i)}</span>
                   <span className="formula">
                     <FormulaArt f={l.formula} labelled={false} />
@@ -971,7 +975,16 @@ export function ForgeryScreen() {
                   <span className="say">{i === sealStart ? 'sealed' : readFormula(l.formula, deciphered)}</span>
                   <span className="just">
                     <span className="rule">{justificationText(lines, i)}</span>
-                    <span className="rname">{sourceName(l)}</span>
+                    <span className="rname">
+                      {letters?.[i] ? (
+                        <span className="q11src-l">
+                          <span className="art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: letterIconSvg(15) }} />
+                          {letters[i]!.source}
+                        </span>
+                      ) : (
+                        sourceName(l)
+                      )}
+                    </span>
                   </span>
                 </button>
               </GridRowDiv>
@@ -992,12 +1005,14 @@ export function ForgeryScreen() {
                 i = j;
               } else {
                 out.push(row(lines[i]!, i));
+                if (clash.length && i === bad[0]) out.push(<ForgeryReveal key="reveal" first={lines[clash[0]!]!.formula} second={lines[clash[1]!]!.formula} why={data!.why} />);
                 i++;
               }
             }
             return out;
           })()}
         </div>
+        <div className={data ? 'q11ffoot' : undefined} style={data ? undefined : { display: 'contents' }}>
         <p className="forgerynote" aria-live="polite">
           {q
             ? spotted
@@ -1015,6 +1030,7 @@ export function ForgeryScreen() {
           <button type="button" className="btn primary" disabled={!spotted} onClick={() => setForgery('done')}>
             {q ? q.done : 'Now decipher it honestly'}
           </button>
+        </div>
         </div>
       </div>
     </div>

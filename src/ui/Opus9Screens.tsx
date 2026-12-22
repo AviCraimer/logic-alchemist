@@ -21,6 +21,7 @@ import { LID_MAX, hiddenNo, lidOf, lidsOpen } from '../core/formula';
 import { LID_POUR_COPY, SHAPE_NAME } from '../levels/opus10';
 import { current, useStore } from '../state/store';
 import { FormulaArt, Species } from './Art';
+import type { CoachView } from '../levels/tutorial';
 import { Modal } from './Panels';
 
 /** the White Stones whose Alkahest seal is open where the next line goes (innermost first) */
@@ -33,7 +34,7 @@ export function whitesInReach(lines: Parameters<typeof cursor>[0]): string[] {
 }
 
 /** Decantation: pour the white tincture onto one stone of the bench, or onto a White Stone in reach */
-export function PourPicker() {
+export function PourPicker({ coach = null }: { coach?: CoachView | null }) {
   const session = useStore((s) => s.session)!;
   const setPanel = useStore((s) => s.setPanel);
   const choose = useStore((s) => s.chooseTerm);
@@ -64,7 +65,7 @@ export function PourPicker() {
     return r.ok ? r.state.lines[r.state.lastAdded ?? r.state.lines.length - 1]?.formula ?? null : null;
   };
   return (
-    <Modal title={DECANT_COPY.title} onClose={() => setPanel(null)}>
+    <Modal title={DECANT_COPY.title} coach={coach} onClose={() => setPanel(null)}>
       <p className="muted small">{pouches.length ? POUR_POUCH.body : DECANT_COPY.body}</p>
       {bottles.length > 1 && (
         <div className="q10bottles" role="radiogroup" aria-label={LID_POUR_COPY.which}>

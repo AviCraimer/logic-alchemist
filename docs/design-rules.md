@@ -36,3 +36,8 @@ In the code: `markFade` in `src/ui/rowGrid.ts`. `tools/check-fade.py` scrolls ev
 ## Hidden Stones
 
 Every pouch is the same rose velvet. Only the Roman numeral tells pouches apart, never the colour.
+
+## Known facts about two stones
+
+A scratch ("Sapphire scratches Citrine") is a fact about both stones. Once the player knows it, it is listed under both, in the
+stone's panel and in the Notebook's Codex, from the first level that teaches one (7.10).
