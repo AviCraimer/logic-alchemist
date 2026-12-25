@@ -13,6 +13,10 @@ import { placeToast } from '../src/ui/Panels';
 import { Play, SLOT_EASE_MS } from '../src/ui/Play';
 import { fitsRow, stackStickyHeads } from '../src/ui/ProofSheet';
 
+// The plain sequence (the card shows its result, is put down, the step arrives) is what every card without a recipe animation
+// plays. These tests drive it with cards that now have one, so here no card has one (recipeAnim.test.tsx tests those).
+vi.mock('../src/art/rAnim', async (real) => ({ ...(await real<typeof import('../src/art/rAnim')>()), RA_MS: {} }));
+
 const S = () => useStore.getState();
 
 describe('toasts on wide screens', () => {

@@ -10,6 +10,8 @@ import { letterIconSvg } from '../art/q11Letter';
 import { LETTERS } from '../levels/opus11';
 import { GOAL_NEAR, SAME_POUCH } from '../art/q11Copy';
 import { fixOverlaySvg, volOverlaySvg } from '../art/q11Arrive';
+import { RecipeOverlay } from './RecipeAnim';
+import type { Fired } from '../state/store';
 import { lightFrom } from './qHalo';
 import type { QuantArrival } from './fireSequence';
 import { type Line, RULE_LABEL, blot, isUncounted, justificationText, stepNo, structure, subproofEnd, wetLines } from '../core/proof';
@@ -126,16 +128,27 @@ export function ProofSheet({
   rowMaxW,
   arriving = null,
   still = false,
+  plain = false,
   goal = null,
   coachOn = false,
   quant = null,
+  recipe = null,
+  onRecipePlan,
+  inked = false,
 }: {
   rowMaxW?: number;
   arriving?: number | null;
   still?: boolean;
+  /** the settings switch is off: the arriving row only glows (no pour or distillation of its own) */
+  plain?: boolean;
   goal?: GoalShow;
   coachOn?: boolean;
   quant?: { row: number; kind: QuantArrival; law: number | null } | null;
+  /** the card whose recipe animation plays on the proof now (fireSequence 'recipe'); its new row's picture waits under the overlay */
+  recipe?: Fired | null;
+  onRecipePlan?: (ms: number) => void;
+  /** the goal's picture was filled in by a recipe animation */
+  inked?: boolean;
 }) {
   const session = useStore((s) => s.session)!;
   const L = levelById(session.levelId)!;
@@ -228,6 +241,8 @@ export function ProofSheet({
             line={l}
             closed={!isAccessible(i)}
             arrival={arriving === i ? (still ? 'still' : 'glow') : null}
+            plain={plain}
+            waiting={!!recipe && !recipe.goal && recipe.row === i}
             extra={rowInfo.get(i)}
             orActive={orLines.get(i)}
             startOf={startOf.get(i)}
@@ -281,11 +296,12 @@ export function ProofSheet({
         <>
           <GoalDivider solved={goalAt !== null && goal !== 'pending'} coin={coinShown(L)} />
           <CoinNote />
-          <GoalRow at={goalAt} show={goal} still={still} />
+          <GoalRow at={goalAt} show={goal} still={still} inked={inked} />
         </>
       )}
       {/* last: it measures the rows once they have set their own layout (rowGrid) */}
       {quant && <QuantOverlay sheet={sheetRef} q={quant} lines={lines} />}
+      {recipe && onRecipePlan && <RecipeOverlay key={recipe.seq} sheet={sheetRef} fired={recipe} lines={lines} onPlan={onRecipePlan} />}
     </div>
     </SheetCtx.Provider>
   );
@@ -349,6 +365,8 @@ function Row({
   line,
   closed,
   arrival,
+  plain = false,
+  waiting = false,
   extra,
   orActive,
   startOf,
@@ -375,6 +393,10 @@ function Row({
   line: Line;
   closed: boolean;
   arrival: 'glow' | 'still' | null;
+  /** it only glows as it arrives, whatever its rule */
+  plain?: boolean;
+  /** its picture waits while a recipe animation brings it (art/rAnim.ts) */
+  waiting?: boolean;
   /** classes from an open Twin Retorts pair (w4start, w4last) and what the row is to it */
   extra?: { cls: string[]; say?: string };
   /** the ∨ line of an open pair: which retort is active (its bulb's tag is gold) */
@@ -431,8 +453,9 @@ function Row({
     fb ? (fb.why.kind === 'outOfReach' ? 'sealedbounce' : 'fog') : '',
     boundAs !== undefined && boundAs >= 0 ? 'bound' : '',
     arrival ? `arrived ${arrival}` : '',
+    waiting ? 'ra-wait' : '',
     // Opus 9: the white tincture poured onto a stone (∀E), or distilled under the white jar (∀I)
-    arrival && line.source.kind === 'rule' ? (line.source.rule === 'allE' ? 'qpour' : line.source.rule === 'allI' ? 'qdistil' : line.source.rule === 'exE' ? `q11fix${sameAs !== null ? ' again' : ''}` : line.source.rule === 'exI' ? 'q11vol' : '') : '',
+    arrival && !plain && line.source.kind === 'rule' ? (line.source.rule === 'allE' ? 'qpour' : line.source.rule === 'allI' ? 'qdistil' : line.source.rule === 'exE' ? `q11fix${sameAs !== null ? ' again' : ''}` : line.source.rule === 'exI' ? 'q11vol' : '') : '',
     wet ? 'w7wet' : '',
     wet === 'smear' ? 'w7taint' : '',
     blotting !== null ? 'w7blotting' : '',
@@ -782,7 +805,7 @@ function nearGoal(lines: readonly Line[], goal: Formula, sameness: Sameness | un
   return null;
 }
 
-function GoalRow({ at, show, still }: { at: number | null; show: GoalShow; still: boolean }) {
+function GoalRow({ at, show, still, inked = false }: { at: number | null; show: GoalShow; still: boolean; inked?: boolean }) {
   const session = useStore((s) => s.session)!;
   const deciphered = useDeciphered();
   const L = levelById(session.levelId)!;
@@ -804,7 +827,7 @@ function GoalRow({ at, show, still }: { at: number | null; show: GoalShow; still
     // Opus 8: the goal line carries the dry way's mark too (or stays on the wet way)
     const marks = L.world >= 8 ? dryWayMarks(lines) : null;
     const dryWay = marks?.steps.has(at) ? 'step' : marks?.onWay.has(at) ? 'dust' : null;
-    const cls = ['row', 'goalrow', 'reached', q9 ? 'qfit' : '', show === 'celebrate' ? (still ? 'still' : 'celebrate') : show === 'distil' ? (line.source.kind === 'rule' && line.source.rule === 'exI' ? 'q11vol' : 'qdistil') : '', dryWay ? 'w8stoned wydry' : '', dryWay === 'step' ? 'w8drop' : '']
+    const cls = ['row', 'goalrow', 'reached', inked ? 'ra-inked' : '', q9 ? 'qfit' : '', show === 'celebrate' ? (still ? 'still' : 'celebrate') : show === 'distil' ? (line.source.kind === 'rule' && line.source.rule === 'exI' ? 'q11vol' : 'qdistil') : '', dryWay ? 'w8stoned wydry' : '', dryWay === 'step' ? 'w8drop' : '']
       .filter(Boolean)
       .join(' ');
     return (

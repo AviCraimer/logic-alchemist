@@ -35,7 +35,9 @@ export type Node =
   | { t: 'and' | 'or' | 'imp' | 'iff'; a: Node; b: Node }
   /** one round flask of 3+ facts (order-free levels, from 4.7) */
   | { t: 'andN'; items: Node[] }
-  | { t: 'not'; a: Node };
+  | { t: 'not'; a: Node }
+  /** recipe animations (rAnim.takeApart): a box laid out elsewhere, standing in a vessel as one of its contents */
+  | { t: 'box'; box: Box; /** what it draws (a vessel sizes some contents by what they are) */ of: Node };
 
 export interface Style {
   /** glass outline colour (light on the dark sheet, ink on parchment cards) */
@@ -46,6 +48,10 @@ export interface Style {
   deciphered: ReadonlySet<string>;
   /** Opus 11, Volatilisation's place picker: mark every stone's place with an invisible `.qplace` box, in reading order */
   places?: boolean;
+  /** recipe animations (rAnim.takeApart): the vessel says where its working parts are as it draws (seal, neck, flame, beak…) */
+  at?: (name: string, ...v: number[]) => void;
+  /** recipe animations: the vessel is drawn without its wax seal (the seal is stamped on afterwards) */
+  bare?: boolean;
 }
 
 export const SHEET: Style = { glass: THEME.GLASS, unit: 34, deciphered: new Set() };
@@ -259,6 +265,7 @@ function qLeaf(f: Extract<Formula, { kind: 'atom' }>, binds: Readonly<Record<str
 
 /** a leaf holding an honesty fact, bare or under its bell jar (Opus 7) */
 function isHonestyNode(n: Node): boolean {
+  if (n.t === 'box') return isHonestyNode(n.of);
   if (n.t === 'not') return isHonestyNode(n.a);
   return n.t === 'formula' && !!honestyParts(n.f);
 }
@@ -317,6 +324,8 @@ export function layout(n: Node, st: Style): Box {
   // seals scale with the vessel they label: never below a legible minimum tied to the leaf size,
   // never so large that they dominate an outer vessel
   let sealR = u * 0.42;
+  /** the vessel's own wax seal (left off when st.bare; its place is reported either way) */
+  const stamp = (kind: string, cx: number, cy: number, r: number): string => (st.at?.('seal', cx, cy, r), st.bare ? '' : seal(kind, cx, cy, r));
   const sealFor = (w: number, h: number) => Math.min(u * 1.1, Math.max(u * 0.42, 0.16 * Math.min(w, h)));
 
   switch (n.t) {
@@ -325,6 +334,9 @@ export function layout(n: Node, st: Style): Box {
     case 'choose':
     case 'pouched':
       return leaf(n, st);
+
+    case 'box':
+      return n.box;
 
     case 'quant':
       return quantJar(layout(n.a, st), n.q, n.vs ?? [n.v], st, n.bids ?? [n.bid]);
@@ -400,7 +412,9 @@ export function layout(n: Node, st: Style): Box {
           out += a.draw(x0, cyc - ch / 2 + (ch - a.h) + dy);
           out += b.draw(x0 + a.w + gap, cyc - ch / 2 + (ch - b.h) + dy);
           out += wallGlint(cx, cy, rx * 0.93, ry * 0.93, 162, 128, Math.max(1, u * 0.07));
-          out += seal('and', cx, yj, sealR);
+          st.at?.('neck', cx, ytop, nw * 1.4);
+          st.at?.('bulb', cx, cy, rx, ry);
+          out += stamp('and', cx, yj, sealR);
           return out;
         },
       }, () => [...rectPts(w / 2 - nw * 1.4 - sw, 0, w / 2 + nw * 1.4 + sw, u * 0.14), ...rectPts(w / 2 - nw - sw, 0, w / 2 + nw + sw, neckH + ry * 0.2), ...ellipsePts(w / 2, neckH + ry, rx + sw, ry + sw), ...ellipsePts(w / 2, neckH + ry * (1 - Math.sqrt(Math.max(0, 1 - (nw / rx) ** 2))), sealR * 1.05, sealR * 1.05)]);
@@ -432,7 +446,8 @@ export function layout(n: Node, st: Style): Box {
           out += a.draw(c1 - a.w / 2 + (E.dx ?? 0), cy - a.h / 2 + (E.dy ?? 0)) + b.draw(c2 - b.w / 2 + (E.dx ?? 0), cy - b.h / 2 + (E.dy ?? 0));
           out += wallGlint(c1, cy, E.rx - pad * 0.45, E.ry - pad * 0.45, 165, 110, Math.max(1, u * 0.06));
           out += wallGlint(c2, cy, E.rx - pad * 0.45, E.ry - pad * 0.45, 165, 110, Math.max(1, u * 0.06));
-          out += seal('or', (c1 + c2) / 2, cy, sealR);
+          st.at?.('bulbs', c1, c2, cy, E.rx, E.ry);
+          out += stamp('or', (c1 + c2) / 2, cy, sealR);
           return out;
         },
       }, () => [...ellipsePts(sw + E.rx, h / 2, E.rx + sw, E.ry + sw), ...ellipsePts(w - sw - E.rx, h / 2, E.rx + sw, E.ry + sw), ...ellipsePts(w / 2, h / 2, sealR, sealR)]);
@@ -550,6 +565,7 @@ export function layout(n: Node, st: Style): Box {
             const bt = Math.max(2, u * 0.08);
             out += glass(`M${f1(bs[0])} ${f1(bs[1] - bt)}L${f1(mx)} ${f1(my - bt)}L${f1(mx)} ${f1(my + bt)}L${f1(bs[0])} ${f1(bs[1] + bt)}Z`, st, sws);
             sealAt = [(bs[0] + mx) / 2, (bs[1] + my) / 2 - sealR * 0.15];
+            st.at?.('beak', bs[0], bs[1], mx, my);
           }
           out += a.draw(X(c1x) - a.w / 2 + (E1.dx ?? 0), Y(c1y) - a.h / 2 + (E1.dy ?? 0));
           out += b.draw(X(c2x) - b.w / 2 + (E2.dx ?? 0), Y(c2y) - b.h / 2 + (E2.dy ?? 0));
@@ -557,7 +573,11 @@ export function layout(n: Node, st: Style): Box {
           out += wallGlint(X(c1x), Y(c1y), E1.rx - pad * 0.45, E1.ry - pad * 0.45, 170, 120, Math.max(1, u * 0.06));
           out += wallGlint(X(c2x), Y(c2y), E2.rx - pad * 0.45, E2.ry - pad * 0.45, 170, 120, Math.max(1, u * 0.06));
           out += flame(X(c1x), Y(bottom + flameH), flameH * 0.85);
-          out += seal(twin ? 'iff' : 'imp', sealAt[0], sealAt[1], sealR);
+          st.at?.('flame', X(c1x), Y(bottom + flameH), flameH * 0.85);
+          st.at?.('flask1', X(c1x), Y(c1y), E1.rx, E1.ry);
+          st.at?.('flask2', X(c2x), Y(c2y), E2.rx, E2.ry);
+          st.at?.('head', X(c1x), L.headY, L.hw);
+          out += stamp(twin ? 'iff' : 'imp', sealAt[0], sealAt[1], sealR);
           return out;
         },
       }, pts);
@@ -603,7 +623,7 @@ export function layout(n: Node, st: Style): Box {
           out += `<path d="M${f1(jx0 + side * 0.4)} ${f1(jbot - pad)}V${f1(sh + pad * 0.3)}" stroke="#FFFFFF" stroke-width="${f1(Math.max(1, u * 0.05))}" opacity=".25" stroke-linecap="round"/>`;
           out += `<rect x="${f1(x + w / 2 - knob * 0.5)}" y="${f1(y + sw)}" width="${f1(knob)}" height="${f1(knob)}" rx="${f1(knob * 0.3)}" fill="#3A3346" stroke="#8C7FA8" stroke-width="${f1(sw)}"/>`;
           out += `<rect x="${f1(x)}" y="${f1(jbot)}" width="${f1(w)}" height="${f1(base)}" rx="${f1(base * 0.3)}" fill="#4A3A2A" stroke="#2A1F17" stroke-width="${f1(sw * 0.7)}"/>`;
-          out += seal('not', jx0 + side + sealR, jtop + band * 0.55, sealR);
+          out += stamp('not', jx0 + side + sealR, jtop + band * 0.55, sealR);
           return out;
         },
       }, () => [...rectPts(w / 2 - knob * 0.5 - sw, 0, w / 2 + knob * 0.5 + sw, knob), ...Array.from({ length: 41 }, (_, i) => (i / 40) * dome).flatMap((y) => [[w / 2 - domeAt(y) - sw, knob + y], [w / 2 + domeAt(y) + sw, knob + y]] as Pt[]), ...rectPts(0, knob + dome, w, h)]);

@@ -101,8 +101,13 @@ export function useRowGrid<T extends HTMLElement>(dep: unknown) {
       const svg = f?.querySelector('svg');
       const nat = svg ? px(svg.getAttribute('width')) : 0;
       if (f && nat && !f.style.getPropertyValue('--qmin')) f.style.setProperty('--qmin', `${Math.ceil(nat * PIC_FLOOR)}px`);
-      const g = measureRow(row);
-      if (g && row.dataset.grid !== g) row.dataset.grid = g;
+      // (the arrangement can change what is measured, e.g. how wide the rule is written: again, until it holds. The
+      // observers below would do it before the next paint, but too late for what measures the rows now: RecipeAnim.tsx)
+      for (let i = 0; i < 3; i++) {
+        const g = measureRow(row);
+        if (!g || row.dataset.grid === g) break;
+        row.dataset.grid = g;
+      }
       if (f) markFade(f);
     };
     apply();

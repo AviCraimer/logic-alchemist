@@ -2988,3 +2988,124 @@ section.w4retort .row .formula svg { max-width: 100%; min-width: var(--qmin, 0);
 @media (max-width: 400px) { .w4preview.on { flex-wrap: wrap; } .w4preview.on .w4say { flex: 1 1 150px; } }
 /* while building, what it makes and its button stay in view */
 .w4pick:has(.sbuild:not([hidden] *)) .w4pick-actions { position: sticky; bottom: calc(-1 * var(--padb, 16px)); background: var(--panel2); padding: 8px 0; z-index: 2; }
+/* recipe animations (art/rAnim.ts RA_CSS) */
+.row.ra-wait > .rowbtn > .formula > * { opacity: 0; }
+.ra-ov .ra-fx { animation: ra-fx var(--t) cubic-bezier(.35, .2, .7, .9) var(--d) both; }
+.ra-ov .ra-fy { animation: ra-fy var(--t) cubic-bezier(.5, 0, .95, .55) var(--d) both; }
+@keyframes ra-fx { from { transform: translateX(var(--dx)); } }
+@keyframes ra-fy { from { transform: translateY(var(--dy)); } }
+.ra-ov .ra-sq { animation: ra-sq 160ms ease-out calc(var(--d) + var(--t)); }
+@keyframes ra-sq { 0% { transform: scale(1.08, .86); } 55% { transform: scale(.97, 1.04); } 100% { transform: none; } }
+.ra-ov .ra-grow { animation: ra-grow var(--t) ease-in var(--d) both; }
+@keyframes ra-grow { from { transform: scale(var(--s)); } }
+.ra-ov .ra-shake { animation: ra-shake 220ms ease-in-out var(--h, 0ms) both; }
+@keyframes ra-shake { 0%, 100% { transform: none; } 12% { transform: translateX(-2.5px) rotate(-5deg) scale(1.05); } 30% { transform: translateX(2.5px) rotate(5deg) scale(1.07); } 48% { transform: translateX(-2.5px) rotate(-5deg) scale(1.07); } 66% { transform: translateX(2.5px) rotate(5deg) scale(1.07); } 84% { transform: translateX(-1.5px) rotate(-3deg) scale(1.05); } }
+.ra-ov .ra-hop { animation: ra-hop 360ms ease-out var(--h, 0ms) both; }
+@keyframes ra-hop { 0%, 100% { transform: none; } 35% { transform: translateY(-4px) scale(1.09); } }
+.ra-ov .ra-shell { animation: ra-in 220ms ease-out both; }
+@keyframes ra-in { from { opacity: 0; } }
+.ra-ov .ra-ring { opacity: 0; animation: ra-ring 260ms ease-out var(--d); }
+@keyframes ra-ring { 0% { opacity: 0; transform: scale(1.03); } 30% { opacity: 1; } 100% { opacity: 0; transform: none; } }
+.ra-ov .ra-dust { opacity: 0; animation: ra-dust 260ms ease-out var(--d); }
+@keyframes ra-dust { 0% { opacity: .8; transform: none; } 100% { opacity: 0; transform: translate(var(--x), -4px); } }
+.ra-ov .ra-stamp { animation: ra-stamp 150ms cubic-bezier(.55, 0, .9, .45) calc(var(--d) + 70ms) both; }
+@keyframes ra-stamp { 0% { opacity: 0; transform: translateY(var(--up)) scale(2.3); } 35% { opacity: 1; } 100% { opacity: 1; transform: none; } }
+.ra-ov .ra-stampring { opacity: 0; animation: ra-stampring 260ms ease-out var(--d); }
+@keyframes ra-stampring { 0% { opacity: .9; transform: scale(.9); } 100% { opacity: 0; transform: scale(1.9); } }
+.ra-ov .ra-bring { animation: ra-bring 220ms cubic-bezier(.2, .8, .3, 1) both, ra-leave 280ms ease-in var(--d) forwards; }
+@keyframes ra-bring { from { transform: translateY(var(--dy)); } }
+@keyframes ra-leave { to { transform: translateY(var(--dy)); opacity: 0; } }
+.ra-ov .ra-lift { animation: ra-lift 200ms cubic-bezier(.2, .9, .3, 1.25) var(--d) both, ra-settle 150ms cubic-bezier(.5, 0, .9, .5) var(--d2) forwards; }
+@keyframes ra-lift { to { transform: translate(var(--lx), var(--ly)) rotate(var(--a)); } }
+@keyframes ra-settle { from { transform: translate(var(--lx), var(--ly)) rotate(var(--a)); } to { transform: none; } }
+.ra-ov .ra-pick { opacity: 0; animation: ra-pick 600ms ease-out var(--d); }
+@keyframes ra-pick { 0% { opacity: 0; transform: scale(.85); } 22% { opacity: 1; transform: scale(1.06); } 40%, 70% { opacity: 1; transform: none; } 100% { opacity: 0; transform: scale(1.12); } }
+.ra-ov .ra-show { animation: ra-in 1ms linear var(--d) both; }
+.ra-ov .ra-narrow { animation: ra-narrow var(--t) ease-in-out var(--d); }
+@keyframes ra-narrow { 0%, 100% { transform: none; } 50% { transform: scaleX(.86); } }
+.ra-ov .ra-over { animation: ra-fx var(--t) cubic-bezier(.2, .7, .4, 1) var(--d) both; }
+.ra-ov .ra-tuck { animation: ra-fx var(--t) cubic-bezier(.45, 0, .55, 1) var(--d) both; }
+.ra-ov .ra-gone { animation: ra-gone 140ms ease-in var(--d) forwards; }
+@keyframes ra-gone { to { opacity: 0; transform: translateY(6px); } }
+.ra-ov .ra-rise, .ra-ov .ra-flow { animation: ra-rise var(--t) cubic-bezier(.4, 0, .3, 1) var(--d) both; }
+.ra-ov .ra-push { animation: ra-rise var(--t) cubic-bezier(.1, .8, .3, 1) var(--d) both; }
+@keyframes ra-rise { from { transform: translate(var(--rx), var(--ry)); } }
+.ra-ov .ra-flare { animation: ra-flare 1150ms ease-out var(--d) both; }
+@keyframes ra-flare { 0% { opacity: 0; transform: scale(.6); } 14% { opacity: 1; transform: scale(2.1, 2.5); } 30% { opacity: 1; transform: scale(1.6, 2); } 46% { opacity: 1; transform: scale(1.9, 2.4); } 62% { opacity: 1; transform: scale(1.6, 2.05); } 78% { opacity: 1; transform: scale(1.8, 2.3); } 100% { opacity: 0; transform: scale(1); } }
+.ra-ov .ra-glow { opacity: 0; animation: ra-glow 1150ms ease-out var(--d); }
+@keyframes ra-glow { 0% { opacity: 0; transform: scale(.5); } 18%, 75% { opacity: .4; transform: scale(1.1); } 100% { opacity: 0; transform: scale(1.3); } }
+.ra-ov .ra-gather { opacity: 0; animation: ra-gather 620ms ease-out var(--d); }
+@keyframes ra-gather { 0% { opacity: 0; transform: scale(.4); } 28% { opacity: .9; transform: scale(1.05); } 60% { opacity: .6; transform: none; } 100% { opacity: 0; transform: scale(.9); } }
+.ra-ov .ra-run { opacity: .9; transform-box: fill-box; transform-origin: 0 50%; animation: ra-run var(--t) cubic-bezier(.35, 0, .65, 1) var(--d) both, ra-out 160ms ease-out var(--d2) forwards; }
+@keyframes ra-run { from { transform: scaleX(0); } }
+@keyframes ra-out { to { opacity: 0; } }
+.ra-ov .ra-front { animation: ra-front var(--t) cubic-bezier(.35, 0, .65, 1) var(--d) both; }
+@keyframes ra-front { from { transform: translate(var(--x), var(--y)); } }
+.ra-ov .ra-frontin { opacity: 0; animation: ra-frontin var(--t) linear var(--d); }
+@keyframes ra-frontin { 0% { opacity: 0; transform: scale(.4); } 10% { opacity: 1; transform: none; } 94% { opacity: 1; transform: none; } 100% { opacity: 0; transform: scale(1.5); } }
+.ra-ov .ra-wisp { opacity: 0; animation: ra-wisp 420ms ease-out var(--d); }
+@keyframes ra-wisp { 0% { opacity: 0; transform: scaleY(.3); } 25% { opacity: .9; transform: none; } 100% { opacity: 0; transform: translate(var(--x), -9px); } }
+.ra-ov .ra-lidon { opacity: 0; animation: ra-lidon var(--t) linear var(--d); }
+@keyframes ra-lidon { 0%, 100% { opacity: 1; } }
+.ra-ov .ra-lid { animation: ra-lid 240ms ease-out var(--d); }
+@keyframes ra-lid { 0%, 100% { transform: none; } 40% { transform: translateY(-3px) scale(1.16); } }
+.ra-ov .ra-cloud { opacity: 0; animation: ra-cloud 380ms ease-out var(--d); }
+@keyframes ra-cloud { 0% { opacity: 0; transform: scale(.3); } 25% { opacity: .55; transform: scale(.9); } 100% { opacity: 0; transform: scale(1.06); } }
+.ra-layer .ra-no { position: absolute; z-index: 1; width: 34px; text-align: center; font: 500 13px/1 var(--mono); color: var(--gold); animation: ra-bring 220ms cubic-bezier(.2, .8, .3, 1) both, ra-leave 280ms ease-in var(--d) forwards; }
+.ra-ov .ra-dim { opacity: 0; animation: ra-dim 220ms ease-out both, ra-out 280ms ease-in var(--d) forwards; }
+.ra-ov .ra-dim.ra-put { animation: ra-dim 220ms ease-out both, ra-out 400ms ease-in var(--d) forwards; }
+@keyframes ra-dim { from { opacity: 0; } to { opacity: .62; } }
+/* Projection's plate is put away gently: slower, and eased at both ends */
+.ra-ov .ra-bring.ra-put, .ra-layer .ra-no.ra-put { animation: ra-bring 220ms cubic-bezier(.2, .8, .3, 1) both, ra-leave 400ms cubic-bezier(.45, 0, .7, .75) var(--d) forwards; }
+.ra-ov .ra-burst, .ra-ov .ra-ripple, .ra-ov .ra-flash, .ra-ov .ra-pulse { opacity: 0; animation: ra-burst 440ms ease-out var(--d); }
+@keyframes ra-burst { 0% { opacity: .9; transform: scale(.45); } 100% { opacity: 0; transform: scale(1.35); } }
+.ra-ov .ra-ripple { animation-duration: 520ms; }
+.ra-ov .ra-flash { animation-duration: 300ms; }
+.ra-ov .ra-pulse { animation-name: ra-pulse; }
+@keyframes ra-pulse { 0% { opacity: .9; transform: none; } 100% { opacity: 0; transform: scale(1.25); } }
+.ra-ov .ra-bloom { animation: ra-bloom 340ms cubic-bezier(.2, .8, .3, 1) var(--d) both; }
+@keyframes ra-bloom { from { opacity: 0; transform: scale(.5); } }
+.ra-ov .ra-spark { opacity: 0; animation: ra-spark 520ms ease-out var(--d); }
+@keyframes ra-spark { 0% { opacity: 0; transform: scale(.2); } 40% { opacity: 1; transform: scale(1.25) rotate(35deg); } 100% { opacity: 0; transform: scale(.5) rotate(80deg); } }
+/* the closed pair of retorts: side by side they tip toward each other; stacked, the chain between them is yanked */
+.w4closedpair.ra-tip > .w4pair > .w4folded:first-child { transform-origin: 100% 100%; animation: ra-tip 840ms cubic-bezier(.3, 1.1, .5, 1); --a: 3deg; }
+.w4closedpair.ra-tip > .w4pair > .w4folded:last-child { transform-origin: 0 100%; animation: ra-tip 840ms cubic-bezier(.3, 1.1, .5, 1); --a: -3deg; }
+@keyframes ra-tip { 0%, 100% { transform: none; } 35%, 62% { transform: rotate(var(--a)); } }
+.w4closedpair.ra-yank .w4clink { animation: ra-yank 400ms cubic-bezier(.2, 1.7, .4, 1); }
+@keyframes ra-yank { 0%, 100% { transform: none; } 30% { transform: translateY(6px) scaleY(1.4); } 55% { transform: translateY(-2px) scaleY(.9); } }
+/* the goal's picture was filled in by the animation: the celebration does not fade it in again */
+.row.goalrow.celebrate.ra-inked .formula { animation: none; }
+.ra-layer { z-index: 6; }
+.sheet svg.ra-apart { opacity: 0; }
+/* settings: the gear on the level list and its sheet (ui/Settings.tsx) */
+.setwrap { position: relative; display: inline-flex; }
+.libselectnav .btn.setgear { width: 44px; padding: 0; display: inline-flex; align-items: center; justify-content: center; background: none; border: 1.5px solid var(--line); color: var(--muted); }
+.libselectnav .btn.setgear:hover, .libselectnav .btn.setgear[aria-expanded="true"] { color: var(--gold); border-color: rgba(242, 196, 109, .6); }
+.setgear .art { display: flex; }
+.setscrim { position: fixed; inset: 0; z-index: 44; }
+.setsheet { position: absolute; z-index: 45; top: calc(100% + 8px); left: 0; width: 372px; box-sizing: border-box; background: var(--panel2); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px 12px; box-shadow: 0 14px 36px rgba(0, 0, 0, .5); }
+.setsheet h2 { margin: 0 0 8px; font: 700 12px/1.3 var(--sg); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.setrow { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 56px; padding: 8px 0; background: none; border: 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); color: var(--txt); text-align: left; font: inherit; cursor: pointer; }
+.setrow .settext { flex: 1; display: flex; flex-direction: column; gap: 3px; }
+.setrow b { font: 600 15px/1.3 var(--sg); }
+.setrow .setnote { font: 500 13px/1.35 var(--sg); color: var(--muted); }
+.setrow .sw { flex: none; position: relative; width: 44px; height: 26px; border-radius: 13px; background: #5a3f6e; transition: background .15s; }
+.setrow .sw::after { content: ''; position: absolute; left: 21px; top: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--gold); transition: left .15s, background .15s; }
+.setrow .sw.off { background: #3a3346; }
+.setrow .sw.off::after { left: 3px; background: #8c7fa8; }
+.setrow:disabled { cursor: default; }
+.setrow:disabled b { color: var(--muted); }
+.setrow:disabled .sw { opacity: .6; }
+.setrow:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 6px; }
+.setfoot { display: flex; justify-content: flex-end; margin-top: 10px; }
+@media (max-width: 640px) {
+  /* drawn as tall as its neighbours; it takes a tap in 44 px and more */
+  .libselectnav .btn.setgear { position: relative; width: 40px; }
+  .libselectnav .btn.setgear::after { content: ''; position: absolute; inset: -4px; }
+  .setscrim { background: rgba(8, 6, 12, .6); }
+  .setsheet { position: fixed; top: auto; left: 0; right: 0; bottom: 0; width: auto; border-radius: 16px 16px 0 0; border-bottom: 0; padding: 16px 18px calc(14px + env(safe-area-inset-bottom)); animation: setup .2s ease-out both; }
+  .setfoot .btn { min-height: 44px; padding: 0 18px; }
+}
+@keyframes setup { from { transform: translateY(100%); } }
+@media (prefers-reduced-motion: reduce) { .setsheet { animation: none; } .setrow .sw, .setrow .sw::after { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .ra-layer { display: none; } .row.ra-wait > .rowbtn > .formula > * { opacity: 1; } .sheet svg.ra-apart { opacity: 1; } }

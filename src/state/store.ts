@@ -149,6 +149,11 @@ export interface Progress {
   /** Opus 8: the Liber Mutus shows its words under the plates (the plain-reading toggle) */
   mutusPlain?: boolean;
   /**
+   * what the player has set on the level list's gear (ui/Settings.tsx). Absent: every default. Kept by Reset progress.
+   * recipeAnim: the recipe animations play on the proof (art/rAnim.ts); only `false` is ever stored (absent: on)
+   */
+  settings?: { recipeAnim?: boolean };
+  /**
    * under-par runs by Grimoire shortcut: level id → shortcut (recipe id) → the fewest lines of an under-par win that
    * used it. The Grimoire page stamps a level's run under a shortcut only when that shortcut made it (saves from
    * before this field: see underParVia; '?' keeps such an older under-par best, shortcut unknown). Written only on a win.
@@ -192,6 +197,9 @@ export interface CanonEntry {
   level: string;
   day: string;
 }
+/** do the recipe animations play? (on unless the player turned them off; reduced motion is asked separately) */
+export const recipeAnimOn = (p: Pick<Progress, 'settings'>): boolean => p.settings?.recipeAnim !== false;
+
 const emptyProgress = (): Progress => ({
   v: 1,
   levels: {},
@@ -529,6 +537,8 @@ interface Store {
   markSeen: (what: 'orderFree') => void;
   /** Opus 8: the Liber Mutus's words under the plates, on or off */
   setMutusPlain: (on: boolean) => void;
+  /** the settings switch: recipe animations on or off */
+  setRecipeAnim: (on: boolean) => void;
   /** a spotlit element was used or opened: its "new" pulse stops for good */
   markSpot: (id: string) => void;
 
@@ -1707,7 +1717,9 @@ export const useStore = create<Store>()(
         },
         resetProgress: () => {
           rememberOpenLevel(null);
-          set({ progress: emptyProgress(), session: null, screen: 'select', libraryView: null });
+          // (settings are not progress: they stay)
+          const { settings } = get().progress;
+          set({ progress: settings ? { ...emptyProgress(), settings } : emptyProgress(), session: null, screen: 'select', libraryView: null });
         },
         setForgery: (forgery) => {
           const s = get().session;
@@ -1776,6 +1788,12 @@ export const useStore = create<Store>()(
         },
         openRebisPicker: () => get().selectCard('rebis'),
         setMutusPlain: (on) => set({ progress: { ...get().progress, mutusPlain: on } }),
+        setRecipeAnim: (on) => {
+          const { settings: old, ...rest } = get().progress;
+          const { recipeAnim: _was, ...others } = old ?? {};
+          const settings = on ? others : { ...others, recipeAnim: false };
+          set({ progress: Object.keys(settings).length ? { ...rest, settings } : rest });
+        },
         useInstrument: (family) => {
           const p = get().progress;
           const used = p.instrumentsUsed ?? [];

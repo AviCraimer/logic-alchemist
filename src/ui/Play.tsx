@@ -1,4 +1,5 @@
 import { CourierButton, useCourierReveal } from './Courier';
+import { SettingsButton } from './Settings';
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { type RecipeId, cardRules, closesSeal } from '../core/recipes';
 import { MATERIAL_NAME, type MaterialKey } from '../core/world';
@@ -81,10 +82,11 @@ function useWidth() {
 /**
  * Wide screens: when the card slot gets shorter (a card put down after it fires, or closed), its height eases
  * down instead of snapping, so the bench below glides up rather than jumping. Cancel-safe: a change during
- * the ease starts from the height reached; growing never animates. Reduced motion: no ease (it snaps).
+ * the ease starts from the height reached; growing never animates. Reduced motion, or a card
+ * that fired with the recipe animations off (`snap`): no ease.
  */
 export const SLOT_EASE_MS = 300;
-function useEasedShrink(ref: React.RefObject<HTMLElement | null>, key: string, enabled: boolean) {
+function useEasedShrink(ref: React.RefObject<HTMLElement | null>, key: string, enabled: boolean, snap: boolean) {
   const last = useRef(0);
   useLayoutEffect(() => {
     const el = ref.current;
@@ -99,7 +101,7 @@ function useEasedShrink(ref: React.RefObject<HTMLElement | null>, key: string, e
     clear();
     const to = el.getBoundingClientRect().height;
     last.current = to;
-    if (prefersReducedMotion() || from - to < 2) return;
+    if (snap || prefersReducedMotion() || from - to < 2) return;
     el.style.height = `${from}px`;
     el.style.overflow = 'hidden';
     // the side column is a flex column: a slot with a set height must not be squeezed by it
@@ -326,7 +328,7 @@ export function Play() {
   const putDown = session.card ? null : seqv.closingCard;
   const cardId = session.card ?? putDown?.card ?? null;
   const slotRef = useRef<HTMLDivElement>(null);
-  useEasedShrink(slotRef, `${cardId ?? ''}|${putDown ? 'down' : ''}`, !narrow);
+  useEasedShrink(slotRef, `${cardId ?? ''}|${putDown ? 'down' : ''}`, !narrow, seqv.quick && seqv.phase !== 'idle');
   const card = cardId ? (
     <RecipeCard
       id={cardId}
@@ -334,7 +336,7 @@ export function Play() {
       coach={narrow && coach && coach.kind !== 'intro' && inCard(coach.anchor) && !putDown ? coach : null}
       onClose={putDown ? undefined : () => s.selectCard(null)}
       done={putDown ?? undefined}
-      closing={!!putDown && seqv.phase === 'closing'}
+      closing={!!putDown && (seqv.phase === 'closing' || seqv.phase === 'recipe')}
     />
   ) : null;
 
@@ -468,7 +470,7 @@ export function Play() {
   );
 
   return (
-    <div className={`play ${session.won ? 'won' : ''}`} style={{ ['--sheet-h' as string]: `${sheetH}px`, ['--bar-h' as string]: `${barH}px` }}>
+    <div className={`play ${session.won ? 'won' : ''}`} style={{ ['--sheet-h' as string]: `${seqv.recipe ? 0 : sheetH}px`, ['--bar-h' as string]: `${barH}px` }}>
       <header className="topbar">
         <button type="button" className="brand levelsback" onClick={L.workbook && current(session).lines.length > 0 ? () => s.setPanel('leave') : s.toLevelSelect} aria-label="Back to the level list">
           <span className="lvarrow" aria-hidden="true">
@@ -550,7 +552,7 @@ export function Play() {
           {/* the speakers keep their card above the proof (their bench tile is gone) */}
           {turba && <TurbaCards L={L} compact={narrow} point={pointOath} />}
           {speech && <SpeechCard speech={speech} compact={narrow} onHide={undefined} onSeal={session.won ? undefined : () => s.setPanel('seal')} />}
-          <ProofSheet coachOn={!!coach} rowMaxW={sheetW} arriving={seqv.arriving} still={seqv.reduced} goal={seqv.goalPending ? 'pending' : seqv.celebrating ? 'celebrate' : seqv.phase === 'distil' ? 'distil' : null} quant={seqv.quantRow} />
+          <ProofSheet coachOn={!!coach} rowMaxW={sheetW} arriving={seqv.arriving} still={seqv.reduced} plain={seqv.quick} goal={seqv.goalPending ? 'pending' : seqv.celebrating ? 'celebrate' : seqv.phase === 'distil' ? 'distil' : null} quant={seqv.quantRow} recipe={seqv.recipe} onRecipePlan={seqv.planRecipe} inked={seqv.inked} />
           <LineAnnouncer />
         </main>
 
@@ -744,6 +746,7 @@ export function LevelSelect() {
             <button type="button" className="btn howtoplay" onClick={() => replay('opus1')} aria-label="How to play (replay the tutorial)">
               How to play
             </button>
+            <SettingsButton />
           </nav>
         </div>
       </header>

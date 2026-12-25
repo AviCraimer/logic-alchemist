@@ -113,7 +113,10 @@ export function layoutAndN(items: readonly Box[], st: Style): Box {
         xi += b.w + gap;
       });
       out += wallGlint(cx, cy, rx * 0.93, ry * 0.93, 162, 128, Math.max(1, u * 0.07));
-      out += waxSealMarkup('and', cx, yj, sealR);
+      st.at?.('neck', cx, ytop, nw * 1.4);
+      st.at?.('bulb', cx, cy, rx, ry);
+      st.at?.('seal', cx, yj, sealR);
+      if (!st.bare) out += waxSealMarkup('and', cx, yj, sealR);
       return out;
     },
   };

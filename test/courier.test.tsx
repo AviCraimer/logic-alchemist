@@ -324,7 +324,9 @@ describe('making a scroll: where it appears, copying, the reveal', () => {
     mount(<LevelSelect />);
     const nav = [...$('.libselectnav')!.children].map((b) => b.className);
     expect(nav.findIndex((c) => c.includes('courbtn'))).toBe(nav.findIndex((c) => c.includes('librarylink')) + 1);
-    expect(nav[nav.length - 1]).toContain('howtoplay');
+    // (How to play, then the settings gear: ui/Settings.tsx)
+    expect(nav[nav.length - 2]).toContain('howtoplay');
+    expect(nav[nav.length - 1]).toContain('setwrap');
     expect($('.courbtn')!.classList.contains('courfresh')).toBe(true);
     S().openLibrary({ book: null });
     mount(<LibraryScreen />);

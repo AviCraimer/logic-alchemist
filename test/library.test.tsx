@@ -592,7 +592,8 @@ describe('the Library on screen', () => {
     for (const b of S().progress.library!.announce ?? []) S().dismissAnnounce(b);
     mount('select');
     const nav = $('.libselectnav')!;
-    expect([...nav.querySelectorAll('button')].map((b) => b.textContent?.trim().replace(/\d+$/, ''))).toEqual(['Library', 'How to play']);
+    // (the settings gear, last in the row, has no words: ui/Settings.tsx)
+    expect([...nav.querySelectorAll('button')].map((b) => b.textContent?.trim().replace(/\d+$/, '') || b.getAttribute('aria-label'))).toEqual(['Library', 'How to play', 'Settings']);
     expect(buttonText('Grimoire (shortcuts and Sealed Doors)')).toBeUndefined();
     click(nav.querySelector('.libbtn'));
     expect($('.libspine.lib-grimoire')).toBeNull();

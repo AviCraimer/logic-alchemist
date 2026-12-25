@@ -11,6 +11,10 @@ import { current, useStore } from '../src/state/store';
 import { FIRE_TIMING } from '../src/ui/fireSequence';
 import { Play } from '../src/ui/Play';
 
+// The plain sequence (the card shows its result, is put down, the step arrives) is what every card without a recipe animation
+// plays. These tests drive it with cards that now have one, so here no card has one (recipeAnim.test.tsx tests those).
+vi.mock('../src/art/rAnim', async (real) => ({ ...(await real<typeof import('../src/art/rAnim')>()), RA_MS: {} }));
+
 const S = () => useStore.getState();
 const lines = () => current(S().session!).lines;
 const T = FIRE_TIMING;
